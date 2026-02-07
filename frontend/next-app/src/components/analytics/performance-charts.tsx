@@ -20,7 +20,7 @@ import {
     CardHeader,
     CardTitle,
     CardDescription
-} from "@/components/ui/card";
+} from "../../components/ui/card";
 
 // Placeholder for trend data (Backend enhancement needed for historical trends)
 const defaultLineData = [

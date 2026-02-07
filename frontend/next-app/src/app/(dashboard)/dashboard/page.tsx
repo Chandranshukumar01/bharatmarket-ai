@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../../components/ui/card";
 import {
     BarChart3,
     History as HistoryIcon,
@@ -17,8 +17,8 @@ import {
     TableHead,
     TableHeader,
     TableRow,
-} from "@/components/ui/table";
-import { PerformanceCharts } from "@/components/analytics/performance-charts";
+} from "../../../components/ui/table";
+import { PerformanceCharts } from "../../../components/analytics/performance-charts";
 
 export default function DashboardPage() {
     const { getToken, isLoaded, isSignedIn } = useAuth();

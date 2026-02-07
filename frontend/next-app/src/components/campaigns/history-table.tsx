@@ -12,24 +12,24 @@ import {
     TableHead,
     TableHeader,
     TableRow
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+} from "../../components/ui/table";
+import { Badge } from "../../components/ui/badge";
 import {
     Card,
     CardContent,
     CardHeader,
     CardTitle
-} from "@/components/ui/card";
+} from "../../components/ui/card";
 import {
     Sheet,
     SheetContent,
     SheetDescription,
     SheetHeader,
     SheetTitle,
-} from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ScrollArea } from "@/components/ui/scroll-area";
+} from "../../components/ui/sheet";
+import { Button } from "../../components/ui/button";
+import { Skeleton } from "../../components/ui/skeleton";
+import { ScrollArea } from "../../components/ui/scroll-area";
 
 interface CampaignItem {
     id: number;

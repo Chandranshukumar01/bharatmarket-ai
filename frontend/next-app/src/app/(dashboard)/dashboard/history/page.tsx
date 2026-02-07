@@ -1,4 +1,4 @@
-import { HistoryTable } from "@/components/campaigns/history-table";
+import { HistoryTable } from "../../../../components/campaigns/history-table";
 
 export default function HistoryPage() {
     return (

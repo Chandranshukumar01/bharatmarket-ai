@@ -1,4 +1,4 @@
-import { GeneratorForm } from "@/components/campaigns/generator-form";
+import { GeneratorForm } from "../../../../components/campaigns/generator-form";
 
 export default function GeneratePage() {
     return (

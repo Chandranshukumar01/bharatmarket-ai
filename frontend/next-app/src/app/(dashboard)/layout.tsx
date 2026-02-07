@@ -1,7 +1,7 @@
 "use client";
 
-import { Sidebar } from "@/components/layout/sidebar";
-import { TopNav } from "@/components/layout/topnav";
+import { Sidebar } from "../../components/layout/sidebar";
+import { TopNav } from "../../components/layout/topnav";
 import { useEffect } from "react";
 
 // Smart Warm-up: Silently wake up the Render backend when dashboard loads

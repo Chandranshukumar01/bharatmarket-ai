@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { Loader2 } from "lucide-react";
-import { PerformanceCharts } from "@/components/analytics/performance-charts";
+import { PerformanceCharts } from "../../../../components/analytics/performance-charts";
 
 export default function AnalyticsPage() {
     const { getToken, isLoaded, isSignedIn } = useAuth();
