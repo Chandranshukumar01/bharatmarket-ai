@@ -35,6 +35,9 @@ def validate_business_type(business_type: str) -> str:
 
 def normalize_festival_key(festival: str) -> str:
     festival_key = normalize_key(festival)
+    # Strip year suffix like _2024
+    import re
+    festival_key = re.sub(r"_\d{4}$", "", festival_key)
     return festival_key
 
 
