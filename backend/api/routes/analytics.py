@@ -11,6 +11,8 @@ from backend.services.analytics_store import (
     get_model_performance as get_model_performance_store,
     get_overview_metrics as get_overview_metrics_store,
     get_dashboard_charts as get_dashboard_charts_store,
+    get_cultural_safety_trend as get_cultural_safety_trend_store,
+    get_daily_campaign_counts as get_daily_campaign_counts_store,
 )
 
 router = APIRouter()
@@ -24,8 +26,20 @@ async def get_metrics_overview():
 
 @router.get("/metrics/charts")
 async def get_dashboard_charts():
-    """Get data for dashboard visualization"""
+    """Get data for dashboard visualization with enhanced analytics"""
     return get_dashboard_charts_store()
+
+
+@router.get("/metrics/cultural-trend")
+async def get_cultural_safety_trend(days: int = 7):
+    """Get cultural safety score trend for specified number of days"""
+    return get_cultural_safety_trend_store(days)
+
+
+@router.get("/metrics/daily-counts")
+async def get_daily_campaign_counts(days: int = 7):
+    """Get daily campaign generation counts"""
+    return get_daily_campaign_counts_store(days)
 
 
 @router.get("/metrics/model-performance")

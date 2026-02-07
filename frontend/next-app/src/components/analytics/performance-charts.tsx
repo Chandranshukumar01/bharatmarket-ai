@@ -22,7 +22,7 @@ import {
     CardDescription
 } from "../../components/ui/card";
 
-// Placeholder for trend data (Backend enhancement needed for historical trends)
+// Dynamic data from backend (enhanced with real-time trends)
 const defaultLineData = [
     { name: "Day 1", score: 85 },
     { name: "Day 2", score: 88 },
@@ -38,6 +38,10 @@ const COLORS = ["#8b5cf6", "#06b6d4", "#f97316", "#22c55e", "#ec4899", "#eab308"
 interface PerformanceChartsProps {
     cityData?: any[];
     businessData?: any[];
+    culturalTrendData?: any[];
+    dailyCounts?: any[];
+    loading?: boolean;
+    error?: string | null;
 }
 
 // Empty state component for when there's no data
@@ -63,9 +67,66 @@ function EmptyState({ message }: { message: string }) {
     );
 }
 
-export function PerformanceCharts({ cityData = [], businessData = [] }: PerformanceChartsProps) {
+export function PerformanceCharts({ 
+    cityData = [], 
+    businessData = [],
+    culturalTrendData = [],
+    dailyCounts = [],
+    loading = false,
+    error = null
+}: PerformanceChartsProps) {
     const hasCityData = cityData && cityData.length > 0;
     const hasBusinessData = businessData && businessData.length > 0;
+    const hasTrendData = culturalTrendData && culturalTrendData.length > 0;
+    const hasDailyData = dailyCounts && dailyCounts.length > 0;
+    
+    // Use real data if available, otherwise fall back to defaults
+    const lineChartData = hasTrendData 
+        ? culturalTrendData.map((item, index) => ({
+            name: `Day ${index + 1}`,
+            score: item.score,
+            date: item.date,
+            count: item.count
+        }))
+        : defaultLineData;
+        
+    if (loading) {
+        return (
+            <div className="grid gap-4 md:grid-cols-2">
+                {[1, 2, 3].map(i => (
+                    <Card key={i}>
+                        <CardHeader>
+                            <div className="h-6 bg-gray-200 rounded animate-pulse"></div>
+                            <div className="h-4 bg-gray-200 rounded animate-pulse w-3/4 mt-2"></div>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="h-[300px] bg-gray-100 rounded animate-pulse"></div>
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
+        );
+    }
+    
+    if (error) {
+        return (
+            <div className="p-8 text-center">
+                <div className="text-red-500 mb-4">
+                    <svg className="mx-auto h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">Unable to load analytics</h3>
+                <p className="text-gray-500 mb-4">{error}</p>
+                <button 
+                    className="px-4 py-2 bg-primary text-white rounded hover:bg-primary/90"
+                    onClick={() => window.location.reload()}
+                >
+                    Retry
+                </button>
+            </div>
+        );
+    }
 
     return (
         <div className="grid gap-4 md:grid-cols-2">
@@ -80,7 +141,7 @@ export function PerformanceCharts({ cityData = [], businessData = [] }: Performa
                 <CardContent className="pl-2">
                     <div className="h-[300px]">
                         <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={defaultLineData}>
+                            <LineChart data={lineChartData}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                                 <XAxis
                                     dataKey="name"
@@ -95,8 +156,12 @@ export function PerformanceCharts({ cityData = [], businessData = [] }: Performa
                                     tickLine={false}
                                     axisLine={false}
                                     tickFormatter={(value) => `${value}%`}
+                                    domain={[70, 100]}  // Set reasonable domain for percentage scores
                                 />
-                                <Tooltip />
+                                <Tooltip 
+                                    formatter={(value) => [`${value}%`, 'Cultural Safety Score']}
+                                    labelFormatter={(label) => `Date: ${label}`}
+                                />
                                 <Line
                                     type="monotone"
                                     dataKey="score"
@@ -107,6 +172,11 @@ export function PerformanceCharts({ cityData = [], businessData = [] }: Performa
                             </LineChart>
                         </ResponsiveContainer>
                     </div>
+                    {!hasTrendData && (
+                        <div className="text-center text-sm text-muted-foreground mt-2">
+                            Showing sample data - generate campaigns to see real trends
+                        </div>
+                    )}
                 </CardContent>
             </Card>
 

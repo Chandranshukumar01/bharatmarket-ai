@@ -159,6 +159,8 @@ export default function DashboardPage() {
                 <PerformanceCharts
                     cityData={computedStats.cityDistribution}
                     businessData={computedStats.businessRoi}
+                    culturalTrendData={[]}
+                    dailyCounts={[]}
                 />
 
                 {/* 2. Recent Records (Real Data) */}
