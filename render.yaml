@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: bharatmarket-api
+    runtime: docker
+    repo: https://github.com/Chandranshukumar01/bharatmarket-ai
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: CLERK_FRONTEND_API
+        sync: false
+      - key: CORS_ORIGINS
+        # IMPORTANT: pydantic-settings expects JSON array format for List types
+        value: '["https://bharatmarket-ai.vercel.app", "http://localhost:3000"]'
+      - key: API_KEY
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: bharatmarket-redis
+          property: connectionString
+
+  - type: redis
+    name: bharatmarket-redis
+    region: singapore
+    plan: free
+    ipAllowList: []

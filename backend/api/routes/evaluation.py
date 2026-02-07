@@ -1,0 +1,60 @@
+"""Evaluation API Routes."""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter
+from pydantic import BaseModel, Field
+
+from backend.api.routes.validators import (
+    validate_business_type,
+    validate_city,
+    validate_festival,
+    validate_languages,
+)
+from backend.services.evaluation import compare_campaign_to_experts
+
+router = APIRouter()
+
+
+class EvaluationCompareRequest(BaseModel):
+    """Request model for evaluation comparisons."""
+
+    text: str = Field(..., min_length=1, max_length=5000, description="Campaign text to evaluate")
+    city: str = Field(..., min_length=1, max_length=64, description="Target city")
+    business_type: str = Field(..., min_length=1, max_length=64, description="Business type")
+    festival: str = Field(..., min_length=1, max_length=128, description="Festival ID")
+    language: str = Field(..., min_length=1, max_length=32, description="Language of the campaign text")
+    cta: Optional[str] = Field(default=None, max_length=256, description="Optional call-to-action")
+    offer: Optional[str] = Field(default=None, max_length=256, description="Optional offer/hook")
+    exclude_id: Optional[str] = Field(default=None, max_length=128, description="Exclude expert example id")
+
+
+class EvaluationCompareResponse(BaseModel):
+    similarity_score: float
+    best_match: Dict[str, Any]
+    matched_examples: int
+    cultural_safety: Dict[str, Any]
+    warnings: List[str]
+
+
+@router.post("/compare", response_model=EvaluationCompareResponse)
+async def compare_campaign(request: EvaluationCompareRequest):
+    """Compare a generated campaign to expert examples."""
+
+    city_key = validate_city(request.city)
+    validate_festival(request.festival)
+    business_key = validate_business_type(request.business_type)
+    language_key = validate_languages([request.language])[0]
+
+    return compare_campaign_to_experts(
+        text=request.text,
+        city=city_key,
+        festival=request.festival,
+        business_type=business_key,
+        language=language_key,
+        cta=request.cta,
+        offer=request.offer,
+        exclude_id=request.exclude_id,
+    )

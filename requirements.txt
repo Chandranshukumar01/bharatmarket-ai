@@ -1,0 +1,18 @@
+# BharatMarket AI - Dependency entrypoint
+# Python 3.11+
+#
+# Core runtime:
+#   pip install -r requirements/base.txt
+# Optional extras:
+#   pip install -r requirements/extras.txt
+# Optional ML stack:
+#   pip install -r requirements/ml.txt
+# Dev/test tools:
+#   pip install -r requirements/dev.txt
+
+-r requirements/base.txt
+
+# Optional stacks (uncomment as needed)
+# -r requirements/extras.txt
+# -r requirements/ml.txt
+# -r requirements/dev.txt

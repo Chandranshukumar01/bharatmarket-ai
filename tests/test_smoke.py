@@ -1,0 +1,35 @@
+import os
+
+from fastapi.testclient import TestClient
+
+# from backend.api.main import app -> Removed global import
+# client = TestClient(app) -> Removed global client
+
+def _headers():
+    # Helper for headers if needed, though TEST_MODE should bypass auth
+    api_key = os.getenv("API_KEY", "")
+    return {"x-api-key": api_key} if api_key else {}
+
+
+
+def test_root_ok(client):
+    r = client.get("/", headers=_headers())
+    assert r.status_code == 200
+    data = r.json()
+    assert data["status"] == "running"
+
+
+def test_health_ok(client):
+    r = client.get("/health", headers=_headers())
+    assert r.status_code == 200
+    data = r.json()
+    assert data["status"] == "healthy"
+
+
+def test_metrics_ok(client):
+    r = client.get("/metrics", headers=_headers())
+    assert r.status_code == 200
+
+
+
+

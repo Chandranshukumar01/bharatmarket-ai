@@ -1,0 +1,41 @@
+# Optional integrations & extras
+# Install via: pip install -r requirements/extras.txt
+
+# Vector & graph databases
+chromadb>=0.4.22
+# neo4j>=5.15.0  <-- Removed for Zero Cost Stack
+qdrant-client>=1.7.0
+weaviate-client>=3.26.0
+faiss-cpu>=1.7.4
+
+# Databases & cache clients
+psycopg2-binary>=2.9.9
+redis>=5.0.1
+sqlalchemy>=2.0.25
+asyncpg>=0.29.0
+alembic>=1.13.1
+
+# Observability & evaluation
+langfuse>=2.7.0
+opentelemetry-api>=1.22.0
+opentelemetry-sdk>=1.22.0
+opentelemetry-instrumentation-fastapi>=0.43b0
+evidently>=0.4.12
+
+# Streamlit frontend
+streamlit>=1.30.0
+plotly>=5.18.0
+altair>=5.2.0
+
+# Scraping tools
+newspaper3k>=0.2.8
+trafilatura>=1.6.3
+beautifulsoup4>=4.12.3
+lxml>=5.1.0
+
+# Multimodal
+Pillow>=10.2.0
+opencv-python>=4.9.0
+
+# Data validation
+great-expectations>=0.18.8

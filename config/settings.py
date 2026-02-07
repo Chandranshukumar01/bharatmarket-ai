@@ -1,0 +1,238 @@
+# BharatMarket AI - Configuration Settings
+
+from pydantic_settings import BaseSettings
+from pydantic import Field
+from typing import List
+from functools import lru_cache
+
+
+class Settings(BaseSettings):
+    """Application configuration loaded from environment variables."""
+    
+    # ============================================
+    # Application Settings
+    # ============================================
+    app_name: str = "BharatMarket AI"
+    app_env: str = "development"
+    debug: bool = False
+    log_level: str = "INFO"
+    
+    # ============================================
+    # API Keys
+    # ============================================
+    google_api_key: str = Field(default="", env="GOOGLE_API_KEY")
+    google_model: str = Field(default="gemini-2.5-flash-lite", env="GOOGLE_MODEL")
+    openai_api_key: str = Field(default="", env="OPENAI_API_KEY")
+    timegpt_api_key: str = Field(default="", env="TIMEGPT_API_KEY")
+    timegpt_model: str = Field(default="timegpt-1", env="TIMEGPT_MODEL")
+    langfuse_public_key: str = Field(default="", env="LANGFUSE_PUBLIC_KEY")
+    langfuse_secret_key: str = Field(default="", env="LANGFUSE_SECRET_KEY")
+    langfuse_host: str = Field(default="https://cloud.langfuse.com", env="LANGFUSE_HOST")
+    
+    # ============================================
+    # Database Configuration
+    # ============================================
+    database_url: str = Field(
+        default="sqlite:///./data/bharatmarket.db",
+        env="DATABASE_URL"
+    )
+    redis_url: str = Field(default="redis://localhost:6379/0", env="REDIS_URL")
+    chroma_persist_directory: str = Field(default="./data/embeddings/chromadb", env="CHROMA_PERSIST_DIRECTORY")
+    chroma_collection_name: str = Field(default="bharatmarket_campaigns", env="CHROMA_COLLECTION_NAME")
+
+    neo4j_uri: str = Field(default="bolt://localhost:7687", env="NEO4J_URI")
+    neo4j_user: str = Field(default="neo4j", env="NEO4J_USER")
+    neo4j_password: str = Field(default="", env="NEO4J_PASSWORD")
+    neo4j_vector_index: str = Field(default="festival_embeddings", env="NEO4J_VECTOR_INDEX")
+    neo4j_vector_dimensions: int = Field(default=64, env="NEO4J_VECTOR_DIMENSIONS")
+    neo4j_vector_similarity: str = Field(default="cosine", env="NEO4J_VECTOR_SIMILARITY")
+    
+    # ============================================
+    # Supabase Settings (Added for Zero Cost Stack)
+    # ============================================
+    supabase_url: str = Field(default="", env="SUPABASE_URL")
+    supabase_key: str = Field(default="", env="SUPABASE_KEY")
+    supabase_service_key: str = Field(default="", env="SUPABASE_SERVICE_KEY")
+
+    clerk_publishable_key: str = Field(default="", env="CLERK_PUBLISHABLE_KEY")
+    clerk_secret_key: str = Field(default="", env="CLERK_SECRET_KEY")
+    clerk_frontend_api: str = Field(default="", env="CLERK_FRONTEND_API")
+
+    # ============================================
+    # Target Scope (Confirmed)
+    # ============================================
+    target_cities: List[str] = ["jaipur", "lucknow", "surat", "mumbai"]
+    target_languages: List[str] = ["hindi", "gujarati", "tamil", "english"]
+    target_business_types: List[str] = ["jewelry", "textiles", "electronics", "retail", "food", "fashion", "decor"]
+    
+    # ============================================
+    # Model Configuration
+    # ============================================
+    llm_model: str = "gemini-1.5-flash"
+    llm_temperature: float = 0.7
+    llm_max_tokens: int = 2048
+    indicbert_model: str = "ai4bharat/indic-bert"
+    langgraph_checkpointer: str = Field(default="memory", env="LANGGRAPH_CHECKPOINTER")
+    langgraph_postgres_url: str = Field(default="", env="LANGGRAPH_POSTGRES_URL")
+    
+    # ============================================
+    # Feature Flags
+    # ============================================
+    enable_cultural_safety_check: bool = True
+    enable_confidence_scoring: bool = True
+    enable_observability: bool = True
+
+    # ============================================
+    # Security & Rate Limiting
+    # ============================================
+    api_key: str = Field(default="", env="API_KEY")
+    rate_limit_requests: int = Field(default=100, env="RATE_LIMIT_REQUESTS")
+    rate_limit_window: int = Field(default=60, env="RATE_LIMIT_WINDOW")
+
+    max_request_body_bytes: int = Field(default=1048576, env="MAX_REQUEST_BODY_BYTES")
+
+    # ============================================
+    # CORS
+    # ============================================
+    cors_origins: List[str] = Field(
+        default_factory=lambda: ["http://localhost:3000"],
+        env="CORS_ORIGINS",
+    )
+    cors_origin_regex: str = Field(
+        default=r"https://.*\.vercel\.app|http://localhost:\d+",
+        env="CORS_ORIGIN_REGEX",
+    )
+    cors_allow_methods: List[str] = Field(
+        default_factory=lambda: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
+        env="CORS_ALLOW_METHODS",
+    )
+    cors_allow_headers: List[str] = Field(
+        default_factory=lambda: ["Content-Type", "Authorization", "Accept", "Origin", "X-Requested-With"],
+        env="CORS_ALLOW_HEADERS",
+    )
+    cors_allow_credentials: bool = Field(default=True, env="CORS_ALLOW_CREDENTIALS")
+    
+    class Config:
+        env_file = ".env"
+        env_file_encoding = "utf-8"
+        extra = "ignore"  # Allow extra env vars not defined in Settings
+
+
+@lru_cache()
+def get_settings() -> Settings:
+    """Get cached settings instance."""
+    return Settings()
+
+
+# City configurations with regional context
+CITY_CONFIG = {
+    "jaipur": {
+        "state": "Rajasthan",
+        "region": "North India",
+        "tier": 2,
+        "primary_language": "hindi",
+        "secondary_languages": ["english", "marwari"],
+        "key_festivals": ["diwali", "teej", "gangaur", "holi"],
+        "key_sectors": ["jewelry", "textiles", "handicrafts", "tourism"],
+        "cultural_notes": {
+            "color_preferences": ["pink", "orange", "gold"],
+            "pricing_psychology": "odd_endings_preferred",  # ₹999, ₹1499
+            "communication_style": "warm_traditional"
+        }
+    },
+    "lucknow": {
+        "state": "Uttar Pradesh",
+        "region": "Central India",
+        "tier": 2,
+        "primary_language": "hindi",
+        "secondary_languages": ["english", "urdu"],
+        "key_festivals": ["diwali", "eid", "holi", "navratri"],
+        "key_sectors": ["textiles", "chikan_embroidery", "food", "electronics"],
+        "cultural_notes": {
+            "color_preferences": ["white", "pastel", "gold"],
+            "pricing_psychology": "round_numbers_preferred",  # ₹1000, ₹1500
+            "communication_style": "refined_nawabi"
+        }
+    },
+    "surat": {
+        "state": "Gujarat",
+        "region": "West India",
+        "tier": 2,
+        "primary_language": "gujarati",
+        "secondary_languages": ["hindi", "english"],
+        "key_festivals": ["navratri", "diwali", "uttarayan", "janmashtami"],
+        "key_sectors": ["textiles", "diamonds", "jewelry", "manufacturing"],
+        "cultural_notes": {
+            "color_preferences": ["bright", "festive", "red", "green"],
+            "pricing_psychology": "auspicious_endings",  # ₹1011, ₹1051
+            "communication_style": "business_friendly_warm"
+        }
+    }
+}
+
+
+# Business type configurations
+BUSINESS_CONFIG = {
+    "jewelry": {
+        "avg_ticket_size": "high",
+        "purchase_frequency": "low",
+        "festival_sensitivity": "very_high",
+        "peak_festivals": ["diwali", "akshaya_tritiya", "dhanteras", "karwa_chauth"],
+        "marketing_channels": ["whatsapp", "local_newspaper", "instagram"],
+        "key_emotions": ["tradition", "investment", "gifting", "celebration"]
+    },
+    "textiles": {
+        "avg_ticket_size": "medium",
+        "purchase_frequency": "medium",
+        "festival_sensitivity": "high",
+        "peak_festivals": ["diwali", "eid", "navratri", "durga_puja", "pongal"],
+        "marketing_channels": ["whatsapp", "sms", "facebook", "local_newspaper"],
+        "key_emotions": ["fashion", "tradition", "family", "celebration"]
+    },
+    "electronics": {
+        "avg_ticket_size": "high",
+        "purchase_frequency": "low",
+        "festival_sensitivity": "high",
+        "peak_festivals": ["diwali", "new_year", "independence_day", "republic_day"],
+        "marketing_channels": ["whatsapp", "sms", "google_ads", "youtube"],
+        "key_emotions": ["upgrade", "gifting", "deals", "aspiration"]
+    }
+}
+
+
+# Language configurations
+LANGUAGE_CONFIG = {
+    "hindi": {
+        "code": "hi",
+        "script": "Devanagari",
+        "coverage": ["jaipur", "lucknow"],
+        "indicbert_support": True,
+        "marketing_tone": {
+            "formal": "आप (aap)",
+            "casual": "तुम (tum)",
+            "recommended": "आप (respectful)"
+        }
+    },
+    "gujarati": {
+        "code": "gu",
+        "script": "Gujarati",
+        "coverage": ["surat"],
+        "indicbert_support": True,
+        "marketing_tone": {
+            "formal": "તમે (tame)",
+            "casual": "તું (tu)",
+            "recommended": "તમે (business-friendly)"
+        }
+    },
+    "tamil": {
+        "code": "ta",
+        "script": "Tamil",
+        "coverage": [],  # Future expansion
+        "indicbert_support": True,
+        "marketing_tone": {
+            "formal": "நீங்கள் (neengal)",
+            "casual": "நீ (nee)",
+            "recommended": "நீங்கள் (respectful)"
+        }
+    }
+}

@@ -1,0 +1,27 @@
+# ML + forecasting stack (optional)
+# Install via: pip install -r requirements/ml.txt
+
+# ML models & forecasting
+scikit-learn>=1.4.0
+xgboost>=2.0.3
+lightgbm>=4.2.0
+catboost>=1.2.2
+prophet>=1.1.5
+nixtla>=0.7.0
+optuna>=3.5.0
+
+# Data processing
+numpy>=1.26.0
+pandas>=2.2.0
+dask>=2024.1.0
+
+# NLP & language tooling
+transformers>=4.37.0
+torch>=2.1.0
+sentencepiece>=0.1.99
+peft>=0.8.0
+bitsandbytes>=0.42.0
+indic-nlp-library>=0.92
+
+# Explainability
+shap>=0.44.0
