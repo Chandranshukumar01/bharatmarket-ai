@@ -21,9 +21,9 @@ import {
     TableRow,
 } from "../../../components/ui/table";
 import { PerformanceCharts } from "../../../components/analytics/performance-charts";
-import { analyticsAggregator } from "../../../lib/analytics-aggregator";
-import { useInsights } from "../../../lib/insight-engine";
-import { useDashboardView } from "../../../lib/dashboard-view-manager";
+import { analyticsAggregator } from "../../../../lib/analytics-aggregator";
+import { useInsights } from "../../../../lib/insight-engine";
+import { useDashboardView } from "../../../../lib/dashboard-view-manager";
 import { Button } from "../../../components/ui/button";
 
 export default function DashboardPage() {
@@ -53,7 +53,7 @@ export default function DashboardPage() {
 
                     // Initialize Filtering Engine
                     // Dynamically import to avoid server-side issues if any
-                    import("../../../lib/filtering-engine").then(({ filteringEngine, prepareCampaignsForIndexing }) => {
+                    import("../../../../lib/filtering-engine").then(({ filteringEngine, prepareCampaignsForIndexing }) => {
                         const indexed = prepareCampaignsForIndexing(campaigns);
                         filteringEngine.indexCampaigns(indexed);
                     });
@@ -83,7 +83,7 @@ export default function DashboardPage() {
             return;
         }
 
-        import("../../../lib/filtering-engine").then(({ filteringEngine, prepareCampaignsForIndexing }) => {
+        import("../../../../lib/filtering-engine").then(({ filteringEngine, prepareCampaignsForIndexing }) => {
             // Re-index to be safe (or could maintain state)
             const indexed = prepareCampaignsForIndexing(recentCampaigns);
             filteringEngine.indexCampaigns(indexed);
