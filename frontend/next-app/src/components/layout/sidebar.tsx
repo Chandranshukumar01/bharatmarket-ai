@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { cn } from "../../lib/utils";
 import {
     LayoutDashboard,
     PlusCircle,
@@ -17,11 +17,11 @@ import {
     Sun,
     Activity
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Button } from "../../components/ui/button";
+import { ScrollArea } from "../../components/ui/scroll-area";
+import { Sheet, SheetContent, SheetTrigger } from "../../components/ui/sheet";
 import { useState, useEffect } from "react";
-import { themeManager } from "@/lib/theme-manager";
+import { themeManager } from "../../lib/theme-manager";
 
 const routes = [
     {

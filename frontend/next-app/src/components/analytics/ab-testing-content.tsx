@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { ArrowUpRight, CheckCircle2, FlaskConical, Users, Play, BarChart2 } from "lucide-react";
-import { abTestingFramework, useABTest } from "@/lib/ab-testing-framework";
+import { abTestingFramework, useABTest } from "../../lib/ab-testing-framework";
 
 const ABPerformanceChart = dynamic(() => import("./ab-performance-chart"), {
     ssr: false,
