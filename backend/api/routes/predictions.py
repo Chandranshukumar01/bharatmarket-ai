@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from typing import List, Optional
 import logging
+from fastapi_cache.decorator import cache
 
 from backend.services.analytics_store import record_prediction
 from backend.services.prediction_service import (
@@ -56,11 +57,45 @@ class FestivalPredictionResponse(BaseModel):
 
 
 @router.post("/festival", response_model=FestivalPredictionResponse)
+@cache(expire=3600)
 async def predict_festival_sales(request: FestivalPredictionRequest):
     """
-    Predict sales uplift for a specific festival
+    Predict sales uplift for a specific festival.
     
-    Uses ensemble of TimeGPT, XGBoost, LightGBM, and CatBoost
+    Uses an ensemble of TimeGPT, XGBoost, LightGBM, and CatBoost models
+    combined with GraphRAG cultural context for hyperlocal predictions.
+    
+    **Example Request:**
+    ```json
+    {
+        "city": "jaipur",
+        "business_type": "jewelry",
+        "festival": "dhanteras_2024",
+        "historical_avg_daily_sales": 50000
+    }
+    ```
+    
+    **Example Response:**
+    ```json
+    {
+        "prediction": {
+            "expected_uplift_percent": 45.2,
+            "predicted_daily_sales": 72600,
+            "confidence_interval": [65000, 82000]
+        },
+        "factors": {
+            "city_festival_match": 1.3,
+            "business_sensitivity": 1.5,
+            "historical_trend": 1.1
+        },
+        "comparison": {
+            "last_year_uplift": 42.0,
+            "industry_avg": 35.0
+        },
+        "confidence": 0.85,
+        "model_used": "ensemble_v1"
+    }
+    ```
     """
     try:
         city_key = validate_city(request.city)
@@ -106,6 +141,7 @@ async def predict_festival_sales(request: FestivalPredictionRequest):
 
 
 @router.get("/festivals/{city}")
+@cache(expire=3600)
 async def get_upcoming_festivals(city: str, limit: int = 5):
     """Get upcoming festivals for a city"""
     from backend.services.config_loader import load_festivals, load_cities
@@ -138,6 +174,7 @@ async def get_upcoming_festivals(city: str, limit: int = 5):
 
 
 @router.post("/batch-predict")
+@cache(expire=3600)
 async def batch_predict_festivals(cities: List[str], festival: str):
     """Batch prediction for multiple cities"""
     from backend.services.prediction_service import predict_festival_sales as predict_service

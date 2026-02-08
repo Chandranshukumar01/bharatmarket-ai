@@ -2,6 +2,7 @@
 
 import { Sidebar } from "../../components/layout/sidebar";
 import { TopNav } from "../../components/layout/topnav";
+import DemoBadge from "../../components/demo-badge";
 import { useEffect } from "react";
 
 // Smart Warm-up: Silently wake up the Render backend when dashboard loads
@@ -31,6 +32,7 @@ export default function DashboardLayout({
                 <TopNav />
                 {children}
             </main>
+            <DemoBadge />
         </div>
     );
 }

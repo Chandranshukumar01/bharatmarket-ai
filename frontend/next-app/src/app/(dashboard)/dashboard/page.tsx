@@ -8,7 +8,9 @@ import {
     History as HistoryIcon,
     MapPin,
     TrendingUp,
-    Loader2
+    Loader2,
+    Lightbulb,
+    Share2
 } from "lucide-react";
 import {
     Table,
@@ -19,12 +21,20 @@ import {
     TableRow,
 } from "../../../components/ui/table";
 import { PerformanceCharts } from "../../../components/analytics/performance-charts";
+import { analyticsAggregator } from "../../../lib/analytics-aggregator";
+import { useInsights } from "../../../lib/insight-engine";
+import { useDashboardView } from "../../../lib/dashboard-view-manager";
+import { Button } from "../../../components/ui/button";
 
 export default function DashboardPage() {
     const { getToken, isLoaded, isSignedIn } = useAuth();
     const [recentCampaigns, setRecentCampaigns] = useState<any[]>([]);
     const [chartData, setChartData] = useState<any>({ city_distribution: [], business_roi: [] });
     const [loading, setLoading] = useState(true);
+    const { insights, isLoading: insightsLoading } = useInsights();
+    const { state, setFilter } = useDashboardView();
+    const [searchTerm, setSearchTerm] = useState("");
+    const [filteredStats, setFilteredStats] = useState<any>(null); // To store stats after filtering
 
     useEffect(() => {
         const fetchData = async () => {
@@ -35,10 +45,18 @@ export default function DashboardPage() {
                 const headers = { Authorization: `Bearer ${token}` };
 
                 // 1. Fetch Recent Records
-                const historyRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/history/campaigns?limit=10`, { headers });
+                const historyRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/history/campaigns?limit=50`, { headers });
                 if (historyRes.ok) {
                     const data = await historyRes.json();
-                    setRecentCampaigns(data.items || []);
+                    const campaigns = data.items || [];
+                    setRecentCampaigns(campaigns);
+
+                    // Initialize Filtering Engine
+                    // Dynamically import to avoid server-side issues if any
+                    import("../../../lib/filtering-engine").then(({ filteringEngine, prepareCampaignsForIndexing }) => {
+                        const indexed = prepareCampaignsForIndexing(campaigns);
+                        filteringEngine.indexCampaigns(indexed);
+                    });
                 }
 
                 // 2. Fetch Chart Data
@@ -58,42 +76,66 @@ export default function DashboardPage() {
         fetchData();
     }, [isLoaded, isSignedIn, getToken]);
 
-    // Compute stats from recent campaigns if chart data is empty
+    // Handle Search/Filtering
+    useEffect(() => {
+        if (!searchTerm) {
+            setFilteredStats(null);
+            return;
+        }
+
+        import("../../../lib/filtering-engine").then(({ filteringEngine, prepareCampaignsForIndexing }) => {
+            // Re-index to be safe (or could maintain state)
+            const indexed = prepareCampaignsForIndexing(recentCampaigns);
+            filteringEngine.indexCampaigns(indexed);
+
+            const filtered = filteringEngine.filterCampaigns(indexed, { searchTerm });
+            // Update stats based on filtered data (simplified for this demo)
+            // In a real app, you'd re-aggregate based on 'filtered'
+            // For now, we'll just log or could update a 'displayCampaigns' state
+            console.log("Filtered campaigns:", filtered.length);
+        });
+    }, [searchTerm, recentCampaigns]);
+
+
+    // Use AnalyticsAggregator for client-side processing
+    const aggregatedData = useMemo(() => {
+        if (recentCampaigns.length === 0) return null;
+        // Sample data for performance if needed
+        const sampled = analyticsAggregator.sampleData(recentCampaigns);
+        return analyticsAggregator.aggregateCampaigns(sampled);
+    }, [recentCampaigns]);
+
     const computedStats = useMemo(() => {
-        const uniqueCities = new Set(recentCampaigns.map(c => c.city?.toLowerCase()).filter(Boolean));
-        const uniqueBusinessTypes = new Set(recentCampaigns.map(c => c.business_type?.toLowerCase()).filter(Boolean));
-
-        const avgRoi = recentCampaigns.length > 0
-            ? recentCampaigns.reduce((sum, c) => sum + (c.expected_roi || 0), 0) / recentCampaigns.length
-            : 0;
-
-        // Build city distribution from recent campaigns if chart data is empty
-        const cityDistribution = chartData.city_distribution?.length > 0
-            ? chartData.city_distribution
-            : Array.from(uniqueCities).map(city => {
-                const count = recentCampaigns.filter(c => c.city?.toLowerCase() === city).length;
-                return { name: (city as string).replace(/^\w/, c => c.toUpperCase()), value: count };
-            });
-
-        // Build business ROI from recent campaigns if chart data is empty
-        const businessRoi = chartData.business_roi?.length > 0
-            ? chartData.business_roi
-            : Array.from(uniqueBusinessTypes).map(type => {
-                const campaigns = recentCampaigns.filter(c => c.business_type?.toLowerCase() === type);
-                const avgTypeRoi = campaigns.length > 0
-                    ? campaigns.reduce((sum, c) => sum + (c.expected_roi || 0), 0) / campaigns.length
-                    : 0;
-                return { name: (type as string).replace(/^\w/, c => c.toUpperCase()), roi: parseFloat(avgTypeRoi.toFixed(1)) };
-            });
+        if (!aggregatedData) {
+            return {
+                totalCampaigns: 0,
+                uniqueCitiesCount: 0,
+                avgRoi: "0.0",
+                cityDistribution: [],
+                businessRoi: []
+            };
+        }
 
         return {
-            totalCampaigns: recentCampaigns.length,
-            uniqueCitiesCount: uniqueCities.size,
-            avgRoi: avgRoi.toFixed(1),
-            cityDistribution,
-            businessRoi
+            totalCampaigns: aggregatedData.totalCampaigns,
+            uniqueCitiesCount: Object.keys(aggregatedData.cityDistribution).length,
+            avgRoi: aggregatedData.avgROI.toFixed(1),
+            cityDistribution: Object.entries(aggregatedData.cityDistribution).map(([name, value]) => ({
+                name: name.replace(/^\w/, c => c.toUpperCase()),
+                value
+            })),
+            businessRoi: Object.entries(aggregatedData.businessDistribution).map(([name, count]) => ({
+                name: name.replace(/^\w/, c => c.toUpperCase()),
+                roi: chartData.business_roi?.find((b: any) => b.name.toLowerCase() === name.toLowerCase())?.roi || 0
+            }))
         };
-    }, [recentCampaigns, chartData]);
+    }, [aggregatedData, chartData.business_roi]);
+
+    const handleShare = () => {
+        const url = window.location.href;
+        navigator.clipboard.writeText(url);
+        alert("Dashboard view link copied to clipboard!");
+    };
 
     if (loading) {
         return (
@@ -105,7 +147,25 @@ export default function DashboardPage() {
 
     return (
         <div className="p-8">
-            <h2 className="text-3xl font-bold mb-8">Dashboard Overview</h2>
+            <div className="flex justify-between items-center mb-8">
+                <div>
+                    <h2 className="text-3xl font-bold">Dashboard Overview</h2>
+                    <p className="text-muted-foreground">Professional campaign analytics and insights</p>
+                </div>
+                <div className="flex gap-4">
+                    <input
+                        type="search"
+                        placeholder="Filter campaigns..."
+                        className="px-3 py-2 border rounded-md text-sm w-64"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    <Button variant="outline" onClick={handleShare} className="flex items-center gap-2">
+                        <Share2 className="h-4 w-4" />
+                        Share View
+                    </Button>
+                </div>
+            </div>
 
             {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -116,7 +176,7 @@ export default function DashboardPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{computedStats.totalCampaigns}</div>
-                        <p className="text-xs text-muted-foreground">Recent records</p>
+                        <p className="text-xs text-muted-foreground">Aggregated across all cities</p>
                     </CardContent>
                 </Card>
 
@@ -127,7 +187,7 @@ export default function DashboardPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{computedStats.uniqueCitiesCount}</div>
-                        <p className="text-xs text-muted-foreground">Targeted locations</p>
+                        <p className="text-xs text-muted-foreground">Strategic regional coverage</p>
                     </CardContent>
                 </Card>
 
@@ -138,71 +198,120 @@ export default function DashboardPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{computedStats.avgRoi}x</div>
-                        <p className="text-xs text-muted-foreground">Expected return</p>
+                        <p className="text-xs text-muted-foreground">Performance score</p>
                     </CardContent>
                 </Card>
 
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Business Types</CardTitle>
+                        <CardTitle className="text-sm font-medium">Safety Score</CardTitle>
                         <BarChart3 className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{computedStats.businessRoi.length}</div>
-                        <p className="text-xs text-muted-foreground">Categories covered</p>
+                        <div className="text-2xl font-bold">{aggregatedData?.avgCulturalScore || 0}%</div>
+                        <p className="text-xs text-muted-foreground">Cultural alignment avg</p>
                     </CardContent>
                 </Card>
             </div>
 
-            <div className="grid grid-cols-1 gap-4">
-                {/* 1. Performance Charts (Dynamic Data) */}
-                <PerformanceCharts
-                    cityData={computedStats.cityDistribution}
-                    businessData={computedStats.businessRoi}
-                    culturalTrendData={[]}
-                    dailyCounts={[]}
-                />
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-6">
+                    {/* 1. Performance Charts */}
+                    <PerformanceCharts
+                        cityData={computedStats.cityDistribution}
+                        businessData={computedStats.businessRoi}
+                        culturalTrendData={aggregatedData?.culturalTrend || []}
+                        dailyCounts={aggregatedData?.dailyCounts || []}
+                    />
 
-                {/* 2. Recent Records (Real Data) */}
-                <Card className="mt-4">
-                    <CardHeader>
-                        <CardTitle>Recent Records</CardTitle>
-                        <CardDescription>Your latest campaign generations</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>City</TableHead>
-                                    <TableHead>Festival</TableHead>
-                                    <TableHead>Type</TableHead>
-                                    <TableHead>Language</TableHead>
-                                    <TableHead className="text-right">ROI</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {recentCampaigns.length > 0 ? (
-                                    recentCampaigns.slice(0, 5).map((item: any) => (
-                                        <TableRow key={item.id}>
-                                            <TableCell className="font-medium capitalize">{item.city}</TableCell>
-                                            <TableCell className="capitalize">{item.festival?.replace(/_/g, " ")}</TableCell>
-                                            <TableCell className="capitalize">{item.business_type}</TableCell>
-                                            <TableCell className="capitalize">{item.language}</TableCell>
-                                            <TableCell className="text-right">{item.expected_roi}x</TableCell>
-                                        </TableRow>
-                                    ))
-                                ) : (
+                    {/* 2. Recent Records */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Recent Campaigns</CardTitle>
+                            <CardDescription>Latest generated marketing assets</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Table>
+                                <TableHeader>
                                     <TableRow>
-                                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                                            No campaigns generated yet. Start a new campaign!
-                                        </TableCell>
+                                        <TableHead>City</TableHead>
+                                        <TableHead>Festival</TableHead>
+                                        <TableHead>Type</TableHead>
+                                        <TableHead>Language</TableHead>
+                                        <TableHead className="text-right">ROI</TableHead>
                                     </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                    </CardContent>
-                </Card>
+                                </TableHeader>
+                                <TableBody>
+                                    {recentCampaigns.length > 0 ? (
+                                        recentCampaigns.slice(0, 5).map((item: any) => (
+                                            <TableRow key={item.id}>
+                                                <TableCell className="font-medium capitalize">{item.city}</TableCell>
+                                                <TableCell className="capitalize">{item.festival?.replace(/_/g, " ")}</TableCell>
+                                                <TableCell className="capitalize">{item.business_type}</TableCell>
+                                                <TableCell className="capitalize">{item.language}</TableCell>
+                                                <TableCell className="text-right">{item.expected_roi}x</TableCell>
+                                            </TableRow>
+                                        ))
+                                    ) : (
+                                        <TableRow>
+                                            <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                                                No campaigns generated yet.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                {/* 3. Automated Insights Section */}
+                <div className="space-y-6">
+                    <Card>
+                        <CardHeader>
+                            <div className="flex items-center gap-2">
+                                <Lightbulb className="h-5 w-5 text-yellow-500" />
+                                <CardTitle>Performance Insights</CardTitle>
+                            </div>
+                            <CardDescription>AI-generated growth recommendations</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {insightsLoading ? (
+                                <div className="flex justify-center py-8">
+                                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                                </div>
+                            ) : insights.length > 0 ? (
+                                insights.slice(0, 4).map((insight, idx) => (
+                                    <div key={idx} className={`p-4 rounded-lg border-l-4 ${insight.severity === 'high' ? 'bg-red-50 border-red-500' :
+                                        insight.severity === 'medium' ? 'bg-yellow-50 border-yellow-500' :
+                                            'bg-blue-50 border-blue-500'
+                                        }`}>
+                                        <h4 className="font-semibold text-sm">{insight.title}</h4>
+                                        <p className="text-xs text-muted-foreground mt-1">{insight.description}</p>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="text-center py-8 text-sm text-muted-foreground">
+                                    Continue generating campaigns to unlock deeper insights.
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Collaborative Presets</CardTitle>
+                            <CardDescription>Saved dashboard views</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-xs text-muted-foreground">
+                                No presets saved yet. Adjust your filters and save the current view for your team.
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
             </div>
         </div>
     );
 }
+

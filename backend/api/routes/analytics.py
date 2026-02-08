@@ -3,37 +3,41 @@ Analytics & Metrics API Routes
 Real-time dashboards, A/B testing, and model performance tracking
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
+from typing import Dict, Any
 
 from backend.services.analytics_store import (
-    get_business_analytics as get_business_analytics_store,
-    get_city_analytics as get_city_analytics_store,
-    get_model_performance as get_model_performance_store,
-    get_overview_metrics as get_overview_metrics_store,
-    get_dashboard_charts as get_dashboard_charts_store,
-    get_cultural_safety_trend as get_cultural_safety_trend_store,
-    get_daily_campaign_counts as get_daily_campaign_counts_store,
+    get_business_analytics,
+    get_city_analytics,
+    get_model_performance,
+    get_overview_metrics,
+    get_dashboard_charts,
+    get_cultural_safety_trend,
+    get_daily_campaign_counts,
+    get_ab_testing_results,
 )
 
 router = APIRouter()
 
 
 @router.get("/metrics/overview")
-async def get_metrics_overview():
-    """Get overall system metrics"""
-    return get_overview_metrics_store()
+async def get_overview(response: Response):
+    """Get high-level overview metrics with Edge Cache"""
+    response.headers["Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=600"
+    return get_overview_metrics()
 
 
 @router.get("/metrics/charts")
-async def get_dashboard_charts():
-    """Get data for dashboard visualization with enhanced analytics"""
-    return get_dashboard_charts_store()
+async def get_dashboard_charts(response: Response):
+    """Get data for dashboard visualization with Edge Cache"""
+    response.headers["Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=600"
+    return get_dashboard_charts()
 
 
 @router.get("/metrics/cultural-trend")
 async def get_cultural_safety_trend(days: int = 7):
     """Get cultural safety score trend for specified number of days"""
-    return get_cultural_safety_trend_store(days)
+    return get_cultural_safety_trend(days)
 
 
 @router.get("/metrics/daily-counts")

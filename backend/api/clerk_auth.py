@@ -64,9 +64,10 @@ class ClerkAuthMiddleware(BaseHTTPMiddleware):
         if any(request.url.path.startswith(p) for p in self.public_paths):
             return await call_next(request)
 
-        # 1.5 Test Bypass
+        # 1.5 Test Bypass (ONLY allowed in non-production environments)
         import os
-        if os.getenv("TEST_MODE") == "true":
+        app_env = os.getenv("APP_ENV", "development").lower()
+        if os.getenv("TEST_MODE") == "true" and app_env != "production":
             return await call_next(request)
 
         # 2. Extract Token

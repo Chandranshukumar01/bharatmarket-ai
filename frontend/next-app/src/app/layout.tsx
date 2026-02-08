@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
+import { PWALoader } from "../components/pwa-loader";
+import { EnhancementLoader } from "../components/enhancement-loader";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -17,13 +19,27 @@ export default function RootLayout({
 }>) {
   return (
     <ClerkProvider>
-      <html lang="en">
+      <html lang="en" suppressHydrationWarning>
+        <head>
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `
+                try {
+                  const theme = localStorage.getItem('theme') || 'system';
+                  const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                  document.documentElement.classList.toggle('dark', isDark);
+                } catch (e) {}
+              `,
+            }}
+          />
+        </head>
         <body className={inter.className}>
           {children}
+          <PWALoader />
+          <EnhancementLoader />
         </body>
       </html>
     </ClerkProvider>
   );
 }
-// Deploy trigger: 2026-02-02T21:45
-// Deploy trigger: manual-fix-v2
+

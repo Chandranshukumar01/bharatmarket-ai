@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     # Model Configuration
     # ============================================
     llm_model: str = "gemini-1.5-flash"
-    llm_temperature: float = 0.7
+    llm_temperature: float = 0.4  # Reduced for consistent cultural outputs
     llm_max_tokens: int = 2048
     indicbert_model: str = "ai4bharat/indic-bert"
     langgraph_checkpointer: str = Field(default="memory", env="LANGGRAPH_CHECKPOINTER")
@@ -166,6 +166,20 @@ CITY_CONFIG = {
             "color_preferences": ["bright", "festive", "red", "green"],
             "pricing_psychology": "auspicious_endings",  # ₹1011, ₹1051
             "communication_style": "business_friendly_warm"
+        }
+    },
+    "mumbai": {
+        "state": "Maharashtra",
+        "region": "West India",
+        "tier": 1,
+        "primary_language": "marathi",
+        "secondary_languages": ["hindi", "english", "gujarati"],
+        "key_festivals": ["ganesh_chaturthi", "diwali", "navratri"],
+        "key_sectors": ["finance", "entertainment", "IT", "textiles"],
+        "cultural_notes": {
+            "color_preferences": ["orange", "red", "green"],
+            "pricing_psychology": "premium_endings",  # ₹999, ₹9999
+            "communication_style": "fast_paced_energetic"
         }
     }
 }

@@ -1,12 +1,78 @@
 from typing import Dict, Any, List, Optional
+import structlog
+from prometheus_client import Counter
 from config.settings import CITY_CONFIG, BUSINESS_CONFIG, get_settings
+from backend.services.clients import get_neo4j_driver
+
+logger = structlog.get_logger(__name__)
+
+# Custom Prometheus Metrics
+GRAPHRAG_QUERIES = Counter(
+    'graphrag_queries_total',
+    'Total GraphRAG queries by source',
+    ['source']  # 'neo4j' or 'simulation'
+)
+
+
+def _fetch_from_neo4j(driver, city: str, festival: str, business_type: str) -> Optional[Dict[str, Any]]:
+    """Execute Cypher query to get real graph context"""
+    query = """
+    MATCH (c:City {name: $city})
+    MATCH (f:Festival {id: $festival})
+    MATCH (b:Business {type: $business_type})
+    
+    // Find relationships
+    OPTIONAL MATCH (c)-[r1:HOSTS]->(f)
+    OPTIONAL MATCH (f)-[r2:IMPACTS]->(b)
+    
+    RETURN 
+        c.name as city,
+        f.name as festival,
+        f.commercial_impact_score as impact,
+        b.festival_sensitivity as sensitivity,
+        r2.uplift_factor as uplift,
+        r2.messaging_angle as angle
+    """
+    try:
+        with driver.session() as session:
+            result = session.run(query, city=city, festival=festival, business_type=business_type).single()
+            if result:
+                return {
+                    "city": result["city"],
+                    "festival": result["festival"],
+                    "avg_uplift_percent": float(result["uplift"] or 15.0),
+                    "demand_multiplier": 1.0 + (float(result["impact"] or 3) / 10.0),
+                    "key_products": [], # Would need another query or richer graph
+                    "peak_window": "2 weeks before festival",
+                    "messaging_angle": result["angle"] or "Celebrate effectively",
+                    "summary": f"Graph-derived insight: {result['angle']}",
+                    "is_simulated": False
+                }
+    except Exception as e:
+        logger.warning("Neo4j query failed", error=str(e))
+        return None
+    return None
 
 
 def get_festival_graph_context(*, city: str, festival: str, business_type: str) -> Dict[str, Any]:
-    """Fetch GraphRAG context from static configuration (Simulated Knowledge Graph).
+    """Fetch GraphRAG context. Tries Neo4j first, falls back to simulation."""
     
-    Replaces Neo4j dependency with zero-cost Python dictionaries for portfolio demo.
-    """
+    # 1. Try Neo4j
+    driver = get_neo4j_driver()
+    if driver:
+        try:
+            real_data = _fetch_from_neo4j(driver, city, festival, business_type)
+            if real_data:
+                logger.info("Served context from Neo4j Graph")
+                GRAPHRAG_QUERIES.labels(source='neo4j').inc()
+                return real_data
+        except Exception as e:
+            logger.warning("Failed to connect to Neo4j", error=str(e))
+    
+    # 2. Fallback to Simulation (Static Config)
+    logger.info("Serving simulated graph context (Fallback)")
+    GRAPHRAG_QUERIES.labels(source='simulation').inc()
+    
     city_key = city.lower()
     festival_key = festival.lower()
     business_key = business_type.lower()
@@ -15,9 +81,9 @@ def get_festival_graph_context(*, city: str, festival: str, business_type: str) 
     biz_data = BUSINESS_CONFIG.get(business_key)
     
     if not city_data or not biz_data:
-        return {}
+        return {"is_simulated": True, "error": "Configuration not found"}
 
-    # 1. Calculate Uplift & Multiplier based on heuristic rules
+    # Calculate Uplift & Multiplier based on heuristic rules
     base_uplift = 15.0
     demand_multiplier = 1.2
     
@@ -40,16 +106,15 @@ def get_festival_graph_context(*, city: str, festival: str, business_type: str) 
     elif sensitivity == "high":
         demand_multiplier *= 1.2
         
-    # 2. Derive Messaging Angle
+    # Derive Messaging Angle
     emotions = biz_data.get("key_emotions", [])
     tone = city_data.get("cultural_notes", {}).get("communication_style", "respectful")
     messaging_angle = f"Focus on {', '.join(emotions[:2])} using a {tone} tone."
 
-    # 3. Create Summary
+    # Create Summary
     avg_uplift = round(base_uplift, 1)
     demand_multiplier = round(demand_multiplier, 1)
     
-    # Explicitly type key_products as List[str] to match original signature
     key_products: list[str] = city_data.get("key_sectors", [])
     
     summary = (
@@ -67,4 +132,5 @@ def get_festival_graph_context(*, city: str, festival: str, business_type: str) 
         "peak_window": "2 weeks before festival",  # Static heuristic
         "messaging_angle": messaging_angle,
         "summary": summary,
+        "is_simulated": True,  # Flag for UI Demo Badge
     }

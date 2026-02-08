@@ -10,7 +10,9 @@ from contextlib import asynccontextmanager
 import logging
 import anyio
 
-from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from prometheus_fastapi_instrumentator import Instrumentator
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.redis import RedisBackend
 from starlette.responses import Response
 
 from config.settings import get_settings
@@ -41,13 +43,23 @@ settings = get_settings()
 async def lifespan(app: FastAPI):
     """Application lifespan manager"""
     logger.info("🚀 Starting BharatMarket AI...")
+    
+    # Init Cache
+    redis = get_redis_client()
+    if redis:
+        FastAPICache.init(RedisBackend(redis), prefix="bharatmarket-cache")
+        logger.info("✅ Redis Cache initialized")
+    else:
+        logger.warning("⚠️ Redis not available, caching disabled")
+
     await setup_checkpointer()
     try:
         await init_db_schema()
     except Exception:
         logger.exception("Failed to initialize Postgres schema")
-    # Initialize databases, models, etc.
+    
     yield
+    
     close_checkpointer()
     close_neo4j_driver()
     close_redis_client()
@@ -63,7 +75,6 @@ app = FastAPI(
 )
 
 app.add_middleware(BodySizeLimitMiddleware, max_body_bytes=settings.max_request_body_bytes)
-# app.add_middleware(APIKeyMiddleware, api_key=settings.api_key)  <-- ClerkAuthMiddleware + Local Secret Fallback used instead
 app.add_middleware(ClerkAuthMiddleware, public_paths=["/", "/health", "/docs", "/openapi.json", "/api/v1/public"])
 app.add_middleware(
     RateLimitMiddleware,
@@ -82,6 +93,9 @@ app.add_middleware(
     allow_methods=settings.cors_allow_methods,
     allow_headers=["*"],
 )
+
+# Instrument Prometheus
+Instrumentator().instrument(app).expose(app)
 
 if settings.enable_observability and FastAPIInstrumentor:
     FastAPIInstrumentor.instrument_app(app)
@@ -144,8 +158,13 @@ async def health_check():
     redis_status = await anyio.to_thread.run_sync(_check_redis)
     neo4j_status = await anyio.to_thread.run_sync(_check_neo4j)
     postgres_status = await _check_postgres()
+    
+    # Simulation mode is active if Neo4j is not available
+    simulation_mode = neo4j_status != "ok"
+    
     return {
         "status": "healthy",
+        "simulation_mode": simulation_mode,
         "dependencies": {
             "postgres": postgres_status,
             "redis": redis_status,
@@ -153,11 +172,6 @@ async def health_check():
         },
         "models": "loaded",
     }
-
-
-@app.get("/metrics")
-async def metrics():
-    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 # Include routers
