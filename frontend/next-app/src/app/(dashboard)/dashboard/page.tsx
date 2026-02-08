@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../../components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "src/components/ui/card";
 import {
     BarChart3,
     History as HistoryIcon,
@@ -19,12 +19,12 @@ import {
     TableHead,
     TableHeader,
     TableRow,
-} from "../../../components/ui/table";
-import { PerformanceCharts } from "../../../components/analytics/performance-charts";
-import { analyticsAggregator } from "../../../lib/analytics-aggregator";
-import { useInsights } from "../../../lib/insight-engine";
-import { useDashboardView } from "../../../lib/dashboard-view-manager";
-import { Button } from "../../../components/ui/button";
+} from "src/components/ui/table";
+import { PerformanceCharts } from "src/components/analytics/performance-charts";
+import { analyticsAggregator } from "src/lib/analytics-aggregator";
+import { useInsights } from "src/lib/insight-engine";
+import { useDashboardView } from "src/lib/dashboard-view-manager";
+import { Button } from "src/components/ui/button";
 
 export default function DashboardPage() {
     const { getToken, isLoaded, isSignedIn } = useAuth();
@@ -53,7 +53,7 @@ export default function DashboardPage() {
 
                     // Initialize Filtering Engine
                     // Dynamically import to avoid server-side issues if any
-                    import("../../../lib/filtering-engine").then(({ filteringEngine, prepareCampaignsForIndexing }) => {
+                    import("src/lib/filtering-engine").then(({ filteringEngine, prepareCampaignsForIndexing }) => {
                         const indexed = prepareCampaignsForIndexing(campaigns);
                         filteringEngine.indexCampaigns(indexed);
                     });
@@ -83,7 +83,7 @@ export default function DashboardPage() {
             return;
         }
 
-        import("../../../lib/filtering-engine").then(({ filteringEngine, prepareCampaignsForIndexing }) => {
+        import("src/lib/filtering-engine").then(({ filteringEngine, prepareCampaignsForIndexing }) => {
             // Re-index to be safe (or could maintain state)
             const indexed = prepareCampaignsForIndexing(recentCampaigns);
             filteringEngine.indexCampaigns(indexed);

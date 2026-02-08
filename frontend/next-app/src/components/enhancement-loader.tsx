@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { accessibilityManager } from "../lib/accessibility-manager";
-import { layoutManager } from "../lib/layout-manager";
-import { dataCleanupManager } from "../lib/data-cleanup-manager";
+import { accessibilityManager } from "src/lib/accessibility-manager";
+import { layoutManager } from "src/lib/layout-manager";
+import { dataCleanupManager } from "src/lib/data-cleanup-manager";
 
 /**
  * EnhancementLoader

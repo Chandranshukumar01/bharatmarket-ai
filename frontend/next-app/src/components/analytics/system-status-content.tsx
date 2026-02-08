@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
-import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
-import { Progress } from "../ui/progress";
-import { ScrollArea } from "../ui/scroll-area";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "src/components/ui/card";
+import { Badge } from "src/components/ui/badge";
+import { Button } from "src/components/ui/button";
+import { Progress } from "src/components/ui/progress";
+import { ScrollArea } from "src/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "src/components/ui/tabs";
 import {
     Activity,
     HardDrive,
@@ -18,8 +18,8 @@ import {
     CheckCircle2,
     XCircle
 } from "lucide-react";
-import { useDataCleanup } from "../../lib/data-cleanup-manager";
-import { useEdgeMetrics } from "../../lib/edge-optimizer";
+import { useDataCleanup } from "src/lib/data-cleanup-manager";
+import { useEdgeMetrics } from "src/lib/edge-optimizer";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 export default function SystemStatusContent() {
