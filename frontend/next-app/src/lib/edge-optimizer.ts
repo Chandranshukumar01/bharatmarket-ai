@@ -126,7 +126,7 @@ class EdgeOptimizer {
     if (cacheKey) {
       return this.metrics.get(cacheKey) || this.createEmptyMetrics();
     }
-    
+
     const allMetrics: Record<string, EdgeMetrics> = {};
     for (const [key, metric] of this.metrics) {
       allMetrics[key] = { ...metric };
@@ -139,17 +139,17 @@ class EdgeOptimizer {
    */
   generateEdgeHeaders(config: CacheConfig, isStale: boolean = false): Headers {
     const headers = new Headers();
-    
+
     if (isStale) {
       headers.set('Cache-Control', `public, max-age=${config.staleWhileRevalidate}, stale-while-revalidate=${config.ttl}`);
     } else {
       headers.set('Cache-Control', `public, max-age=${config.ttl}, stale-while-revalidate=${config.staleWhileRevalidate}`);
     }
-    
+
     if (config.varyHeaders.length > 0) {
       headers.set('Vary', config.varyHeaders.join(', '));
     }
-    
+
     return headers;
   }
 
@@ -165,7 +165,7 @@ class EdgeOptimizer {
 
       // Generate cache key from request
       const cacheKey = this.generateCacheKey(args, config);
-      
+
       // Try to get cached response
       const cached = await this.getCachedResponse(cacheKey);
       if (cached && !cached.isStale) {
@@ -188,7 +188,7 @@ class EdgeOptimizer {
   // Private methods
   private setupDefaultConfigs(): void {
     // Analytics dashboard data (5 minute cache)
-    this.configureRoute('/api/metrics/*', {
+    this.configureRoute('/api/v1/analytics/metrics/*', {
       ttl: 300,
       staleWhileRevalidate: 60,
       tags: ['analytics', 'metrics'],
@@ -196,7 +196,7 @@ class EdgeOptimizer {
     });
 
     // Campaign history (10 minute cache)
-    this.configureRoute('/api/history/*', {
+    this.configureRoute('/api/v1/history/*', {
       ttl: 600,
       staleWhileRevalidate: 120,
       tags: ['campaigns', 'history'],
@@ -247,10 +247,10 @@ class EdgeOptimizer {
     if (!this.metrics.has(cacheKey)) {
       this.metrics.set(cacheKey, this.createEmptyMetrics());
     }
-    
+
     const metrics = this.metrics.get(cacheKey)!;
     metrics[metric] = (metrics[metric] as number) + 1;
-    
+
     // Recalculate hit ratio
     const totalRequests = metrics.hits + metrics.misses + metrics.staleServed;
     metrics.cacheHitRatio = totalRequests > 0 ? metrics.hits / totalRequests : 0;
@@ -260,11 +260,11 @@ class EdgeOptimizer {
     if (!this.metrics.has(cacheKey)) {
       this.metrics.set(cacheKey, this.createEmptyMetrics());
     }
-    
+
     const metrics = this.metrics.get(cacheKey)!;
     const currentAvg = metrics.averageResponseTime;
     const currentHits = metrics.hits;
-    
+
     // Running average calculation
     metrics.averageResponseTime = currentAvg + (responseTime - currentAvg) / (currentHits + 1);
   }
@@ -297,14 +297,14 @@ export const edgeOptimizer = EdgeOptimizer.getInstance();
 
 // Decorator for Edge-optimized API routes
 export function EdgeOptimized(ttl?: number, tags: string[] = []) {
-  return function(target: any, propertyKey: string, descriptor: PropertyDescriptor) {
+  return function (target: any, propertyKey: string, descriptor: PropertyDescriptor) {
     const originalMethod = descriptor.value;
-    
+
     descriptor.value = edgeOptimizer.createEdgeOptimizedHandler(
       originalMethod,
       `/${target.constructor.name}/${propertyKey}`
     );
-    
+
     return descriptor;
   };
 }

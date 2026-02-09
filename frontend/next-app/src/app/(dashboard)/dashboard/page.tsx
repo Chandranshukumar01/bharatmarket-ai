@@ -45,7 +45,7 @@ export default function DashboardPage() {
                 const headers = { Authorization: `Bearer ${token}` };
 
                 // 1. Fetch Recent Records
-                const historyRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/history/campaigns?limit=50`, { headers });
+                const historyRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/history/campaigns?limit=50`, { headers });
                 if (historyRes.ok) {
                     const data = await historyRes.json();
                     const campaigns = data.items || [];
@@ -60,7 +60,7 @@ export default function DashboardPage() {
                 }
 
                 // 2. Fetch Chart Data
-                const chartsRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/metrics/charts`, { headers });
+                const chartsRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/analytics/metrics/charts`, { headers });
                 if (chartsRes.ok) {
                     const data = await chartsRes.json();
                     setChartData(data);

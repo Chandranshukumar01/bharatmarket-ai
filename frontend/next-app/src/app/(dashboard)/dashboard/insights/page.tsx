@@ -8,7 +8,7 @@ import { PerformanceCharts } from "../../../../components/analytics/performance-
 export default function AnalyticsPage() {
     const { getToken, isLoaded, isSignedIn } = useAuth();
     const [chartData, setChartData] = useState<any>({
-        city_distribution: [], 
+        city_distribution: [],
         business_roi: [],
         cultural_safety_trend: [],
         daily_campaign_counts: []
@@ -16,7 +16,7 @@ export default function AnalyticsPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
-    
+
     const fetchData = async () => {
         if (!isLoaded || !isSignedIn) {
             setLoading(false);
@@ -29,7 +29,7 @@ export default function AnalyticsPage() {
             const headers = { Authorization: `Bearer ${token}` };
 
             // Fetch Chart Data from metrics API
-            const chartsRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/metrics/charts`, { headers });
+            const chartsRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/analytics/metrics/charts`, { headers });
             if (chartsRes.ok) {
                 const data = await chartsRes.json();
                 setChartData(data);
@@ -38,7 +38,7 @@ export default function AnalyticsPage() {
             }
 
             // Fetch specific trend data if needed
-            const trendRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/metrics/cultural-trend?days=7`, { headers });
+            const trendRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/analytics/metrics/cultural-trend?days=7`, { headers });
             if (trendRes.ok) {
                 const trendData = await trendRes.json();
                 setChartData((prev: any) => ({
@@ -48,7 +48,7 @@ export default function AnalyticsPage() {
             }
 
             // Also fetch history to compute stats if charts API returns empty
-            const historyRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/history/campaigns?limit=50`, { headers });
+            const historyRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/history/campaigns?limit=50`, { headers });
             if (historyRes.ok) {
                 const historyData = await historyRes.json();
                 const items = historyData.items || [];
@@ -93,7 +93,7 @@ export default function AnalyticsPage() {
                     });
                 }
             }
-            
+
             setLastUpdated(new Date());
         } catch (error) {
             console.error("Failed to fetch analytics data:", error);
@@ -102,13 +102,13 @@ export default function AnalyticsPage() {
             setLoading(false);
         }
     };
-    
+
     // Auto-refresh every 30 seconds
     useEffect(() => {
         const interval = setInterval(() => {
             fetchData();
         }, 30000);
-        
+
         return () => clearInterval(interval);
     }, []);
 
@@ -135,7 +135,7 @@ export default function AnalyticsPage() {
                 </div>
                 <div className="text-right text-sm text-muted-foreground">
                     <div>Last updated: {lastUpdated.toLocaleTimeString()}</div>
-                    <button 
+                    <button
                         onClick={() => {
                             setLoading(true);
                             fetchData();
