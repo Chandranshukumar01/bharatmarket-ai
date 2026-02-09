@@ -76,8 +76,15 @@ export default function ABTestingContent() {
 
     const control = test.variants[0];
     const variant = test.variants[1];
-    const uplift = ((variant.conversionRate - control.conversionRate) / control.conversionRate * 100).toFixed(1);
-    const confidence = ((1 - (test.results?.pValue || 0)) * 100).toFixed(1);
+
+    // Guard against missing variants or zero rates
+    const uplift = (control && variant && control.conversionRate > 0)
+        ? ((variant.conversionRate - control.conversionRate) / control.conversionRate * 100).toFixed(1)
+        : "0.0";
+
+    const confidence = test.results
+        ? ((1 - (test.results.pValue || 0)) * 100).toFixed(1)
+        : "0.0";
 
     const simulateTraffic = () => {
         // Simulate 50 new visits

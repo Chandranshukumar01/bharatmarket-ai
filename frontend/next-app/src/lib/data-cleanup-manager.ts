@@ -171,11 +171,11 @@ class DataCleanupManager {
       }
       stats.localStorage = {
         used: localStorageSize,
-        limit: 5 * 1024 * 1024, // 5MB typical limit
-        percentage: (localStorageSize / (5 * 1024 * 1024)) * 100
+        limit: 5 * 1024 * 1024,
+        percentage: (5 * 1024 * 1024) > 0 ? (localStorageSize / (5 * 1024 * 1024)) * 100 : 0
       };
     } catch (error) {
-      stats.localStorage = { used: 0, limit: 0, percentage: 0 };
+      stats.localStorage = { used: 0, limit: 5 * 1024 * 1024, percentage: 0 };
     }
 
     // Cache stats (approximate)
@@ -189,11 +189,11 @@ class DataCleanupManager {
       }
       stats.cache = {
         used: cacheSize,
-        limit: 100 * 1024 * 1024, // 100MB typical limit
-        percentage: (cacheSize / (100 * 1024 * 1024)) * 100
+        limit: 100 * 1024 * 1024,
+        percentage: (100 * 1024 * 1024) > 0 ? (cacheSize / (100 * 1024 * 1024)) * 100 : 0
       };
     } catch (error) {
-      stats.cache = { used: 0, limit: 0, percentage: 0 };
+      stats.cache = { used: 0, limit: 100 * 1024 * 1024, percentage: 0 };
     }
 
     return stats;
