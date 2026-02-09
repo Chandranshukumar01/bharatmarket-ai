@@ -58,7 +58,7 @@ class FestivalPredictionResponse(BaseModel):
 
 @router.post("/festival", response_model=FestivalPredictionResponse)
 @cache(expire=3600)
-async def predict_festival_sales(request: FestivalPredictionRequest):
+async def predict_festival_sales(prediction_request: FestivalPredictionRequest):
     """
     Predict sales uplift for a specific festival.
     
@@ -98,18 +98,18 @@ async def predict_festival_sales(request: FestivalPredictionRequest):
     ```
     """
     try:
-        city_key = validate_city(request.city)
-        validate_festival(request.festival)
-        business_key = validate_business_type(request.business_type)
-        if request.historical_avg_daily_sales <= 0:
+        city_key = validate_city(prediction_request.city)
+        validate_festival(prediction_request.festival)
+        business_key = validate_business_type(prediction_request.business_type)
+        if prediction_request.historical_avg_daily_sales <= 0:
             raise HTTPException(status_code=400, detail="Historical average sales must be positive.")
 
         result = predict_festival_sales_service(
             city=city_key,
-            festival=request.festival,
+            festival=prediction_request.festival,
             business_type=business_key,
-            historical_avg_daily_sales=request.historical_avg_daily_sales,
-            historical_series=request.historical_series,
+            historical_avg_daily_sales=prediction_request.historical_avg_daily_sales,
+            historical_series=prediction_request.historical_series,
         )
 
         record_prediction(
@@ -123,9 +123,9 @@ async def predict_festival_sales(request: FestivalPredictionRequest):
             await save_prediction_run(
                 payload={
                     "city": city_key,
-                    "festival": request.festival,
+                    "festival": prediction_request.festival,
                     "business_type": business_key,
-                    "historical_avg_daily_sales": request.historical_avg_daily_sales,
+                    "historical_avg_daily_sales": prediction_request.historical_avg_daily_sales,
                 },
                 result=result,
             )
