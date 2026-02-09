@@ -2,7 +2,8 @@
 # Install via: pip install -r requirements/base.txt
 
 # Web framework
-fastapi>=0.109.0
+fastapi-cache2==0.2.1
+prometheus-fastapi-instrumentator>=6.0.009.0
 uvicorn[standard]>=0.27.0
 pydantic>=2.5.0
 pydantic-settings>=2.1.0
