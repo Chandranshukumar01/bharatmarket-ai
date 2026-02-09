@@ -15,7 +15,7 @@ COPY requirements.txt .
 COPY requirements/ ./requirements/
 
 # Cache bust: update this date to force fresh install
-ARG CACHE_BUST=2026-02-02-v2
+ARG CACHE_BUST=2026-02-09-deployment-fix-final
 
 # Install Python dependencies using uv (80x faster)
 RUN pip install uv && uv pip install --system --no-cache-dir -r requirements.txt
