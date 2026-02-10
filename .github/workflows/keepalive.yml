@@ -1,0 +1,28 @@
+name: Keepalive Ping
+
+on:
+  schedule:
+    # Run twice a week: Monday and Thursday at 9:00 AM UTC
+    - cron: '0 9 * * 1,4'
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Backend Health Endpoint
+        run: |
+          response=$(curl -s -o /dev/null -w "%{http_code}" \
+            --retry 3 --retry-delay 5 \
+            https://bharatmarket-api.onrender.com/health)
+          
+          if [ "$response" = "200" ]; then
+            echo "✅ Keepalive successful - Backend is healthy"
+            echo "Supabase stays alive via backend's database connection"
+          else
+            echo "⚠️ Backend returned HTTP $response"
+            exit 1
+          fi
+
+      - name: Log timestamp
+        run: echo "Keepalive completed at $(date -u +"%Y-%m-%d %H:%M:%S UTC")"
