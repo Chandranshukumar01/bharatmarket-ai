@@ -7,6 +7,11 @@ Uses Resend API (free tier: 3000 emails/month)
 import logging
 from typing import Optional
 
+try:
+    import resend  # type: ignore
+except ImportError:
+    resend = None  # type: ignore
+
 from config.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -33,7 +38,8 @@ class EmailService:
             return False
             
         try:
-            import resend  # type: ignore
+            if resend is None:
+                raise ImportError("resend package not installed")
             resend.api_key = self.api_key
             
             city = campaign_data.get("city", "").title()
@@ -87,7 +93,8 @@ class EmailService:
             return False
             
         try:
-            import resend  # type: ignore
+            if resend is None:
+                raise ImportError("resend package not installed")
             resend.api_key = self.api_key
             
             campaigns_count = stats.get("total_campaigns", 0)
