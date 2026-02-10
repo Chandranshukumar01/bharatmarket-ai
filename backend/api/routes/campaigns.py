@@ -4,8 +4,11 @@ Uses LangGraph agentic workflows + IndicBART for culturally-appropriate campaign
 """
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from typing import List, Dict, Optional
+from typing import List, Dict
+import asyncio
+import json
 import logging
 
 from backend.models.langgraph_workflow import generate_campaign_with_langgraph
@@ -84,7 +87,6 @@ async def generate_campaign(request: CampaignGenerationRequest):
         results: List[Dict] = []
 
         # Parallel Execution using TaskGroup
-        import asyncio
         
         async def _generate_single_language(lang: str) -> Dict:
             try:
@@ -189,9 +191,6 @@ async def generate_campaign(request: CampaignGenerationRequest):
         raise HTTPException(status_code=500, detail="Campaign generation failed.")
 
 
-from fastapi.responses import StreamingResponse
-import json
-
 @router.post("/generate/stream")
 async def generate_campaign_stream(request: CampaignGenerationRequest):
     """
@@ -205,7 +204,6 @@ async def generate_campaign_stream(request: CampaignGenerationRequest):
         languages = validate_languages(request.languages)
         
         async def event_generator():
-            import asyncio
             
             async def _gen(lang: str):
                 try:
@@ -329,12 +327,20 @@ async def get_templates(city: str, festival: str, language: str = "hindi"):
     cities = load_cities()
     festivals = load_festivals()
     
+    # Load city and festival data for template generation context
     city_data = cities.get(city_key, {})
     festival_data = festivals.get(festival_key, {})
+    
+    # Use festival date if available
+    festival_date = festival_data.get("date", "") if festival_data else ""
+    city_region = city_data.get("region", "") if city_data else ""
     
     # Generate templates based on config
     templates = []
     for biz_type, biz_data in list(BUSINESS_CONFIG.items())[:3]:
+        peak_festivals = biz_data.get("peak_festivals", [])
+        # Check if current festival is a peak festival for this business
+        is_peak = festival_key in peak_festivals
         template = {
             "id": f"{festival_key}_{city_key}_{biz_type}",
             "business_type": biz_type,
@@ -342,7 +348,10 @@ async def get_templates(city: str, festival: str, language: str = "hindi"):
             "whatsapp_template": f"🎉 {festival_key.replace('_', ' ').title()} special offer for {city_key.title()}! Best deals on {biz_type}. Visit us today!",
             "sms_template": f"{festival_key.title()} offer! {biz_type.title()} deals in {city_key.title()}. Limited time!",
             "key_emotions": biz_data.get("key_emotions", []),
-            "peak_festivals": biz_data.get("peak_festivals", []),
+            "peak_festivals": peak_festivals,
+            "is_peak_festival": is_peak,
+            "festival_date": festival_date,
+            "city_region": city_region,
         }
         templates.append(template)
     

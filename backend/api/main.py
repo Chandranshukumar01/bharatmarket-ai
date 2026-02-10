@@ -7,16 +7,14 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
-import logging
 import anyio
 
 from prometheus_fastapi_instrumentator import Instrumentator
 from fastapi_cache import FastAPICache
 from fastapi_cache.backends.redis import RedisBackend
-from starlette.responses import Response
 
 from config.settings import get_settings
-from backend.api.middleware import APIKeyMiddleware, BodySizeLimitMiddleware, RateLimitMiddleware
+from backend.api.middleware import BodySizeLimitMiddleware, RateLimitMiddleware
 from backend.api.clerk_auth import ClerkAuthMiddleware
 from backend.models.langgraph_workflow import close_checkpointer, setup_checkpointer
 from backend.services.clients import close_neo4j_driver, close_redis_client, get_neo4j_driver, get_redis_client

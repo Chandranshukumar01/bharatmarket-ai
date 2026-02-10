@@ -6,7 +6,6 @@ Uses Resend API (free tier: 3000 emails/month)
 
 import logging
 from typing import Optional
-from datetime import datetime
 
 from config.settings import get_settings
 
@@ -118,6 +117,7 @@ class EmailService:
                 "html": html_content
             })
             
+            logger.info(f"Weekly report email sent: {result}")
             return True
             
         except Exception as e:

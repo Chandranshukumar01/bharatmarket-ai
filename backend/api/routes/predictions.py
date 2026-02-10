@@ -144,7 +144,7 @@ async def predict_festival_sales(prediction_request: FestivalPredictionRequest):
 @cache(expire=3600)
 async def get_upcoming_festivals(city: str, limit: int = 5):
     """Get upcoming festivals for a city"""
-    from backend.services.config_loader import load_festivals, load_cities
+    from backend.services.config_loader import load_festivals
     from config.settings import CITY_CONFIG
     
     city_key = city.lower()

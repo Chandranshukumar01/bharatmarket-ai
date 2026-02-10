@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List
 import logging
 from functools import lru_cache
 

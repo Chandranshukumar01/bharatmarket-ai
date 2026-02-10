@@ -1,7 +1,7 @@
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Optional
 import structlog
 from prometheus_client import Counter
-from config.settings import CITY_CONFIG, BUSINESS_CONFIG, get_settings
+from config.settings import CITY_CONFIG, BUSINESS_CONFIG
 from backend.services.clients import get_neo4j_driver
 
 logger = structlog.get_logger(__name__)

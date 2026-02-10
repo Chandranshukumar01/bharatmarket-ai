@@ -10,8 +10,8 @@ from typing import List, Dict, Any, Optional
 from datetime import datetime
 
 from reportlab.lib import colors  # type: ignore
-from reportlab.lib.pagesizes import A4, letter  # type: ignore
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image  # type: ignore
+from reportlab.lib.pagesizes import A4  # type: ignore
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer  # type: ignore
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle  # type: ignore
 from reportlab.lib.units import inch  # type: ignore
 

@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Dict, Optional, List, Any
 from datetime import datetime, timedelta
-import json
 
 from backend.services.clients import get_redis_client
 
@@ -117,7 +116,7 @@ def record_prediction(*, city: str, business_type: str, predicted_uplift: float,
             return
         except Exception:
             # Graceful degradation to memory store
-            return
+            pass
 
     _STORE.total_predictions += 1
     _STORE.cumulative_prediction_confidence += float(confidence)
@@ -208,7 +207,7 @@ def get_model_performance() -> Dict[str, Dict[str, float]]:
                 },
             }
         except Exception:
-            return
+            pass
 
     avg_prediction_confidence = (
         _STORE.cumulative_prediction_confidence / _STORE.total_predictions
@@ -254,7 +253,7 @@ def get_city_analytics(city: str) -> Dict[str, float]:
                 "top_performing_festivals": [],
             }
         except Exception:
-            return
+            pass
 
     total = _STORE.city_campaign_counts.get(city_key, 0)
     avg_roi = (
@@ -285,7 +284,7 @@ def get_business_analytics(business_type: str) -> Dict[str, float]:
                 "avg_roi": round(avg_roi, 3),
             }
         except Exception:
-            return
+            pass
 
     total = _STORE.business_campaign_counts.get(business_key, 0)
     avg_roi = (
