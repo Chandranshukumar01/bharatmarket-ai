@@ -28,28 +28,28 @@ async def get_overview(response: Response):
 
 
 @router.get("/metrics/charts")
-async def get_dashboard_charts(response: Response):
+async def get_dashboard_charts_api(response: Response):
     """Get data for dashboard visualization with Edge Cache"""
     response.headers["Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=600"
     return get_dashboard_charts()
 
 
 @router.get("/metrics/cultural-trend")
-async def get_cultural_safety_trend(days: int = 7):
+async def get_cultural_safety_trend_api(days: int = 7):
     """Get cultural safety score trend for specified number of days"""
     return get_cultural_safety_trend(days)
 
 
 @router.get("/metrics/daily-counts")
-async def get_daily_campaign_counts(days: int = 7):
+async def get_daily_campaign_counts_api(days: int = 7):
     """Get daily campaign generation counts"""
-    return get_daily_campaign_counts_store(days)
+    return get_daily_campaign_counts(days)
 
 
 @router.get("/metrics/model-performance")
-async def get_model_performance():
+async def get_model_performance_api():
     """Get model accuracy metrics"""
-    return get_model_performance_store()
+    return get_model_performance()
 
 
 @router.get("/metrics/ab-testing")
@@ -75,12 +75,12 @@ async def get_ab_test_results():
 
 
 @router.get("/analytics/city/{city}")
-async def get_city_analytics(city: str):
+async def get_city_analytics_api(city: str):
     """Get analytics for specific city"""
-    return get_city_analytics_store(city)
+    return get_city_analytics(city)
 
 
 @router.get("/analytics/business-type/{business_type}")
-async def get_business_analytics(business_type: str):
+async def get_business_analytics_api(business_type: str):
     """Get analytics for business type"""
-    return get_business_analytics_store(business_type)
+    return get_business_analytics(business_type)
