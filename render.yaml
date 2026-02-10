@@ -30,6 +30,12 @@ services:
         value: "true"
       - key: TIMEGPT_API_KEY
         sync: false
+      - key: NEO4J_URI
+        sync: false
+      - key: NEO4J_USER
+        value: "neo4j"
+      - key: NEO4J_PASSWORD
+        sync: false
       - key: REDIS_URL
         fromService:
           type: redis
