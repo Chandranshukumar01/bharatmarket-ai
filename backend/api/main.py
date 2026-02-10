@@ -18,7 +18,7 @@ from backend.api.middleware import BodySizeLimitMiddleware, RateLimitMiddleware
 from backend.api.clerk_auth import ClerkAuthMiddleware
 from backend.models.langgraph_workflow import close_checkpointer, setup_checkpointer
 from backend.services.clients import close_neo4j_driver, close_redis_client, get_neo4j_driver, get_redis_client
-from backend.api.routes import predictions, campaigns, analytics, history, evaluation
+from backend.api.routes import predictions, campaigns, analytics, history, evaluation, emails, webhooks, pdf
 from backend.services.persistence import init_db_schema
 
 try:
@@ -201,6 +201,25 @@ app.include_router(
     evaluation.router,
     prefix="/api/v1/evaluation",
     tags=["Evaluation"]
+)
+
+# Email, Webhook, PDF routes
+app.include_router(
+    emails.router,
+    prefix="/api/v1/emails",
+    tags=["Email Notifications"]
+)
+
+app.include_router(
+    webhooks.router,
+    prefix="/api/v1/webhooks",
+    tags=["Webhook Integrations"]
+)
+
+app.include_router(
+    pdf.router,
+    prefix="/api/v1/pdf",
+    tags=["PDF Export"]
 )
 
 

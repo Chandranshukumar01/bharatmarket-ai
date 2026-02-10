@@ -1,0 +1,131 @@
+"""
+Webhook API Routes
+Endpoints for managing webhooks and testing webhook delivery
+"""
+
+from fastapi import APIRouter, HTTPException, status, Depends, BackgroundTasks
+from pydantic import BaseModel, HttpUrl
+from typing import List, Dict, Any, Optional
+
+from backend.services.webhook_service import get_webhook_service, WebhookService
+
+router = APIRouter(prefix="/webhooks", tags=["Webhooks"])
+
+
+class WebhookRequest(BaseModel):
+    url: HttpUrl
+    event: str
+    payload: Dict[str, Any]
+
+
+class CampaignWebhookRequest(BaseModel):
+    urls: List[HttpUrl]
+    campaign_data: Dict[str, Any]
+
+
+class PredictionWebhookRequest(BaseModel):
+    urls: List[HttpUrl]
+    prediction_data: Dict[str, Any]
+
+
+class WebhookResponse(BaseModel):
+    success: bool
+    results: List[bool]
+    message: str
+
+
+class WebhookStatusResponse(BaseModel):
+    enabled: bool
+    configured: bool
+    has_secret: bool
+
+
+@router.post("/send", response_model=WebhookResponse)
+async def send_webhook(
+    request: WebhookRequest,
+    webhook_service: WebhookService = Depends(get_webhook_service)
+):
+    """Send a single webhook to external URL"""
+    result = await webhook_service.send_webhook(
+        url=str(request.url),
+        event=request.event,
+        payload=request.payload
+    )
+    
+    return WebhookResponse(
+        success=result,
+        results=[result],
+        message="Webhook sent successfully" if result else "Webhook delivery failed"
+    )
+
+
+@router.post("/notify/campaign-created", response_model=WebhookResponse)
+async def notify_campaign_created(
+    request: CampaignWebhookRequest,
+    background_tasks: BackgroundTasks,
+    webhook_service: WebhookService = Depends(get_webhook_service)
+):
+    """Notify registered webhooks about new campaign creation"""
+    urls = [str(url) for url in request.urls]
+    
+    # Run in background to not block response
+    results = await webhook_service.notify_campaign_created(
+        webhook_urls=urls,
+        campaign_data=request.campaign_data
+    )
+    
+    success_count = sum(results)
+    total = len(results)
+    
+    return WebhookResponse(
+        success=success_count > 0,
+        results=results,
+        message=f"Webhook notifications sent: {success_count}/{total} successful"
+    )
+
+
+@router.post("/notify/prediction-complete", response_model=WebhookResponse)
+async def notify_prediction_complete(
+    request: PredictionWebhookRequest,
+    webhook_service: WebhookService = Depends(get_webhook_service)
+):
+    """Notify webhooks about completed prediction"""
+    urls = [str(url) for url in request.urls]
+    
+    results = await webhook_service.notify_prediction_complete(
+        webhook_urls=urls,
+        prediction_data=request.prediction_data
+    )
+    
+    success_count = sum(results)
+    total = len(results)
+    
+    return WebhookResponse(
+        success=success_count > 0,
+        results=results,
+        message=f"Prediction notifications sent: {success_count}/{total} successful"
+    )
+
+
+@router.get("/status", response_model=WebhookStatusResponse)
+async def get_webhook_service_status(
+    webhook_service: WebhookService = Depends(get_webhook_service)
+):
+    """Check webhook service configuration status"""
+    return WebhookStatusResponse(
+        enabled=webhook_service.enabled,
+        configured=bool(webhook_service.secret),
+        has_secret=bool(webhook_service.secret)
+    )
+
+
+@router.post("/test")
+async def test_webhook_endpoint(
+    payload: Dict[str, Any],
+    event: str = "webhook.test"
+):
+    """Test endpoint that logs received webhooks"""
+    import logging
+    logger = logging.getLogger(__name__)
+    logger.info(f"Test webhook received - Event: {event}, Payload: {payload}")
+    return {"received": True, "event": event, "timestamp": payload.get("timestamp")}
