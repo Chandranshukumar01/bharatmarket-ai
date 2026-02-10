@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     langfuse_secret_key: str = Field(default="", env="LANGFUSE_SECRET_KEY")
     langfuse_host: str = Field(default="https://cloud.langfuse.com", env="LANGFUSE_HOST")
     
+    # Email Service (Resend)
+    resend_api_key: str = Field(default="", env="RESEND_API_KEY")
+    
+    # Webhook Service
+    webhook_secret: str = Field(default="", env="WEBHOOK_SECRET")
+    
     # ============================================
     # Database Configuration
     # ============================================
@@ -81,6 +87,16 @@ class Settings(BaseSettings):
     enable_cultural_safety_check: bool = True
     enable_confidence_scoring: bool = True
     enable_observability: bool = True
+
+    # ============================================
+    # Environment-Specific Feature Flags
+    # ============================================
+    enable_timegpt: bool = Field(default=False, env="ENABLE_TIMEGPT")
+    enable_vector_search: bool = Field(default=False, env="ENABLE_VECTOR_SEARCH")
+    enable_email_notifications: bool = Field(default=False, env="ENABLE_EMAIL_NOTIFICATIONS")
+    enable_webhooks: bool = Field(default=False, env="ENABLE_WEBHOOKS")
+    enable_pdf_export: bool = Field(default=False, env="ENABLE_PDF_EXPORT")
+    enable_ab_testing: bool = Field(default=True, env="ENABLE_AB_TESTING")
 
     # ============================================
     # Security & Rate Limiting
