@@ -129,3 +129,39 @@ async def test_webhook_endpoint(
     logger = logging.getLogger(__name__)
     logger.info(f"Test webhook received - Event: {event}, Payload: {payload}")
     return {"received": True, "event": event, "timestamp": payload.get("timestamp")}
+
+
+@router.post("/receive/{integration}")
+async def receive_webhook(
+    integration: str,
+    payload: Dict[str, Any],
+    event: str = "webhook.received"
+):
+    """
+    Receive incoming webhooks from external integrations
+    
+    Supported integrations:
+    - zapier: Zapier webhooks
+    - make: Make.com webhooks
+    - custom: Custom integrations
+    """
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    logger.info(f"Incoming webhook from {integration}: {event}")
+    logger.debug(f"Payload: {payload}")
+    
+    # Process based on integration type
+    if integration == "zapier":
+        # Handle Zapier-specific payload format
+        pass
+    elif integration == "make":
+        # Handle Make.com-specific payload format
+        pass
+    
+    return {
+        "received": True,
+        "integration": integration,
+        "event": event,
+        "processed": True
+    }
