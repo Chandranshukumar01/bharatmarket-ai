@@ -24,6 +24,12 @@ services:
         value: '["https://bharatmarket-ai.vercel.app", "http://localhost:3000"]'
       - key: API_KEY
         sync: false
+      - key: ENABLE_TIMEGPT
+        value: "true"
+      - key: ENABLE_VECTOR_SEARCH
+        value: "true"
+      - key: TIMEGPT_API_KEY
+        sync: false
       - key: REDIS_URL
         fromService:
           type: redis
