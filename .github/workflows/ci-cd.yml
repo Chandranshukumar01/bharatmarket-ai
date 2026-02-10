@@ -107,7 +107,7 @@ jobs:
         run: npm run build
         env:
           NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
-          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2xlcmsuaW52YWxpZC5rZXk
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2xlcmsuaW52YWxpZC5rZXkteHl6MTIz
           NEXT_TELEMETRY_DISABLED: 1
 
   security-scan:

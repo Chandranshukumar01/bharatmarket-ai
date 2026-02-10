@@ -48,12 +48,12 @@ class TestEmailService:
         assert result is False
     
     @pytest.mark.asyncio
-    @patch('backend.services.email_service.resend')
-    async def test_send_campaign_success(self, mock_resend, email_service):
+    @patch('resend.Emails.send')
+    async def test_send_campaign_success(self, mock_send, email_service):
         """Test successful email sending"""
         email_service.enabled = True
         email_service.api_key = "test_key"
-        mock_resend.Emails.send.return_value = {"id": "test_id"}
+        mock_send.return_value = {"id": "test_id"}
         
         result = await email_service.send_campaign_generated(
             to_email="test@example.com",
@@ -66,15 +66,15 @@ class TestEmailService:
         )
         
         assert result is True
-        mock_resend.Emails.send.assert_called_once()
+        mock_send.assert_called_once()
     
     @pytest.mark.asyncio
-    @patch('backend.services.email_service.resend')
-    async def test_send_campaign_failure(self, mock_resend, email_service):
+    @patch('resend.Emails.send')
+    async def test_send_campaign_failure(self, mock_send, email_service):
         """Test email sending failure"""
         email_service.enabled = True
         email_service.api_key = "test_key"
-        mock_resend.Emails.send.side_effect = Exception("API Error")
+        mock_send.side_effect = Exception("API Error")
         
         result = await email_service.send_campaign_generated(
             to_email="test@example.com",
