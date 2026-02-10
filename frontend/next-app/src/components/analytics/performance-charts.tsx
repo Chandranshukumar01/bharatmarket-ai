@@ -67,8 +67,8 @@ function EmptyState({ message }: { message: string }) {
     );
 }
 
-export function PerformanceCharts({ 
-    cityData = [], 
+export function PerformanceCharts({
+    cityData = [],
     businessData = [],
     culturalTrendData = [],
     dailyCounts = [],
@@ -79,9 +79,9 @@ export function PerformanceCharts({
     const hasBusinessData = businessData && businessData.length > 0;
     const hasTrendData = culturalTrendData && culturalTrendData.length > 0;
     const hasDailyData = dailyCounts && dailyCounts.length > 0;
-    
+
     // Use real data if available, otherwise fall back to defaults
-    const lineChartData = hasTrendData 
+    const lineChartData = hasTrendData
         ? culturalTrendData.map((item, index) => ({
             name: `Day ${index + 1}`,
             score: item.score,
@@ -89,7 +89,7 @@ export function PerformanceCharts({
             count: item.count
         }))
         : defaultLineData;
-        
+
     if (loading) {
         return (
             <div className="grid gap-4 md:grid-cols-2">
@@ -107,7 +107,7 @@ export function PerformanceCharts({
             </div>
         );
     }
-    
+
     if (error) {
         return (
             <div className="p-8 text-center">
@@ -118,7 +118,7 @@ export function PerformanceCharts({
                 </div>
                 <h3 className="text-lg font-medium text-gray-900 mb-2">Unable to load analytics</h3>
                 <p className="text-gray-500 mb-4">{error}</p>
-                <button 
+                <button
                     className="px-4 py-2 bg-primary text-white rounded hover:bg-primary/90"
                     onClick={() => window.location.reload()}
                 >
@@ -158,7 +158,7 @@ export function PerformanceCharts({
                                     tickFormatter={(value) => `${value}%`}
                                     domain={[70, 100]}  // Set reasonable domain for percentage scores
                                 />
-                                <Tooltip 
+                                <Tooltip
                                     formatter={(value) => [`${value}%`, 'Cultural Safety Score']}
                                     labelFormatter={(label) => `Date: ${label}`}
                                 />
@@ -167,7 +167,10 @@ export function PerformanceCharts({
                                     dataKey="score"
                                     stroke="#8b5cf6"
                                     strokeWidth={2}
+                                    dot={{ r: 4, fill: "#8b5cf6" }}
                                     activeDot={{ r: 8 }}
+                                    animationDuration={2000}
+                                    animationEasing="ease-out"
                                 />
                             </LineChart>
                         </ResponsiveContainer>
