@@ -132,11 +132,11 @@ export function Sidebar() {
                     className="w-full justify-start text-zinc-400 hover:text-white hover:bg-white/10"
                 >
                     {mounted && theme === 'dark' ? (
-                        <Sun className="h-4 w-4 mr-3 text-yellow-500" />
-                    ) : (
                         <Moon className="h-4 w-4 mr-3 text-indigo-400" />
+                    ) : (
+                        <Sun className="h-4 w-4 mr-3 text-yellow-500" />
                     )}
-                    {mounted ? (theme === 'dark' ? 'Light Mode' : 'Dark Mode') : 'Theme'}
+                    {mounted ? (theme === 'dark' ? 'Dark Mode' : 'Light Mode') : 'Theme'}
                 </Button>
             </div>
         </div>

@@ -29,7 +29,7 @@ export default function AnalyticsPage() {
             const headers = { Authorization: `Bearer ${token}` };
 
             // Fetch Chart Data from metrics API
-            const chartsRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/analytics/metrics/charts`, { headers });
+            const chartsRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/analytics/metrics/charts`, { headers });
             if (chartsRes.ok) {
                 const data = await chartsRes.json();
                 setChartData(data);
@@ -38,7 +38,7 @@ export default function AnalyticsPage() {
             }
 
             // Fetch specific trend data if needed
-            const trendRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/analytics/metrics/cultural-trend?days=7`, { headers });
+            const trendRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/analytics/metrics/cultural-trend?days=7`, { headers });
             if (trendRes.ok) {
                 const trendData = await trendRes.json();
                 setChartData((prev: any) => ({
@@ -48,7 +48,7 @@ export default function AnalyticsPage() {
             }
 
             // Also fetch history to compute stats if charts API returns empty
-            const historyRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/history/campaigns?limit=50`, { headers });
+            const historyRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/history/campaigns?limit=50`, { headers });
             if (historyRes.ok) {
                 const historyData = await historyRes.json();
                 const items = historyData.items || [];

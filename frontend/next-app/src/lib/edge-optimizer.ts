@@ -188,7 +188,7 @@ class EdgeOptimizer {
   // Private methods
   private setupDefaultConfigs(): void {
     // Analytics dashboard data (5 minute cache)
-    this.configureRoute('/api/v1/analytics/metrics/*', {
+    this.configureRoute('/analytics/metrics/*', {
       ttl: 300,
       staleWhileRevalidate: 60,
       tags: ['analytics', 'metrics'],
@@ -196,7 +196,7 @@ class EdgeOptimizer {
     });
 
     // Campaign history (10 minute cache)
-    this.configureRoute('/api/v1/history/*', {
+    this.configureRoute('/history/*', {
       ttl: 600,
       staleWhileRevalidate: 120,
       tags: ['campaigns', 'history'],

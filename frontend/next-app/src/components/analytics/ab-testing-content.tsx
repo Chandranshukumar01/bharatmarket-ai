@@ -212,7 +212,7 @@ export default function ABTestingContent() {
                         <CardTitle>AI Insights</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        {test.results?.recommendations.map((rec, i) => (
+                        {test.results?.recommendations?.map((rec, i) => (
                             <div key={i} className="flex gap-3 items-start">
                                 <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
                                 <p className="text-sm text-muted-foreground">{rec}</p>

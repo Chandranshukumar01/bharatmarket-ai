@@ -166,13 +166,20 @@ class DataCleanupManager {
     // LocalStorage stats
     try {
       let localStorageSize = 0;
-      for (let key in localStorage) {
-        localStorageSize += localStorage[key].length;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key) {
+          const value = localStorage.getItem(key);
+          if (value) {
+            localStorageSize += value.length * 2; // UTF-16 chars = 2 bytes each
+          }
+        }
       }
+      const limit = 5 * 1024 * 1024;
       stats.localStorage = {
         used: localStorageSize,
-        limit: 5 * 1024 * 1024,
-        percentage: (5 * 1024 * 1024) > 0 ? (localStorageSize / (5 * 1024 * 1024)) * 100 : 0
+        limit: limit,
+        percentage: limit > 0 ? (localStorageSize / limit) * 100 : 0
       };
     } catch (error) {
       stats.localStorage = { used: 0, limit: 5 * 1024 * 1024, percentage: 0 };
