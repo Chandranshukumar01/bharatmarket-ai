@@ -16,6 +16,9 @@ from backend.services.analytics_store import record_campaign
 from backend.services.config_loader import load_cities
 from backend.services.validation import evaluate_cultural_safety
 from backend.services.persistence import save_campaign_run
+from backend.services.email_service import get_email_service
+from backend.services.webhook_service import get_webhook_service
+from backend.services.pdf_service import get_pdf_service
 from backend.api.routes.validators import (
     validate_business_type,
     validate_channels,
@@ -148,6 +151,43 @@ async def generate_campaign(request: CampaignGenerationRequest):
                 )
             except Exception:
                 logger.exception("Failed to persist campaign run")
+
+        # Trigger notifications (email + webhooks) after successful generation
+        try:
+            email_service = get_email_service()
+            webhook_service = get_webhook_service()
+            
+            # Send email notification (fire-and-forget)
+            asyncio.create_task(
+                email_service.send_campaign_generated(
+                    to_email="user@example.com",  # TODO: Get from user profile
+                    user_name="User",
+                    campaign_data={
+                        "city": city_key,
+                        "festival": request.festival,
+                        "business_type": business_key,
+                        "expected_roi": best_roi,
+                        "cultural_score": best_score
+                    }
+                )
+            )
+            
+            # Trigger webhooks (fire-and-forget)
+            asyncio.create_task(
+                webhook_service.notify_campaign_created(
+                    webhook_urls=[],  # TODO: Get from user settings
+                    campaign_data={
+                        "city": city_key,
+                        "festival": request.festival,
+                        "business_type": business_key,
+                        "expected_roi": best_roi,
+                        "cultural_score": best_score,
+                        "templates": templates_by_channel
+                    }
+                )
+            )
+        except Exception as e:
+            logger.error(f"Notification error: {e}")
 
         if not results:
              raise HTTPException(status_code=500, detail="Failed to generate campaign for any language")
