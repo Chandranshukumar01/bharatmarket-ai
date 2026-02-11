@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     
     # Email Service (Resend)
     resend_api_key: str = Field(default="", env="RESEND_API_KEY")
+    resend_signing_secret: str = Field(default="", env="RESEND_SIGNING_SECRET")
     
     # Webhook Service
     webhook_secret: str = Field(default="", env="WEBHOOK_SECRET")
@@ -127,6 +128,19 @@ class Settings(BaseSettings):
         env="CORS_ALLOW_HEADERS",
     )
     cors_allow_credentials: bool = Field(default=True, env="CORS_ALLOW_CREDENTIALS")
+    
+    @field_validator("rate_limit_requests", "rate_limit_window", "max_request_body_bytes", "neo4j_vector_dimensions", mode="before")
+    @classmethod
+    def validate_positive_int(cls, v):
+        if v is None:
+            return v
+        try:
+            val = int(v)
+            if val < 0:
+                raise ValueError("Value must be positive")
+            return val
+        except (ValueError, TypeError):
+            return None  # Let default handle it
     
     class Config:
         env_file = ".env"

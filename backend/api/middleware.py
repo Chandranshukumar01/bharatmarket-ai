@@ -3,6 +3,8 @@ from __future__ import annotations
 import asyncio
 import time
 import secrets
+import logging
+import json
 from typing import Optional
 
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -10,6 +12,11 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from backend.services.clients import get_redis_client
+
+
+# Sensitive fields that should be redacted from logs
+SENSITIVE_FIELDS = {"password", "token", "api_key", "secret", "credit_card", "ssn", "authorization"}
+SENSITIVE_HEADERS = {"authorization", "x-api-key", "cookie"}
 
 
 def _client_identifier(request: Request) -> str:
