@@ -1,0 +1,414 @@
+name: Full Manual Security Audit (Quarterly)
+
+on:
+  schedule:
+    # Run quarterly (first Monday of January, April, July, October)
+    - cron: '0 9 1-7 1,4,7,10 1'
+  workflow_dispatch:
+    inputs:
+      audit_scope:
+        description: 'Full forensic audit scope'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - security-critical-only
+          - high-risk-files-only
+      reason:
+        description: 'Reason for manual audit'
+        required: false
+        default: 'Quarterly scheduled audit'
+        type: string
+
+env:
+  AUDIT_DATE: ${{ github.event.inputs.reason || 'Quarterly scheduled audit' }}
+
+jobs:
+  phase-1-entry-points:
+    name: 'Phase 1: Entry Points & Security (7 hours total)'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for comprehensive audit
+
+      - name: Phase 1 Checklist - Entry Points
+        run: |
+          cat > phase1-checklist.md << 'EOF'
+          # Phase 1: Entry Points & Security Audit
+          
+          **Files to Review:**
+          - [ ] backend/api/main.py (Application entry)
+          - [ ] backend/api/clerk_auth.py (Authentication)
+          - [ ] backend/api/middleware.py (Request handling)
+          
+          **8-Dimension Analysis:**
+          
+          ### 1. Lexical Precision
+          - [ ] Token-level accuracy (imports, keywords)
+          - [ ] Naming conventions (PEP 8 compliance)
+          - [ ] String literals (no hardcoded secrets)
+          
+          ### 2. Syntactic Validity
+          - [ ] Grammar correctness
+          - [ ] Import resolution
+          - [ ] Exception syntax
+          
+          ### 3. Semantic Correctness
+          - [ ] Meaning alignment with documentation
+          - [ ] Business logic accuracy
+          - [ ] Configuration usage
+          
+          ### 4. Logic Flow
+          - [ ] Execution path analysis
+          - [ ] Branch coverage
+          - [ ] Error handling paths
+          
+          ### 5. Security Vulnerability (CRITICAL)
+          - [ ] CORS configuration (P1-001)
+          - [ ] JWT token verification (P1-003, P1-004)
+          - [ ] Input validation
+          - [ ] Authorization checks
+          - [ ] Secret management
+          
+          ### 6. Performance Micro-analysis
+          - [ ] Algorithmic complexity
+          - [ ] Database query optimization
+          - [ ] Memory usage patterns
+          
+          ### 7. Type Consistency
+          - [ ] Type hint coverage
+          - [ ] Generic type accuracy
+          - [ ] Return type validation
+          
+          ### 8. Cross-Reference Integrity
+          - [ ] Import dependencies
+          - [ ] Function call chains
+          - [ ] Configuration references
+          
+          **Expected Duration:** 2 hours
+          **Deliverable:** Phase 1 findings report
+          EOF
+          
+          cat phase1-checklist.md >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Phase 1 Template
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase1-entry-points-checklist
+          path: phase1-checklist.md
+
+  phase-2-api-routes:
+    name: 'Phase 2: API Routes Analysis'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Phase 2 Checklist - API Routes
+        run: |
+          cat > phase2-checklist.md << 'EOF'
+          # Phase 2: API Routes Audit
+          
+          **Files to Review:**
+          - [ ] backend/api/routes/campaigns.py
+          - [ ] backend/api/routes/predictions.py
+          - [ ] backend/api/routes/webhooks.py
+          - [ ] backend/api/routes/emails.py
+          - [ ] backend/api/routes/pdf.py
+          
+          **Security Focus Areas:**
+          
+          ### Authentication & Authorization
+          - [ ] Route-level auth decorators
+          - [ ] Permission checks
+          - [ ] Token validation on every endpoint
+          
+          ### Input Validation
+          - [ ] Request body validation (Pydantic)
+          - [ ] Path parameter sanitization
+          - [ ] Query parameter validation
+          - [ ] File upload validation (if applicable)
+          
+          ### Output Handling
+          - [ ] Response model consistency
+          - [ ] Error response formatting
+          - [ ] No sensitive data in error messages
+          
+          ### Rate Limiting
+          - [ ] Endpoint-level rate limits
+          - [ ] IP-based throttling
+          - [ ] Abuse detection
+          
+          **Expected Duration:** 1.5 hours
+          EOF
+          
+          cat phase2-checklist.md >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Phase 2 Template
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-api-routes-checklist
+          path: phase2-checklist.md
+
+  phase-3-business-logic:
+    name: 'Phase 3: Business Logic Deep-Dive'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Phase 3 Checklist - Business Logic
+        run: |
+          cat > phase3-checklist.md << 'EOF'
+          # Phase 3: Business Logic Services Audit
+          
+          **Files to Review:**
+          - [ ] backend/services/analytics_store.py
+          - [ ] backend/services/email_service.py
+          - [ ] backend/services/webhook_service.py
+          - [ ] backend/services/prediction_service.py
+          - [ ] backend/services/pdf_service.py
+          - [ ] backend/services/persistence.py
+          - [ ] backend/services/config_loader.py
+          
+          **Service-Level Security:**
+          
+          ### Data Flow Analysis
+          - [ ] Input → Processing → Output validation
+          - [ ] Data transformation integrity
+          - [ ] Storage layer security
+          
+          ### External Integration
+          - [ ] API key management
+          - [ ] External service authentication
+          - [ ] Timeout and retry logic
+          - [ ] Circuit breaker patterns
+          
+          ### Error Handling
+          - [ ] Graceful degradation
+          - [ ] Error logging (no PII)
+          - [ ] User-facing error messages
+          
+          **Expected Duration:** 2 hours
+          EOF
+          
+          cat phase3-checklist.md >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Phase 3 Template
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase3-business-logic-checklist
+          path: phase3-checklist.md
+
+  phase-4-models-schemas:
+    name: 'Phase 4: Models & Schemas'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Phase 4 Checklist - Models
+        run: |
+          cat > phase4-checklist.md << 'EOF'
+          # Phase 4: Models & Schemas Audit
+          
+          **Files to Review:**
+          - [ ] backend/models/schemas.py
+          - [ ] backend/models/langgraph_workflow.py
+          - [ ] backend/models/db_models.py
+          
+          **Data Model Security:**
+          
+          ### Schema Validation
+          - [ ] Pydantic field validators
+          - [ ] Type constraints
+          - [ ] Enum validations
+          
+          ### Data Integrity
+          - [ ] Primary key constraints
+          - [ ] Foreign key relationships
+          - [ ] Cascade delete rules
+          
+          **Expected Duration:** 1 hour
+          EOF
+          
+          cat phase4-checklist.md >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Phase 4 Template
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase4-models-checklist
+          path: phase4-checklist.md
+
+  phase-5-tests:
+    name: 'Phase 5: Test Suite Verification'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Phase 5 Checklist - Tests
+        run: |
+          cat > phase5-checklist.md << 'EOF'
+          # Phase 5: Test Suite Audit
+          
+          **Files to Review:**
+          - [ ] tests/test_auth_middleware.py
+          - [ ] tests/test_integration_campaigns.py
+          - [ ] tests/test_email_service.py
+          - [ ] tests/test_webhook_service.py
+          - [ ] tests/test_analytics_store.py
+          - [ ] tests/test_graphrag.py
+          - [ ] tests/test_pdf_service.py
+          - [ ] tests/test_prediction_service.py
+          - [ ] tests/test_evaluation.py
+          - [ ] tests/test_guards.py
+          - [ ] tests/test_fuzz_prediction.py
+          - [ ] tests/test_smoke.py
+          
+          **Test Coverage Analysis:**
+          
+          ### Security Test Coverage
+          - [ ] Authentication flow tests
+          - [ ] Authorization boundary tests
+          - [ ] Input validation tests
+          - [ ] Error handling tests
+          
+          ### Integration Tests
+          - [ ] End-to-end API tests
+          - [ ] Database integration tests
+          - [ ] External service mocks
+          
+          **Expected Duration:** 30 minutes
+          EOF
+          
+          cat phase5-checklist.md >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Phase 5 Template
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase5-tests-checklist
+          path: phase5-checklist.md
+
+  phase-6-cross-reference:
+    name: 'Phase 6: Cross-Reference Integrity'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Phase 6 - Automated Cross-Reference Check
+        run: |
+          echo "## Phase 6: Cross-Reference Integrity" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          # Check for TODO/FIXME comments
+          echo "### TODO/FIXME Audit" >> $GITHUB_STEP_SUMMARY
+          TODO_COUNT=$(grep -r "TODO\|FIXME\|XXX\|HACK" backend/ --include="*.py" | wc -l)
+          echo "- Found $TODO_COUNT TODO/FIXME comments" >> $GITHUB_STEP_SUMMARY
+          echo "- [ ] Review each for resolution timeline" >> $GITHUB_STEP_SUMMARY
+          
+          # Check import integrity
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Import Integrity" >> $GITHUB_STEP_SUMMARY
+          echo "- [ ] Verify all imports resolve" >> $GITHUB_STEP_SUMMARY
+          echo "- [ ] Check for circular dependencies" >> $GITHUB_STEP_SUMMARY
+          echo "- [ ] Validate cross-module references" >> $GITHUB_STEP_SUMMARY
+          
+          # Configuration consistency
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Configuration Consistency" >> $GITHUB_STEP_SUMMARY
+          echo "- [ ] All env vars documented in .env.example" >> $GITHUB_STEP_SUMMARY
+          echo "- [ ] Settings.py references all used env vars" >> $GITHUB_STEP_SUMMARY
+          echo "- [ ] No hardcoded secrets in code" >> $GITHUB_STEP_SUMMARY
+
+      - name: Generate Full Audit Report Template
+        run: |
+          cat > full-manual-audit-report.md << 'EOF'
+          # Full Manual Forensic Audit Report
+          
+          **Audit Type:** Full Manual (Option A)  
+          **Date:** $(date)  
+          **Auditor:** [Security Team Member]  
+          **Commit:** ${{ github.sha }}  
+          **Scope:** 65 Python files across 8 dimensions
+          
+          ## Executive Summary
+          
+          | Phase | Duration | Status | Critical | Warning | Style |
+          |:------|:---------|:-------|:---------|:--------|:------|
+          | 1. Entry Points | 2 hrs | [ ] | - | - | - |
+          | 2. API Routes | 1.5 hrs | [ ] | - | - | - |
+          | 3. Business Logic | 2 hrs | [ ] | - | - | - |
+          | 4. Models | 1 hr | [ ] | - | - | - |
+          | 5. Tests | 0.5 hr | [ ] | - | - | - |
+          | 6. Cross-Reference | 0.5 hr | [ ] | - | - | - |
+          | **TOTAL** | **~7 hrs** | | **0** | **0** | **0** |
+          
+          ## Detailed Findings
+          
+          [To be filled by auditor during manual review]
+          
+          ### CRITICAL (Immediate Fix Required)
+          None found.
+          
+          ### WARNING (Fix This Sprint)
+          None found.
+          
+          ### STYLE (Fix When Convenient)
+          None found.
+          
+          ## Remediation Tracking
+          
+          | ID | Finding | Status | Assigned | Due Date |
+          |:---|:--------|:-------|:---------|:---------|
+          | - | - | - | - | - |
+          
+          ## Verification
+          
+          - [ ] All CRITICAL issues remediated
+          - [ ] Bandit scan passes (0 issues)
+          - [ ] Ruff scan passes (0 issues)
+          - [ ] All tests pass
+          - [ ] Security team sign-off
+          
+          ## Sign-off
+          
+          **Auditor:** _________________  
+          **Date:** _________________  
+          **Production Approval:** _________________
+          EOF
+          
+          cat full-manual-audit-report.md
+
+      - name: Upload Final Report Template
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-manual-audit-report-template
+          path: full-manual-audit-report.md
+
+  notify-completion:
+    name: 'Audit Templates Ready'
+    needs: [phase-1-entry-points, phase-2-api-routes, phase-3-business-logic, phase-4-models-schemas, phase-5-tests, phase-6-cross-reference]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Summary
+        run: |
+          echo "## 🔍 Full Manual Audit Templates Generated" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Trigger Reason:** ${{ env.AUDIT_DATE }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### 📋 Available Checklists:" >> $GITHUB_STEP_SUMMARY
+          echo "- Phase 1: Entry Points & Security (2 hrs)" >> $GITHUB_STEP_SUMMARY
+          echo "- Phase 2: API Routes (1.5 hrs)" >> $GITHUB_STEP_SUMMARY
+          echo "- Phase 3: Business Logic (2 hrs)" >> $GITHUB_STEP_SUMMARY
+          echo "- Phase 4: Models & Schemas (1 hr)" >> $GITHUB_STEP_SUMMARY
+          echo "- Phase 5: Test Suite (0.5 hrs)" >> $GITHUB_STEP_SUMMARY
+          echo "- Phase 6: Cross-Reference (0.5 hrs)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Total Estimated Duration:** ~7 hours" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### 🎯 Next Steps:" >> $GITHUB_STEP_SUMMARY
+          echo "1. Security lead downloads all checklist artifacts" >> $GITHUB_STEP_SUMMARY
+          echo "2. Execute manual review per phase" >> $GITHUB_STEP_SUMMARY
+          echo "3. Fill in findings in report template" >> $GITHUB_STEP_SUMMARY
+          echo "4. Create remediation tickets" >> $GITHUB_STEP_SUMMARY
+          echo "5. Obtain production approval sign-off" >> $GITHUB_STEP_SUMMARY
