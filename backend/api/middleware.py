@@ -3,8 +3,6 @@ from __future__ import annotations
 import asyncio
 import time
 import secrets
-import logging
-import json
 from typing import Optional
 
 from starlette.middleware.base import BaseHTTPMiddleware
