@@ -242,6 +242,21 @@ festivals:
 - Health checks and monitoring
 - Zero-cost infrastructure optimization
 
+### Phase 2.5: Notification & Integration Services ✅ COMPLETED
+- **Email Notifications**: Resend API integration (`backend/services/email_service.py`)
+  - Campaign generation confirmation emails
+  - Weekly analytics reports
+  - Async delivery with error handling
+- **Webhook Integrations**: CRM connectivity (`backend/services/webhook_service.py`)
+  - HMAC signature verification for security
+  - Campaign creation notifications
+  - Prediction completion alerts
+  - Zapier/Make.com receiver endpoint
+- **PDF Export**: Report generation (`backend/services/pdf_service.py`)
+  - ReportLab-based campaign reports
+  - Styled tables with branding
+  - Analytics summary exports
+
 ### Phase 3: Advanced Features (Future)
 - Enhanced evaluation harness with expert comparison
 - TimeGPT integration for forecasting
