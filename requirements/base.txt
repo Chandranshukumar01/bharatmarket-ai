@@ -56,3 +56,4 @@ PyJWT>=2.8.0
 # Email & PDF Services
 resend>=2.0.0
 reportlab>=4.0.0
+email-validator>=2.0.0
