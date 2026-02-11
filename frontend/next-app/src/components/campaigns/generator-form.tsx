@@ -40,6 +40,7 @@ const formSchema = z.object({
     business_type: z.string().min(2, { message: "Business type is required" }),
     budget: z.coerce.number().positive({ message: "Budget must be positive" }),
     languages: z.array(z.string()).min(1, { message: "Select at least one language" }),
+    tone: z.string().min(1, { message: "Select a campaign tone" }),
 });
 
 const languagesOptions = [
@@ -67,6 +68,13 @@ const festivalOptions = [
     { label: "Christmas", value: "christmas" }, // Rating: 4
 ];
 
+const toneOptions = [
+    { label: "Balanced", value: "balanced" },
+    { label: "Traditional", value: "traditional" },
+    { label: "Modern", value: "modern" },
+    { label: "Urgent", value: "urgent" },
+];
+
 const businessTypeOptions = [
     { label: "Jewelry", value: "jewelry" },
     { label: "Textiles", value: "textiles" },
@@ -91,6 +99,7 @@ export function GeneratorForm() {
             business_type: "retail",
             budget: 5000,
             languages: ["english"],
+            tone: "balanced",
         },
     });
 
@@ -244,6 +253,31 @@ export function GeneratorForm() {
                                 )}
                             />
 
+                            <FormField
+                                control={form.control}
+                                name="tone"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Campaign Tone</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder="Select a tone" />
+                                                </SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {toneOptions.map((tone) => (
+                                                    <SelectItem key={tone.value} value={tone.value}>
+                                                        {tone.label}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+
                             <div className="space-y-2">
                                 <FormLabel>Target Languages</FormLabel>
                                 <div className="flex flex-wrap gap-2">
@@ -353,6 +387,17 @@ export function GeneratorForm() {
                                                     {res.data.expected_roi}x
                                                 </span>
                                             </div>
+                                        </div>
+                                    )}
+
+                                    {res.status === "success" && res.data?.validation?.insights?.length > 0 && (
+                                        <div className="mt-4 space-y-1">
+                                            <span className="text-xs font-semibold text-muted-foreground">Cultural Insights:</span>
+                                            <ul className="text-[11px] space-y-0.5 list-disc list-inside text-muted-foreground">
+                                                {res.data.validation.insights.map((insight: string, idx: number) => (
+                                                    <li key={idx}>{insight}</li>
+                                                ))}
+                                            </ul>
                                         </div>
                                     )}
                                 </CardContent>

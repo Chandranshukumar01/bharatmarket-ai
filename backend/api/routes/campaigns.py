@@ -38,6 +38,7 @@ class CampaignGenerationRequest(BaseModel):
     budget: float = Field(..., gt=0, le=1_000_000, description="Campaign budget in INR")
     languages: List[str] = Field(default=["hindi"], min_length=1, max_length=4, description="Target languages")
     channels: List[str] = Field(default=["whatsapp", "sms"], min_length=1, max_length=2, description="Marketing channels")
+    tone: str = Field(default="balanced", description="Campaign tone (traditional, modern, urgent, balanced)")
     
     class Config:
         json_schema_extra = {
@@ -98,6 +99,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
                     business_type=business_key,
                     budget=request.budget,
                     language=lang,
+                    tone=request.tone,
                 )
                 return {"language": lang, "result": res}
             except Exception as e:
@@ -252,6 +254,7 @@ async def generate_campaign_stream(request: CampaignGenerationRequest):
                         business_type=business_key,
                         budget=request.budget,
                         language=lang,
+                        tone=request.tone,
                     )
                     
                     # Record metrics for analytics (in-memory/Redis)
