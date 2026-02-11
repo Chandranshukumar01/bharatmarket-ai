@@ -84,7 +84,9 @@ jobs:
         run: mypy backend/ --ignore-missing-imports || true
 
       - name: Run Bandit
-        run: bandit -r backend/ -f json -o bandit-report.json || true
+        run: |
+          bandit -r backend/ -f json -o bandit-report.json
+          bandit -r backend/ -f screen  # Fail build on any security issue
 
   frontend-build:
     runs-on: ubuntu-latest
