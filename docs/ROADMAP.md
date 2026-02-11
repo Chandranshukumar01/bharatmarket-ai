@@ -10,6 +10,7 @@
 
 ### 2. Semantic Search (GraphRAG + Vector)
 - **Goal**: Integrate ChromaDB/Pinecone for vector search over cultural knowledge base.
+- **Note**: GraphRAG (Graph Retrieval-Augmented Generation) combines knowledge graph data with LLM generation for enhanced context.
 - **Effort**: High
 - **Status**: Planned
 - **Priority**: High
