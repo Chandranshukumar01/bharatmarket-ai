@@ -77,9 +77,12 @@ BharatMarket AI is a well-architected, production-ready system for hyperlocal ma
 ## 4. Pipeline & Infrastructure Audit
 
 ### 4.1 CI/CD (GitHub Actions)
-- **Status:** Highly robust.
+- **Status:** Highly robust, but with enablement issues.
 - **Stages:** Tests (Postgres/Redis services), Linting, Frontend Build, Security Scanning (Trivy), Deployment.
-- **Recommendation:** Fail the build on Bandit issues (currently only fails on Ruff errors).
+- **Finding:** GitHub Code Scanning is not enabled for this repository, causing `upload-sarif` and CodeQL analysis steps to fail.
+- **Recommendation:**
+    1. Enable Code Scanning in repository settings (Security -> Code scanning).
+    2. Fail the build on Bandit issues (currently only fails on Ruff errors).
 
 ### 4.2 Deployment (Docker & Render)
 - **Docker:** Uses multi-stage builds and non-root users.
