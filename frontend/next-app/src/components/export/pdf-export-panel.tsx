@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
 import { Download, FileText } from "lucide-react";
 
 interface PDFExportPanelProps {
@@ -18,6 +19,7 @@ interface PDFExportPanelProps {
 
 export function PDFExportPanel({ campaigns }: PDFExportPanelProps) {
   const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
 
   const downloadSampleReport = async () => {
     setLoading(true);
@@ -37,12 +39,19 @@ export function PDFExportPanel({ campaigns }: PDFExportPanelProps) {
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
 
-        console.log("PDF Downloaded: Campaign report downloaded successfully!");
+        toast({
+          title: "PDF Downloaded",
+          description: "Campaign report downloaded successfully!",
+        });
       } else {
         throw new Error("Failed to generate PDF");
       }
     } catch (error) {
-      console.error("Error: Failed to generate PDF report");
+      toast({
+        title: "Error",
+        description: "Failed to generate PDF report",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -50,7 +59,11 @@ export function PDFExportPanel({ campaigns }: PDFExportPanelProps) {
 
   const generateCustomReport = async () => {
     if (!campaigns || campaigns.length === 0) {
-      console.error("No Data: No campaign data available for report");
+      toast({
+        title: "No Data",
+        description: "No campaign data available for report",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -73,12 +86,19 @@ export function PDFExportPanel({ campaigns }: PDFExportPanelProps) {
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
 
-        console.log("PDF Generated: Custom campaign report generated successfully!");
+        toast({
+          title: "PDF Generated",
+          description: "Custom campaign report generated successfully!",
+        });
       } else {
         throw new Error("Failed to generate PDF");
       }
     } catch (error) {
-      console.error("Error: Failed to generate custom PDF report");
+      toast({
+        title: "Error",
+        description: "Failed to generate custom PDF report",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }

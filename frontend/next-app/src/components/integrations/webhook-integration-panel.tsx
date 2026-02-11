@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
 
 interface WebhookIntegrationPanelProps {
   campaignData?: {
@@ -22,10 +23,15 @@ export function WebhookIntegrationPanel({ campaignData }: WebhookIntegrationPane
   const [event, setEvent] = useState("campaign.created");
   const [payload, setPayload] = useState("{}");
   const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
 
   const sendWebhook = async () => {
     if (!webhookUrl) {
-      console.error("Missing URL: Please provide a webhook URL");
+      toast({
+        title: "Missing URL",
+        description: "Please provide a webhook URL",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -42,12 +48,19 @@ export function WebhookIntegrationPanel({ campaignData }: WebhookIntegrationPane
       });
 
       if (response.ok) {
-        console.log("Webhook Sent: Webhook notification sent successfully!");
+        toast({
+          title: "Webhook Sent",
+          description: "Webhook notification sent successfully!",
+        });
       } else {
         throw new Error("Failed to send webhook");
       }
     } catch (error) {
-      console.error("Error: Failed to send webhook notification");
+      toast({
+        title: "Error",
+        description: "Failed to send webhook notification",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -55,7 +68,11 @@ export function WebhookIntegrationPanel({ campaignData }: WebhookIntegrationPane
 
   const notifyCampaignCreated = async () => {
     if (!webhookUrl) {
-      console.error("Missing URL: Please provide a webhook URL");
+      toast({
+        title: "Missing URL",
+        description: "Please provide a webhook URL",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -77,12 +94,19 @@ export function WebhookIntegrationPanel({ campaignData }: WebhookIntegrationPane
       });
 
       if (response.ok) {
-        console.log("Notification Sent: Campaign creation webhook sent successfully!");
+        toast({
+          title: "Notification Sent",
+          description: "Campaign creation webhook sent successfully!",
+        });
       } else {
         throw new Error("Failed to send notification");
       }
     } catch (error) {
-      console.error("Error: Failed to send campaign notification");
+      toast({
+        title: "Error",
+        description: "Failed to send campaign notification",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
