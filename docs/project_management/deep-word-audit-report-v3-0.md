@@ -83,8 +83,8 @@
 **Impact**: If deployed: Source of truth ambiguity. Stakeholders cannot determine which document to trust. Decision-making paralysis.
 
 **Fix**: 
-1. Archive `bharatmarket-deep-audit-report-c35157.md` with deprecation notice
-2. Add header to UPDATED.md: "SUPERSEDES: bharatmarket-deep-audit-report-c35157.md"
+1. Archive `bharatmarket-deep-audit-report-c35157-DEPRECATED.md` with deprecation notice
+2. Add header to UPDATED.md: "SUPERSEDES: bharatmarket-deep-audit-report-c35157-DEPRECATED.md"
 3. Establish single audit report naming convention
 
 ---
@@ -239,7 +239,7 @@ Refer to `docs/DEPLOYMENT.md` for current URLs
 | Document | Date Reference | Format |
 |:---------|:----------------|:-------|
 | SECURITY.md | "February 3, 2026" | [Month] [Day], [YYYY] |
-| bharatmarket-deep-audit-report-c35157.md | Not explicitly dated | N/A |
+| bharatmarket-deep-audit-report-c35157-DEPRECATED.md | Not explicitly dated | N/A |
 | bharatmarket-deep-audit-report-UPDATED.md | "February 11, 2026" | [Month] [Day], [YYYY] |
 | DEPLOYMENT.md | "February 10, 2026" | [Month] [Day], [YYYY] |
 
@@ -408,7 +408,7 @@ Refer to `docs/DEPLOYMENT.md` for current URLs
 
 1. **Update ROADMAP.md** lines 23-39: Change "Backlog" → "✅ Complete" for Email, Webhook, PDF
 2. **Re-run security scan**: `bandit -r backend/` and update SECURITY.md date to Feb 11, 2026
-3. **Archive conflicting audit report**: Deprecate `bharatmarket-deep-audit-report-c35157.md`
+3. **Archive conflicting audit report**: Deprecate `bharatmarket-deep-audit-report-c35157-DEPRECATED.md`
 
 ### Short-term (Next 2 Weeks)
 
