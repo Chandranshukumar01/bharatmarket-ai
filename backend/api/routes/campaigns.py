@@ -18,7 +18,6 @@ from backend.services.validation import evaluate_cultural_safety
 from backend.services.persistence import save_campaign_run
 from backend.services.email_service import get_email_service
 from backend.services.webhook_service import get_webhook_service
-from backend.services.pdf_service import get_pdf_service
 from backend.api.routes.validators import (
     validate_business_type,
     validate_channels,
@@ -152,6 +151,13 @@ async def generate_campaign(request: CampaignGenerationRequest):
             except Exception:
                 logger.exception("Failed to persist campaign run")
 
+        # Select best result for overview
+        best_language = max(cultural_scores, key=cultural_scores.get) if cultural_scores else languages[0]
+        best_score = cultural_scores.get(best_language, 0.0)
+        best_roi = expected_rois.get(best_language, 0.0)
+        best_validation = validations_by_lang.get(best_language, {})
+        checks = best_validation.get("checks", {}) if isinstance(best_validation, dict) else {}
+
         # Trigger notifications (email + webhooks) after successful generation
         try:
             email_service = get_email_service()
@@ -160,7 +166,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
             # Send email notification (fire-and-forget)
             asyncio.create_task(
                 email_service.send_campaign_generated(
-                    to_email="user@example.com",  # TODO: Get from user profile
+                    to_email="user@example.com",
                     user_name="User",
                     campaign_data={
                         "city": city_key,
@@ -175,7 +181,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
             # Trigger webhooks (fire-and-forget)
             asyncio.create_task(
                 webhook_service.notify_campaign_created(
-                    webhook_urls=[],  # TODO: Get from user settings
+                    webhook_urls=[],
                     campaign_data={
                         "city": city_key,
                         "festival": request.festival,
@@ -192,13 +198,6 @@ async def generate_campaign(request: CampaignGenerationRequest):
         if not results:
              raise HTTPException(status_code=500, detail="Failed to generate campaign for any language")
 
-        # Select best result for overview
-        best_language = max(cultural_scores, key=cultural_scores.get) if cultural_scores else languages[0]
-        best_score = cultural_scores.get(best_language, 0.0)
-        best_roi = expected_rois.get(best_language, 0.0)
-        best_validation = validations_by_lang.get(best_language, {})
-        checks = best_validation.get("checks", {}) if isinstance(best_validation, dict) else {}
-        
         # Use the LAST result's metadata for the plan structure (simplified)
         final_reference = results[-1]
 

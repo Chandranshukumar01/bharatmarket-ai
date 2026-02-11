@@ -5,8 +5,6 @@ Endpoints for sending email notifications
 
 from fastapi import APIRouter, HTTPException, status, Depends
 from pydantic import BaseModel, EmailStr
-from typing import Optional
-
 from backend.services.email_service import get_email_service, EmailService
 
 router = APIRouter(prefix="/emails", tags=["Emails"])
