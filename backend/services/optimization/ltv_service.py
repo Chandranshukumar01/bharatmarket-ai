@@ -6,7 +6,7 @@ Includes caching and batching support.
 import json
 import logging
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
@@ -114,10 +114,13 @@ class LTVService:
         return [self._get_fallback_result(c["id"], c) for c in customers_rfm]
 
     def _extract_rfm(self, customer: Customer) -> Dict[str, Any]:
-        now = datetime.utcnow()
-        last_order_days = (
-            (now - customer.last_order_at).days if customer.last_order_at else 365
-        )
+        now = datetime.now(timezone.utc)
+        # Handle possible timezone-aware vs naive comparison
+        last_order_at = customer.last_order_at
+        if last_order_at and last_order_at.tzinfo is None:
+            last_order_at = last_order_at.replace(tzinfo=timezone.utc)
+
+        last_order_days = (now - last_order_at).days if last_order_at else 365
         return {
             "id": str(customer.id),
             "total_orders": customer.total_orders,
