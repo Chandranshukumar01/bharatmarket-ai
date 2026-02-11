@@ -68,7 +68,7 @@
 ### C2: Multiple Conflicting Audit Reports
 
 **Files Found**:
-- `docs/project_management/bharatmarket-deep-audit-report-c35157.md`
+- `docs/project_management/bharatmarket-deep-audit-report-c35157-DEPRECATED.md`
 - `docs/project_management/bharatmarket-deep-audit-report-UPDATED.md`
 
 **Side-by-Side Comparison**:
