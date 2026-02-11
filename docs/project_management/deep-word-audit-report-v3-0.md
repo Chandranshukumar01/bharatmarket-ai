@@ -4,7 +4,8 @@
 **Audit Date**: February 11, 2026  
 **Auditor**: AI Code Assistant  
 **Scope**: All project documentation (docs/, docs/project_management/, archive/)  
-**Plan Version**: 3.0
+**Plan Version**: 3.0  
+**Git Commit**: `__________`
 
 ---
 
@@ -79,7 +80,7 @@
 
 **Issue**: Two audit reports exist with **directly contradictory information**. Same project, same timeframe, opposite conclusions.
 
-**Impact**: Source of truth ambiguity. Stakeholders cannot determine which document to trust. Decision-making paralysis.
+**Impact**: If deployed: Source of truth ambiguity. Stakeholders cannot determine which document to trust. Decision-making paralysis.
 
 **Fix**: 
 1. Archive `bharatmarket-deep-audit-report-c35157.md` with deprecation notice
@@ -189,6 +190,27 @@
 
 ---
 
+### W5: Ambiguous Document Authority — Orphaned Reference Chain
+
+**Exact Quote** (`archive/AUDIT_REPORT.md` — implied reference):
+```markdown
+Refer to `docs/DEPLOYMENT.md` for current URLs
+```
+
+**Verification**: `docs/DEPLOYMENT.md:10-13` contains:
+```markdown
+- **Frontend**: [https://bharatmarket-ai.vercel.app](https://bharatmarket-ai.vercel.app)
+- **Backend API**: [https://bharatmarket-api.onrender.com/api/v1](...)
+```
+
+**Issue**: URLs in DEPLOYMENT.md are **actual production URLs**, not placeholders. But reference chain creates confusion about which document is authoritative.
+
+**Risk**: Stakeholders may question which document is source of truth. Reference chain ambiguity.
+
+**Clarification Needed**: Add header to DEPLOYMENT.md: "SOURCE OF TRUTH: Production URLs — Last Verified: [Date]"
+
+---
+
 ## INCONSISTENCIES
 
 ### I1: Feature Flag Status Contradiction — 4 Sources, 4 Different Statuses
@@ -256,26 +278,7 @@
 
 ---
 
-### M2: Orphaned Reference — DEPLOYMENT.md Placeholder URLs
-
-**Exact Quote** (`archive/AUDIT_REPORT.md` — implied reference):
-```markdown
-Refer to `docs/DEPLOYMENT.md` for current URLs
-```
-
-**Verification**: `docs/DEPLOYMENT.md:10-13` contains:
-```markdown
-- **Frontend**: [https://bharatmarket-ai.vercel.app](https://bharatmarket-ai.vercel.app)
-- **Backend API**: [https://bharatmarket-api.onrender.com/api/v1](...)
-```
-
-**Issue**: URLs in DEPLOYMENT.md are **actual production URLs**, not placeholders. But reference chain creates confusion about which document is authoritative.
-
-**Suggested Fix**: Add header to DEPLOYMENT.md: "SOURCE OF TRUTH: Production URLs — Last Verified: [Date]"
-
----
-
-### M3: No Unsubscribe Process for Notifications
+### M2: No Unsubscribe Process for Notifications
 
 **ROADMAP.md** documents Notification System but **missing**:
 - No process for unsubscribing from email notifications
@@ -389,9 +392,9 @@ Refer to `docs/DEPLOYMENT.md` for current URLs
 | Category | Count | Priority | Action Owner |
 |:---------|:-----:|:--------:|:------------:|
 | Critical Issues | 3 | 🔴 Immediate | Tech Lead |
-| Warnings | 4 | 🟡 Short-term | Product Manager |
+| Warnings | 5 | 🟡 Short-term | Product Manager |
 | Inconsistencies | 2 | 🟡 Short-term | Documentation Lead |
-| Missing Elements | 3 | 🟢 Medium-term | Technical Writer |
+| Missing Elements | 2 | 🟢 Medium-term | Technical Writer |
 | Terminology Issues | 6 | 🟢 Medium-term | Documentation Lead |
 | Code-Document Drift | 3 | 🔴 Immediate | Tech Lead |
 | Temporal Anomalies | 2 | 🟡 Short-term | Project Manager |
