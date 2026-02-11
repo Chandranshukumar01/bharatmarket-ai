@@ -3,11 +3,25 @@ name: CI/CD Pipeline
 on:
   push:
     branches: [main, develop]
+    paths:
+      - 'backend/**'
+      - 'tests/**'
+      - 'config/**'
+      - 'requirements*.txt'
+      - 'pytest.ini'
+      # Exclude: 'docs/**', '.github/workflows/**' (config changes only)
   pull_request:
     branches: [main]
+    paths:
+      - 'backend/**'
+      - 'tests/**'
+      - 'config/**'
+      - 'requirements*.txt'
 
 jobs:
   test:
+    # Skip CI if commit message contains [skip ci]
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
     runs-on: ubuntu-latest
     
     services:
