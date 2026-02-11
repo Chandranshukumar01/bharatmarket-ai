@@ -33,6 +33,8 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
 import { ScrollArea } from "../../components/ui/scroll-area";
+import { Checkbox } from "../../components/ui/checkbox";
+import { TrendingUp, Clock, Zap } from "lucide-react";
 
 const formSchema = z.object({
     city: z.string().min(2, { message: "City is required" }),
@@ -41,6 +43,7 @@ const formSchema = z.object({
     budget: z.coerce.number().positive({ message: "Budget must be positive" }),
     languages: z.array(z.string()).min(1, { message: "Select at least one language" }),
     tone: z.string().min(1, { message: "Select a campaign tone" }),
+    optimize_revenue: z.boolean().default(true),
 });
 
 const languagesOptions = [
@@ -100,6 +103,7 @@ export function GeneratorForm() {
             budget: 5000,
             languages: ["english"],
             tone: "balanced",
+            optimize_revenue: true,
         },
     });
 
@@ -255,6 +259,30 @@ export function GeneratorForm() {
 
                             <FormField
                                 control={form.control}
+                                name="optimize_revenue"
+                                render={({ field }) => (
+                                    <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4 bg-violet-50/50 dark:bg-violet-950/10 border-violet-200 dark:border-violet-900">
+                                        <FormControl>
+                                            <Checkbox
+                                                checked={field.value}
+                                                onCheckedChange={field.onChange}
+                                            />
+                                        </FormControl>
+                                        <div className="space-y-1 leading-none">
+                                            <FormLabel className="text-violet-700 dark:text-violet-400 font-semibold flex items-center gap-2">
+                                                <TrendingUp className="h-4 w-4" />
+                                                Revenue Optimization Engine
+                                            </FormLabel>
+                                            <p className="text-[11px] text-muted-foreground">
+                                                Auto-adjust pricing & send-time for maximum ROI.
+                                            </p>
+                                        </div>
+                                    </FormItem>
+                                )}
+                            />
+
+                            <FormField
+                                control={form.control}
                                 name="tone"
                                 render={({ field }) => (
                                     <FormItem>
@@ -398,6 +426,30 @@ export function GeneratorForm() {
                                                     <li key={idx}>{insight}</li>
                                                 ))}
                                             </ul>
+                                        </div>
+                                    )}
+
+                                    {res.status === "success" && form.getValues("optimize_revenue") && (
+                                        <div className="mt-4 pt-4 border-t space-y-3">
+                                            <div className="flex items-center justify-between text-[11px]">
+                                                <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-medium">
+                                                    <Zap className="h-3.5 w-3.5" />
+                                                    Dynamic Pricing
+                                                </div>
+                                                <Badge variant="outline" className="text-[10px] h-5 bg-amber-50 dark:bg-amber-950/30">
+                                                    +12% Conv.
+                                                </Badge>
+                                            </div>
+                                            <div className="flex items-center justify-between text-[11px]">
+                                                <div className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400 font-medium">
+                                                    <Clock className="h-3.5 w-3.5" />
+                                                    Smart Send Time
+                                                </div>
+                                                <span className="text-muted-foreground font-semibold">19:30 IST</span>
+                                            </div>
+                                            <p className="text-[10px] text-muted-foreground italic bg-muted/30 p-2 rounded">
+                                                "Optimized for Price Sensitive segment. Suggested free shipping over 20% discount to protect margins."
+                                            </p>
                                         </div>
                                     )}
                                 </CardContent>

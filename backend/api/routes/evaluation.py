@@ -14,6 +14,7 @@ from backend.api.routes.validators import (
     validate_languages,
 )
 from backend.services.evaluation import compare_campaign_to_experts
+from backend.services.intelligence_engine import get_intelligence_engine
 
 router = APIRouter()
 
@@ -58,3 +59,26 @@ async def compare_campaign(request: EvaluationCompareRequest):
         offer=request.offer,
         exclude_id=request.exclude_id,
     )
+
+
+class PredictionRequest(BaseModel):
+    city: str
+    festival: str
+    business_type: str
+    budget: float
+    tone: str
+
+
+@router.post("/predict")
+async def predict_campaign_performance(request: PredictionRequest):
+    """Layer 4: Pre-campaign performance prediction."""
+    engine = get_intelligence_engine()
+    return await engine.predict_campaign_performance(request.model_dump())
+
+
+@router.post("/refresh")
+async def refresh_intelligence_foundation():
+    """Layer 1: Refresh historical performance matrix."""
+    engine = get_intelligence_engine()
+    await engine.refresh_performance_matrix()
+    return {"status": "success", "message": "Performance matrix refreshed."}
