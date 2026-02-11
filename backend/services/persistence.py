@@ -3,7 +3,11 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from backend.services.db import get_async_engine, get_async_session, is_postgres_configured
+from backend.services.db import (
+    get_async_engine,
+    get_async_session,
+    is_postgres_configured,
+)
 from backend.services.db_models import Base, CampaignRun, PredictionRun
 
 
@@ -26,7 +30,9 @@ async def init_db_schema() -> bool:
         return False
 
 
-async def save_campaign_run(*, payload: Dict[str, Any], result: Dict[str, Any]) -> Optional[int]:
+async def save_campaign_run(
+    *, payload: Dict[str, Any], result: Dict[str, Any]
+) -> Optional[int]:
     if not is_postgres_configured() or CampaignRun is None:
         return None
 
@@ -57,11 +63,14 @@ async def save_campaign_run(*, payload: Dict[str, Any], result: Dict[str, Any]) 
                 await session.rollback()
             except Exception as e:
                 import logging
+
                 logging.getLogger(__name__).warning(f"Rollback failed: {e}")
             return None
 
 
-async def save_prediction_run(*, payload: Dict[str, Any], result: Dict[str, Any]) -> Optional[int]:
+async def save_prediction_run(
+    *, payload: Dict[str, Any], result: Dict[str, Any]
+) -> Optional[int]:
     if not is_postgres_configured() or PredictionRun is None:
         return None
 
@@ -78,9 +87,15 @@ async def save_prediction_run(*, payload: Dict[str, Any], result: Dict[str, Any]
                 city=str(payload.get("city", "")),
                 festival=str(payload.get("festival", "")),
                 business_type=str(payload.get("business_type", "")),
-                historical_avg_daily_sales=float(payload.get("historical_avg_daily_sales", 0.0)),
-                expected_uplift_percent=float(prediction.get("expected_uplift_percent", 0.0)),
-                confidence=float(result.get("confidence", prediction.get("confidence", 0.0))),
+                historical_avg_daily_sales=float(
+                    payload.get("historical_avg_daily_sales", 0.0)
+                ),
+                expected_uplift_percent=float(
+                    prediction.get("expected_uplift_percent", 0.0)
+                ),
+                confidence=float(
+                    result.get("confidence", prediction.get("confidence", 0.0))
+                ),
                 model_used=str(result.get("model_used", "")),
                 raw_json=result,
             )
@@ -104,10 +119,13 @@ async def list_campaign_runs(
     business_type: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     import logging
+
     logger = logging.getLogger(__name__)
-    
+
     if not is_postgres_configured() or CampaignRun is None:
-        logger.warning("list_campaign_runs: Database not configured or CampaignRun model unavailable")
+        logger.warning(
+            "list_campaign_runs: Database not configured or CampaignRun model unavailable"
+        )
         return []
 
     limit = max(1, min(int(limit), 200))
@@ -125,7 +143,9 @@ async def list_campaign_runs(
                 stmt = stmt.where(CampaignRun.city == city.lower())
             if business_type:
                 stmt = stmt.where(CampaignRun.business_type == business_type.lower())
-            stmt = stmt.order_by(desc(CampaignRun.created_at)).limit(limit).offset(offset)
+            stmt = (
+                stmt.order_by(desc(CampaignRun.created_at)).limit(limit).offset(offset)
+            )
 
             rows = (await session.execute(stmt)).scalars().all()
             return [
@@ -140,7 +160,9 @@ async def list_campaign_runs(
                     "message": row.message,
                     "cultural_score": float(row.cultural_score),
                     "expected_roi": float(row.expected_roi),
-                    "is_demo_mode": row.raw_json.get("is_demo_mode", False) if row.raw_json else False,
+                    "is_demo_mode": row.raw_json.get("is_demo_mode", False)
+                    if row.raw_json
+                    else False,
                 }
                 for row in rows
             ]
@@ -174,7 +196,11 @@ async def list_prediction_runs(
                 stmt = stmt.where(PredictionRun.city == city.lower())
             if business_type:
                 stmt = stmt.where(PredictionRun.business_type == business_type.lower())
-            stmt = stmt.order_by(desc(PredictionRun.created_at)).limit(limit).offset(offset)
+            stmt = (
+                stmt.order_by(desc(PredictionRun.created_at))
+                .limit(limit)
+                .offset(offset)
+            )
 
             rows = (await session.execute(stmt)).scalars().all()
             return [

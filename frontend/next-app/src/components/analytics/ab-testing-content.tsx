@@ -114,7 +114,7 @@ export default function ABTestingContent() {
                         <Play className="w-4 h-4 mr-2" />
                         Simulate Traffic
                     </Button>
-                    <Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50 px-4 py-1 h-9 flex items-center">
+                    <Badge variant="outline" className="text-emerald-600 border-emerald-500/20 bg-emerald-500/10 px-4 py-1 h-9 flex items-center">
                         <CheckCircle2 className="w-4 h-4 mr-2" />
                         Experiment Active
                     </Badge>
@@ -184,7 +184,7 @@ export default function ABTestingContent() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-lg border">
+                        <div className="p-4 bg-muted/30 rounded-lg border">
                             <div className="flex justify-between items-center mb-2">
                                 <span className="font-semibold">Control (Generic)</span>
                                 <Badge variant="secondary">Baseline</Badge>
@@ -194,9 +194,9 @@ export default function ABTestingContent() {
                                 <div>conversions: {control.conversions}</div>
                             </div>
                         </div>
-                        <div className="p-4 bg-violet-50 dark:bg-violet-950/20 rounded-lg border border-violet-100 dark:border-violet-900">
+                        <div className="p-4 bg-violet-500/5 rounded-lg border border-violet-500/20">
                             <div className="flex justify-between items-center mb-2">
-                                <span className="font-semibold text-violet-700 dark:text-violet-300">Test (Agentic)</span>
+                                <span className="font-semibold text-violet-600 dark:text-violet-400">Test (Agentic)</span>
                                 <Badge className="bg-violet-500">Active</Badge>
                             </div>
                             <div className="grid grid-cols-2 gap-4 text-sm">

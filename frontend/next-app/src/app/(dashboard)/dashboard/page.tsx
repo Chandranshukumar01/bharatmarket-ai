@@ -282,9 +282,9 @@ export default function DashboardPage() {
                                 </div>
                             ) : insights.length > 0 ? (
                                 insights.slice(0, 4).map((insight, idx) => (
-                                    <div key={idx} className={`p-4 rounded-lg border-l-4 ${insight.severity === 'high' ? 'bg-red-50 border-red-500' :
-                                        insight.severity === 'medium' ? 'bg-yellow-50 border-yellow-500' :
-                                            'bg-blue-50 border-blue-500'
+                                        <div key={idx} className={`p-4 rounded-lg border-l-4 ${insight.severity === 'high' ? 'bg-destructive/10 border-destructive' :
+                                            insight.severity === 'medium' ? 'bg-amber-500/10 border-amber-500' :
+                                                'bg-blue-500/10 border-blue-500'
                                         }`}>
                                         <h4 className="font-semibold text-sm">{insight.title}</h4>
                                         <p className="text-xs text-muted-foreground mt-1">{insight.description}</p>

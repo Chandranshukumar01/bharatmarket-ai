@@ -28,7 +28,6 @@ def evaluate_cultural_safety(
     offer: str | None = None,
 ) -> Dict:
     """Return a rule-based cultural safety assessment."""
-
     lowered = _normalize_text(text)
     warnings: List[str] = []
     insights: List[str] = []
@@ -38,7 +37,9 @@ def evaluate_cultural_safety(
     avoid_phrases = _coerce_list(cultural_context.get("avoid"))
     if avoid_phrases and any(_normalize_text(p) in lowered for p in avoid_phrases):
         checks["avoid_phrases"] = False
-        warnings.append("Campaign includes phrases marked as culturally sensitive to avoid.")
+        warnings.append(
+            "Campaign includes phrases marked as culturally sensitive to avoid."
+        )
         score -= 0.12
     elif avoid_phrases:
         checks["avoid_phrases"] = True
@@ -49,7 +50,9 @@ def evaluate_cultural_safety(
     avoid_colors = _coerce_list(cultural_context.get("color_avoid"))
     if avoid_colors and any(_normalize_text(c) in lowered for c in avoid_colors):
         checks["avoid_colors"] = False
-        warnings.append("Campaign references color preferences that should be avoided locally.")
+        warnings.append(
+            "Campaign references color preferences that should be avoided locally."
+        )
         score -= 0.08
     elif avoid_colors:
         checks["avoid_colors"] = True
@@ -72,14 +75,22 @@ def evaluate_cultural_safety(
     preferred_endings = _coerce_list(cultural_context.get("pricing_preferred_endings"))
     avoid_endings = _coerce_list(cultural_context.get("pricing_avoid"))
 
-    if numbers and avoid_endings and any(n.endswith(tuple(avoid_endings)) for n in numbers):
+    if (
+        numbers
+        and avoid_endings
+        and any(n.endswith(tuple(avoid_endings)) for n in numbers)
+    ):
         checks["pricing_avoid"] = False
         warnings.append("Pricing endings conflict with local preferences.")
         score -= 0.07
     else:
         checks["pricing_avoid"] = True
 
-    if numbers and preferred_endings and any(n.endswith(tuple(preferred_endings)) for n in numbers):
+    if (
+        numbers
+        and preferred_endings
+        and any(n.endswith(tuple(preferred_endings)) for n in numbers)
+    ):
         checks["pricing_preferred"] = True
         insights.append("Pricing follows local psychological ending preferences.")
     elif numbers and preferred_endings:

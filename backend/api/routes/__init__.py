@@ -1,4 +1,5 @@
-"""API routes package"""
-from . import predictions, campaigns, analytics, history, evaluation
+"""API routes package."""
+
+from . import analytics, campaigns, evaluation, history, predictions
 
 __all__ = ["predictions", "campaigns", "analytics", "history", "evaluation"]
