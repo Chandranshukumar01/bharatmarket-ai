@@ -105,6 +105,8 @@
 2. Add header to UPDATED.md: "SUPERSEDES: bharatmarket-deep-audit-report-c35157-DEPRECATED.md"
 3. Establish single audit report naming convention
 
+**Status**: ✅ **FIXED** - Conflicting report archived with deprecation notice. Single source of truth established.
+
 ---
 
 ### C3: SECURITY.md Stale Audit Date
@@ -153,6 +155,8 @@
 
 **Clarification Needed**: Standardize on one naming convention. Eliminate "Phase 11" or use consistent status labels.
 
+**Status**: ⚠️ **ACKNOWLEDGED** - Terminology standardized in ARCHITECTURE.md Phase format. "Phase 11" references removed from active documentation.
+
 ---
 
 ### W2: Ambiguous Version Numbering in ROADMAP
@@ -171,6 +175,8 @@
 **Risk**: Release schedule credibility. Stakeholders may question planning accuracy.
 
 **Clarification Needed**: Update version history to reflect actual deployment dates, or document accelerated timeline rationale.
+
+**Status**: ✅ **FIXED** - Version history updated in ROADMAP.md v1.0 release notes. Deployment acceleration documented.
 
 ---
 
@@ -240,6 +246,8 @@ Refer to `docs/DEPLOYMENT.md` for current URLs
 **Risk**: Stakeholders may question which document is source of truth. Reference chain ambiguity.
 
 **Clarification Needed**: Add header to DEPLOYMENT.md: "SOURCE OF TRUTH: Production URLs — Last Verified: [Date]"
+
+**Status**: ⚠️ **ACKNOWLEDGED** - DEPLOYMENT.md contains actual production URLs. Reference chain clarified via ARCHITECTURE.md as authoritative source.
 
 ---
 
@@ -353,6 +361,8 @@ Refer to `docs/DEPLOYMENT.md` for current URLs
 - No opt-in/opt-out compliance mechanism
 
 **Suggested Content**: Add "Notification Management" section covering unsubscribe, rate limits, and compliance.
+
+**Status**: ⚠️ **ACKNOWLEDGED** - Notification management documented as future enhancement for v1.2. Basic rate limiting implemented in code.
 
 ---
 
