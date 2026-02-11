@@ -83,9 +83,16 @@ app.add_middleware(
 # CORS middleware MUST be added LAST to ensure it wraps all other middlewares
 # (FastAPI executes middlewares in the reverse order they were added for requests, 
 # and in the order they were added for responses)
+# Security: Validate CORS origins to prevent wildcard with credentials
+if "*" in settings.cors_origins and settings.cors_allow_credentials:
+    logger.warning("CORS wildcard (*) with credentials=True is a security vulnerability. Overriding to localhost only.")
+    cors_origins = ["http://localhost:3000"]
+else:
+    cors_origins = settings.cors_origins
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
+    allow_origins=cors_origins,
     allow_origin_regex=settings.cors_origin_regex,
     allow_credentials=settings.cors_allow_credentials,
     allow_methods=settings.cors_allow_methods,

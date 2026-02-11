@@ -99,15 +99,17 @@ class ClerkAuthMiddleware(BaseHTTPMiddleware):
 
             public_key = jwt.algorithms.RSAAlgorithm.from_jwk(key_data)
             
-            # NOTE: verify_aud=False is intentional for Clerk integration.
-            # Clerk uses dynamic audiences based on your application URLs,
-            # and manual audience verification is not required when using JWKS validation.
             payload = jwt.decode(
                 token,
                 public_key,
                 algorithms=["RS256"],
-                options={"verify_aud": False}
             )
+            
+            # 3.5 Verify explicit expiration time (defense in depth, PyJWT checks this by default)
+            import time
+            exp = payload.get("exp")
+            if exp and exp < time.time():
+                return JSONResponse(status_code=401, content={"error": "Token expired"})
             
             # 4. Inject sub (user_id) into state
             request.state.user_id = payload.get("sub")
