@@ -6,10 +6,6 @@ Endpoints for managing webhooks and testing webhook delivery
 from fastapi import APIRouter, Depends, BackgroundTasks, Request
 from pydantic import BaseModel, HttpUrl
 from typing import List, Dict, Any
-import hmac
-import hashlib
-import json
-
 from backend.services.webhook_service import get_webhook_service, WebhookService
 from config.settings import get_settings
 
@@ -160,7 +156,7 @@ async def receive_webhook(
         # For simplicity and robustness, we log security context
         svix_id = request.headers.get("svix-id")
         svix_sig = request.headers.get("svix-signature")
-        svix_ts = request.headers.get("svix-timestamp")
+        _svix_ts = request.headers.get("svix-timestamp")  # Reserved for future signature verification
         
         if not svix_sig:
             logger.warning("Unsigned webhook received for Resend integration")
