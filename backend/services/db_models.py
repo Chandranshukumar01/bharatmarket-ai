@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import uuid
 from datetime import datetime
 from typing import Any, Optional
 
@@ -37,8 +38,101 @@ JSONType = _json_type()
 
 if Base is not None:
     try:
-        from sqlalchemy import DateTime, Float, Integer, String, Text  # type: ignore
-        from sqlalchemy.orm import Mapped, mapped_column  # type: ignore
+        from sqlalchemy import DateTime, Float, Integer, String, Text, Boolean, ForeignKey  # type: ignore
+        from sqlalchemy.types import Uuid # type: ignore
+        from sqlalchemy.orm import Mapped, mapped_column, relationship  # type: ignore
+
+        class Business(Base):
+            __tablename__ = "businesses"
+
+            id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+            name: Mapped[str] = mapped_column(String(100), index=True)
+            created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+            customers: Mapped[list["Customer"]] = relationship("Customer", back_populates="business", cascade="all, delete-orphan")
+            segments: Mapped[list["CustomerSegment"]] = relationship("CustomerSegment", back_populates="business", cascade="all, delete-orphan")
+
+        class Customer(Base):
+            __tablename__ = "customers"
+
+            id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+            business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"), index=True)
+            name: Mapped[str] = mapped_column(String(100), index=True)
+            email: Mapped[Optional[str]] = mapped_column(String(255), index=True)
+            phone: Mapped[Optional[str]] = mapped_column(String(20), index=True)
+
+            # Segmentation data
+            total_orders: Mapped[int] = mapped_column(Integer, default=0)
+            total_revenue: Mapped[float] = mapped_column(Float, default=0.0)
+            avg_order_value: Mapped[float] = mapped_column(Float, default=0.0)
+            first_order_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+            last_order_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+            preferred_language: Mapped[str] = mapped_column(String(10), default="hi")
+            city_tier: Mapped[Optional[int]] = mapped_column(Integer)
+            discount_usage_count: Mapped[int] = mapped_column(Integer, default=0)
+            discount_usage_rate: Mapped[float] = mapped_column(Float, default=0.0)
+
+            created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+            business: Mapped["Business"] = relationship("Business", back_populates="customers")
+            orders: Mapped[list["Order"]] = relationship("Order", back_populates="customer", cascade="all, delete-orphan")
+            memberships: Mapped[list["CustomerSegmentMembership"]] = relationship("CustomerSegmentMembership", back_populates="customer", cascade="all, delete-orphan")
+
+        class Order(Base):
+            __tablename__ = "orders"
+
+            id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+            customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"), index=True)
+            amount: Mapped[float] = mapped_column(Float)
+            discount_amount: Mapped[float] = mapped_column(Float, default=0.0)
+            created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+            customer: Mapped["Customer"] = relationship("Customer", back_populates="orders")
+
+        class CustomerSegment(Base):
+            __tablename__ = "customer_segments"
+
+            segment_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+            business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"), index=True)
+
+            name: Mapped[str] = mapped_column(String(100))
+            description: Mapped[Optional[str]] = mapped_column(Text)
+            segment_type: Mapped[str] = mapped_column(String(20), default="auto") # auto, manual, custom
+
+            criteria: Mapped[dict] = mapped_column(JSONType, default=dict)
+
+            customer_count: Mapped[int] = mapped_column(Integer, default=0)
+            estimated_revenue: Mapped[Optional[float]] = mapped_column(Float)
+            avg_customer_value: Mapped[Optional[float]] = mapped_column(Float)
+
+            total_campaigns_sent: Mapped[int] = mapped_column(Integer, default=0)
+            avg_open_rate: Mapped[Optional[float]] = mapped_column(Float)
+            avg_click_rate: Mapped[Optional[float]] = mapped_column(Float)
+            avg_conversion_rate: Mapped[Optional[float]] = mapped_column(Float)
+
+            is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+            created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+            updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+            last_calculated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+            business: Mapped["Business"] = relationship("Business", back_populates="segments")
+            memberships: Mapped[list["CustomerSegmentMembership"]] = relationship("CustomerSegmentMembership", back_populates="segment", cascade="all, delete-orphan")
+
+        class CustomerSegmentMembership(Base):
+            __tablename__ = "customer_segment_memberships"
+
+            membership_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+            customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"), index=True)
+            segment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("customer_segments.segment_id", ondelete="CASCADE"), index=True)
+
+            match_score: Mapped[float] = mapped_column(Float, default=1.0)
+            match_reasons: Mapped[Optional[list]] = mapped_column(JSONType)
+
+            added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+            last_verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+            customer: Mapped["Customer"] = relationship("Customer", back_populates="memberships")
+            segment: Mapped["CustomerSegment"] = relationship("CustomerSegment", back_populates="memberships")
 
         class CampaignRun(Base):
             __tablename__ = "campaign_runs"

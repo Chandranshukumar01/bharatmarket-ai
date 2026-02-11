@@ -91,6 +91,7 @@ class CampaignState(TypedDict):
     business_type: str
     budget: float
     language: str
+    tone: str
 
     # Intermediate states
     festival_data: Dict[str, Any]
@@ -261,8 +262,9 @@ def _generate_with_llm(llm, state):
             f"Business type: {state['business_type']}\n"
             f"Budget (INR): {state['budget']}\n"
             f"Language: {state['language']}\n"
+            f"Requested Tone: {state.get('tone', 'balanced')}\n"
             f"Festival uplift: {festival_data.get('avg_uplift_percent', '')}%\n"
-            f"Tone: {cultural_context.get('tone', '')}\n"
+            f"Cultural Tone context: {cultural_context.get('tone', '')}\n"
         )
         
         structured_llm = llm.with_structured_output(CampaignDraft, method="json_schema")
@@ -506,7 +508,8 @@ async def generate_campaign_with_langgraph(
     festival: str,
     business_type: str,
     budget: float,
-    language: str = "hindi"
+    language: str = "hindi",
+    tone: str = "balanced"
 ):
     """
     Execute the full campaign generation workflow
@@ -535,6 +538,7 @@ async def generate_campaign_with_langgraph(
         "business_type": business_type,
         "budget": budget,
         "language": language,
+        "tone": tone,
         "iteration_count": 0
     }
     

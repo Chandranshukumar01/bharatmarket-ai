@@ -1,0 +1,33 @@
+{
+  "audit_date": "2026-02-11",
+  "status": "PASS_WITH_RECOMMENDATIONS",
+  "metrics": {
+    "ruff_issues": 372,
+    "mypy_issues": 448,
+    "bandit_issues": 9,
+    "safety_vulnerabilities": 0
+  },
+  "critical_findings": [
+    {
+      "file": "backend/api/clerk_auth.py",
+      "issue": "Synchronous network call in async middleware (blocks event loop)",
+      "severity": "Medium"
+    },
+    {
+      "file": "backend/services/analytics_store.py",
+      "issue": "Counter increment bug in record_prediction",
+      "severity": "Low"
+    },
+    {
+      "file": "backend/services/pdf_service.py",
+      "issue": "CPU-intensive task running synchronously on event loop",
+      "severity": "Medium"
+    }
+  ],
+  "recommendations": [
+    "Switch to async HTTP client for JWKS fetch",
+    "Use anyio.to_thread for PDF building",
+    "Pin all dependencies in requirements.txt",
+    "Run ruff --fix to cleanup unused imports"
+  ]
+}

@@ -31,6 +31,7 @@ def evaluate_cultural_safety(
 
     lowered = _normalize_text(text)
     warnings: List[str] = []
+    insights: List[str] = []
     checks: Dict[str, bool] = {}
     score = 1.0
 
@@ -39,6 +40,9 @@ def evaluate_cultural_safety(
         checks["avoid_phrases"] = False
         warnings.append("Campaign includes phrases marked as culturally sensitive to avoid.")
         score -= 0.12
+    elif avoid_phrases:
+        checks["avoid_phrases"] = True
+        insights.append("Safe from culturally sensitive phrases.")
     else:
         checks["avoid_phrases"] = True
 
@@ -47,11 +51,17 @@ def evaluate_cultural_safety(
         checks["avoid_colors"] = False
         warnings.append("Campaign references color preferences that should be avoided locally.")
         score -= 0.08
+    elif avoid_colors:
+        checks["avoid_colors"] = True
+        insights.append("Color palette aligns with local cultural preferences.")
     else:
         checks["avoid_colors"] = True
 
     key_phrases = _coerce_list(cultural_context.get("key_phrases"))
-    if key_phrases and not any(_normalize_text(p) in lowered for p in key_phrases):
+    if key_phrases and any(_normalize_text(p) in lowered for p in key_phrases):
+        checks["key_phrases"] = True
+        insights.append("Includes authentic local phrases and greetings.")
+    elif key_phrases:
         checks["key_phrases"] = False
         warnings.append("Campaign does not include recommended local phrases.")
         score -= 0.05
@@ -69,7 +79,10 @@ def evaluate_cultural_safety(
     else:
         checks["pricing_avoid"] = True
 
-    if numbers and preferred_endings and not any(n.endswith(tuple(preferred_endings)) for n in numbers):
+    if numbers and preferred_endings and any(n.endswith(tuple(preferred_endings)) for n in numbers):
+        checks["pricing_preferred"] = True
+        insights.append("Pricing follows local psychological ending preferences.")
+    elif numbers and preferred_endings:
         checks["pricing_preferred"] = False
         warnings.append("Pricing endings do not align with local preferences.")
         score -= 0.03
@@ -99,4 +112,5 @@ def evaluate_cultural_safety(
         "passed": score >= 0.85,
         "checks": checks,
         "warnings": warnings,
+        "insights": insights,
     }

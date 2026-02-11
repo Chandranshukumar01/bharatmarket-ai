@@ -98,7 +98,6 @@ def record_campaign(*, city: str, business_type: str, cultural_score: float, exp
 
     _STORE.business_campaign_counts[business_key] = _STORE.business_campaign_counts.get(business_key, 0) + 1
     _STORE.business_roi_sum[business_key] = _STORE.business_roi_sum.get(business_key, 0.0) + float(expected_roi)
-    # Implementation moved to the enhanced version above
 
 
 def record_prediction(*, city: str, business_type: str, predicted_uplift: float, confidence: float) -> None:
@@ -122,8 +121,8 @@ def record_prediction(*, city: str, business_type: str, predicted_uplift: float,
     _STORE.cumulative_prediction_confidence += float(confidence)
     _STORE.cumulative_predicted_uplift += float(predicted_uplift)
 
-    _STORE.city_campaign_counts[city_key] = _STORE.city_campaign_counts.get(city_key, 0) + 0
-    _STORE.business_campaign_counts[business_key] = _STORE.business_campaign_counts.get(business_key, 0) + 0
+    _STORE.city_campaign_counts[city_key] = _STORE.city_campaign_counts.get(city_key, 0) + 1
+    _STORE.business_campaign_counts[business_key] = _STORE.business_campaign_counts.get(business_key, 0) + 1
 
 
 def get_overview_metrics() -> Dict[str, float]:

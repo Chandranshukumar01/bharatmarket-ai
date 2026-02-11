@@ -6,6 +6,7 @@ from typing import Any, Dict, Optional
 
 import jwt
 import requests
+import anyio
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
@@ -43,12 +44,14 @@ class ClerkAuthMiddleware(BaseHTTPMiddleware):
              pass
         return domain or "sweet-aardvark-1.clerk.accounts.dev" # Use the dev domain from your screenshot as fallback
 
-    def _get_jwks(self):
+    async def _get_jwks(self):
         # Cache JWKS for 1 hour
         if not self.jwks or (time.time() - self.last_jwks_fetch > 3600):
             try:
-                response = requests.get(self.jwks_url, timeout=10)
-                self.jwks = response.json()
+                def fetch():
+                    return requests.get(self.jwks_url, timeout=10).json()
+
+                self.jwks = await anyio.to_thread.run_sync(fetch)
                 self.last_jwks_fetch = time.time()
                 logger.info("Successfully fetched Clerk JWKS")
             except Exception as e:
@@ -88,7 +91,7 @@ class ClerkAuthMiddleware(BaseHTTPMiddleware):
 
         # 3. Validate Token
         try:
-            jwks = self._get_jwks()
+            jwks = await self._get_jwks()
             unverified_header = jwt.get_unverified_header(token)
             kid = unverified_header.get("kid")
             

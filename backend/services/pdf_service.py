@@ -6,6 +6,7 @@ Uses ReportLab for PDF generation
 
 import logging
 import io
+import anyio
 from typing import List, Dict, Any, Optional
 from datetime import datetime
 
@@ -141,7 +142,7 @@ class PDFExportService:
                 styles['Normal']
             ))
             
-            doc.build(story)
+            await anyio.to_thread.run_sync(doc.build, story)
             pdf = buffer.getvalue()
             buffer.close()
             
@@ -192,7 +193,7 @@ class PDFExportService:
                 ]))
                 story.append(metrics_table)
             
-            doc.build(story)
+            await anyio.to_thread.run_sync(doc.build, story)
             pdf = buffer.getvalue()
             buffer.close()
             

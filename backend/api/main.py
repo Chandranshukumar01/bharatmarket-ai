@@ -18,7 +18,7 @@ from backend.api.middleware import BodySizeLimitMiddleware, RateLimitMiddleware
 from backend.api.clerk_auth import ClerkAuthMiddleware
 from backend.models.langgraph_workflow import close_checkpointer, setup_checkpointer
 from backend.services.clients import close_neo4j_driver, close_redis_client, get_neo4j_driver, get_redis_client
-from backend.api.routes import predictions, campaigns, analytics, history, evaluation, emails, webhooks, pdf
+from backend.api.routes import predictions, campaigns, analytics, history, evaluation, emails, webhooks, pdf, segments
 from backend.services.persistence import init_db_schema
 
 try:
@@ -227,6 +227,12 @@ app.include_router(
     pdf.router,
     prefix="/api/v1/pdf",
     tags=["PDF Export"]
+)
+
+app.include_router(
+    segments.router,
+    prefix="/api/v1",
+    tags=["Customer Segmentation"]
 )
 
 
