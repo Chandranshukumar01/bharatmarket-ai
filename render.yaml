@@ -24,10 +24,24 @@ services:
         value: '["https://bharatmarket-ai.vercel.app", "http://localhost:3000"]'
       - key: API_KEY
         sync: false
+      - key: ENABLE_PROMETHEUS
+        value: "true"
+      - key: ENABLE_EMAIL_NOTIFICATIONS
+        value: "true"
+      - key: ENABLE_WEBHOOKS
+        value: "true"
+      - key: ENABLE_PDF_EXPORT
+        value: "true"
+      - key: ENABLE_OBSERVABILITY
+        value: "false"
       - key: ENABLE_TIMEGPT
         value: "true"
       - key: ENABLE_VECTOR_SEARCH
         value: "true"
+      - key: RESEND_API_KEY
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
       - key: TIMEGPT_API_KEY
         sync: false
       - key: NEO4J_URI
