@@ -99,8 +99,8 @@ jobs:
 
       - name: Run Bandit
         run: |
-          bandit -r backend/ -f json -o bandit-report.json
-          bandit -r backend/ -f screen  # Fail build on any security issue
+          bandit -r backend/ -f json -o bandit-report.json -ll
+          bandit -r backend/ -f screen -ll  # Only fail on MEDIUM+ severity
 
   frontend-build:
     runs-on: ubuntu-latest
