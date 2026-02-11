@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
 
 interface EmailNotificationPanelProps {
   campaignData?: {
@@ -21,15 +20,10 @@ export function EmailNotificationPanel({ campaignData }: EmailNotificationPanelP
   const [email, setEmail] = useState("");
   const [userName, setUserName] = useState("");
   const [loading, setLoading] = useState(false);
-  const { toast } = useToast();
 
   const sendCampaignEmail = async () => {
     if (!email || !userName) {
-      toast({
-        title: "Missing Information",
-        description: "Please provide email and user name",
-        variant: "destructive",
-      });
+      console.error("Missing Information: Please provide email and user name");
       return;
     }
 
@@ -50,19 +44,12 @@ export function EmailNotificationPanel({ campaignData }: EmailNotificationPanelP
       });
 
       if (response.ok) {
-        toast({
-          title: "Email Sent",
-          description: "Campaign notification email sent successfully!",
-        });
+        console.log("Email Sent: Campaign notification email sent successfully!");
       } else {
         throw new Error("Failed to send email");
       }
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to send email notification",
-        variant: "destructive",
-      });
+      console.error("Error: Failed to send email notification");
     } finally {
       setLoading(false);
     }
