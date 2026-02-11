@@ -410,6 +410,24 @@ bharatmarket-ai/
 
 ---
 
+## Glossary
+
+### Technical Terms
+
+**Zero-Cost Stack**: Architecture using only free-tier services (Vercel + Render + Supabase + Clerk + Gemini)
+
+**LangGraph**: LangChain framework for building agent workflows with state management and checkpointing
+
+**pgvector**: PostgreSQL extension for vector similarity search (used for embeddings and semantic search)
+
+**HMAC**: Hash-based Message Authentication Code — cryptographic signature algorithm used for webhook security verification
+
+**Fire-and-Forget**: Asynchronous task execution pattern where results are not awaited (used for email and webhook notifications)
+
+**GraphRAG**: Graph Retrieval-Augmented Generation — combines knowledge graph data with LLM generation for enhanced context
+
+---
+
 ## Conclusion
 
 The BharatMarket AI architecture demonstrates modern, production-ready engineering practices while maintaining simplicity and cost-effectiveness. The zero-cost stack strategy, combined with sophisticated AI workflows and cultural intelligence, creates a unique solution that addresses real market needs.
