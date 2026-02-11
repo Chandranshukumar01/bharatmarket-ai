@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { Loader2 } from "lucide-react";
 import { PerformanceCharts } from "../../../../components/analytics/performance-charts";
+import { RevenueAttribution } from "../../../../components/analytics/revenue-attribution";
 
 export default function AnalyticsPage() {
     const { getToken, isLoaded, isSignedIn } = useAuth();
@@ -154,6 +155,10 @@ export default function AnalyticsPage() {
                 loading={loading}
                 error={error}
             />
+
+            <div className="mt-8">
+                <RevenueAttribution customerId="demo_sme_customer" />
+            </div>
         </div>
     );
 }
