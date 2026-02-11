@@ -127,4 +127,12 @@ As part of the continuous improvement process, the following high-impact feature
 - **Implementation**: Added an insights engine to `validation.py` that highlights specific cultural strengths (e.g., "Authentic local greetings found").
 - **Value**: Increases transparency and builds trust in AI-driven decisions.
 
-**Audit Status: PASS with Enhancements Implemented**
+### 7.3 AI-Powered Customer Segmentation
+- **Description**: Automatically group customers by behavior, location, and preferences for targeted campaigns.
+- **Implementation**:
+    - New database models for Businesses, Customers, and Segments.
+    - `SegmentationService` for auto-generating RFM-based segments (Champions, Loyal, At Risk, etc.).
+    - Comprehensive REST API for segment management and member retrieval.
+- **Value**: Enables personalized marketing, which can lead to 3-5x higher conversion rates for SMEs.
+
+**Audit Status: PASS with Advanced Features Implemented**
