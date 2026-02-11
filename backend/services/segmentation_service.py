@@ -9,10 +9,10 @@ from datetime import datetime, timedelta
 import logging
 from uuid import UUID
 
-from sqlalchemy import select, and_, or_, func, delete
+from sqlalchemy import select, and_, func, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.services.db_models import Customer, Order, CustomerSegment, CustomerSegmentMembership
+from backend.services.db_models import Customer, CustomerSegment, CustomerSegmentMembership
 from backend.services.db import get_async_session
 
 logger = logging.getLogger(__name__)
@@ -179,7 +179,7 @@ class SegmentationService:
             select(CustomerSegment)
             .join(CustomerSegmentMembership)
             .where(CustomerSegmentMembership.customer_id == customer_id)
-            .where(CustomerSegment.is_active == True)
+            .where(CustomerSegment.is_active)
             .order_by(CustomerSegmentMembership.match_score.desc())
         )
         result = await self.db.execute(query)
@@ -260,7 +260,7 @@ class SegmentationService:
             select(CustomerSegment)
             .where(CustomerSegment.business_id == business_id)
             .where(CustomerSegment.last_calculated_at > cutoff)
-            .where(CustomerSegment.is_active == True)
+            .where(CustomerSegment.is_active)
         )
         result = await self.db.execute(query)
         segments = result.scalars().all()

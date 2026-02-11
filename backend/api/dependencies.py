@@ -1,7 +1,6 @@
 import uuid
 import os
 from fastapi import Request, HTTPException, status
-from typing import Optional
 
 def get_current_user(request: Request) -> str:
     """Dependency to get the current authenticated user ID."""

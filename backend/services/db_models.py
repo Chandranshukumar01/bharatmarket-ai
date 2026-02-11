@@ -38,7 +38,7 @@ JSONType = _json_type()
 
 if Base is not None:
     try:
-        from sqlalchemy import DateTime, Float, Integer, String, Text, Boolean, ForeignKey, Numeric  # type: ignore
+        from sqlalchemy import DateTime, Float, Integer, String, Text, Boolean, ForeignKey  # type: ignore
         from sqlalchemy.types import Uuid # type: ignore
         from sqlalchemy.orm import Mapped, mapped_column, relationship  # type: ignore
 

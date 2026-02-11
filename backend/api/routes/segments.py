@@ -6,20 +6,17 @@ Provides endpoints for segment management and customer grouping.
 from typing import List
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from backend.models.segmentation import (
     CustomerSegmentCreate,
-    CustomerSegmentUpdate,
     CustomerSegmentResponse,
     SegmentAnalytics,
     AutoSegmentRequest,
-    SegmentComparisonRequest
 )
-from backend.services.db_models import Customer, CustomerSegment as SegmentModel
+from backend.services.db_models import CustomerSegment as SegmentModel
 from backend.services.segmentation_service import SegmentationService, get_segmentation_service
-from backend.api.dependencies import get_current_user, get_current_business
+from backend.api.dependencies import get_current_business
 
 router = APIRouter(prefix="/segments", tags=["Customer Segmentation"])
 

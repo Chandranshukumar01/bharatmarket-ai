@@ -1,6 +1,21 @@
 import pytest
 from fastapi.testclient import TestClient
 import uuid
+import asyncio
+from backend.services.db import get_async_session
+from backend.services.db_models import Business
+
+@pytest.fixture(autouse=True)
+async def setup_default_business():
+    """Ensure the default business ID exists in the database for tests."""
+    async with get_async_session() as session:
+        if session:
+            default_id = uuid.UUID("00000000-0000-0000-0000-000000000001")
+            # Check if exists
+            biz = await session.get(Business, default_id)
+            if not biz:
+                session.add(Business(id=default_id, name="Test Business"))
+                await session.commit()
 
 def test_auto_segment_endpoint(client):
     """Test that the auto-segment endpoint returns the default segments."""
