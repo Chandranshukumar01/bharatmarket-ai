@@ -18,8 +18,13 @@ from backend.api.middleware import BodySizeLimitMiddleware, RateLimitMiddleware
 from backend.api.clerk_auth import ClerkAuthMiddleware
 from backend.models.langgraph_workflow import close_checkpointer, setup_checkpointer
 from backend.services.clients import close_neo4j_driver, close_redis_client, get_neo4j_driver, get_redis_client
-from backend.api.routes import predictions, campaigns, analytics, history, evaluation, emails, webhooks, pdf, segments
+from backend.api.routes import (
+    predictions, campaigns, analytics, history,
+    evaluation, emails, webhooks, pdf, segments, optimization,
+    attribution
+)
 from backend.services.persistence import init_db_schema
+from backend.services.graph_attribution import init_attribution_schema
 
 try:
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
@@ -53,8 +58,9 @@ async def lifespan(app: FastAPI):
     await setup_checkpointer()
     try:
         await init_db_schema()
+        await init_attribution_schema()
     except Exception:
-        logger.exception("Failed to initialize Postgres schema")
+        logger.exception("Failed to initialize schemas")
     
     yield
     
@@ -233,6 +239,18 @@ app.include_router(
     segments.router,
     prefix="/api/v1",
     tags=["Customer Segmentation"]
+)
+
+app.include_router(
+    optimization.router,
+    prefix="/api/v1",
+    tags=["Revenue Optimization"]
+)
+
+app.include_router(
+    attribution.router,
+    prefix="/api/v1",
+    tags=["Revenue Attribution"]
 )
 
 

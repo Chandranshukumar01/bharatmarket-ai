@@ -13,6 +13,7 @@ import logging
 
 from backend.models.langgraph_workflow import generate_campaign_with_langgraph
 from backend.services.analytics_store import record_campaign
+from backend.services.graph_attribution import record_campaign_node
 from backend.services.config_loader import load_cities
 from backend.services.validation import evaluate_cultural_safety
 from backend.services.persistence import save_campaign_run
@@ -139,6 +140,22 @@ async def generate_campaign(request: CampaignGenerationRequest):
                 cultural_score=cultural_scores[lang],
                 expected_roi=expected_rois[lang],
             )
+
+            # Record in Neo4j Graph for attribution
+            asyncio.create_task(
+                record_campaign_node(
+                    campaign_id=f"{city_key}_{request.festival}_{business_key}_{lang}",
+                    campaign_data={
+                        "name": f"{request.festival} Campaign ({lang})",
+                        "city": city_key,
+                        "festival": request.festival,
+                        "business": business_key,
+                        "language": lang,
+                        "expected_roi": expected_rois[lang]
+                    }
+                )
+            )
+
             try:
                 await save_campaign_run(
                     payload={

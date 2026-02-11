@@ -134,6 +134,57 @@ if Base is not None:
             customer: Mapped["Customer"] = relationship("Customer", back_populates="memberships")
             segment: Mapped["CustomerSegment"] = relationship("CustomerSegment", back_populates="memberships")
 
+        class CampaignEngagement(Base):
+            __tablename__ = "campaign_engagements"
+
+            id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+            campaign_id: Mapped[int] = mapped_column(ForeignKey("campaign_runs.id", ondelete="CASCADE"), index=True)
+            customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"), index=True)
+            engagement_type: Mapped[str] = mapped_column(String(20)) # open, click, conversion
+            value: Mapped[float] = mapped_column(Float, default=0.0) # revenue if conversion
+            created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+        class LTVPrediction(Base):
+            __tablename__ = "ltv_predictions"
+
+            id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+            customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"), index=True, unique=True)
+            predicted_90d_spend: Mapped[float] = mapped_column(Float)
+            confidence_score: Mapped[float] = mapped_column(Float)
+            last_order_date: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+            created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+        class ABTest(Base):
+            __tablename__ = "ab_tests"
+
+            id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+            business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"), index=True)
+            name: Mapped[str] = mapped_column(String(100))
+            status: Mapped[str] = mapped_column(String(20), default="active") # active, completed
+            winner_variant_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, nullable=True)
+            created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+        class ABTestVariant(Base):
+            __tablename__ = "ab_test_variants"
+
+            id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+            test_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ab_tests.id", ondelete="CASCADE"), index=True)
+            offer_details: Mapped[dict] = mapped_column(JSONType)
+            send_count: Mapped[int] = mapped_column(Integer, default=0)
+            conversion_count: Mapped[int] = mapped_column(Integer, default=0)
+            revenue_sum: Mapped[float] = mapped_column(Float, default=0.0)
+
+        class ScheduledCampaign(Base):
+            __tablename__ = "scheduled_campaigns"
+
+            id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+            business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"), index=True)
+            segment_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("customer_segments.segment_id", ondelete="SET NULL"), nullable=True)
+            scheduled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+            status: Mapped[str] = mapped_column(String(20), default="pending") # pending, sent, failed
+            retry_count: Mapped[int] = mapped_column(Integer, default=0)
+            created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
         class CampaignRun(Base):
             __tablename__ = "campaign_runs"
 
@@ -170,6 +221,13 @@ if Base is not None:
             model_used: Mapped[str] = mapped_column(String(64))
 
             raw_json: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)  # type: ignore[arg-type]
+
+        class IntelligenceCache(Base):
+            __tablename__ = "intelligence_cache"
+
+            key: Mapped[str] = mapped_column(String(64), primary_key=True)
+            data: Mapped[dict] = mapped_column(JSONType, nullable=False)
+            updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
 
     except Exception:
         CampaignRun = None  # type: ignore
