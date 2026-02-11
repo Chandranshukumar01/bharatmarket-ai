@@ -22,14 +22,26 @@ router = APIRouter()
 class EvaluationCompareRequest(BaseModel):
     """Request model for evaluation comparisons."""
 
-    text: str = Field(..., min_length=1, max_length=5000, description="Campaign text to evaluate")
+    text: str = Field(
+        ..., min_length=1, max_length=5000, description="Campaign text to evaluate"
+    )
     city: str = Field(..., min_length=1, max_length=64, description="Target city")
-    business_type: str = Field(..., min_length=1, max_length=64, description="Business type")
+    business_type: str = Field(
+        ..., min_length=1, max_length=64, description="Business type"
+    )
     festival: str = Field(..., min_length=1, max_length=128, description="Festival ID")
-    language: str = Field(..., min_length=1, max_length=32, description="Language of the campaign text")
-    cta: Optional[str] = Field(default=None, max_length=256, description="Optional call-to-action")
-    offer: Optional[str] = Field(default=None, max_length=256, description="Optional offer/hook")
-    exclude_id: Optional[str] = Field(default=None, max_length=128, description="Exclude expert example id")
+    language: str = Field(
+        ..., min_length=1, max_length=32, description="Language of the campaign text"
+    )
+    cta: Optional[str] = Field(
+        default=None, max_length=256, description="Optional call-to-action"
+    )
+    offer: Optional[str] = Field(
+        default=None, max_length=256, description="Optional offer/hook"
+    )
+    exclude_id: Optional[str] = Field(
+        default=None, max_length=128, description="Exclude expert example id"
+    )
 
 
 class EvaluationCompareResponse(BaseModel):
@@ -43,7 +55,6 @@ class EvaluationCompareResponse(BaseModel):
 @router.post("/compare", response_model=EvaluationCompareResponse)
 async def compare_campaign(request: EvaluationCompareRequest):
     """Compare a generated campaign to expert examples."""
-
     city_key = validate_city(request.city)
     validate_festival(request.festival)
     business_key = validate_business_type(request.business_type)

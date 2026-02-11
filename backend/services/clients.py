@@ -1,10 +1,12 @@
 from __future__ import annotations
 
-from typing import Optional
 from functools import lru_cache
+from typing import Optional
+
 try:
     import pydantic
     from pydantic_settings import BaseSettings
+
     pydantic.BaseSettings = BaseSettings
 except ImportError:
     pass
@@ -71,12 +73,13 @@ def get_chroma_client(persist_directory: Optional[str] = None):
     try:
         # Patch for Pydantic V2 compatibility with older Chromadb
         import warnings
+
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", category=UserWarning, module="pydantic")
             import chromadb  # type: ignore
         print("✅ chromadb imported successfully")
     except Exception as e:
-        # If it's the specific Pydantic V2 "non-annotated attribute" error, 
+        # If it's the specific Pydantic V2 "non-annotated attribute" error,
         # we still try to proceed or log it as a known environment conflict.
         err_msg = str(e)
         if "non-annotated attribute" in err_msg:

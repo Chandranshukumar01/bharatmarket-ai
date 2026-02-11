@@ -1,11 +1,13 @@
-from pydantic import BaseModel, Field
-from typing import List, Dict, Any, Optional
 from datetime import datetime
+from typing import Any, Dict, List, Optional
 from uuid import UUID
+
+from pydantic import BaseModel, Field
 
 
 class SegmentCriteria(BaseModel):
     """Criteria for segment membership."""
+
     total_orders_min: Optional[int] = None
     total_orders_max: Optional[int] = None
     total_orders_exact: Optional[int] = None
@@ -20,6 +22,7 @@ class SegmentCriteria(BaseModel):
 
 class CustomerSegmentBase(BaseModel):
     """Base segment model."""
+
     name: str = Field(..., min_length=1, max_length=100)
     description: Optional[str] = Field(None, max_length=500)
     criteria: SegmentCriteria
@@ -27,11 +30,13 @@ class CustomerSegmentBase(BaseModel):
 
 class CustomerSegmentCreate(CustomerSegmentBase):
     """Create new segment."""
+
     segment_type: str = "manual"  # auto, manual, custom
 
 
 class CustomerSegmentUpdate(BaseModel):
     """Update existing segment."""
+
     name: Optional[str] = Field(None, min_length=1, max_length=100)
     description: Optional[str] = None
     criteria: Optional[SegmentCriteria] = None
@@ -40,6 +45,7 @@ class CustomerSegmentUpdate(BaseModel):
 
 class CustomerSegmentResponse(CustomerSegmentBase):
     """Segment API response."""
+
     segment_id: UUID
     business_id: UUID
     segment_type: str
@@ -61,6 +67,7 @@ class CustomerSegmentResponse(CustomerSegmentBase):
 
 class SegmentMembership(BaseModel):
     """Customer membership in segment."""
+
     membership_id: UUID
     customer_id: UUID
     segment_id: UUID
@@ -72,6 +79,7 @@ class SegmentMembership(BaseModel):
 
 class SegmentAnalytics(BaseModel):
     """Segment performance analytics."""
+
     segment_id: UUID
     segment_name: str
     customer_count: int
@@ -83,10 +91,12 @@ class SegmentAnalytics(BaseModel):
 
 class AutoSegmentRequest(BaseModel):
     """Request auto-segmentation."""
+
     force_recalculation: bool = False
 
 
 class SegmentComparisonRequest(BaseModel):
     """Compare multiple segments."""
+
     segment_ids: List[UUID] = Field(..., min_length=2, max_length=5)
     metrics: List[str] = ["customer_count", "avg_order_value", "conversion_rate"]

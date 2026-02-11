@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import asyncio
-import time
 import secrets
+import time
 from typing import Optional
 
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -11,9 +11,16 @@ from starlette.responses import JSONResponse
 
 from backend.services.clients import get_redis_client
 
-
 # Sensitive fields that should be redacted from logs
-SENSITIVE_FIELDS = {"password", "token", "api_key", "secret", "credit_card", "ssn", "authorization"}
+SENSITIVE_FIELDS = {
+    "password",
+    "token",
+    "api_key",
+    "secret",
+    "credit_card",
+    "ssn",
+    "authorization",
+}
 SENSITIVE_HEADERS = {"authorization", "x-api-key", "cookie"}
 
 
@@ -27,7 +34,9 @@ def _client_identifier(request: Request) -> str:
 
 
 class APIKeyMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app, api_key: str, protected_prefixes: Optional[set[str]] = None):
+    def __init__(
+        self, app, api_key: str, protected_prefixes: Optional[set[str]] = None
+    ):
         super().__init__(app)
         self.api_key = (api_key or "").strip()
         self.protected_prefixes = protected_prefixes or {"/api/"}
@@ -40,7 +49,9 @@ class APIKeyMiddleware(BaseHTTPMiddleware):
         if not any(path.startswith(prefix) for prefix in self.protected_prefixes):
             return await call_next(request)
 
-        provided = request.headers.get("x-api-key") or request.headers.get("authorization")
+        provided = request.headers.get("x-api-key") or request.headers.get(
+            "authorization"
+        )
         if provided and provided.lower().startswith("bearer "):
             provided = provided[7:]
 
@@ -66,9 +77,12 @@ class BodySizeLimitMiddleware(BaseHTTPMiddleware):
         if content_length:
             try:
                 if int(content_length) > self.max_body_bytes:
-                    return JSONResponse(status_code=413, content={"error": "Request body too large"})
+                    return JSONResponse(
+                        status_code=413, content={"error": "Request body too large"}
+                    )
             except Exception as e:
                 import logging
+
                 logging.getLogger(__name__).debug(f"Content-Length parsing failed: {e}")
 
         try:
@@ -76,12 +90,15 @@ class BodySizeLimitMiddleware(BaseHTTPMiddleware):
         except Exception:
             body = b""
         if body and len(body) > self.max_body_bytes:
-            return JSONResponse(status_code=413, content={"error": "Request body too large"})
+            return JSONResponse(
+                status_code=413, content={"error": "Request body too large"}
+            )
 
         try:
             request._body = body
         except Exception as e:
             import logging
+
             logging.getLogger(__name__).warning(f"Failed to restore request body: {e}")
 
         return await call_next(request)
@@ -130,7 +147,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                     )
             except Exception as e:
                 import logging
-                logging.getLogger(__name__).debug(f"Redis rate limit check failed, falling back to memory: {e}")
+
+                logging.getLogger(__name__).debug(
+                    f"Redis rate limit check failed, falling back to memory: {e}"
+                )
             return await call_next(request)
 
         async with self._lock:
