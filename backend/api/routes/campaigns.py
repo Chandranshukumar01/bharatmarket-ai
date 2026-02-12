@@ -26,6 +26,7 @@ from backend.services.graph_attribution import record_campaign_node
 from backend.services.persistence import save_campaign_run
 from backend.services.validation import evaluate_cultural_safety
 from backend.services.webhook_service import get_webhook_service
+from backend.services.whatsapp_service import get_whatsapp_service
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -226,7 +227,6 @@ async def generate_campaign(request: CampaignGenerationRequest):
                 )
             )
 
-<<<<<<< HEAD
             # Send WhatsApp notification (fire-and-forget)
             asyncio.create_task(
                 whatsapp_service.send_template_message(
@@ -239,8 +239,6 @@ async def generate_campaign(request: CampaignGenerationRequest):
                 )
             )
 
-=======
->>>>>>> origin/main
             # Trigger webhooks (fire-and-forget)
             asyncio.create_task(
                 webhook_service.notify_campaign_created(
