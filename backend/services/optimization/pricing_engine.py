@@ -3,6 +3,7 @@ Handles segment-based discount rules and automated experimentation.
 """
 
 import logging
+import os
 import random
 from typing import Any, Dict, List, Optional
 from uuid import UUID
@@ -27,6 +28,18 @@ class PricingEngine:
     async def get_recommended_offer(
         self, segment_name: str, business_id: UUID
     ) -> Dict[str, Any]:
+        """Get recommended offer based on segment behavior and A/B testing."""
+        if os.getenv("DEMO_MODE") == "true":
+            # Direct return for demo speed
+            if "champion" in segment_name.lower():
+                return {
+                    "type": "exclusivity",
+                    "value": 0,
+                    "label": "Early Access & VIP Preview",
+                    "reason": "Top 5% customers (Champions) prioritize status and early access over price cuts. This preserves 100% margin while increasing long-term LTV.",
+                }
+            return self._get_fallback_offer()
+
         """Get recommended offer based on segment behavior and A/B testing.
 
         Rules:

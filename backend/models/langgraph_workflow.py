@@ -316,11 +316,10 @@ def campaign_generator(state: CampaignState) -> CampaignState:
     settings = get_settings()
     budget_mgr = get_budget_manager()
 
-    # 0. Check Free Tier Budget
-    if not budget_mgr.check_and_increment("gemini_api"):
-        logger.warning("🚨 Free tier budget reached for Gemini. Forcing Demo Mode.")
+    # 0. Check Free Tier Budget or Explicit Demo Mode
+    if os.getenv("DEMO_MODE") == "true" or not budget_mgr.check_and_increment("gemini_api"):
+        logger.warning("🚨 Demo Mode active or Free tier budget reached. Forcing Mock Gen.")
         state["is_demo_mode"] = True
-        # Skip to mock generation
         campaign_draft = None
     else:
         # 1. Try Primary Model (Gemini)

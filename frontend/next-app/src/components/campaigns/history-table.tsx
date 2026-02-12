@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { formatDistanceToNow } from "date-fns";
-import { Eye, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { Eye, CheckCircle2, AlertCircle, Loader2, Download } from "lucide-react";
 
 import {
     Table,
@@ -144,13 +144,40 @@ export function HistoryTable() {
                                         <TableCell className="font-bold text-emerald-600">
                                             {row.expected_roi}x
                                         </TableCell>
-                                        <TableCell className="text-right">
+                                        <TableCell className="text-right flex justify-end gap-2">
                                             <Button
-                                                variant="ghost"
-                                                size="icon"
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-8 w-8 p-0"
                                                 onClick={() => setSelectedCampaign(row)}
                                             >
-                                                <Eye className="h-4 w-4 text-muted-foreground" />
+                                                <Eye className="h-4 w-4" />
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-8 w-8 p-0"
+                                                onClick={async () => {
+                                                    const token = await getToken();
+                                                    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/pdf/campaigns/report`, {
+                                                        method: 'POST',
+                                                        headers: {
+                                                            'Content-Type': 'application/json',
+                                                            'Authorization': `Bearer ${token}`
+                                                        },
+                                                        body: JSON.stringify({ campaigns: [row] })
+                                                    });
+                                                    if (response.ok) {
+                                                        const blob = await response.blob();
+                                                        const url = window.URL.createObjectURL(blob);
+                                                        const a = document.createElement('a');
+                                                        a.href = url;
+                                                        a.download = `campaign-${row.id}.pdf`;
+                                                        a.click();
+                                                    }
+                                                }}
+                                            >
+                                                <Download className="h-4 w-4" />
                                             </Button>
                                         </TableCell>
                                     </TableRow>

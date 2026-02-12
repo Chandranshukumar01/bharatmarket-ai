@@ -5,6 +5,7 @@ Includes caching and batching support.
 
 import json
 import logging
+import os
 import re
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
@@ -36,6 +37,9 @@ class LTVService:
 
     async def predict_ltv(self, customer_id: UUID) -> Optional[LTVResult]:
         """Predict LTV for a single customer with caching."""
+        if os.getenv("DEMO_MODE") == "true":
+            return self._get_mock_result(str(customer_id))
+
         # 1. Check Cache
         cache_key = f"ltv_cache:{customer_id}"
         if self.redis:

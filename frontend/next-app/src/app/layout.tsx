@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { PWALoader } from "../components/pwa-loader";
 import { EnhancementLoader } from "../components/enhancement-loader";
+import { Toaster } from "../components/ui/toaster";
 import "./globals.css";
 
 const inter = Inter({
@@ -41,6 +42,7 @@ export default function RootLayout({
           {children}
           <PWALoader />
           <EnhancementLoader />
+          <Toaster />
         </body>
       </html>
     </ClerkProvider>
