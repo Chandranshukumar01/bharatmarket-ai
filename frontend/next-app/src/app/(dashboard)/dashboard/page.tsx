@@ -189,9 +189,42 @@ export default function DashboardPage() {
 
                 {/* 3. Automated Insights & Infrastructure Section */}
                 <div className="space-y-6">
+<<<<<<< HEAD
                     <FreeTierStatus />
 
                     <PerformanceInsights insights={insights} loading={insightsLoading} />
+=======
+                    <Card>
+                        <CardHeader>
+                            <div className="flex items-center gap-2">
+                                <Lightbulb className="h-5 w-5 text-yellow-500" />
+                                <CardTitle>Performance Insights</CardTitle>
+                            </div>
+                            <CardDescription>AI-generated growth recommendations</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {insightsLoading ? (
+                                <div className="flex justify-center py-8">
+                                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                                </div>
+                            ) : insights.length > 0 ? (
+                                insights.slice(0, 4).map((insight, idx) => (
+                                        <div key={idx} className={`p-4 rounded-lg border-l-4 ${insight.severity === 'high' ? 'bg-destructive/10 border-destructive' :
+                                            insight.severity === 'medium' ? 'bg-amber-500/10 border-amber-500' :
+                                                'bg-blue-500/10 border-blue-500'
+                                        }`}>
+                                        <h4 className="font-semibold text-sm">{insight.title}</h4>
+                                        <p className="text-xs text-muted-foreground mt-1">{insight.description}</p>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="text-center py-8 text-sm text-muted-foreground">
+                                    Continue generating campaigns to unlock deeper insights.
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+>>>>>>> origin/main
 
                     <Card>
                         <CardHeader>

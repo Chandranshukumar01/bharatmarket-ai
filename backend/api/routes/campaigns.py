@@ -22,7 +22,6 @@ from backend.models.langgraph_workflow import generate_campaign_with_langgraph
 from backend.services.analytics_store import record_campaign
 from backend.services.config_loader import load_cities
 from backend.services.email_service import get_email_service
-from backend.services.whatsapp_service import get_whatsapp_service
 from backend.services.graph_attribution import record_campaign_node
 from backend.services.persistence import save_campaign_run
 from backend.services.validation import evaluate_cultural_safety
@@ -227,6 +226,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
                 )
             )
 
+<<<<<<< HEAD
             # Send WhatsApp notification (fire-and-forget)
             asyncio.create_task(
                 whatsapp_service.send_template_message(
@@ -239,6 +239,8 @@ async def generate_campaign(request: CampaignGenerationRequest):
                 )
             )
 
+=======
+>>>>>>> origin/main
             # Trigger webhooks (fire-and-forget)
             asyncio.create_task(
                 webhook_service.notify_campaign_created(
