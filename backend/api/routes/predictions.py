@@ -129,13 +129,17 @@ async def predict_festival_sales(prediction_request: FestivalPredictionRequest):
             historical_series=prediction_request.historical_series,
         )
 
+        prediction_data = result.get("prediction") if isinstance(result, dict) else {}
+        if not isinstance(prediction_data, dict):
+            prediction_data = {}
+
         record_prediction(
             city=city_key,
             business_type=business_key,
             predicted_uplift=float(
-                result.get("prediction", {}).get("expected_uplift_percent", 0.0)
+                prediction_data.get("expected_uplift_percent", 0.0)
             ),
-            confidence=float(result.get("confidence", 0.0)),
+            confidence=float(result.get("confidence", 0.0)) if isinstance(result, dict) else 0.0,
         )
 
         try:

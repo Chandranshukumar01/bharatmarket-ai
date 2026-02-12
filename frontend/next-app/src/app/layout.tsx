@@ -5,7 +5,11 @@ import { PWALoader } from "../components/pwa-loader";
 import { EnhancementLoader } from "../components/enhancement-loader";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({
+  subsets: ["latin"],
+  display: 'swap',
+  variable: '--font-inter',
+});
 
 export const metadata: Metadata = {
   title: "BharatMarket AI - Hyperlocal Marketing Engine",

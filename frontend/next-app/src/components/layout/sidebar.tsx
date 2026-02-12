@@ -25,6 +25,12 @@ import { themeManager } from "src/lib/theme-manager";
 
 const routes = [
     {
+        label: "Live Simulator",
+        icon: Rocket,
+        href: "/dashboard/demo",
+        color: "text-orange-500",
+    },
+    {
         label: "Overview",
         icon: LayoutDashboard,
         href: "/dashboard",

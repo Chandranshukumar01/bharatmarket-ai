@@ -15,10 +15,10 @@ class AttributionService:
     def __init__(self):
         self.driver = get_neo4j_driver()
 
-    async def get_customer_journey(self, customer_id: str) -> List[Dict[str, Any]]:
+    async def get_customer_journey(self, customer_id: str) -> Dict[str, Any]:
         """Retrieve the sequential touchpoints and purchases for a customer."""
         if not self.driver:
-            return []
+            return {}
 
         query = """
         MATCH (c:Customer {id: $customer_id})
@@ -34,7 +34,7 @@ class AttributionService:
         with self.driver.session() as session:
             result = session.run(query, customer_id=str(customer_id)).single()
             if not result:
-                return []
+                return {}
             return {
                 "touchpoints": result["touchpoints"],
                 "purchases": result["purchases"],

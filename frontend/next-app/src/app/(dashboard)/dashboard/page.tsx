@@ -1,31 +1,28 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useAuth } from "@clerk/nextjs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "src/components/ui/card";
 import {
-    BarChart3,
-    History as HistoryIcon,
-    MapPin,
-    TrendingUp,
     Loader2,
-    Lightbulb,
     Share2
 } from "lucide-react";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "src/components/ui/table";
-import { PerformanceCharts } from "src/components/analytics/performance-charts";
 import { analyticsAggregator } from "src/lib/analytics-aggregator";
 import { useInsights } from "src/lib/insight-engine";
 import { useDashboardView } from "src/lib/dashboard-view-manager";
 import { Button } from "src/components/ui/button";
+import { Input } from "src/components/ui/input";
 import { FreeTierStatus } from "src/components/layout/free-tier-status";
+import { StatsCards } from "src/components/analytics/stats-cards";
+import { RecentCampaignsTable } from "src/components/analytics/recent-campaigns-table";
+import { PerformanceInsights } from "src/components/analytics/performance-insights";
+
+// Lazy load heavy charts
+const PerformanceCharts = dynamic(() => import("src/components/analytics/performance-charts").then(mod => mod.PerformanceCharts), {
+    ssr: false,
+    loading: () => <div className="h-[400px] w-full bg-muted animate-pulse rounded-xl" />
+});
 
 export default function DashboardPage() {
     const { getToken, isLoaded, isSignedIn } = useAuth();
@@ -169,51 +166,12 @@ export default function DashboardPage() {
             </div>
 
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Campaigns</CardTitle>
-                        <HistoryIcon className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{computedStats.totalCampaigns}</div>
-                        <p className="text-xs text-muted-foreground">Aggregated across all cities</p>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Active Cities</CardTitle>
-                        <MapPin className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{computedStats.uniqueCitiesCount}</div>
-                        <p className="text-xs text-muted-foreground">Strategic regional coverage</p>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Avg. ROI</CardTitle>
-                        <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{computedStats.avgRoi}x</div>
-                        <p className="text-xs text-muted-foreground">Performance score</p>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Safety Score</CardTitle>
-                        <BarChart3 className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{aggregatedData?.avgCulturalScore || 0}%</div>
-                        <p className="text-xs text-muted-foreground">Cultural alignment avg</p>
-                    </CardContent>
-                </Card>
-            </div>
+            <StatsCards stats={{
+                totalCampaigns: computedStats.totalCampaigns,
+                uniqueCitiesCount: computedStats.uniqueCitiesCount,
+                avgRoi: computedStats.avgRoi,
+                avgCulturalScore: aggregatedData?.avgCulturalScore || 0
+            }} />
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 space-y-6">
@@ -226,80 +184,14 @@ export default function DashboardPage() {
                     />
 
                     {/* 2. Recent Records */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Recent Campaigns</CardTitle>
-                            <CardDescription>Latest generated marketing assets</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>City</TableHead>
-                                        <TableHead>Festival</TableHead>
-                                        <TableHead>Type</TableHead>
-                                        <TableHead>Language</TableHead>
-                                        <TableHead className="text-right">ROI</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {recentCampaigns.length > 0 ? (
-                                        recentCampaigns.slice(0, 5).map((item: any) => (
-                                            <TableRow key={item.id}>
-                                                <TableCell className="font-medium capitalize">{item.city}</TableCell>
-                                                <TableCell className="capitalize">{item.festival?.replace(/_/g, " ")}</TableCell>
-                                                <TableCell className="capitalize">{item.business_type}</TableCell>
-                                                <TableCell className="capitalize">{item.language}</TableCell>
-                                                <TableCell className="text-right">{item.expected_roi}x</TableCell>
-                                            </TableRow>
-                                        ))
-                                    ) : (
-                                        <TableRow>
-                                            <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                                                No campaigns generated yet.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </CardContent>
-                    </Card>
+                    <RecentCampaignsTable campaigns={recentCampaigns} />
                 </div>
 
                 {/* 3. Automated Insights & Infrastructure Section */}
                 <div className="space-y-6">
                     <FreeTierStatus />
 
-                    <Card>
-                        <CardHeader>
-                            <div className="flex items-center gap-2">
-                                <Lightbulb className="h-5 w-5 text-yellow-500" />
-                                <CardTitle>Performance Insights</CardTitle>
-                            </div>
-                            <CardDescription>AI-generated growth recommendations</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            {insightsLoading ? (
-                                <div className="flex justify-center py-8">
-                                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                                </div>
-                            ) : insights.length > 0 ? (
-                                insights.slice(0, 4).map((insight, idx) => (
-                                        <div key={idx} className={`p-4 rounded-lg border-l-4 ${insight.severity === 'high' ? 'bg-destructive/10 border-destructive' :
-                                            insight.severity === 'medium' ? 'bg-amber-500/10 border-amber-500' :
-                                                'bg-blue-500/10 border-blue-500'
-                                        }`}>
-                                        <h4 className="font-semibold text-sm">{insight.title}</h4>
-                                        <p className="text-xs text-muted-foreground mt-1">{insight.description}</p>
-                                    </div>
-                                ))
-                            ) : (
-                                <div className="text-center py-8 text-sm text-muted-foreground">
-                                    Continue generating campaigns to unlock deeper insights.
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
+                    <PerformanceInsights insights={insights} loading={insightsLoading} />
 
                     <Card>
                         <CardHeader>

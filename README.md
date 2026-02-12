@@ -44,6 +44,7 @@ A 5-layer predictive stack that benchmarks campaigns against 20+ Indian festival
 - `backend/`: FastAPI + SQLAlchemy + LangGraph
 - `frontend/`: Next.js 14 + Tailwind CSS + Radix UI
 - `docs/adr/`: Architecture Decision Records ([View Design Logic](docs/adr/))
+ - `docs/portfolio/`: **[Advanced Project Case Study & Business Strategy](docs/portfolio/)**
 - `config/`: Cultural nuance lexicon and festival databases
 
 ---

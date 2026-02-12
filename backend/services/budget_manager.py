@@ -52,7 +52,7 @@ class BudgetManager:
         status_list = []
         for service, config in self.LIMITS.items():
             used = self._get_usage(service)
-            limit = int(config["limit"])
+            limit = int(config["limit"]) # type: ignore
             percentage = min(100.0, (used / limit) * 100) if limit > 0 else 0.0
 
             # Determine color-coded status
@@ -80,7 +80,7 @@ class BudgetManager:
             return True # Not tracked
 
         current = self._get_usage(service)
-        limit = int(self.LIMITS[service]["limit"])
+        limit = int(self.LIMITS[service]["limit"]) # type: ignore
         if current >= limit:
             logger.warning(f"🚨 Free tier limit reached for {service}")
             return False

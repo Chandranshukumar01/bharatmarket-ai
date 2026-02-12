@@ -107,7 +107,7 @@ async def save_prediction_run(
             try:
                 await session.rollback()
             except Exception:
-                return
+                pass
             return None
 
 
