@@ -3,7 +3,6 @@ Handles segment-based discount rules and automated experimentation.
 """
 
 import logging
-import os
 import random
 from typing import Any, Dict, List, Optional
 from uuid import UUID
