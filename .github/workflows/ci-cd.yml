@@ -9,7 +9,7 @@ on:
       - 'config/**'
       - 'requirements*.txt'
       - 'pytest.ini'
-      # Exclude: 'docs/**', '.github/workflows/**' (config changes only)
+      - '.github/workflows/**'
   pull_request:
     branches: [main]
     paths:
