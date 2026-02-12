@@ -1,6 +1,5 @@
-"""
-Analytics & Metrics API Routes
-Real-time dashboards, A/B testing, and model performance tracking
+"""Analytics & Metrics API Routes
+Real-time dashboards, A/B testing, and model performance tracking.
 """
 
 from fastapi import APIRouter, Response
@@ -8,11 +7,11 @@ from fastapi import APIRouter, Response
 from backend.services.analytics_store import (
     get_business_analytics,
     get_city_analytics,
-    get_model_performance,
-    get_overview_metrics,
-    get_dashboard_charts,
     get_cultural_safety_trend,
     get_daily_campaign_counts,
+    get_dashboard_charts,
+    get_model_performance,
+    get_overview_metrics,
 )
 
 router = APIRouter()
@@ -20,65 +19,63 @@ router = APIRouter()
 
 @router.get("/metrics/overview")
 async def get_overview(response: Response):
-    """Get high-level overview metrics with Edge Cache"""
-    response.headers["Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=600"
+    """Get high-level overview metrics with Edge Cache."""
+    response.headers["Cache-Control"] = (
+        "public, s-maxage=300, stale-while-revalidate=600"
+    )
     return get_overview_metrics()
 
 
 @router.get("/metrics/charts")
 async def get_dashboard_charts_api(response: Response):
-    """Get data for dashboard visualization with Edge Cache"""
-    response.headers["Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=600"
+    """Get data for dashboard visualization with Edge Cache."""
+    response.headers["Cache-Control"] = (
+        "public, s-maxage=300, stale-while-revalidate=600"
+    )
     return get_dashboard_charts()
 
 
 @router.get("/metrics/cultural-trend")
 async def get_cultural_safety_trend_api(days: int = 7):
-    """Get cultural safety score trend for specified number of days"""
+    """Get cultural safety score trend for specified number of days."""
     return get_cultural_safety_trend(days)
 
 
 @router.get("/metrics/daily-counts")
 async def get_daily_campaign_counts_api(days: int = 7):
-    """Get daily campaign generation counts"""
+    """Get daily campaign generation counts."""
     return get_daily_campaign_counts(days)
 
 
 @router.get("/metrics/model-performance")
 async def get_model_performance_api():
-    """Get model accuracy metrics"""
+    """Get model accuracy metrics."""
     return get_model_performance()
 
 
 @router.get("/metrics/ab-testing")
 async def get_ab_test_results():
-    """Get A/B testing comparison"""
+    """Get A/B testing comparison."""
     return {
         "test_name": "BharatMarket vs Baselines",
         "results": {
             "bharatmarket_ai": {
                 "expert_match": 0.94,
-                "description": "Our agentic system"
+                "description": "Our agentic system",
             },
-            "generic_chatgpt": {
-                "expert_match": 0.58,
-                "description": "Generic ChatGPT"
-            },
-            "human_junior": {
-                "expert_match": 0.82,
-                "description": "Junior marketer"
-            }
-        }
+            "generic_chatgpt": {"expert_match": 0.58, "description": "Generic ChatGPT"},
+            "human_junior": {"expert_match": 0.82, "description": "Junior marketer"},
+        },
     }
 
 
 @router.get("/analytics/city/{city}")
 async def get_city_analytics_api(city: str):
-    """Get analytics for specific city"""
+    """Get analytics for specific city."""
     return get_city_analytics(city)
 
 
 @router.get("/analytics/business-type/{business_type}")
 async def get_business_analytics_api(business_type: str):
-    """Get analytics for business type"""
+    """Get analytics for business type."""
     return get_business_analytics(business_type)

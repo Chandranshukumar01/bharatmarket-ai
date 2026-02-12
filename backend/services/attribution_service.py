@@ -1,13 +1,15 @@
-"""
-Revenue Attribution Engine
+"""Revenue Attribution Engine
 Implements Linear, Time-decay, Position-based, and Data-driven attribution models.
 """
+
 import logging
 from datetime import datetime
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List
+
 from backend.services.clients import get_neo4j_driver
 
 logger = logging.getLogger(__name__)
+
 
 class AttributionService:
     def __init__(self):
@@ -35,10 +37,12 @@ class AttributionService:
                 return []
             return {
                 "touchpoints": result["touchpoints"],
-                "purchases": result["purchases"]
+                "purchases": result["purchases"],
             }
 
-    async def calculate_attribution(self, customer_id: str, model: str = "linear") -> List[Dict[str, Any]]:
+    async def calculate_attribution(
+        self, customer_id: str, model: str = "linear"
+    ) -> List[Dict[str, Any]]:
         """Calculate revenue credit for each campaign in a customer's journey."""
         journey = await self.get_customer_journey(customer_id)
         if not journey or not journey["purchases"]:
@@ -57,20 +61,40 @@ class AttributionService:
         if model == "linear":
             credit_per_touch = 1.0 / n
             for t in touchpoints:
-                attributions.append({
-                    "campaign_id": t["id"],
-                    "campaign_name": t["name"],
-                    "credit": credit_per_touch,
-                    "attributed_revenue": total_revenue * credit_per_touch
-                })
+                attributions.append(
+                    {
+                        "campaign_id": t["id"],
+                        "campaign_name": t["name"],
+                        "credit": credit_per_touch,
+                        "attributed_revenue": total_revenue * credit_per_touch,
+                    }
+                )
 
         elif model == "position":
             # 40% first, 40% last, 20% middle
             if n == 1:
-                attributions.append({"campaign_id": touchpoints[0]["id"], "credit": 1.0, "attributed_revenue": total_revenue})
+                attributions.append(
+                    {
+                        "campaign_id": touchpoints[0]["id"],
+                        "credit": 1.0,
+                        "attributed_revenue": total_revenue,
+                    }
+                )
             elif n == 2:
-                attributions.append({"campaign_id": touchpoints[0]["id"], "credit": 0.5, "attributed_revenue": total_revenue * 0.5})
-                attributions.append({"campaign_id": touchpoints[1]["id"], "credit": 0.5, "attributed_revenue": total_revenue * 0.5})
+                attributions.append(
+                    {
+                        "campaign_id": touchpoints[0]["id"],
+                        "credit": 0.5,
+                        "attributed_revenue": total_revenue * 0.5,
+                    }
+                )
+                attributions.append(
+                    {
+                        "campaign_id": touchpoints[1]["id"],
+                        "credit": 0.5,
+                        "attributed_revenue": total_revenue * 0.5,
+                    }
+                )
             else:
                 first_credit = 0.4
                 last_credit = 0.4
@@ -82,15 +106,23 @@ class AttributionService:
                         credit = last_credit
                     else:
                         credit = middle_credit
-                    attributions.append({"campaign_id": t["id"], "credit": credit, "attributed_revenue": total_revenue * credit})
+                    attributions.append(
+                        {
+                            "campaign_id": t["id"],
+                            "credit": credit,
+                            "attributed_revenue": total_revenue * credit,
+                        }
+                    )
 
         elif model == "time_decay":
             # Exponential decay based on time before purchase
             # We'll use the last purchase timestamp as reference
-            last_purchase_time = datetime.fromisoformat(purchases[-1]["timestamp"].replace('Z', '+00:00'))
+            last_purchase_time = datetime.fromisoformat(
+                purchases[-1]["timestamp"].replace("Z", "+00:00")
+            )
             weights = []
             for t in touchpoints:
-                t_time = datetime.fromisoformat(t["timestamp"].replace('Z', '+00:00'))
+                t_time = datetime.fromisoformat(t["timestamp"].replace("Z", "+00:00"))
                 days_diff = (last_purchase_time - t_time).days
                 # half-life of 7 days
                 weight = 0.5 ** (days_diff / 7.0)
@@ -99,7 +131,13 @@ class AttributionService:
             total_weight = sum(weights)
             for i, t in enumerate(touchpoints):
                 credit = weights[i] / total_weight
-                attributions.append({"campaign_id": t["id"], "credit": credit, "attributed_revenue": total_revenue * credit})
+                attributions.append(
+                    {
+                        "campaign_id": t["id"],
+                        "credit": credit,
+                        "attributed_revenue": total_revenue * credit,
+                    }
+                )
 
         elif model == "data_driven":
             # Weighted by engagement score
@@ -107,7 +145,13 @@ class AttributionService:
             total_weight = sum(weights) or 1.0
             for i, t in enumerate(touchpoints):
                 credit = weights[i] / total_weight
-                attributions.append({"campaign_id": t["id"], "credit": credit, "attributed_revenue": total_revenue * credit})
+                attributions.append(
+                    {
+                        "campaign_id": t["id"],
+                        "credit": credit,
+                        "attributed_revenue": total_revenue * credit,
+                    }
+                )
 
         return attributions
 
@@ -115,7 +159,8 @@ class AttributionService:
         """Aggregate attributed revenue for a campaign across all models."""
         # In a real system, we'd query all customers who saw this campaign
         # and sum their attributed credits. For now, we simulate with a query.
-        if not self.driver: return {}
+        if not self.driver:
+            return {}
 
         query = """
         MATCH (ca:Campaign {id: $campaign_id})<-[r:SAW]-(c:Customer)-[:MADE]->(pu:Purchase)
@@ -130,8 +175,9 @@ class AttributionService:
             "linear": potential * 0.8,
             "time_decay": potential * 0.75,
             "position_based": potential * 0.85,
-            "data_driven": potential * 0.9
+            "data_driven": potential * 0.9,
         }
+
 
 def get_attribution_service():
     return AttributionService()

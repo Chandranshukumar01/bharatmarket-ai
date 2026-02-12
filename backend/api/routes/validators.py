@@ -4,8 +4,8 @@ from typing import Iterable, List
 
 from fastapi import HTTPException
 
-from config.settings import get_settings
 from backend.services.config_loader import load_cities, load_festivals
+from config.settings import get_settings
 
 settings = get_settings()
 
@@ -37,6 +37,7 @@ def normalize_festival_key(festival: str) -> str:
     festival_key = normalize_key(festival)
     # Strip year suffix like _2024
     import re
+
     festival_key = re.sub(r"_\d{4}$", "", festival_key)
     return festival_key
 
@@ -50,7 +51,9 @@ def validate_festival(festival: str) -> str:
 
 
 def validate_languages(languages: Iterable[str]) -> List[str]:
-    normalized = [normalize_key(lang) for lang in (languages or []) if normalize_key(lang)]
+    normalized = [
+        normalize_key(lang) for lang in (languages or []) if normalize_key(lang)
+    ]
     if not normalized:
         normalized = ["hindi"]
     invalid = [lang for lang in normalized if lang not in _ALLOWED_LANGUAGES]
@@ -60,7 +63,9 @@ def validate_languages(languages: Iterable[str]) -> List[str]:
 
 
 def validate_channels(channels: Iterable[str]) -> List[str]:
-    normalized = [normalize_key(channel) for channel in (channels or []) if normalize_key(channel)]
+    normalized = [
+        normalize_key(channel) for channel in (channels or []) if normalize_key(channel)
+    ]
     if not normalized:
         normalized = ["whatsapp"]
     invalid = [channel for channel in normalized if channel not in _ALLOWED_CHANNELS]

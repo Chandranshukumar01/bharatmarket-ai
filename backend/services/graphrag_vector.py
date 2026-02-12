@@ -3,8 +3,8 @@ from __future__ import annotations
 import hashlib
 from typing import Any, Dict, List
 
-from config.settings import get_settings
 from backend.services.clients import get_neo4j_driver
+from config.settings import get_settings
 
 
 def _hash_embedding(text: str, dim: int) -> List[float]:
@@ -21,7 +21,9 @@ def build_query_embedding(text: str) -> List[float]:
     return _hash_embedding(text, settings.neo4j_vector_dimensions)
 
 
-def query_festival_embeddings(*, query_text: str, top_k: int = 3) -> List[Dict[str, Any]]:
+def query_festival_embeddings(
+    *, query_text: str, top_k: int = 3
+) -> List[Dict[str, Any]]:
     driver = get_neo4j_driver()
     if not driver:
         return []
@@ -51,7 +53,9 @@ def query_festival_embeddings(*, query_text: str, top_k: int = 3) -> List[Dict[s
                     name = node.get("name")
                 else:
                     name = None
-                output.append({"node": node, "score": record.get("score"), "name": name})
+                output.append(
+                    {"node": node, "score": record.get("score"), "name": name}
+                )
             return output
     except Exception:
         return []

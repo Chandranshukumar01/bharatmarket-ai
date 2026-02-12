@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from typing import AsyncIterator, Optional
+from typing import Any, AsyncIterator
 
 from config.settings import get_settings
 
@@ -46,12 +46,12 @@ def get_async_engine():
     connect_args = {}
     if url.startswith("sqlite"):
         connect_args = {"check_same_thread": False}
-    
+
     return create_async_engine(url, pool_pre_ping=True, connect_args=connect_args)
 
 
 @asynccontextmanager
-async def get_async_session() -> AsyncIterator[Optional[object]]:
+async def get_async_session() -> AsyncIterator[Any]:
     engine = get_async_engine()
     if engine is None:
         yield None

@@ -130,7 +130,7 @@ export default function SystemStatusContent() {
                                 <ScrollArea className="h-[300px] pr-4">
                                     <div className="space-y-4">
                                         {reports.slice().reverse().map((report, i) => (
-                                            <div key={i} className="flex gap-3 items-start p-3 rounded-lg bg-slate-50 dark:bg-slate-900">
+                                            <div key={i} className="flex gap-3 items-start p-3 rounded-lg bg-muted/30">
                                                 {report.success ? (
                                                     <CheckCircle2 className="h-5 w-5 text-emerald-500 mt-0.5" />
                                                 ) : (
@@ -179,7 +179,7 @@ export default function SystemStatusContent() {
                                                 {storageStats.cache ? (storageStats.cache.used / 1024 / 1024).toFixed(1) : 0} MB / 100 MB
                                             </span>
                                         </div>
-                                        <Progress value={storageStats.cache?.percentage || 0} className="bg-slate-100" indicatorClassName="bg-blue-500" />
+                                        <Progress value={storageStats.cache?.percentage || 0} className="bg-muted" indicatorClassName="bg-blue-500" />
                                     </div>
                                 </div>
                             </CardContent>

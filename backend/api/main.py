@@ -1,30 +1,43 @@
-"""
-BharatMarket AI - FastAPI Main Application
-Agentic AI system for hyperlocal marketing intelligence
+"""BharatMarket AI - FastAPI Main Application
+Agentic AI system for hyperlocal marketing intelligence.
 """
 
+from contextlib import asynccontextmanager
+
+import anyio
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from contextlib import asynccontextmanager
-import anyio
-
-from prometheus_fastapi_instrumentator import Instrumentator
 from fastapi_cache import FastAPICache
 from fastapi_cache.backends.redis import RedisBackend
+from prometheus_fastapi_instrumentator import Instrumentator
 
-from config.settings import get_settings
-from backend.api.middleware import BodySizeLimitMiddleware, RateLimitMiddleware
 from backend.api.clerk_auth import ClerkAuthMiddleware
-from backend.models.langgraph_workflow import close_checkpointer, setup_checkpointer
-from backend.services.clients import close_neo4j_driver, close_redis_client, get_neo4j_driver, get_redis_client
+from backend.api.middleware import BodySizeLimitMiddleware, RateLimitMiddleware
 from backend.api.routes import (
-    predictions, campaigns, analytics, history,
-    evaluation, emails, webhooks, pdf, segments, optimization,
-    attribution
+    analytics,
+    attribution,
+    budget,
+    campaigns,
+    emails,
+    evaluation,
+    history,
+    optimization,
+    pdf,
+    predictions,
+    segments,
+    webhooks,
 )
-from backend.services.persistence import init_db_schema
+from backend.models.langgraph_workflow import close_checkpointer, setup_checkpointer
+from backend.services.clients import (
+    close_neo4j_driver,
+    close_redis_client,
+    get_neo4j_driver,
+    get_redis_client,
+)
 from backend.services.graph_attribution import init_attribution_schema
+from backend.services.persistence import init_db_schema
+from config.settings import get_settings
 
 try:
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
@@ -32,8 +45,9 @@ except Exception:
     FastAPIInstrumentor = None
 
 # Configure logging
-from config.logging_config import configure_logging
 import structlog
+
+from config.logging_config import configure_logging
 
 # Configure structured logging
 configure_logging()
@@ -44,9 +58,9 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Application lifespan manager"""
+    """Application lifespan manager."""
     logger.info("🚀 Starting BharatMarket AI...")
-    
+
     # Init Cache
     redis = get_redis_client()
     if redis:
@@ -61,9 +75,9 @@ async def lifespan(app: FastAPI):
         await init_attribution_schema()
     except Exception:
         logger.exception("Failed to initialize schemas")
-    
+
     yield
-    
+
     close_checkpointer()
     close_neo4j_driver()
     close_redis_client()
@@ -78,8 +92,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.add_middleware(BodySizeLimitMiddleware, max_body_bytes=settings.max_request_body_bytes)
-app.add_middleware(ClerkAuthMiddleware, public_paths=["/", "/health", "/docs", "/openapi.json", "/api/v1/public"])
+app.add_middleware(
+    BodySizeLimitMiddleware, max_body_bytes=settings.max_request_body_bytes
+)
+app.add_middleware(
+    ClerkAuthMiddleware,
+    public_paths=["/", "/health", "/docs", "/openapi.json", "/api/v1/public"],
+)
 app.add_middleware(
     RateLimitMiddleware,
     max_requests=settings.rate_limit_requests,
@@ -87,11 +106,13 @@ app.add_middleware(
 )
 
 # CORS middleware MUST be added LAST to ensure it wraps all other middlewares
-# (FastAPI executes middlewares in the reverse order they were added for requests, 
+# (FastAPI executes middlewares in the reverse order they were added for requests,
 # and in the order they were added for responses)
 # Security: Validate CORS origins to prevent wildcard with credentials
 if "*" in settings.cors_origins and settings.cors_allow_credentials:
-    logger.warning("CORS wildcard (*) with credentials=True is a security vulnerability. Overriding to localhost only.")
+    logger.warning(
+        "CORS wildcard (*) with credentials=True is a security vulnerability. Overriding to localhost only."
+    )
     cors_origins = ["http://localhost:3000"]
 else:
     cors_origins = settings.cors_origins
@@ -152,7 +173,7 @@ async def _check_postgres() -> str:
 
 @app.get("/")
 async def root():
-    """Health check endpoint"""
+    """Health check endpoint."""
     return {
         "message": "BharatMarket AI - Hyperlocal Marketing Intelligence Engine",
         "status": "running",
@@ -165,14 +186,14 @@ async def root():
 @app.get("/health")
 @app.get("/api/v1/health")
 async def health_check():
-    """Detailed health check"""
+    """Detailed health check."""
     redis_status = await anyio.to_thread.run_sync(_check_redis)
     neo4j_status = await anyio.to_thread.run_sync(_check_neo4j)
     postgres_status = await _check_postgres()
-    
+
     # Simulation mode is active if Neo4j is not available
     simulation_mode = neo4j_status != "ok"
-    
+
     return {
         "status": "healthy",
         "simulation_mode": simulation_mode,
@@ -187,90 +208,54 @@ async def health_check():
 
 # Include routers
 app.include_router(
-    predictions.router,
-    prefix="/api/v1/predictions",
-    tags=["Festival Predictions"]
+    predictions.router, prefix="/api/v1/predictions", tags=["Festival Predictions"]
 )
 
 app.include_router(
-    campaigns.router,
-    prefix="/api/v1/campaigns",
-    tags=["Campaign Generation"]
+    campaigns.router, prefix="/api/v1/campaigns", tags=["Campaign Generation"]
 )
 
 app.include_router(
-    analytics.router,
-    prefix="/api/v1/analytics",
-    tags=["Analytics & Metrics"]
+    analytics.router, prefix="/api/v1/analytics", tags=["Analytics & Metrics"]
 )
 
-app.include_router(
-    history.router,
-    prefix="/api/v1/history",
-    tags=["History"]
-)
+app.include_router(history.router, prefix="/api/v1/history", tags=["History"])
 
-app.include_router(
-    evaluation.router,
-    prefix="/api/v1/evaluation",
-    tags=["Evaluation"]
-)
+app.include_router(evaluation.router, prefix="/api/v1/evaluation", tags=["Evaluation"])
 
 # Email, Webhook, PDF routes
-app.include_router(
-    emails.router,
-    prefix="/api/v1/emails",
-    tags=["Email Notifications"]
-)
+app.include_router(emails.router, prefix="/api/v1/emails", tags=["Email Notifications"])
 
 app.include_router(
-    webhooks.router,
-    prefix="/api/v1/webhooks",
-    tags=["Webhook Integrations"]
+    webhooks.router, prefix="/api/v1/webhooks", tags=["Webhook Integrations"]
 )
 
-app.include_router(
-    pdf.router,
-    prefix="/api/v1/pdf",
-    tags=["PDF Export"]
-)
+app.include_router(pdf.router, prefix="/api/v1/pdf", tags=["PDF Export"])
 
 app.include_router(
-    segments.router,
-    prefix="/api/v1",
-    tags=["Customer Segmentation"]
+    budget.router, prefix="/api/v1", tags=["Budget Management"]
 )
 
-app.include_router(
-    optimization.router,
-    prefix="/api/v1",
-    tags=["Revenue Optimization"]
-)
+app.include_router(segments.router, prefix="/api/v1", tags=["Customer Segmentation"])
 
-app.include_router(
-    attribution.router,
-    prefix="/api/v1",
-    tags=["Revenue Attribution"]
-)
+app.include_router(optimization.router, prefix="/api/v1", tags=["Revenue Optimization"])
+
+app.include_router(attribution.router, prefix="/api/v1", tags=["Revenue Attribution"])
 
 
 # Global exception handler
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request, exc):
     logger.error(f"HTTP error: {exc.detail}")
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"error": exc.detail}
-    )
-
-
+    return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
 
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(
         "backend.api.main:app",
         host="0.0.0.0",  # nosec B104
         port=8000,
-        reload=True
+        reload=True,
     )

@@ -1,5 +1,4 @@
-"""
-Customer Segmentation API Routes.
+"""Customer Segmentation API Routes.
 Provides endpoints for segment management and customer grouping.
 """
 
@@ -8,15 +7,18 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from backend.api.dependencies import get_current_business
 from backend.models.segmentation import (
+    AutoSegmentRequest,
     CustomerSegmentCreate,
     CustomerSegmentResponse,
     SegmentAnalytics,
-    AutoSegmentRequest,
 )
 from backend.services.db_models import CustomerSegment as SegmentModel
-from backend.services.segmentation_service import SegmentationService, get_segmentation_service
-from backend.api.dependencies import get_current_business
+from backend.services.segmentation_service import (
+    SegmentationService,
+    get_segmentation_service,
+)
 
 router = APIRouter(prefix="/segments", tags=["Customer Segmentation"])
 
@@ -25,10 +27,9 @@ router = APIRouter(prefix="/segments", tags=["Customer Segmentation"])
 async def auto_segment_customers(
     request: AutoSegmentRequest,
     service: SegmentationService = Depends(get_segmentation_service),
-    business_id: UUID = Depends(get_current_business)
+    business_id: UUID = Depends(get_current_business),
 ):
-    """
-    Automatically segment all customers for the current business.
+    """Automatically segment all customers for the current business.
 
     Creates default RFM-based segments:
     - Champions, Loyal Customers, Potential Loyalists
@@ -39,16 +40,16 @@ async def auto_segment_customers(
     """
     try:
         segments = await service.auto_segment_business(
-            business_id=business_id,
-            force_recalculation=request.force_recalculation
+            business_id=business_id, force_recalculation=request.force_recalculation
         )
         return list(segments)
     except Exception as e:
         import logging
+
         logging.getLogger(__name__).exception("Segmentation failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Segmentation failed: {str(e)}"
+            detail=f"Segmentation failed: {str(e)}",
         )
 
 
@@ -56,11 +57,9 @@ async def auto_segment_customers(
 async def list_segments(
     service: SegmentationService = Depends(get_segmentation_service),
     business_id: UUID = Depends(get_current_business),
-    include_inactive: bool = False
+    include_inactive: bool = False,
 ):
-    """
-    List all segments for the current business.
-    """
+    """List all segments for the current business."""
     try:
         # For simplicity in MVP, we just trigger auto_segment if none exist
         segments = await service.auto_segment_business(business_id)
@@ -73,43 +72,39 @@ async def list_segments(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/", response_model=CustomerSegmentResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/", response_model=CustomerSegmentResponse, status_code=status.HTTP_201_CREATED
+)
 async def create_segment(
     segment_data: CustomerSegmentCreate,
     service: SegmentationService = Depends(get_segmentation_service),
-    business_id: UUID = Depends(get_current_business)
+    business_id: UUID = Depends(get_current_business),
 ):
-    """
-    Create a custom manual segment with specific criteria.
-    """
+    """Create a custom manual segment with specific criteria."""
     try:
         segment = await service.create_manual_segment(
             business_id=business_id,
             name=segment_data.name,
             description=segment_data.description or "",
-            criteria=segment_data.criteria.model_dump(exclude_none=True)
+            criteria=segment_data.criteria.model_dump(exclude_none=True),
         )
         return segment
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
 @router.get("/{segment_id}", response_model=CustomerSegmentResponse)
 async def get_segment(
     segment_id: UUID,
     service: SegmentationService = Depends(get_segmentation_service),
-    business_id: UUID = Depends(get_current_business)
+    business_id: UUID = Depends(get_current_business),
 ):
     """Get detailed information about a specific segment."""
     segment = await service.db.get(SegmentModel, segment_id)
 
     if not segment or segment.business_id != business_id:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Segment not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail="Segment not found"
         )
 
     return segment
@@ -121,11 +116,9 @@ async def get_segment_customers(
     limit: int = 100,
     offset: int = 0,
     service: SegmentationService = Depends(get_segmentation_service),
-    business_id: UUID = Depends(get_current_business)
+    business_id: UUID = Depends(get_current_business),
 ):
-    """
-    Get all customers in a segment.
-    """
+    """Get all customers in a segment."""
     # Verify segment ownership
     segment = await service.db.get(SegmentModel, segment_id)
     if not segment or segment.business_id != business_id:
@@ -138,7 +131,7 @@ async def get_segment_customers(
             "name": c.name,
             "email": c.email,
             "total_orders": c.total_orders,
-            "total_revenue": float(c.total_revenue) if c.total_revenue else 0.0
+            "total_revenue": float(c.total_revenue) if c.total_revenue else 0.0,
         }
         for c in customers
     ]
@@ -148,11 +141,9 @@ async def get_segment_customers(
 async def get_segment_analytics(
     segment_id: UUID,
     service: SegmentationService = Depends(get_segmentation_service),
-    business_id: UUID = Depends(get_current_business)
+    business_id: UUID = Depends(get_current_business),
 ):
-    """
-    Get performance analytics for a segment.
-    """
+    """Get performance analytics for a segment."""
     try:
         # Verify segment ownership
         segment = await service.db.get(SegmentModel, segment_id)
@@ -162,7 +153,4 @@ async def get_segment_analytics(
         analytics = await service.get_segment_analytics(segment_id)
         return analytics
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(e)
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))

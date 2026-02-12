@@ -1,18 +1,18 @@
-"""
-Send-Time Optimization Service
+"""Send-Time Optimization Service
 Uses Neo4j for collaborative filtering to predict individual open times.
 """
 
-from typing import Dict, Any, Optional
-from uuid import UUID
 import logging
+from typing import Any, Dict, Optional
+from uuid import UUID
+
 from backend.services.clients import get_neo4j_driver
 
 logger = logging.getLogger(__name__)
 
+
 class SendTimeService:
-    """
-    Predicts optimal send times per customer.
+    """Predicts optimal send times per customer.
     Demonstrates graph-based collaborative filtering.
     """
 
@@ -20,8 +20,7 @@ class SendTimeService:
         self.driver = get_neo4j_driver()
 
     async def get_optimal_time(self, customer_id: UUID) -> Dict[str, Any]:
-        """
-        Suggests the best hour to send a campaign to a customer.
+        """Suggests the best hour to send a campaign to a customer.
 
         Uses Neo4j to find similar customers (shared segments/locations)
         and analyzes their collective engagement history.
@@ -50,7 +49,7 @@ class SendTimeService:
                         "optimal_hour": int(best_hour),
                         "label": f"{int(best_hour):02d}:00",
                         "confidence": 0.82,
-                        "basis": "Collaborative filtering via GraphRAG similarity."
+                        "basis": "Collaborative filtering via GraphRAG similarity.",
                     }
         except Exception as e:
             logger.debug(f"Send-time graph query failed: {e}")
@@ -64,10 +63,12 @@ class SendTimeService:
             "optimal_hour": 19,
             "label": "19:00 (IST)",
             "confidence": 0.45,
-            "basis": "Hyperlocal evening shopping peak (Market Average)."
+            "basis": "Hyperlocal evening shopping peak (Market Average).",
         }
 
+
 _send_time_service: Optional[SendTimeService] = None
+
 
 def get_send_time_service() -> SendTimeService:
     global _send_time_service

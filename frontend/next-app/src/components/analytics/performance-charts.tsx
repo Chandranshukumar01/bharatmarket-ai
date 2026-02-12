@@ -96,11 +96,11 @@ export function PerformanceCharts({
                 {[1, 2, 3].map(i => (
                     <Card key={i}>
                         <CardHeader>
-                            <div className="h-6 bg-gray-200 rounded animate-pulse"></div>
-                            <div className="h-4 bg-gray-200 rounded animate-pulse w-3/4 mt-2"></div>
+                            <div className="h-6 bg-muted rounded animate-pulse"></div>
+                            <div className="h-4 bg-muted rounded animate-pulse w-3/4 mt-2"></div>
                         </CardHeader>
                         <CardContent>
-                            <div className="h-[300px] bg-gray-100 rounded animate-pulse"></div>
+                            <div className="h-[300px] bg-muted/50 rounded animate-pulse"></div>
                         </CardContent>
                     </Card>
                 ))}
