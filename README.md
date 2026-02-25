@@ -35,7 +35,11 @@ A 5-layer predictive stack that benchmarks campaigns against 20+ Indian festival
 
 - **Operational Maturity**: Centralized `BudgetManager` tracks resource consumption for Gemini, Render, and Supabase in real-time.
 - **Resilient Engineering**: Graceful degradation logic ensures the demo never "breaks" even when quotas are hit.
-- **Production Standards**: 78+ unit tests, strict typing (MyPy), security-hardened (Bandit), and automated CI/CD (GitHub Actions).
+- **Production Standards**: 88+ unit tests, comprehensive integration tests, security-hardened (Bandit), and automated CI/CD (GitHub Actions).
+- **Smart Caching**: Redis-based prediction caching with <5ms cache hits.
+- **A/B Testing**: Complete framework with consistent hashing and statistical significance.
+- **Real-time Updates**: Server-Sent Events for live campaign status.
+- **Semantic Search**: ChromaDB + Gemini embeddings for cultural knowledge retrieval.
 - **Business Sense**: Every feature is framed through ROI, Unit Economics, and Margin Protection.
 
 ---
@@ -45,7 +49,7 @@ A 5-layer predictive stack that benchmarks campaigns against 20+ Indian festival
 - `frontend/`: Next.js 14 + Tailwind CSS + Radix UI
 - `docs/adr/`: Architecture Decision Records ([View Design Logic](docs/adr/))
  - `docs/portfolio/`: **[Advanced Project Case Study & Business Strategy](docs/portfolio/)**
-- `config/`: Cultural nuance lexicon and festival databases
+- `scripts/`: Deployment, health checks, integration tests
 
 ---
 
