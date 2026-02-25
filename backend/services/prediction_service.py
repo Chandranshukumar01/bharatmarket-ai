@@ -4,6 +4,7 @@ from typing import Any, Dict
 
 from backend.services.config_loader import load_festivals
 from backend.services.timegpt_service import forecast_uplift
+from config.settings import get_settings
 
 
 def _strength_from_rating(rating: int | float | None) -> str:
@@ -32,7 +33,7 @@ def _estimated_window_days(peak_window: list) -> int:
     return 7
 
 
-def predict_festival_sales(
+async def predict_festival_sales(
     *,
     city: str,
     festival: str,
@@ -40,6 +41,11 @@ def predict_festival_sales(
     historical_avg_daily_sales: float,
     historical_series: list | None = None,
 ) -> Dict[str, Any]:
+    """Predict festival sales uplift with TimeGPT integration.
+    
+    This function is now async to support TimeGPT's async API with caching
+    and fallback mechanisms.
+    """
     try:
         festivals = load_festivals()
         if not isinstance(city, str):
@@ -111,19 +117,28 @@ def predict_festival_sales(
             confidence = 0.4
 
         model_used = "rule_based_yaml"
-        timegpt_result = forecast_uplift(
-            historical_avg_daily_sales=historical_avg_daily_sales,
-            horizon_days=_estimated_window_days(
-                _coerce_peak_window(regional.get("peak_shopping_window"))
-            ),
-            historical_series=historical_series,
-        )
-        if timegpt_result:
-            predicted_uplift = float(
-                timegpt_result.get("expected_uplift_percent", predicted_uplift)
+        
+        # Check TimeGPT feature flag before calling
+        settings = get_settings()
+        timegpt_result = None
+        
+        if settings.enable_timegpt:
+            timegpt_result = await forecast_uplift(
+                historical_avg_daily_sales=historical_avg_daily_sales,
+                horizon_days=_estimated_window_days(
+                    _coerce_peak_window(regional.get("peak_shopping_window"))
+                ),
+                historical_series=historical_series,
             )
-            confidence = max(confidence, 0.7)
-            model_used = "timegpt"
+            if timegpt_result:
+                predicted_uplift = float(
+                    timegpt_result.get("expected_uplift_percent", predicted_uplift)
+                )
+                confidence = max(confidence, 0.7)
+                # Use the model_used from timegpt_result if available (indicates fallback)
+                timegpt_model = timegpt_result.get("model_used", "timegpt")
+                model_used = timegpt_model
+        
         confidence = round(min(confidence, 0.95), 2)
 
         peak_window = _coerce_peak_window(regional.get("peak_shopping_window"))

@@ -70,8 +70,8 @@ class WhatsAppService:
 
         for phone in recipients:
             # Randomly simulate delivery success
-            import random
-            success = random.random() > 0.05
+            import random  # nosec B311 - Used only for demo simulation, not cryptography
+            success = random.random() > 0.05  # nosec B311
             if success:
                 success_count += 1
 

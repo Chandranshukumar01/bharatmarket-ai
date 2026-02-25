@@ -1,30 +1,31 @@
 services:
   - type: web
     name: bharatmarket-api
-    runtime: docker
+    runtime: python
     repo: https://github.com/Chandranshukumar01/bharatmarket-ai
     plan: free
     region: singapore
-    dockerfilePath: ./Dockerfile
+    buildCommand: pip install -r requirements/base.txt && pip install -r requirements/test.txt
+    startCommand: uvicorn backend.api.main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: DATABASE_URL
-        sync: false
+        value: sqlite:///./data/bharatmarket.db
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: bharatmarket-redis
+          property: connectionString
       - key: GOOGLE_API_KEY
-        sync: false
-      - key: SUPABASE_URL
-        sync: false
-      - key: SUPABASE_KEY
         sync: false
       - key: CLERK_SECRET_KEY
         sync: false
-      - key: CLERK_FRONTEND_API
+      - key: CLERK_PUBLISHABLE_KEY
         sync: false
       - key: CORS_ORIGINS
-        # IMPORTANT: pydantic-settings expects JSON array format for List types
         value: '["https://bharatmarket-ai.vercel.app", "http://localhost:3000"]'
-      - key: API_KEY
-        sync: false
-      - key: ENABLE_PROMETHEUS
+      - key: ENABLE_TIMEGPT
+        value: "true"
+      - key: ENABLE_VECTOR_SEARCH
         value: "true"
       - key: ENABLE_EMAIL_NOTIFICATIONS
         value: "true"
@@ -32,29 +33,8 @@ services:
         value: "true"
       - key: ENABLE_PDF_EXPORT
         value: "true"
-      - key: ENABLE_OBSERVABILITY
-        value: "false"
-      - key: ENABLE_TIMEGPT
+      - key: ENABLE_PROMETHEUS
         value: "true"
-      - key: ENABLE_VECTOR_SEARCH
-        value: "true"
-      - key: RESEND_API_KEY
-        sync: false
-      - key: WEBHOOK_SECRET
-        sync: false
-      - key: TIMEGPT_API_KEY
-        sync: false
-      - key: NEO4J_URI
-        sync: false
-      - key: NEO4J_USER
-        value: "neo4j"
-      - key: NEO4J_PASSWORD
-        sync: false
-      - key: REDIS_URL
-        fromService:
-          type: redis
-          name: bharatmarket-redis
-          property: connectionString
 
   - type: redis
     name: bharatmarket-redis

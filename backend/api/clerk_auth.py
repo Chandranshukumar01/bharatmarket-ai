@@ -5,8 +5,8 @@ import time
 from typing import Any, Dict, Optional
 
 import anyio
+import httpx
 import jwt
-import requests
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
@@ -15,6 +15,22 @@ from starlette.responses import Response
 from config.settings import get_settings
 
 logger = logging.getLogger(__name__)
+
+# httpx client with connection pooling for free tier (100 max connections)
+_httpx_client: Optional[httpx.AsyncClient] = None
+
+
+def _get_httpx_client() -> httpx.AsyncClient:
+    """Get or create httpx async client with connection pooling."""
+    global _httpx_client
+    if _httpx_client is None:
+        # Free tier constraint: 100 max connections
+        limits = httpx.Limits(max_connections=100, max_keepalive_connections=20)
+        _httpx_client = httpx.AsyncClient(
+            limits=limits,
+            timeout=httpx.Timeout(10.0, connect=5.0),
+        )
+    return _httpx_client
 
 
 class ClerkAuthMiddleware(BaseHTTPMiddleware):
@@ -54,18 +70,24 @@ class ClerkAuthMiddleware(BaseHTTPMiddleware):
         )  # Use the dev domain from your screenshot as fallback
 
     async def _get_jwks(self):
-        # Cache JWKS for 1 hour
-        if not self.jwks or (time.time() - self.last_jwks_fetch > 3600):
+        """Fetch JWKS from Clerk with 24-hour TTL caching.
+        
+        Uses httpx.AsyncClient with connection pooling for free tier compliance.
+        Cache TTL: 24 hours (86400 seconds) to reduce API calls.
+        """
+        # Cache JWKS for 24 hours (free tier optimization)
+        CACHE_TTL = 86400  # 24 hours in seconds
+        if not self.jwks or (time.time() - self.last_jwks_fetch > CACHE_TTL):
             try:
-
-                def fetch():
-                    return requests.get(self.jwks_url, timeout=10).json()
-
-                self.jwks = await anyio.to_thread.run_sync(fetch)
+                client = _get_httpx_client()
+                response = await client.get(self.jwks_url)
+                response.raise_for_status()
+                self.jwks = response.json()
                 self.last_jwks_fetch = time.time()
-                logger.info("Successfully fetched Clerk JWKS")
+                logger.info("Successfully fetched Clerk JWKS (24h cache)")
             except Exception as e:
                 logger.error(f"Failed to fetch Clerk JWKS: {e}")
+                # Don't update cache on error - allow retry on next request
         return self.jwks
 
     async def dispatch(

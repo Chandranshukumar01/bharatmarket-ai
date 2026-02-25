@@ -24,6 +24,7 @@ from backend.services.config_loader import load_cities
 from backend.services.email_service import get_email_service
 from backend.services.graph_attribution import record_campaign_node
 from backend.services.persistence import save_campaign_run
+from backend.services.search_service import get_search_service
 from backend.services.validation import evaluate_cultural_safety
 from backend.services.webhook_service import get_webhook_service
 from backend.services.whatsapp_service import get_whatsapp_service
@@ -263,6 +264,31 @@ async def generate_campaign(request: CampaignGenerationRequest):
 
         # Use the LAST result's metadata for the plan structure (simplified)
         final_reference = results[-1]
+        
+        # Index campaign for semantic search (fire-and-forget)
+        try:
+            search_service = get_search_service()
+            asyncio.create_task(
+                search_service.index_campaign({
+                    "id": f"{city_key}_{request.festival}_{business_key}_{best_language}",
+                    "city": city_key,
+                    "festival": request.festival,
+                    "business_type": business_key,
+                    "language": best_language,
+                    "content": {
+                        "whatsapp": templates_by_channel.get("whatsapp", {}),
+                        "sms": templates_by_channel.get("sms", {}),
+                    },
+                    "strategy": {
+                        "target_audience": final_reference.get("target_audience", ""),
+                        "key_messaging": final_reference.get("key_messaging", ""),
+                    },
+                    "cultural_score": best_score,
+                    "expected_roi": best_roi,
+                })
+            )
+        except Exception as e:
+            logger.error(f"Failed to index campaign for search: {e}")
 
         return {
             "campaign_plan": {
@@ -343,6 +369,31 @@ async def generate_campaign_stream(request: CampaignGenerationRequest):
                         )
                     except Exception as e:
                         logger.error(f"Failed to save history for {lang}: {e}")
+                    
+                    # Index for semantic search (fire-and-forget)
+                    try:
+                        search_service = get_search_service()
+                        await search_service.index_campaign({
+                            "id": f"{city_key}_{request.festival}_{business_key}_{lang}",
+                            "city": city_key,
+                            "festival": request.festival,
+                            "business_type": business_key,
+                            "language": lang,
+                            "content": {
+                                "headlines": res.get("headlines", []),
+                                "ad_copy": res.get("ad_copy", ""),
+                                "call_to_action": res.get("call_to_action", ""),
+                                "cultural_elements": res.get("cultural_elements", []),
+                            },
+                            "strategy": {
+                                "target_audience": res.get("target_audience", ""),
+                                "key_messaging": res.get("key_messaging", ""),
+                            },
+                            "cultural_score": res.get("cultural_score", 0.0),
+                            "expected_roi": res.get("expected_roi", 0.0),
+                        })
+                    except Exception as e:
+                        logger.error(f"Failed to index campaign for search in stream: {e}")
 
                     return {"language": lang, "status": "success", "data": res}
                 except Exception as e:

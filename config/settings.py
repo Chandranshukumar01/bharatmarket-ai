@@ -92,12 +92,29 @@ class Settings(BaseSettings):
     # ============================================
     # Environment-Specific Feature Flags
     # ============================================
-    enable_timegpt: bool = Field(default=False, env="ENABLE_TIMEGPT")
-    enable_vector_search: bool = Field(default=False, env="ENABLE_VECTOR_SEARCH")
+    enable_timegpt: bool = Field(default=True, env="ENABLE_TIMEGPT")
+    enable_vector_search: bool = Field(default=True, env="ENABLE_VECTOR_SEARCH")
     enable_email_notifications: bool = Field(default=False, env="ENABLE_EMAIL_NOTIFICATIONS")
     enable_webhooks: bool = Field(default=False, env="ENABLE_WEBHOOKS")
     enable_pdf_export: bool = Field(default=False, env="ENABLE_PDF_EXPORT")
     enable_ab_testing: bool = Field(default=True, env="ENABLE_AB_TESTING")
+
+    # ============================================
+    # TimeGPT Configuration (Free Tier: 1000 calls/month)
+    # ============================================
+    timegpt_rate_limit_calls: int = Field(default=1000, env="TIMEGPT_RATE_LIMIT_CALLS")
+    timegpt_cache_ttl_hours: int = Field(default=24, env="TIMEGPT_CACHE_TTL_HOURS")
+    timegpt_fallback_enabled: bool = Field(default=True, env="TIMEGPT_FALLBACK_ENABLED")
+
+    # ============================================
+    # Vector Search Configuration (Gemini Embeddings)
+    # ============================================
+    gemini_embedding_model: str = Field(
+        default="models/text-embedding-004", env="GEMINI_EMBEDDING_MODEL"
+    )
+    vector_search_max_results: int = Field(default=10, env="VECTOR_SEARCH_MAX_RESULTS")
+    embedding_batch_size: int = Field(default=100, env="EMBEDDING_BATCH_SIZE")
+    vector_search_hybrid_weight: float = Field(default=0.7, env="VECTOR_SEARCH_HYBRID_WEIGHT")
 
     # ============================================
     # Security & Rate Limiting

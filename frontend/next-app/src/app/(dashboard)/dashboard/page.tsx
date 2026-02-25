@@ -144,23 +144,23 @@ export default function DashboardPage() {
     }
 
     return (
-        <div className="p-8">
-            <div className="flex justify-between items-center mb-8">
+        <div className="p-4 md:p-6 lg:p-8">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 md:mb-8">
                 <div>
-                    <h2 className="text-3xl font-bold">Dashboard Overview</h2>
-                    <p className="text-muted-foreground">Professional campaign analytics and insights</p>
+                    <h2 className="text-2xl md:text-3xl font-bold">Dashboard Overview</h2>
+                    <p className="text-sm md:text-base text-muted-foreground">Professional campaign analytics and insights</p>
                 </div>
-                <div className="flex gap-4">
+                <div className="flex gap-2 md:gap-4 w-full sm:w-auto">
                     <input
                         type="search"
                         placeholder="Filter campaigns..."
-                        className="px-3 py-2 border rounded-md text-sm w-64"
+                        className="px-3 py-2 border rounded-md text-sm flex-1 sm:w-64"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
-                    <Button variant="outline" onClick={handleShare} className="flex items-center gap-2">
+                    <Button variant="outline" onClick={handleShare} className="flex items-center gap-2 shrink-0">
                         <Share2 className="h-4 w-4" />
-                        Share View
+                        <span className="hidden sm:inline">Share View</span>
                     </Button>
                 </div>
             </div>
@@ -173,8 +173,8 @@ export default function DashboardPage() {
                 avgCulturalScore: aggregatedData?.avgCulturalScore || 0
             }} />
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 space-y-6">
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-6">
+                <div className="xl:col-span-2 space-y-4 md:space-y-6">
                     {/* 1. Performance Charts */}
                     <PerformanceCharts
                         cityData={computedStats.cityDistribution}
@@ -188,43 +188,10 @@ export default function DashboardPage() {
                 </div>
 
                 {/* 3. Automated Insights & Infrastructure Section */}
-                <div className="space-y-6">
-<<<<<<< HEAD
+                <div className="space-y-4 md:space-y-6">
                     <FreeTierStatus />
 
                     <PerformanceInsights insights={insights} loading={insightsLoading} />
-=======
-                    <Card>
-                        <CardHeader>
-                            <div className="flex items-center gap-2">
-                                <Lightbulb className="h-5 w-5 text-yellow-500" />
-                                <CardTitle>Performance Insights</CardTitle>
-                            </div>
-                            <CardDescription>AI-generated growth recommendations</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            {insightsLoading ? (
-                                <div className="flex justify-center py-8">
-                                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                                </div>
-                            ) : insights.length > 0 ? (
-                                insights.slice(0, 4).map((insight, idx) => (
-                                        <div key={idx} className={`p-4 rounded-lg border-l-4 ${insight.severity === 'high' ? 'bg-destructive/10 border-destructive' :
-                                            insight.severity === 'medium' ? 'bg-amber-500/10 border-amber-500' :
-                                                'bg-blue-500/10 border-blue-500'
-                                        }`}>
-                                        <h4 className="font-semibold text-sm">{insight.title}</h4>
-                                        <p className="text-xs text-muted-foreground mt-1">{insight.description}</p>
-                                    </div>
-                                ))
-                            ) : (
-                                <div className="text-center py-8 text-sm text-muted-foreground">
-                                    Continue generating campaigns to unlock deeper insights.
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
->>>>>>> origin/main
 
                     <Card>
                         <CardHeader>

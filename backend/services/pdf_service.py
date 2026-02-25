@@ -53,14 +53,27 @@ class PDFExportService:
         return styles, title_style, heading_style
 
     async def generate_campaign_report(
-        self, campaigns: List[Dict[str, Any]]
+        self,
+        campaigns: List[Dict[str, Any]],
+        progress_callback: Optional[callable] = None,
     ) -> Optional[bytes]:
-        """Generate PDF report for campaigns."""
+        """Generate PDF report for campaigns.
+        
+        Args:
+            campaigns: List of campaign data dictionaries
+            progress_callback: Optional callback function(progress_pct: int) for reporting
+        
+        Returns:
+            PDF bytes or None if generation failed
+        """
         if not self.enabled:
             logger.info("PDF export disabled")
             return None
 
         try:
+            if progress_callback:
+                progress_callback(10)  # Starting
+
             buffer = io.BytesIO()
             doc = SimpleDocTemplate(
                 buffer,
@@ -74,6 +87,9 @@ class PDFExportService:
             styles, title_style, heading_style = self._create_styles()
             story = []
 
+            if progress_callback:
+                progress_callback(20)  # Styles created
+
             # Title
             story.append(Paragraph("BharatMarket AI - Campaign Report", title_style))
             story.append(Spacer(1, 0.2 * inch))
@@ -86,6 +102,9 @@ class PDFExportService:
                 )
             )
             story.append(Spacer(1, 0.3 * inch))
+
+            if progress_callback:
+                progress_callback(30)  # Header complete
 
             # Summary stats
             story.append(Paragraph("Summary", heading_style))
@@ -121,12 +140,15 @@ class PDFExportService:
             story.append(summary_table)
             story.append(Spacer(1, 0.3 * inch))
 
+            if progress_callback:
+                progress_callback(50)  # Summary complete
+
             # Campaign details
             if campaigns:
                 story.append(Paragraph("Campaign Details", heading_style))
 
                 table_data = [["City", "Festival", "Business", "ROI", "Cultural Score"]]
-                for campaign in campaigns[:50]:  # Limit to 50 campaigns
+                for i, campaign in enumerate(campaigns[:50]):  # Limit to 50 campaigns
                     table_data.append(
                         [
                             campaign.get("city", "N/A").title(),
@@ -136,6 +158,10 @@ class PDFExportService:
                             f"{campaign.get('cultural_score', 0):.0%}",
                         ]
                     )
+                    # Report progress every 10 campaigns
+                    if progress_callback and i % 10 == 0 and i > 0:
+                        progress_pct = 50 + int((i / min(len(campaigns), 50)) * 40)
+                        progress_callback(progress_pct)
 
                 campaign_table = Table(table_data, repeatRows=1)
                 campaign_table.setStyle(
@@ -174,9 +200,15 @@ class PDFExportService:
                 )
             )
 
+            if progress_callback:
+                progress_callback(90)  # Building PDF
+
             await anyio.to_thread.run_sync(doc.build, story)
             pdf = buffer.getvalue()
             buffer.close()
+
+            if progress_callback:
+                progress_callback(100)  # Complete
 
             return pdf
 
@@ -185,18 +217,34 @@ class PDFExportService:
             return None
 
     async def generate_analytics_report(
-        self, analytics_data: Dict[str, Any]
+        self,
+        analytics_data: Dict[str, Any],
+        progress_callback: Optional[callable] = None,
     ) -> Optional[bytes]:
-        """Generate PDF analytics report."""
+        """Generate PDF analytics report.
+        
+        Args:
+            analytics_data: Analytics data dictionary
+            progress_callback: Optional callback function(progress_pct: int) for reporting
+        
+        Returns:
+            PDF bytes or None if generation failed
+        """
         if not self.enabled:
             return None
 
         try:
+            if progress_callback:
+                progress_callback(10)
+
             buffer = io.BytesIO()
             doc = SimpleDocTemplate(buffer, pagesize=A4)
 
             styles, title_style, heading_style = self._create_styles()
             story = []
+
+            if progress_callback:
+                progress_callback(20)
 
             story.append(Paragraph("Analytics Report", title_style))
             story.append(Spacer(1, 0.2 * inch))
@@ -206,6 +254,9 @@ class PDFExportService:
                 )
             )
             story.append(Spacer(1, 0.3 * inch))
+
+            if progress_callback:
+                progress_callback(40)
 
             # Key metrics
             story.append(Paragraph("Key Metrics", heading_style))
@@ -229,9 +280,15 @@ class PDFExportService:
                 )
                 story.append(metrics_table)
 
+            if progress_callback:
+                progress_callback(80)
+
             await anyio.to_thread.run_sync(doc.build, story)
             pdf = buffer.getvalue()
             buffer.close()
+
+            if progress_callback:
+                progress_callback(100)
 
             return pdf
 

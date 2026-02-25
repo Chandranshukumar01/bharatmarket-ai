@@ -2,6 +2,7 @@
 
 import { Sidebar } from "../../components/layout/sidebar";
 import { TopNav } from "../../components/layout/topnav";
+import { BottomNav } from "../../components/layout/bottom-nav";
 import DemoBadge from "../../components/demo-badge";
 import { useEffect } from "react";
 
@@ -28,11 +29,12 @@ export default function DashboardLayout({
             <div className="hidden h-full md:flex md:w-72 md:flex-col md:fixed md:inset-y-0 z-[80] bg-gray-900">
                 <Sidebar />
             </div>
-            <main className="md:pl-72">
+            <main className="md:pl-72 pb-16 md:pb-0">
                 <TopNav />
                 {children}
             </main>
             <DemoBadge />
+            <BottomNav />
         </div>
     );
 }

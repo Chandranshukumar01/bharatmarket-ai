@@ -1,0 +1,40 @@
+# Test Dependencies for BharatMarket AI
+# Install with: pip install -r requirements/test.txt
+
+# Core testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-cov>=4.1.0
+pytest-xdist>=3.3.0
+
+# Security testing
+bandit>=1.7.5
+pip-audit>=2.6.0
+
+# Property-based testing
+hypothesis>=6.82.0
+
+# HTTP testing
+httpx>=0.24.0
+respx>=0.20.0
+
+# Mocking
+pytest-mock>=3.11.0
+aioresponses>=0.7.4
+
+# Test data
+faker>=19.3.0
+
+# Required for specific tests
+structlog>=23.0.0
+reportlab>=3.6.12
+PyJWT>=2.8.0
+cryptography>=41.0.0
+
+# Database testing
+alembic>=1.11.0
+pytest-postgresql>=5.0.0
+
+# Coverage reporting
+coverage>=7.3.0
+coveralls>=3.3.0

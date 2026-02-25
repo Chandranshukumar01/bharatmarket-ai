@@ -27,11 +27,8 @@ import {
     SelectTrigger,
     SelectValue
 } from "src/components/ui/select";
-<<<<<<< HEAD
 import { EmailNotificationPanel } from "src/components/notifications/email-notification-panel";
 import { WebhookIntegrationPanel } from "src/components/integrations/webhook-integration-panel";
-=======
->>>>>>> origin/main
 
 export default function SettingsPage() {
     const { isLoaded: authLoaded } = useAuth();
@@ -129,14 +126,6 @@ export default function SettingsPage() {
 
                 {/* Main Settings Area */}
                 <div className="md:col-span-2 space-y-6">
-<<<<<<< HEAD
-                    {/* Infrastructure Status (Advanced Portfolio) */}
-                    <div className="md:hidden">
-                        <FreeTierStatus />
-                    </div>
-
-=======
->>>>>>> origin/main
                     {/* Appearance */}
                     <Card>
                         <CardHeader>
@@ -224,33 +213,9 @@ export default function SettingsPage() {
                         </CardContent>
                     </Card>
 
-<<<<<<< HEAD
                     {/* Advanced Integrations */}
                     <EmailNotificationPanel />
                     <WebhookIntegrationPanel />
-=======
-                    {/* API & Webhooks */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Webhooks</CardTitle>
-                            <CardDescription>Connect BharatMarket AI to your existing CRM or POS</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="grid gap-2">
-                                <Label htmlFor="webhook-url">Endpoint URL</Label>
-                                <Input
-                                    id="webhook-url"
-                                    placeholder="https://your-api.com/webhooks"
-                                    value={webhookUrl}
-                                    onChange={(e) => setWebhookUrl(e.target.value)}
-                                />
-                                <p className="text-[10px] text-muted-foreground">
-                                    We'll send a POST request whenever a new campaign is generated or optimized.
-                                </p>
-                            </div>
-                        </CardContent>
-                    </Card>
->>>>>>> origin/main
                 </div>
             </div>
         </div>

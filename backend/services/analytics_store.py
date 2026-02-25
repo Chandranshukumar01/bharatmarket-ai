@@ -31,7 +31,8 @@ def _decode_hash(raw: dict) -> Dict[str, float]:
         )
         try:
             decoded[key_str] = float(value_str)
-        except Exception:
+        except (ValueError, TypeError):
+            # Invalid float conversion, default to 0.0
             decoded[key_str] = 0.0
     return decoded
 
@@ -368,15 +369,15 @@ def get_cultural_safety_trend(days: int = 7) -> List[Dict[str, Any]]:
             return []
 
     # Fallback: generate synthetic data for demo (High quality benchmarks)
-    import random
+    import random  # nosec B311 - Used only for demo data generation, not cryptography
 
     # Historical trend for Indian SME marketing safety
     base_scores = [92.4, 88.7, 91.2, 94.5, 93.1, 95.8, 94.2]
     for i in range(days):
         date = (datetime.now() - timedelta(days=days - i - 1)).strftime("%Y-%m-%d")
-        score = base_scores[i % len(base_scores)] + random.uniform(-1, 1)
+        score = base_scores[i % len(base_scores)] + random.uniform(-1, 1)  # nosec B311
         trend_data.append(
-            {"date": date, "score": round(score, 1), "count": random.randint(12, 28)}
+            {"date": date, "score": round(score, 1), "count": random.randint(12, 28)}  # nosec B311
         )
 
     return trend_data
@@ -409,7 +410,7 @@ def get_daily_campaign_counts(days: int = 7) -> List[Dict[str, Any]]:
             return []
 
     # Fallback: generate synthetic data (Representative of Tier 2/3 SME activity)
-    import random
+    import random  # nosec B311 - Used only for demo data generation, not cryptography
 
     # Typical weekly cycle: higher activity closer to weekends/festivals
     for i in range(days):
@@ -417,7 +418,7 @@ def get_daily_campaign_counts(days: int = 7) -> List[Dict[str, Any]]:
         weekday = (datetime.now() - timedelta(days=days - i - 1)).weekday()
         # Monday-Thursday lower, Friday-Sunday higher
         base_count = 15 if weekday < 4 else 35
-        count = base_count + random.randint(-5, 10)
+        count = base_count + random.randint(-5, 10)  # nosec B311
         daily_data.append({"date": date, "count": count, "name": f"Day {i + 1}"})
 
     return daily_data
@@ -459,8 +460,9 @@ def invalidate_dashboard_cache() -> None:
     if client:
         try:
             client.delete(cache_key)
-        except Exception:
-            pass
+        except Exception as e:
+            # Log but don't fail on cache invalidation errors
+            print(f"Cache invalidation error: {e}")
 
 
 def get_dashboard_charts() -> Dict[str, Any]:
@@ -491,7 +493,9 @@ def get_dashboard_charts() -> Dict[str, Any]:
                 if count > 0:
                     city_data.append({"name": city.title(), "value": count})
 
-        except Exception:
+        except Exception as e:
+            # Log error but continue with empty city data
+            print(f"Redis error loading city data: {e}")
             city_data = []  # Fallback to memory
 
     if not city_data:
@@ -523,7 +527,9 @@ def get_dashboard_charts() -> Dict[str, Any]:
                     business_data.append(
                         {"name": b_type.title(), "roi": round(avg_roi, 1)}
                     )
-        except Exception:
+        except Exception as e:
+            # Log error but continue with empty business data
+            print(f"Redis error loading business data: {e}")
             business_data = []
 
     if not business_data:

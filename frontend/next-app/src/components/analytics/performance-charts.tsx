@@ -1,4 +1,6 @@
 "use client";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import {
     LineChart,
     Line,
@@ -21,6 +23,22 @@ import {
     CardTitle,
     CardDescription
 } from "../../components/ui/card";
+
+// Dynamic import for charts to reduce bundle size on mobile
+const DynamicLineChart = dynamic(() => import("recharts").then(mod => ({ default: mod.LineChart })), {
+    ssr: false,
+    loading: () => <div className="h-[200px] bg-gray-100 animate-pulse rounded" />
+});
+
+const DynamicPieChart = dynamic(() => import("recharts").then(mod => ({ default: mod.PieChart })), {
+    ssr: false,
+    loading: () => <div className="h-[200px] bg-gray-100 animate-pulse rounded" />
+});
+
+const DynamicBarChart = dynamic(() => import("recharts").then(mod => ({ default: mod.BarChart })), {
+    ssr: false,
+    loading: () => <div className="h-[200px] bg-gray-100 animate-pulse rounded" />
+});
 
 // Dynamic data from backend (enhanced with real-time trends)
 const defaultLineData = [
@@ -47,9 +65,9 @@ interface PerformanceChartsProps {
 // Empty state component for when there's no data
 function EmptyState({ message }: { message: string }) {
     return (
-        <div className="h-[300px] flex flex-col items-center justify-center text-muted-foreground border-2 border-dashed rounded-lg">
+        <div className="h-[200px] md:h-[300px] flex flex-col items-center justify-center text-muted-foreground border-2 border-dashed rounded-lg">
             <svg
-                className="h-12 w-12 mb-3 opacity-30"
+                className="h-8 w-8 md:h-12 md:w-12 mb-2 md:mb-3 opacity-30"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -62,7 +80,7 @@ function EmptyState({ message }: { message: string }) {
                 />
             </svg>
             <p className="text-sm">{message}</p>
-            <p className="text-xs mt-1 opacity-70">Generate campaigns to see data here</p>
+            <p className="text-xs mt-1 opacity-70 hidden md:block">Generate campaigns to see data here</p>
         </div>
     );
 }
@@ -139,7 +157,7 @@ export function PerformanceCharts({
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="pl-2">
-                    <div className="h-[300px]">
+                    <div className="h-[200px] md:h-[300px]">
                         <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={lineChartData}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -193,7 +211,7 @@ export function PerformanceCharts({
                 </CardHeader>
                 <CardContent>
                     {hasCityData ? (
-                        <div className="h-[300px]">
+                        <div className="h-[200px] md:h-[300px]">
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
                                     <Pie
@@ -231,7 +249,7 @@ export function PerformanceCharts({
                 </CardHeader>
                 <CardContent>
                     {hasBusinessData ? (
-                        <div className="h-[300px]">
+                        <div className="h-[200px] md:h-[300px]">
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={businessData}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} />

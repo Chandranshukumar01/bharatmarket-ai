@@ -3,7 +3,7 @@ Handles segment-based discount rules and automated experimentation.
 """
 
 import logging
-import random
+import random  # nosec B311 - Used only for A/B test variant selection, not cryptography
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
@@ -96,7 +96,7 @@ class PricingEngine:
 
             # Logic: Select variant (Exploration vs Exploitation)
             # For simplicity, we use weighted random or just random rotation
-            selected = random.choice(variants)
+            selected = random.choice(variants)  # nosec B311 - A/B testing selection, not security
 
             # Auto-optimization check: If 100+ samples, pick winner
             total_sends = sum(v.send_count for v in variants)

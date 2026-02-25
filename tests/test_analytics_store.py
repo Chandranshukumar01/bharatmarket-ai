@@ -186,6 +186,114 @@ class TestABTestingResults:
         assert isinstance(results, (list, dict))
 
 
+class TestIncrementVerification:
+    """Critical tests to verify counters increment by exactly 1 (not 0).
+    
+    These tests prevent regression of the 'counter + 0' bug where
+    counters would not actually increment due to adding 0 instead of 1.
+    """
+
+    def test_campaign_count_increments_by_exactly_one(self):
+        """Verify campaign counter increments by exactly 1, not 0."""
+        from backend.services.analytics_store import record_campaign, get_overview_metrics
+        
+        # Get baseline
+        initial = get_overview_metrics()
+        initial_count = initial.get("totalCampaigns", 0)
+        
+        # Record a campaign
+        record_campaign(
+            city="jaipur",
+            business_type="jewelry",
+            cultural_score=0.92,
+            expected_roi=1.5
+        )
+        
+        # Verify increment by exactly 1
+        updated = get_overview_metrics()
+        updated_count = updated["totalCampaigns"]
+        
+        # CRITICAL: Must increment by exactly 1, not stay same (would indicate +0 bug)
+        assert updated_count == initial_count + 1, \
+            f"Campaign counter bug: expected {initial_count + 1}, got {updated_count}"
+
+    def test_prediction_count_increments_by_exactly_one(self):
+        """Verify prediction counter increments by exactly 1, not 0."""
+        from backend.services.analytics_store import record_prediction, get_overview_metrics
+        
+        # Get baseline
+        initial = get_overview_metrics()
+        initial_count = initial.get("totalPredictions", 0)
+        
+        # Record a prediction
+        record_prediction(
+            city="mumbai",
+            business_type="electronics",
+            predicted_uplift=25.5,
+            confidence=0.85
+        )
+        
+        # Verify increment by exactly 1
+        updated = get_overview_metrics()
+        updated_count = updated["totalPredictions"]
+        
+        # CRITICAL: Must increment by exactly 1, not stay same (would indicate +0 bug)
+        assert updated_count == initial_count + 1, \
+            f"Prediction counter bug: expected {initial_count + 1}, got {updated_count}"
+
+    def test_city_campaign_count_increments_by_exactly_one(self):
+        """Verify city-specific campaign counter increments by exactly 1."""
+        from backend.services.analytics_store import record_campaign, get_city_analytics
+        
+        test_city = "lucknow"
+        
+        # Get baseline
+        initial_stats = get_city_analytics(test_city)
+        initial_count = initial_stats.get("total_campaigns", 0)
+        
+        # Record a campaign for this city
+        record_campaign(
+            city=test_city,
+            business_type="textiles",
+            cultural_score=0.88,
+            expected_roi=1.3
+        )
+        
+        # Verify increment by exactly 1
+        updated_stats = get_city_analytics(test_city)
+        updated_count = updated_stats["total_campaigns"]
+        
+        # CRITICAL: Must increment by exactly 1
+        assert updated_count == initial_count + 1, \
+            f"City counter bug: expected {initial_count + 1}, got {updated_count}"
+
+    def test_business_campaign_count_increments_by_exactly_one(self):
+        """Verify business-type campaign counter increments by exactly 1."""
+        from backend.services.analytics_store import record_campaign, get_business_analytics
+        
+        test_business = "diamonds"
+        
+        # Get baseline
+        initial_stats = get_business_analytics(test_business)
+        initial_count = initial_stats.get("total_campaigns", 0)
+        
+        # Record a campaign for this business type
+        record_campaign(
+            city="surat",
+            business_type=test_business,
+            cultural_score=0.95,
+            expected_roi=2.0
+        )
+        
+        # Verify increment by exactly 1
+        updated_stats = get_business_analytics(test_business)
+        updated_count = updated_stats["total_campaigns"]
+        
+        # CRITICAL: Must increment by exactly 1
+        assert updated_count == initial_count + 1, \
+            f"Business counter bug: expected {initial_count + 1}, got {updated_count}"
+
+
 class TestCacheInvalidation:
     """Test cache invalidation functionality."""
 

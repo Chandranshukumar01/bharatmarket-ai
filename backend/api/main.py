@@ -14,6 +14,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 from backend.api.clerk_auth import ClerkAuthMiddleware
 from backend.api.middleware import BodySizeLimitMiddleware, RateLimitMiddleware
+from backend.api.security_middleware import SecurityHeadersMiddleware
 from backend.api.routes import (
     analytics,
     attribution,
@@ -25,6 +26,7 @@ from backend.api.routes import (
     optimization,
     pdf,
     predictions,
+    search,
     segments,
     webhooks,
 )
@@ -104,6 +106,7 @@ app.add_middleware(
     max_requests=settings.rate_limit_requests,
     window_seconds=settings.rate_limit_window,
 )
+app.add_middleware(SecurityHeadersMiddleware)
 
 # CORS middleware MUST be added LAST to ensure it wraps all other middlewares
 # (FastAPI executes middlewares in the reverse order they were added for requests,
@@ -241,6 +244,8 @@ app.include_router(segments.router, prefix="/api/v1", tags=["Customer Segmentati
 app.include_router(optimization.router, prefix="/api/v1", tags=["Revenue Optimization"])
 
 app.include_router(attribution.router, prefix="/api/v1", tags=["Revenue Attribution"])
+
+app.include_router(search.router, prefix="/api/v1", tags=["Semantic Search"])
 
 
 # Global exception handler
