@@ -442,18 +442,89 @@ class AutoOptimizer:
     
     async def _get_active_campaigns(self) -> List[int]:
         """Fetch list of active campaign IDs from database."""
-        # TODO: Query database for campaigns with status='active'
-        # For now, return empty list (will be populated from actual data)
-        return []
+        from backend.services.db_models import CampaignRun
+        from backend.db.session import get_async_session
+        
+        if CampaignRun is None:
+            return []
+        
+        try:
+            async with get_async_session() as session:
+                if session is None:
+                    return []
+                
+                from sqlalchemy import select  # type: ignore
+                stmt = select(CampaignRun.id).where(CampaignRun.expected_roi > 0)
+                result = await session.execute(stmt)
+                campaign_ids = [row[0] for row in result.fetchall()]
+                return campaign_ids
+        except Exception as e:
+            logger.warning(f"Failed to fetch active campaigns: {e}")
+            return []
     
     async def _fetch_performance(
         self, 
         campaign_id: int
     ) -> List[CampaignPerformance]:
-        """Fetch historical performance data for a campaign."""
-        # TODO: Query analytics database for campaign performance
-        # Return list of CampaignPerformance objects
-        return []
+        """Fetch historical performance data for a campaign from database."""
+        from backend.services.db_models import CampaignOutcome, CampaignRun
+        from backend.db.session import get_async_session
+        
+        if CampaignOutcome is None or CampaignRun is None:
+            return []
+        
+        try:
+            async with get_async_session() as session:
+                if session is None:
+                    return []
+                
+                from sqlalchemy import select  # type: ignore
+                
+                # Get campaign info for metadata
+                campaign_stmt = select(CampaignRun).where(CampaignRun.id == campaign_id)
+                campaign_result = await session.execute(campaign_stmt)
+                campaign = campaign_result.scalar_one_or_none()
+                
+                if not campaign:
+                    return []
+                
+                # Get outcomes ordered by timestamp
+                outcome_stmt = (
+                    select(CampaignOutcome)
+                    .where(CampaignOutcome.campaign_run_id == campaign_id)
+                    .order_by(CampaignOutcome.timestamp.desc())
+                )
+                result = await session.execute(outcome_stmt)
+                outcomes = result.scalars().all()
+                
+                # Convert to CampaignPerformance objects
+                performances = []
+                for o in outcomes:
+                    # Calculate derived metrics
+                    ctr = o.clicks / max(o.impressions, 1)
+                    conversion_rate = o.conversions / max(o.clicks, 1)
+                    cost_per_acquisition = o.spend / max(o.conversions, 1)
+                    roi = (o.revenue - o.spend) / max(o.spend, 1)
+                    
+                    performances.append(CampaignPerformance(
+                        campaign_id=campaign_id,
+                        city=campaign.city,
+                        festival=campaign.festival,
+                        business_type=campaign.business_type,
+                        budget=campaign.budget,
+                        ctr=ctr,
+                        conversion_rate=conversion_rate,
+                        cost_per_acquisition=cost_per_acquisition,
+                        engagement_score=o.engagement_score,
+                        roi=roi,
+                        timestamp=o.timestamp
+                    ))
+                
+                return performances
+                
+        except Exception as e:
+            logger.warning(f"Failed to fetch performance for campaign {campaign_id}: {e}")
+            return []
     
     def get_optimization_history(
         self,

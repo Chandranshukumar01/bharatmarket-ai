@@ -333,6 +333,39 @@ if Base is not None:
             raw_json: Mapped[Optional[Any]] = mapped_column(
                 JSONType, nullable=True)  # type: ignore[arg-type]
 
+        class CampaignOutcome(Base):
+            __tablename__ = "campaign_outcomes"
+
+            id: Mapped[int] = mapped_column(
+                Integer, primary_key=True, autoincrement=True
+            )
+            campaign_run_id: Mapped[int] = mapped_column(
+                Integer, ForeignKey("campaign_runs.id"), index=True
+            )
+            timestamp: Mapped[datetime] = mapped_column(
+                DateTime(timezone=False), default=_utcnow, index=True
+            )
+            
+            # Core metrics
+            impressions: Mapped[int] = mapped_column(Integer, default=0)
+            clicks: Mapped[int] = mapped_column(Integer, default=0)
+            conversions: Mapped[int] = mapped_column(Integer, default=0)  # Sales
+            revenue: Mapped[float] = mapped_column(Float, default=0.0)      # INR
+            spend: Mapped[float] = mapped_column(Float, default=0.0)        # Ad spend
+            
+            # Engagement
+            engagement_score: Mapped[float] = mapped_column(Float, default=0.0)
+            
+            # Metadata
+            channel: Mapped[str] = mapped_column(String(32), default="unknown")  # whatsapp, sms, email
+            city: Mapped[str] = mapped_column(String(64), index=True)
+            
+            # Relationship
+            campaign_run: Mapped["CampaignRun"] = relationship("CampaignRun", back_populates="outcomes")
+
+        # Add relationship to CampaignRun
+        CampaignRun.outcomes = relationship("CampaignOutcome", back_populates="campaign_run", lazy="dynamic")
+
         class PredictionRun(Base):
             __tablename__ = "prediction_runs"
 
@@ -366,7 +399,9 @@ if Base is not None:
 
     except Exception:
         CampaignRun = None  # type: ignore
+        CampaignOutcome = None  # type: ignore
         PredictionRun = None  # type: ignore
 else:
     CampaignRun = None  # type: ignore
+    CampaignOutcome = None  # type: ignore
     PredictionRun = None  # type: ignore
