@@ -371,40 +371,85 @@ def campaign_generator(state: CampaignState) -> CampaignState:
         # Multilingual Context-aware mock content
         if lang == "hindi":
             campaign_draft = CampaignDraft(
-                whatsapp_text=f"🪔 {festival} महाधमाका! {biz} पर 20% छूट\n✨ मेकिंग चार्ज 100% माफ\n📍 {city} स्पेशल\n⏰ सीमित समय के लिए\n👉 अभी बुक करें: wa.me/919XXXXXXX",
-                sms_text=f"{festival} स्पेशल! {city} में {biz} पर भारी छूट. आज ही आएं.",
+                whatsapp_text=(
+                    f"🪔 {festival} महाधमाका! {biz} पर 20% छूट\n"
+                    f"✨ मेकिंग चार्ज 100% माफ\n"
+                    f"📍 {city} स्पेशल\n"
+                    f"⏰ सीमित समय के लिए\n"
+                    f"👉 अभी बुक करें: wa.me/919XXXXXXX"
+                ),
+                sms_text=(
+                    f"{festival} स्पेशल! {city} में {biz} पर भारी छूट. "
+                    f"आज ही आएं."
+                ),
                 offer=f"{festival} महाधमाका 20% छूट",
                 cta="अभी ऑर्डर करें",
                 disclaimer="शर्तें लागू।",
             )
         elif lang == "tamil":
             campaign_draft = CampaignDraft(
-                whatsapp_text=f"🪔 {festival} மெகா விற்பனை! {biz}ல் 20% தள்ளுபடி\n✨ மேக்கிங் கட்டணம் இல்லை\n📍 {city} சிறப்பு\n⏰ குறைந்த நேரம் மட்டும்\n👉 இப்போதே பதிவு செய்யுங்கள்: wa.me/919XXXXXXX",
-                sms_text=f"{festival} சிறப்பு! {city}ல் {biz}ல் 20% தள்ளுபடி. இன்றே வாருங்கள்.",
+                whatsapp_text=(
+                    f"🪔 {festival} மெகா விற்பனை! {biz}ல் 20% தள்ளுபடி\n"
+                    f"✨ மேக்கிங் கட்டணம் இல்லை\n"
+                    f"📍 {city} சிறப்பு\n"
+                    f"⏰ குறைந்த நேரம் மட்டும்\n"
+                    f"👉 இப்போதே பதிவு செய்யுங்கள்: wa.me/919XXXXXXX"
+                ),
+                sms_text=(
+                    f"{festival} சிறப்பு! {city}ல் {biz}ல் 20% தள்ளுபடி. "
+                    f"இன்றே வாருங்கள்."
+                ),
                 offer=f"{festival} சிறப்பு 20% தள்ளுபடி",
                 cta="இப்போது முன்பதிவு செய்",
                 disclaimer="விதிமுறைகள் பொருந்தும்.",
             )
         elif lang == "gujarati":
             campaign_draft = CampaignDraft(
-                whatsapp_text=f"🪔 {festival} મેગા સેલ! {biz} પર 20% ડિસ્કાઉન્ટ\n✨ મેકિંગ ચાર્જ ઝીરો\n📍 {city} એક્સક્લુઝિવ\n⏰ મર્યાદિત સમય\n👉 હવે બુક કરો: wa.me/919XXXXXXX",
-                sms_text=f"{festival} સ્પેશિયલ! {city}માં {biz} પર 20% છૂટ. આજે મળો.",
+                whatsapp_text=(
+                    f"🪔 {festival} મેગા સેલ! {biz} પર 20% ડિસ્કાઉન્ટ\n"
+                    f"✨ મેકિંગ ચાર્જ ઝીરો\n"
+                    f"📍 {city} એક્સક્લુઝિવ\n"
+                    f"⏰ મર્યાદિત સમય\n"
+                    f"👉 હવે બુક કરો: wa.me/919XXXXXXX"
+                ),
+                sms_text=(
+                    f"{festival} સ્પેશિયલ! {city}માં {biz} પર 20% છૂટ. "
+                    f"આજે મળો."
+                ),
                 offer=f"{festival} સ્પેશિયલ 20% ડિસ્કાઉન્ટ",
                 cta="અત્યારે બુક કરો",
                 disclaimer="T&C લાગુ.",
             )
         elif lang == "marathi":
             campaign_draft = CampaignDraft(
-                whatsapp_text=f"🪔 {festival} मेगा सेल! {biz}वर 20% सूट\n✨ मेकिंग चार्जेस नाहीत\n📍 {city} स्पेशल\n⏰ मर्यादित वेळासाठी\n👉 आत्ताच बुक करा: wa.me/919XXXXXXX",
-                sms_text=f"{festival} स्पेशल! {city}मध्ये {biz}वर 20% सूट. आजच भेट द्या.",
+                whatsapp_text=(
+                    f"🪔 {festival} मेगा सेल! {biz}वर 20% सूट\n"
+                    f"✨ मेकिंग चार्जेस नाहीत\n"
+                    f"📍 {city} स्पेशल\n"
+                    f"⏰ मर्यादित वेळासाठी\n"
+                    f"👉 आत्ताच बुक करा: wa.me/919XXXXXXX"
+                ),
+                sms_text=(
+                    f"{festival} स्पेशल! {city}मध्ये {biz}वर 20% सूट. "
+                    f"आजच भेट द्या."
+                ),
                 offer=f"{festival} स्पेशल 20% सूट",
                 cta="आत्ता बुक करा",
                 disclaimer="अटी लागू.",
             )
         else:  # Default English
             campaign_draft = CampaignDraft(
-                whatsapp_text=f"🪔 {festival} Mega Sale! 20% off on {biz}.\n✨ Zero Making Charges\n📍 Exclusive for {city}\n⏰ Limited Time Offer\n👉 Book Now: wa.me/919XXXXXXX",
-                sms_text=f"{festival} Special in {city}! Flat 20% off on {biz}. Visit us today.",
+                whatsapp_text=(
+                    f"🪔 {festival} Mega Sale! 20% off on {biz}.\n"
+                    f"✨ Zero Making Charges\n"
+                    f"📍 Exclusive for {city}\n"
+                    f"⏰ Limited Time Offer\n"
+                    f"👉 Book Now: wa.me/919XXXXXXX"
+                ),
+                sms_text=(
+                    f"{festival} Special in {city}! "
+                    f"Flat 20% off on {biz}. Visit us today."
+                ),
                 offer=f"{festival} Special 20% Off",
                 cta="Book Now",
                 disclaimer="T&C Apply.",

@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 class GeminiEmbeddingService:
     """Gemini embedding service with batching support.
-    
+
     Uses Google's text-embedding-004 model (free tier).
     Supports batching up to 100 texts per call.
     """
@@ -49,7 +49,7 @@ class GeminiEmbeddingService:
         """Generate embeddings for multiple documents with batching."""
         if not self._available:
             return []
-        
+
         if not texts:
             return []
 
@@ -57,11 +57,11 @@ class GeminiEmbeddingService:
             import google.generativeai as genai
 
             all_embeddings = []
-            
+
             # Process in batches (free tier: 100 per call)
             for i in range(0, len(texts), self.batch_size):
                 batch = texts[i:i + self.batch_size]
-                
+
                 def _embed_batch():
                     result = genai.embed_content(
                         model=self.model,
@@ -69,12 +69,12 @@ class GeminiEmbeddingService:
                         task_type="retrieval_document",
                     )
                     return result["embedding"]
-                
+
                 # Run in thread pool since genai is synchronous
                 batch_embeddings = await anyio.to_thread.run_sync(_embed_batch)
                 all_embeddings.extend(batch_embeddings)
-                
-                logger.debug(f"Embedded batch {i//self.batch_size + 1}: {len(batch)} texts")
+
+                logger.debug(f"Embedded batch {i // self.batch_size + 1}: {len(batch)} texts")
 
             return all_embeddings
 
@@ -86,7 +86,7 @@ class GeminiEmbeddingService:
         """Generate embedding for a single query."""
         if not self._available:
             return []
-        
+
         try:
             import google.generativeai as genai
 
@@ -156,7 +156,7 @@ class UnifiedEmbeddingService:
             if embeddings:
                 return embeddings
             logger.warning("Gemini embedding failed, using fallback")
-        
+
         # Fallback to sentence-transformers
         return self.fallback.embed_documents(texts)
 
@@ -167,7 +167,7 @@ class UnifiedEmbeddingService:
             if embedding:
                 return embedding
             logger.warning("Gemini query embedding failed, using fallback")
-        
+
         return self.fallback.embed_query(text)
 
     @property

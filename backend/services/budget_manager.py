@@ -11,6 +11,7 @@ from config.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
+
 class BudgetManager:
     """Manages and tracks free tier resource consumption."""
 
@@ -45,14 +46,14 @@ class BudgetManager:
     def __init__(self):
         self.settings = get_settings()
         self.redis = get_redis_client()
-        self._local_storage = {} # Fallback for local testing without Redis
+        self._local_storage = {}  # Fallback for local testing without Redis
 
     def get_status(self) -> List[Dict[str, Any]]:
         """Retrieve current usage status for all tracked services."""
         status_list = []
         for service, config in self.LIMITS.items():
             used = self._get_usage(service)
-            limit = int(config["limit"]) # type: ignore
+            limit = int(config["limit"])  # type: ignore
             percentage = min(100.0, (used / limit) * 100) if limit > 0 else 0.0
 
             # Determine color-coded status
@@ -77,10 +78,10 @@ class BudgetManager:
     def check_and_increment(self, service: str) -> bool:
         """Check if service is within limits and increment if so."""
         if service not in self.LIMITS:
-            return True # Not tracked
+            return True  # Not tracked
 
         current = self._get_usage(service)
-        limit = int(self.LIMITS[service]["limit"]) # type: ignore
+        limit = int(self.LIMITS[service]["limit"])  # type: ignore
         if current >= limit:
             logger.warning(f"🚨 Free tier limit reached for {service}")
             return False
@@ -127,7 +128,9 @@ class BudgetManager:
             return f"budget:{service}:{now.strftime('%Y-%m')}"
         return f"budget:{service}:total"
 
+
 _budget_manager: Optional[BudgetManager] = None
+
 
 def get_budget_manager() -> BudgetManager:
     """Get singleton instance of BudgetManager."""

@@ -106,7 +106,8 @@ class TimeGPTClient:
             self._last_reset = now
 
         if self._calls_this_month >= self.rate_limit_calls:
-            logger.warning(f"TimeGPT rate limit reached: {self._calls_this_month}/{self.rate_limit_calls}")
+            logger.warning(
+                f"TimeGPT rate limit reached: {self._calls_this_month}/{self.rate_limit_calls}")
             return False
         return True
 
@@ -115,7 +116,8 @@ class TimeGPTClient:
         self._calls_this_month += 1
         logger.info(f"TimeGPT API call {self._calls_this_month}/{self.rate_limit_calls}")
 
-    def _build_synthetic_series(self, avg_daily_sales: float, days: int = 30) -> Optional[List[Dict[str, Any]]]:
+    def _build_synthetic_series(self, avg_daily_sales: float,
+                                days: int = 30) -> Optional[List[Dict[str, Any]]]:
         """Build synthetic time series data when historical data not available."""
         try:
             import pandas as pd  # type: ignore
@@ -227,21 +229,31 @@ class TimeGPTClient:
 
         if not self.settings.enable_timegpt:
             logger.info("TimeGPT disabled, using fallback")
-            result = await self._fallback_forecast(historical_avg_daily_sales, horizon_days, historical_series)
+            result = await self._fallback_forecast(
+                historical_avg_daily_sales, horizon_days, historical_series
+            )
             if result:
                 self._cache_result(cache_key, result)
             return result
 
         if not self.api_key:
-            logger.warning("TimeGPT API key not configured, using fallback")
-            result = await self._fallback_forecast(historical_avg_daily_sales, horizon_days, historical_series)
+            logger.warning(
+                "TimeGPT API key not configured, using fallback"
+            )
+            result = await self._fallback_forecast(
+                historical_avg_daily_sales, horizon_days, historical_series
+            )
             if result:
                 self._cache_result(cache_key, result)
             return result
 
         if not self._check_rate_limit():
-            logger.warning("TimeGPT rate limit exceeded, using fallback")
-            result = await self._fallback_forecast(historical_avg_daily_sales, horizon_days, historical_series)
+            logger.warning(
+                "TimeGPT rate limit exceeded, using fallback"
+            )
+            result = await self._fallback_forecast(
+                historical_avg_daily_sales, horizon_days, historical_series
+            )
             if result:
                 self._cache_result(cache_key, result)
             return result
@@ -260,7 +272,9 @@ class TimeGPTClient:
             logger.error(f"TimeGPT API call failed: {e}")
 
         logger.info("TimeGPT API failed, using fallback")
-        result = await self._fallback_forecast(historical_avg_daily_sales, horizon_days, historical_series)
+        result = await self._fallback_forecast(
+            historical_avg_daily_sales, horizon_days, historical_series
+        )
         if result:
             self._cache_result(cache_key, result)
         return result

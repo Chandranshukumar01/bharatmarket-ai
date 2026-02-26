@@ -24,10 +24,16 @@ class AttributionService:
         MATCH (c:Customer {id: $customer_id})
         OPTIONAL MATCH (c)-[r:SAW]->(ca:Campaign)
         WITH ca, r ORDER BY r.timestamp ASC
-        COLLECT({type: 'campaign', id: ca.id, name: ca.name, timestamp: r.timestamp, score: r.engagement_score}) as touchpoints
+        COLLECT({
+            type: 'campaign', id: ca.id, name: ca.name, timestamp: r.timestamp,
+            score: r.engagement_score
+        }) as touchpoints
         MATCH (c)-[:MADE]->(pu:Purchase)-[:OF]->(p:Product)
         WITH touchpoints, pu, p ORDER BY pu.timestamp ASC
-        COLLECT({type: 'purchase', id: pu.id, amount: pu.amount, timestamp: pu.timestamp, product: p.name}) as purchases
+        COLLECT({
+            type: 'purchase', id: pu.id, amount: pu.amount,
+            timestamp: pu.timestamp, product: p.name
+        }) as purchases
         RETURN touchpoints, purchases
         """
 

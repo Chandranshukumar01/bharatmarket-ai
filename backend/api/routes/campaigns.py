@@ -231,7 +231,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
             # Send WhatsApp notification (fire-and-forget)
             asyncio.create_task(
                 whatsapp_service.send_template_message(
-                    to_phone="+919876543210", # Demo phone
+                    to_phone="+919876543210",  # Demo phone
                     template_name="campaign_ready",
                     language_code=best_language[:2],
                     components=[
@@ -264,7 +264,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
 
         # Use the LAST result's metadata for the plan structure (simplified)
         final_reference = results[-1]
-        
+
         # Index campaign for semantic search (fire-and-forget)
         try:
             search_service = get_search_service()
@@ -369,7 +369,7 @@ async def generate_campaign_stream(request: CampaignGenerationRequest):
                         )
                     except Exception as e:
                         logger.error(f"Failed to save history for {lang}: {e}")
-                    
+
                     # Index for semantic search (fire-and-forget)
                     try:
                         search_service = get_search_service()
@@ -510,8 +510,14 @@ async def get_templates(city: str, festival: str, language: str = "hindi"):
             "id": f"{festival_key}_{city_key}_{biz_type}",
             "business_type": biz_type,
             "language": language,
-            "whatsapp_template": f"🎉 {festival_key.replace('_', ' ').title()} special offer for {city_key.title()}! Best deals on {biz_type}. Visit us today!",
-            "sms_template": f"{festival_key.title()} offer! {biz_type.title()} deals in {city_key.title()}. Limited time!",
+            "whatsapp_template": (
+                f"🎉 {festival_key.replace('_', ' ').title()} special offer for "
+                f"{city_key.title()}! Best deals on {biz_type}. Visit us today!"
+            ),
+            "sms_template": (
+                f"{festival_key.title()} offer! {biz_type.title()} deals in "
+                f"{city_key.title()}. Limited time!"
+            ),
             "key_emotions": biz_data.get("key_emotions", []),
             "peak_festivals": peak_festivals,
             "is_peak_festival": is_peak,

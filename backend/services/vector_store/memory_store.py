@@ -98,8 +98,11 @@ class MemoryVectorStore(VectorStore):
 
             doc.distance = (
                 1.0 - similarities[idx]
-            )  # Convert similarity to distance-like metric (smaller is better usually, but here 0 is perfect match?)
-            # Actually Chroma returns distance (L2 usually). Cosine distance = 1 - cosine similarity.
+                # Convert similarity to distance-like metric (smaller is better usually,
+                # but here 0 is perfect match?)
+            )
+            # Actually Chroma returns distance (L2 usually). Cosine distance = 1 -
+            # cosine similarity.
             results.append(doc)
             count += 1
 

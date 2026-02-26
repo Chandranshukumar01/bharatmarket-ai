@@ -47,33 +47,33 @@ class SearchResponse(BaseModel):
 @router.post("", response_model=SearchResponse)
 async def search(request: SearchRequest) -> SearchResponse:
     """Perform semantic search across festivals, cities, and campaigns.
-    
+
     Args:
         request: Search query with optional filters
-        
+
     Returns:
         List of matching results sorted by relevance
-        
+
     Raises:
         HTTPException: 404 if vector search is disabled
         HTTPException: 400 if search fails
     """
     settings = get_settings()
-    
+
     if not settings.enable_vector_search:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Vector search is disabled"
         )
-    
+
     search_service = get_search_service()
-    
+
     if not search_service.enabled:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Search service unavailable - check embedding configuration"
         )
-    
+
     try:
         if request.hybrid:
             # Hybrid search (vector + keyword)
@@ -90,7 +90,7 @@ async def search(request: SearchRequest) -> SearchResponse:
                 filters=request.filters,
                 limit=request.limit,
             )
-        
+
         # Convert to response format
         results = []
         for doc in documents:
@@ -99,7 +99,7 @@ async def search(request: SearchRequest) -> SearchResponse:
                 score = doc.metadata["hybrid_score"]
             else:
                 score = 1.0 - (doc.distance or 0)
-            
+
             results.append(SearchResult(
                 id=doc.id,
                 text=doc.text[:500] + "..." if len(doc.text) > 500 else doc.text,
@@ -107,14 +107,14 @@ async def search(request: SearchRequest) -> SearchResponse:
                 score=round(score, 3),
                 type=doc.metadata.get("type", "unknown"),
             ))
-        
+
         return SearchResponse(
             results=results,
             total=len(results),
             query=request.query,
             hybrid=request.hybrid,
         )
-        
+
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -127,7 +127,7 @@ async def search_health() -> Dict[str, Any]:
     """Check search service health status."""
     settings = get_settings()
     search_service = get_search_service()
-    
+
     return {
         "enabled": settings.enable_vector_search,
         "available": search_service.enabled,

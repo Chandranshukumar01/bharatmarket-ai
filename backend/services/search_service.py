@@ -11,10 +11,9 @@ Uses ChromaDB for vector storage and Gemini for embeddings.
 from __future__ import annotations
 
 import logging
-import re
 from typing import Any, Dict, List, Optional
 
-from backend.services.config_loader import load_cities, load_festivals
+from backend.services.config_loader import load_festivals
 from backend.services.vector_store.chroma_store import ChromaVectorStore
 from backend.services.vector_store.embeddings import get_embedding_service
 from backend.services.vector_store.base import VectorDocument
@@ -34,7 +33,7 @@ class SemanticSearchService:
 
     async def index_festivals(self) -> int:
         """Index all festivals from YAML configuration.
-        
+
         Returns:
             Number of documents indexed
         """
@@ -100,7 +99,7 @@ class SemanticSearchService:
 
     async def index_cities(self) -> int:
         """Index all cities with cultural contexts.
-        
+
         Returns:
             Number of documents indexed
         """
@@ -161,10 +160,10 @@ class SemanticSearchService:
 
     async def index_campaign(self, campaign_data: Dict[str, Any]) -> bool:
         """Index a single campaign for search.
-        
+
         Args:
             campaign_data: Campaign dictionary with content, metadata
-            
+
         Returns:
             True if indexed successfully
         """
@@ -237,12 +236,12 @@ class SemanticSearchService:
         limit: int = 10,
     ) -> List[VectorDocument]:
         """Perform semantic search with optional filters.
-        
+
         Args:
             query: Search query text
             filters: Optional metadata filters (city, festival, type, etc.)
             limit: Maximum number of results
-            
+
         Returns:
             List of matching documents sorted by relevance
         """
@@ -281,13 +280,13 @@ class SemanticSearchService:
         vector_weight: float = 0.7,
     ) -> List[VectorDocument]:
         """Perform hybrid search combining vector similarity and keyword matching.
-        
+
         Args:
             query: Search query text
             filters: Optional metadata filters
             limit: Maximum number of results
             vector_weight: Weight for vector vs keyword score (0-1)
-            
+
         Returns:
             List of matching documents with hybrid scores
         """
@@ -302,16 +301,16 @@ class SemanticSearchService:
 
         # Calculate keyword scores
         query_terms = set(query.lower().split())
-        
+
         for doc in vector_results:
             text_lower = doc.text.lower()
             keyword_matches = sum(1 for term in query_terms if term in text_lower)
             keyword_score = keyword_matches / len(query_terms) if query_terms else 0
-            
+
             # Combine scores
             vector_score = 1.0 - (doc.distance or 0)  # Convert distance to similarity
             hybrid_score = (vector_weight * vector_score) + ((1 - vector_weight) * keyword_score)
-            
+
             # Store hybrid score in metadata
             doc.metadata["hybrid_score"] = hybrid_score
             doc.metadata["vector_score"] = vector_score
@@ -324,10 +323,10 @@ class SemanticSearchService:
 
     async def _add_documents_async(self, documents: List[VectorDocument]) -> int:
         """Add documents to vector store with embedding generation.
-        
+
         Args:
             documents: List of documents to index
-            
+
         Returns:
             Number of documents indexed
         """
@@ -340,7 +339,10 @@ class SemanticSearchService:
             embeddings = await self.embedding_service.embed_documents(texts)
 
             if not embeddings or len(embeddings) != len(documents):
-                logger.error(f"Embedding generation mismatch: {len(embeddings)} vs {len(documents)}")
+                logger.error(
+                    f"Embedding generation mismatch: {
+                        len(embeddings)} vs {
+                        len(documents)}")
                 return 0
 
             # Attach embeddings to documents
@@ -356,7 +358,7 @@ class SemanticSearchService:
 
     async def initialize_index(self) -> Dict[str, int]:
         """Initialize the search index with all available data.
-        
+
         Returns:
             Dictionary with counts of indexed items by type
         """

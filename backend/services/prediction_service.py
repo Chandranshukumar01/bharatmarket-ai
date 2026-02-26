@@ -42,7 +42,7 @@ async def predict_festival_sales(
     historical_series: list | None = None,
 ) -> Dict[str, Any]:
     """Predict festival sales uplift with TimeGPT integration.
-    
+
     This function is now async to support TimeGPT's async API with caching
     and fallback mechanisms.
     """
@@ -117,11 +117,11 @@ async def predict_festival_sales(
             confidence = 0.4
 
         model_used = "rule_based_yaml"
-        
+
         # Check TimeGPT feature flag before calling
         settings = get_settings()
         timegpt_result = None
-        
+
         if settings.enable_timegpt:
             timegpt_result = await forecast_uplift(
                 historical_avg_daily_sales=historical_avg_daily_sales,
@@ -138,7 +138,7 @@ async def predict_festival_sales(
                 # Use the model_used from timegpt_result if available (indicates fallback)
                 timegpt_model = timegpt_result.get("model_used", "timegpt")
                 model_used = timegpt_model
-        
+
         confidence = round(min(confidence, 0.95), 2)
 
         peak_window = _coerce_peak_window(regional.get("peak_shopping_window"))

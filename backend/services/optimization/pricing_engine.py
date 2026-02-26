@@ -43,7 +43,10 @@ class PricingEngine:
                 "type": "exclusivity",
                 "value": 0,
                 "label": "Early Access & VIP Preview",
-                "reason": "Top 5% customers (Champions) prioritize status and early access over price cuts. This preserves 100% margin while increasing long-term LTV.",
+                "reason": (
+                    "Top 5% customers (Champions) prioritize status and early access. "
+                    "Preserves 100% margin while increasing LTV."
+                ),
             }
 
         if "big spender" in seg_lower:
@@ -51,7 +54,10 @@ class PricingEngine:
                 "type": "shipping",
                 "value": 0,
                 "label": "Complementary Express Shipping",
-                "reason": "High AOV profiles are convenience-driven. Offering free express shipping during busy festival weeks (e.g., Diwali peak) creates higher perceived value than a 10% discount.",
+                "reason": (
+                    "High AOV profiles are convenience-driven. Offering free shipping during "
+                    "busy festival weeks (e.g., Diwali peak) creates higher perceived value."
+                ),
             }
 
         if "price sensitive" in seg_lower or "bargain" in seg_lower:
@@ -59,7 +65,10 @@ class PricingEngine:
                 "type": "discount",
                 "value": 25,
                 "label": "Flat 25% Off",
-                "reason": "Conversion-focused strategy for price-sensitive users. Data shows a 3.4x higher click-through rate with flat discounts vs value-adds for this segment.",
+                "reason": (
+                    "Conversion-focused strategy for price-sensitive users. "
+                    "Data shows 3.4x higher click-through rate with flat discounts vs value-adds."
+                ),
             }
 
         # 2. Dynamic A/B Testing for other segments
@@ -78,7 +87,7 @@ class PricingEngine:
 
             if not test:
                 # Initialize a new test if none exists
-                test = await self._initialize_default_test(session, business_id)
+                result = await self._initialize_default_test(session, business_id)
 
             if test.winner_variant_id:
                 winner = await session.get(ABTestVariant, test.winner_variant_id)
@@ -110,7 +119,10 @@ class PricingEngine:
             "type": "discount",
             "value": 15,
             "label": "15% Welcome Discount",
-            "reason": "Market-standard fallback for unsegmented traffic, maintaining a balance between acquisition volume and retail margins.",
+            "reason": (
+                "Market-standard fallback for unsegmented traffic, "
+                "balancing acquisition volume and retail margins."
+            ),
         }
 
     async def _initialize_default_test(self, session, business_id: UUID) -> ABTest:

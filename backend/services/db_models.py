@@ -325,11 +325,13 @@ if Base is not None:
             cultural_score: Mapped[float] = mapped_column(Float)
             expected_roi: Mapped[float] = mapped_column(Float)
 
-            draft_json: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)  # type: ignore[arg-type]
+            draft_json: Mapped[Optional[Any]] = mapped_column(
+                JSONType, nullable=True)  # type: ignore[arg-type]
             validation_json: Mapped[Optional[Any]] = mapped_column(
                 JSONType, nullable=True
             )  # type: ignore[arg-type]
-            raw_json: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)  # type: ignore[arg-type]
+            raw_json: Mapped[Optional[Any]] = mapped_column(
+                JSONType, nullable=True)  # type: ignore[arg-type]
 
         class PredictionRun(Base):
             __tablename__ = "prediction_runs"
@@ -350,7 +352,8 @@ if Base is not None:
             confidence: Mapped[float] = mapped_column(Float)
             model_used: Mapped[str] = mapped_column(String(64))
 
-            raw_json: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)  # type: ignore[arg-type]
+            raw_json: Mapped[Optional[Any]] = mapped_column(
+                JSONType, nullable=True)  # type: ignore[arg-type]
 
         class IntelligenceCache(Base):
             __tablename__ = "intelligence_cache"

@@ -106,7 +106,8 @@ class EmailService:
                 <h2 style="color: #6366f1;">Weekly Campaign Report 📊</h2>
                 <p>Hi {user_name},</p>
                 <p>Here's your campaign performance summary:</p>
-                <div style="background: #f3f4f6; padding: 16px; border-radius: 8px; margin: 16px 0;">
+                <div style="background: #f3f4f6; padding: 16px; border-radius: 8px; "
+                     "margin: 16px 0;">
                     <p><strong>Total Campaigns:</strong> {campaigns_count}</p>
                     <p><strong>Average ROI:</strong> {avg_roi:.2f}x</p>
                 </div>

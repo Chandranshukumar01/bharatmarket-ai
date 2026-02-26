@@ -58,11 +58,11 @@ class PDFExportService:
         progress_callback: Optional[callable] = None,
     ) -> Optional[bytes]:
         """Generate PDF report for campaigns.
-        
+
         Args:
             campaigns: List of campaign data dictionaries
             progress_callback: Optional callback function(progress_pct: int) for reporting
-        
+
         Returns:
             PDF bytes or None if generation failed
         """
@@ -222,11 +222,11 @@ class PDFExportService:
         progress_callback: Optional[callable] = None,
     ) -> Optional[bytes]:
         """Generate PDF analytics report.
-        
+
         Args:
             analytics_data: Analytics data dictionary
             progress_callback: Optional callback function(progress_pct: int) for reporting
-        
+
         Returns:
             PDF bytes or None if generation failed
         """

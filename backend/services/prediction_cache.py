@@ -7,7 +7,7 @@ Cache hit: < 5ms, Cache miss: compute and store
 import json
 import time
 from functools import wraps
-from typing import Any, Callable, Optional
+from typing import Callable, Optional
 
 from backend.services.clients import get_redis_client
 
@@ -23,7 +23,7 @@ def cached(
     prefix: str = "cache"
 ):
     """Decorator to cache function results in Redis.
-    
+
     Args:
         ttl: Time to live in seconds
         key_builder: Function to build cache key from arguments
@@ -33,7 +33,7 @@ def cached(
         @wraps(func)
         async def async_wrapper(*args, **kwargs):
             redis = get_redis_client()
-            
+
             # Build cache key
             if key_builder:
                 cache_key = key_builder(*args, **kwargs)
@@ -45,14 +45,14 @@ def cached(
                 for k, v in sorted(kwargs.items()):
                     key_parts.append(f"{k}:{str(v).lower().replace(' ', '_')}")
                 cache_key = ":".join(key_parts)
-            
+
             # Try to get from cache
             if redis:
                 try:
                     start = time.time()
                     cached_value = redis.get(cache_key)
                     cache_time = (time.time() - start) * 1000
-                    
+
                     if cached_value:
                         return {
                             "result": json.loads(cached_value),
@@ -62,10 +62,10 @@ def cached(
                 except Exception as e:
                     # Log but don't fail on cache error
                     print(f"Cache read error: {e}")
-            
+
             # Compute result
             result = await func(*args, **kwargs)
-            
+
             # Store in cache
             if redis and result:
                 try:
@@ -76,17 +76,17 @@ def cached(
                     )
                 except Exception as e:
                     print(f"Cache write error: {e}")
-            
+
             return {
                 "result": result,
                 "cached": False,
                 "cache_time_ms": None,
             }
-        
+
         @wraps(func)
         def sync_wrapper(*args, **kwargs):
             redis = get_redis_client()
-            
+
             # Build cache key
             if key_builder:
                 cache_key = key_builder(*args, **kwargs)
@@ -97,14 +97,14 @@ def cached(
                 for k, v in sorted(kwargs.items()):
                     key_parts.append(f"{k}:{str(v).lower().replace(' ', '_')}")
                 cache_key = ":".join(key_parts)
-            
+
             # Try to get from cache
             if redis:
                 try:
                     start = time.time()
                     cached_value = redis.get(cache_key)
                     cache_time = (time.time() - start) * 1000
-                    
+
                     if cached_value:
                         return {
                             "result": json.loads(cached_value),
@@ -113,10 +113,10 @@ def cached(
                         }
                 except Exception as e:
                     print(f"Cache read error: {e}")
-            
+
             # Compute result
             result = func(*args, **kwargs)
-            
+
             # Store in cache
             if redis and result:
                 try:
@@ -127,33 +127,33 @@ def cached(
                     )
                 except Exception as e:
                     print(f"Cache write error: {e}")
-            
+
             return {
                 "result": result,
                 "cached": False,
                 "cache_time_ms": None,
             }
-        
+
         # Return appropriate wrapper based on if func is async
         import inspect
         if inspect.iscoroutinefunction(func):
             return async_wrapper
         return sync_wrapper
-    
+
     return decorator
 
 
 class PredictionCache:
     """Cache manager for festival predictions."""
-    
+
     def __init__(self):
         self.redis = get_redis_client()
-    
+
     async def get_prediction(self, festival: str, city: str) -> Optional[dict]:
         """Get cached prediction for festival/city."""
         if not self.redis:
             return None
-        
+
         key = festival_city_key(festival, city)
         try:
             data = self.redis.get(key)
@@ -161,9 +161,9 @@ class PredictionCache:
                 return json.loads(data)
         except Exception as e:
             print(f"Cache get error: {e}")
-        
+
         return None
-    
+
     async def set_prediction(
         self,
         festival: str,
@@ -174,7 +174,7 @@ class PredictionCache:
         """Cache prediction for festival/city."""
         if not self.redis:
             return False
-        
+
         key = festival_city_key(festival, city)
         try:
             self.redis.setex(key, ttl, json.dumps(prediction, default=str))
@@ -182,12 +182,12 @@ class PredictionCache:
         except Exception as e:
             print(f"Cache set error: {e}")
             return False
-    
+
     async def invalidate_prediction(self, festival: str, city: str) -> bool:
         """Invalidate cached prediction."""
         if not self.redis:
             return False
-        
+
         key = festival_city_key(festival, city)
         try:
             self.redis.delete(key)
@@ -195,19 +195,21 @@ class PredictionCache:
         except Exception as e:
             print(f"Cache invalidate error: {e}")
             return False
-    
+
     def get_cache_stats(self) -> dict:
         """Get cache statistics."""
         if not self.redis:
             return {"available": False}
-        
+
         try:
             info = self.redis.info()
             return {
                 "available": True,
                 "used_memory_human": info.get("used_memory_human"),
                 "connected_clients": info.get("connected_clients"),
-                "hit_rate": info.get("keyspace_hits", 0) / max(1, info.get("keyspace_hits", 0) + info.get("keyspace_misses", 0)),
+                "hit_rate": info.get("keyspace_hits", 0) / max(
+                    1, info.get("keyspace_hits", 0) + info.get("keyspace_misses", 0)
+                ),
             }
         except Exception as e:
             return {"available": False, "error": str(e)}

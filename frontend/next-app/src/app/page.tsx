@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Play } from "lucide-react";
+import { ArrowRight, Play, TrendingUp } from "lucide-react";
 import { SignInButton, SignUpButton, SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
 import { Badge } from "src/components/ui/badge";
+import { Card, CardHeader, CardTitle, CardDescription } from "src/components/ui/card";
 
 export default function HomePage() {
   return (

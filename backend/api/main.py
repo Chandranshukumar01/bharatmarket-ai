@@ -114,7 +114,8 @@ app.add_middleware(SecurityHeadersMiddleware)
 # Security: Validate CORS origins to prevent wildcard with credentials
 if "*" in settings.cors_origins and settings.cors_allow_credentials:
     logger.warning(
-        "CORS wildcard (*) with credentials=True is a security vulnerability. Overriding to localhost only."
+        "CORS wildcard (*) with credentials=True is a security vulnerability. "
+        "Overriding to localhost only."
     )
     cors_origins = ["http://localhost:3000"]
 else:

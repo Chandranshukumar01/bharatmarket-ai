@@ -151,9 +151,7 @@ async def receive_webhook(
         # For simplicity and robustness, we log security context
         svix_id = request.headers.get("svix-id")
         svix_sig = request.headers.get("svix-signature")
-        _svix_ts = request.headers.get(
-            "svix-timestamp"
-        )  # Reserved for future signature verification
+        # svix-timestamp reserved for future signature verification
 
         if not svix_sig:
             logger.warning("Unsigned webhook received for Resend integration")

@@ -82,11 +82,14 @@ class LTVService:
             return []
 
         # If no API key or budget reached, use fallback
-        if not self.settings.google_api_key or not get_budget_manager().check_and_increment("gemini_api"):
+        if not self.settings.google_api_key or not get_budget_manager().check_and_increment(
+            "gemini_api"
+        ):
             return [self._get_fallback_result(c["id"], c) for c in customers_rfm]
 
         prompt = f"""
-        You are a financial analyst for Indian SMEs. Predict the next 90-day spend (in INR) for the following customers.
+        You are a financial analyst for Indian SMEs. Predict the next 90-day spend
+        (in INR) for the following customers.
         Consider:
         - High recency (low days since last order) + High frequency = Very High LTV.
         - High AOV = High potential.
@@ -95,7 +98,8 @@ class LTVService:
         Customer Data (JSON List):
         {json.dumps(customers_rfm, indent=2)}
 
-        Return ONLY a JSON list of objects with fields: customer_id, predicted_90d_spend, confidence_score (0.0-1.0), and reasoning.
+        Return ONLY a JSON list with fields: customer_id, predicted_90d_spend,
+        confidence_score (0.0-1.0), and reasoning.
         """
 
         try:
@@ -162,7 +166,10 @@ class LTVService:
             customer_id=customer_id,
             predicted_90d_spend=12500.0,
             confidence_score=0.88,
-            reasoning="High-value 'Champion' segment behavior detected. Consistent quarterly purchase pattern during Jaipur jewelry festivals suggests 2.5x increase in 90-day spend based on historical regional uplift.",
+            reasoning=(
+                "High-value 'Champion' segment detected. Consistent quarterly purchases "
+                "during Jaipur jewelry festivals suggest 2.5x increase in 90-day spend."
+            ),
         )
 
 

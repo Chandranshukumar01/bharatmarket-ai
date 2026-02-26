@@ -99,7 +99,6 @@ def record_campaign(
         except Exception as e:
             print(f"Redis error in record_campaign: {e}")
             # Graceful degradation to memory store
-            pass
 
     # Memory store fallback
     _STORE.total_campaigns += 1

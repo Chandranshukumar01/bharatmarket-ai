@@ -4,7 +4,6 @@ import logging
 import time
 from typing import Any, Dict, Optional
 
-import anyio
 import httpx
 import jwt
 from fastapi import Request
@@ -71,7 +70,7 @@ class ClerkAuthMiddleware(BaseHTTPMiddleware):
 
     async def _get_jwks(self):
         """Fetch JWKS from Clerk with 24-hour TTL caching.
-        
+
         Uses httpx.AsyncClient with connection pooling for free tier compliance.
         Cache TTL: 24 hours (86400 seconds) to reduce API calls.
         """

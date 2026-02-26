@@ -11,6 +11,7 @@ from config.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
+
 class WhatsAppService:
     """WhatsApp integration service for BharatMarket AI."""
 
@@ -19,7 +20,7 @@ class WhatsAppService:
         # Simulated credentials for portfolio
         self.api_key = "MOCK_WA_API_KEY"
         self.phone_number_id = "MOCK_PHONE_ID"
-        self.enabled = True # Always enabled for demo
+        self.enabled = True  # Always enabled for demo
 
     async def send_template_message(
         self,
@@ -89,7 +90,9 @@ class WhatsAppService:
             "results": results
         }
 
+
 _whatsapp_service: Optional[WhatsAppService] = None
+
 
 def get_whatsapp_service() -> WhatsAppService:
     """Get WhatsApp service instance."""

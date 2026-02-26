@@ -1,13 +1,14 @@
-"""Success Metrics Dashboard Component.
-
-Tracks KPIs post-launch:
-- API Uptime: 99.9% target
-- P95 Response Time: < 500ms target
-- TimeGPT Cache Hit Rate: > 80% target
-- Mobile User Engagement: > 40% sessions target
-- Free Tier Cost: $0 (always ✅)
-- Test Coverage: > 80% target
-"""
+/**
+ * Success Metrics Dashboard Component.
+ *
+ * Tracks KPIs post-launch:
+ * - API Uptime: 99.9% target
+ * - P95 Response Time: < 500ms target
+ * - TimeGPT Cache Hit Rate: > 80% target
+ * - Mobile User Engagement: > 40% sessions target
+ * - Free Tier Cost: $0 (always ✅)
+ * - Test Coverage: > 80% target
+ */
 
 "use client";
 
