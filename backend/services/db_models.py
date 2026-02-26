@@ -366,6 +366,37 @@ if Base is not None:
         # Add relationship to CampaignRun
         CampaignRun.outcomes = relationship("CampaignOutcome", back_populates="campaign_run", lazy="dynamic")
 
+        class PromptTestResult(Base):
+            __tablename__ = "prompt_test_results"
+
+            id: Mapped[int] = mapped_column(
+                Integer, primary_key=True, autoincrement=True
+            )
+            campaign_run_id: Mapped[int] = mapped_column(
+                Integer, ForeignKey("campaign_runs.id"), index=True
+            )
+            
+            # Prompt variant info
+            variant_name: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+            
+            # Performance metrics
+            roas: Mapped[float] = mapped_column(Float, default=0.0)  # Return on ad spend
+            conversion_rate: Mapped[float] = mapped_column(Float, default=0.0)
+            ctr: Mapped[float] = mapped_column(Float, default=0.0)  # Click-through rate
+            
+            # Metadata
+            timestamp: Mapped[datetime] = mapped_column(
+                DateTime(timezone=False), default=_utcnow, index=True
+            )
+            business_type: Mapped[str] = mapped_column(String(50), index=True)
+            city: Mapped[str] = mapped_column(String(64), index=True)
+            
+            # Relationship
+            campaign_run: Mapped["CampaignRun"] = relationship("CampaignRun", back_populates="prompt_tests")
+
+        # Add relationship to CampaignRun
+        CampaignRun.prompt_tests = relationship("PromptTestResult", back_populates="campaign_run", lazy="dynamic")
+
         class PredictionRun(Base):
             __tablename__ = "prediction_runs"
 
@@ -400,8 +431,10 @@ if Base is not None:
     except Exception:
         CampaignRun = None  # type: ignore
         CampaignOutcome = None  # type: ignore
+        PromptTestResult = None  # type: ignore
         PredictionRun = None  # type: ignore
 else:
     CampaignRun = None  # type: ignore
     CampaignOutcome = None  # type: ignore
+    PromptTestResult = None  # type: ignore
     PredictionRun = None  # type: ignore

@@ -36,6 +36,7 @@ from backend.api.routes.campaigns import router as campaigns_router
 from backend.api.admin import router as admin_router
 from backend.api.competitive import router as competitive_router
 from backend.api.developer import router as developer_router
+from backend.api.prompt_analytics import router as prompt_analytics_router
 from backend.middleware.usage_tracker import UsageTracker
 from backend.middleware.audit_logging import AuditLogMiddleware
 from backend.models.langgraph_workflow import close_checkpointer, setup_checkpointer
@@ -318,6 +319,7 @@ async def health_check():
 app.include_router(admin_router, prefix="/admin", tags=["Admin"])
 app.include_router(competitive_router, prefix="/competitive", tags=["Competitive Intelligence"])
 app.include_router(developer_router, prefix="/developer", tags=["Developer"])
+app.include_router(prompt_analytics_router, prefix="/prompt-analytics", tags=["Prompt Optimization"])
 
 app.include_router(
     predictions.router, prefix="/api/v1/predictions", tags=["Festival Predictions"]

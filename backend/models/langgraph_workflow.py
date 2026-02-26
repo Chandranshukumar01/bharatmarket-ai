@@ -24,6 +24,8 @@ except Exception:
 
 from backend.models.schemas import CampaignDraft
 from backend.services.budget_manager import get_budget_manager
+from backend.services.prompt_optimizer import get_prompt_optimizer
+from backend.services.campaign_helper import evaluate_cultural_safety, get_festival_info
 from backend.services.config_loader import load_cities, load_festivals
 from backend.services.graphrag import get_festival_graph_context
 from backend.services.graphrag_vector import query_festival_embeddings
@@ -279,30 +281,86 @@ def cultural_adapter(state: CampaignState) -> CampaignState:
 
 
 # Helper function at module level
-def _generate_with_llm(llm, state):
+def _generate_with_llm(llm, state, prompt_optimizer=None, variant_name=None):
     try:
         festival_data = state.get("festival_data") or {}
         cultural_context = state.get("cultural_context") or {}
-
-        # Build prompt context (reused logic)
-        prompt = (
-            "You are a hyperlocal marketing copywriter for Indian SMEs. "
-            "Return a JSON object with fields: whatsapp_text, sms_text, offer, cta, disclaimer. "
-            "Make sure content respects local cultural context and the given festival details.\n\n"
-            f"City: {state['city']}\n"
-            f"Festival: {state['festival']}\n"
-            f"Business type: {state['business_type']}\n"
-            f"Budget (INR): {state['budget']}\n"
-            f"Language: {state['language']}\n"
-            f"Requested Tone: {state.get('tone', 'balanced')}\n"
-            f"Festival uplift: {festival_data.get('avg_uplift_percent', '')}%\n"
-            f"Cultural Tone context: {cultural_context.get('tone', '')}\n"
+        
+        # Use prompt optimizer if available
+        if prompt_optimizer is None:
+            prompt_optimizer = get_prompt_optimizer()
+        
+        # Get variant for this campaign
+        variant = prompt_optimizer.get_variant_for_test(
+            "campaign_generation",
+            state.get("business_type", "unknown"),
+            force_variant=variant_name
         )
+        
+        # Store which variant was used
+        state["prompt_variant_used"] = variant.name
+        
+        # Build rich context for prompt
+        city = state.get("city", "")
+        festival = state.get("festival", "")
+        business_type = state.get("business_type", "")
+        
+        # Determine city tier
+        tier1_cities = {"mumbai", "delhi", "bangalore", "hyderabad", "chennai", "kolkata", "pune"}
+        tier2_cities = {"ahmedabad", "jaipur", "lucknow", "kanpur", "nagpur", "indore", "thane"}
+        city_lower = city.lower()
+        if city_lower in tier1_cities:
+            city_tier = "1"
+        elif city_lower in tier2_cities:
+            city_tier = "2"
+        else:
+            city_tier = "3"
+        
+        # Festival importance (simplified - would come from festival database)
+        festival_importance = {
+            "diwali": 10, "dhanteras": 9, "navratri": 8, "eid_ul_fitr": 9,
+            "holi": 7, "christmas": 6, "ganesh_chaturthi": 7, "karwa_chauth": 6
+        }.get(festival.lower().replace("_", " ").split()[0], 5)
+        
+        # Cultural context
+        festival_psychology = {
+            "diwali": "Auspicious purchases, gift-giving, home renovation, prosperity",
+            "holi": "Joy, social gathering, color, playfulness, spring celebration",
+            "eid_ul_fitr": "Gratitude, family feasts, new clothes, charity, blessings",
+            "dhanteras": "Gold/jewelry buying, investment, auspicious timing"
+        }.get(festival.lower().replace("_", " ").split()[0], "Traditional celebration with family")
+        
+        purchase_drivers = "Quality, trust, festival auspiciousness, social proof, value for money"
+        price_sensitivity = "Medium-High - look for deals but prioritize trust and quality"
+        
+        # Render optimized prompt
+        prompt = variant.render(
+            city=city,
+            festival=festival,
+            business_type=business_type,
+            budget=state.get("budget", 0),
+            language=state.get("language", "hindi"),
+            tone=state.get("tone", "balanced"),
+            festival_uplift=festival_data.get("avg_uplift_percent", 25),
+            cultural_tone=cultural_context.get("tone", "neutral"),
+            # Enhanced context
+            city_tier=city_tier,
+            festival_importance=festival_importance,
+            festival_psychology=festival_psychology,
+            purchase_drivers=purchase_drivers,
+            price_sensitivity=price_sensitivity,
+            # Competitive context (simplified)
+            unique_value_prop=f"Tailored {festival} campaigns for {business_type} in {city}",
+            festival_expectations=f"Special {festival} offers and festive atmosphere"
+        )
+        
+        logger.info(f"📝 Using prompt variant: {variant.name} (v{variant.version})")
 
         structured_llm = llm.with_structured_output(CampaignDraft, method="json_schema")
         response = structured_llm.invoke(prompt)
         return response
-    except Exception:
+    except Exception as e:
+        logger.error(f"LLM generation failed: {e}")
         return None
 
 
