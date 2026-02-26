@@ -18,13 +18,13 @@ from urllib.parse import urlparse
 
 import httpx
 
+logger = logging.getLogger(__name__)
+
 try:
     from bs4 import BeautifulSoup
 except ImportError:
     BeautifulSoup = None  # type: ignore
     logger.warning("BeautifulSoup not installed - web scraping features disabled")
-
-logger = logging.getLogger(__name__)
 
 
 @dataclass

@@ -98,6 +98,7 @@ class Settings(BaseSettings):
     enable_webhooks: bool = Field(default=False, env="ENABLE_WEBHOOKS")
     enable_pdf_export: bool = Field(default=False, env="ENABLE_PDF_EXPORT")
     enable_ab_testing: bool = Field(default=True, env="ENABLE_AB_TESTING")
+    enable_self_healing: bool = Field(default=False, env="ENABLE_SELF_HEALING")
 
     # ============================================
     # TimeGPT Configuration (Free Tier: 1000 calls/month)

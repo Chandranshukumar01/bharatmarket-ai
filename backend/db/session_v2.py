@@ -38,6 +38,7 @@ AsyncSessionLocal = async_sessionmaker(
 )
 
 
+@asynccontextmanager
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """
     Dependency for FastAPI - provides database session with timeout handling.

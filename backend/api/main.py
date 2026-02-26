@@ -33,6 +33,7 @@ from backend.api.routes import (
     webhooks,
 )
 from backend.api.routes.campaigns import router as campaigns_router
+from backend.api.routes.forecasting import router as forecasting_router
 from backend.api.admin import router as admin_router
 from backend.api.competitive import router as competitive_router
 from backend.api.developer import router as developer_router
@@ -323,6 +324,10 @@ app.include_router(prompt_analytics_router, prefix="/prompt-analytics", tags=["P
 
 app.include_router(
     predictions.router, prefix="/api/v1/predictions", tags=["Festival Predictions"]
+)
+
+app.include_router(
+    forecasting_router, prefix="/api/v1/forecasting", tags=["Calibrated Forecasting"]
 )
 
 app.include_router(

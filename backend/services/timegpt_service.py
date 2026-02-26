@@ -340,6 +340,120 @@ class TimeGPTClient:
             "forecast_mean": round(mean_forecast, 2),
         }
 
+    async def forecast_with_calibration(
+        self,
+        city: str,
+        business_type: str,
+        metric: str = "sales",
+        horizon_days: int = 30,
+        historical_avg_daily_sales: Optional[float] = None,
+        historical_series: Optional[List[Dict]] = None,
+    ) -> Optional[Dict]:
+        """
+        Get TimeGPT forecast with Indian market calibration.
+        
+        Args:
+            city: Target city (Mumbai, Delhi, Bangalore, etc.)
+            business_type: Type of business (jewelry, fashion, electronics, etc.)
+            metric: Metric being forecast (sales, footfall, revenue)
+            horizon_days: Number of days to forecast
+            historical_avg_daily_sales: Baseline daily sales
+            historical_series: Optional historical time series data
+            
+        Returns:
+            Dictionary with calibrated forecast and metadata
+        """
+        from backend.services.indian_market_calibration import IndianMarketCalendar
+        from backend.services.forecast_accuracy_tracker import get_forecast_tracker
+        
+        # Use default if no historical data provided
+        if historical_avg_daily_sales is None:
+            historical_avg_daily_sales = 50000.0  # Default ₹50K/day
+        
+        # Get base forecast from TimeGPT
+        base_result = await self.forecast(
+            historical_avg_daily_sales=historical_avg_daily_sales,
+            horizon_days=horizon_days,
+            historical_series=historical_series
+        )
+        
+        if not base_result:
+            logger.warning("Base forecast failed, cannot apply calibration")
+            return None
+        
+        # Generate daily forecast values from base
+        base_mean = base_result.get("forecast_mean", historical_avg_daily_sales)
+        base_values = [base_mean] * horizon_days  # Simplified - flat forecast
+        
+        # Generate date range
+        start_date = datetime.utcnow()
+        forecast_dates = [start_date + timedelta(days=i) for i in range(horizon_days)]
+        
+        # Apply Indian market calibration
+        calibrated_values, factors_log = IndianMarketCalendar.calibrate_forecast(
+            base_values,
+            forecast_dates,
+            city,
+            business_type
+        )
+        
+        # Calculate confidence based on calibration strength
+        avg_multiplier = np.mean([f["total_multiplier"] for f in factors_log]) if factors_log else 1.0
+        confidence = min(0.95, 0.7 + (avg_multiplier - 1.0) * 0.1)  # Higher confidence with more factors
+        
+        # Identify key factors
+        key_factors = IndianMarketCalendar.identify_key_factors(
+            forecast_dates,
+            city,
+            business_type,
+            top_n=5
+        )
+        
+        # Store prediction for accuracy tracking
+        tracker = get_forecast_tracker()
+        prediction_id = await tracker.record_prediction(
+            city=city,
+            business_type=business_type,
+            metric=metric,
+            forecast_values=calibrated_values,
+            forecast_dates=forecast_dates,
+            base_values=base_values,
+            calibration_applied=True
+        )
+        
+        # Calculate uplift
+        calibrated_mean = np.mean(calibrated_values)
+        base_mean = np.mean(base_values)
+        uplift_percent = ((calibrated_mean / base_mean) - 1.0) * 100 if base_mean > 0 else 0
+        
+        logger.info(
+            f"📊 Calibrated forecast for {city} {business_type}: "
+            f"{uplift_percent:+.1f}% vs base (confidence: {confidence:.2f})"
+        )
+        
+        return {
+            "city": city,
+            "business_type": business_type,
+            "metric": metric,
+            "forecast": {
+                "values": [round(v, 2) for v in calibrated_values],
+                "dates": [d.isoformat() for d in forecast_dates],
+                "mean": round(calibrated_mean, 2),
+                "total": round(sum(calibrated_values), 2),
+            },
+            "base_forecast": {
+                "values": [round(v, 2) for v in base_values],
+                "mean": round(base_mean, 2),
+            },
+            "uplift_percent": round(uplift_percent, 2),
+            "confidence": round(confidence, 2),
+            "calibration_applied": True,
+            "key_factors": key_factors,
+            "factors_log": factors_log[:10],  # First 10 significant adjustments
+            "prediction_id": prediction_id,
+            "model_used": base_result.get("model_used", "unknown"),
+        }
+
 
 # Global client instance
 _timegpt_client: Optional[TimeGPTClient] = None

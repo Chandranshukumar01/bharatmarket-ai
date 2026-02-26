@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, List, Optional
 
 
 def get_base():
@@ -428,13 +428,68 @@ if Base is not None:
                 DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
             )
 
+        class ForecastPrediction(Base):
+            """Stores forecast predictions for accuracy tracking."""
+            __tablename__ = "forecast_predictions"
+
+            id: Mapped[int] = mapped_column(
+                Integer, primary_key=True, autoincrement=True
+            )
+            created_at: Mapped[datetime] = mapped_column(
+                DateTime(timezone=False), default=_utcnow, index=True
+            )
+            
+            city: Mapped[str] = mapped_column(String(64), index=True)
+            business_type: Mapped[str] = mapped_column(String(50), index=True)
+            metric: Mapped[str] = mapped_column(String(32), index=True)
+            
+            # Forecast data (stored as JSON arrays)
+            forecast_values: Mapped[List[float]] = mapped_column(JSONType, nullable=False)
+            forecast_dates: Mapped[List[str]] = mapped_column(JSONType, nullable=False)  # ISO format dates
+            
+            # Base TimeGPT values for comparison
+            base_values: Mapped[Optional[List[float]]] = mapped_column(JSONType, nullable=True)
+            
+            calibration_applied: Mapped[bool] = mapped_column(default=True)
+            
+            # Relationship to actuals
+            actuals: Mapped[List["ForecastActual"]] = relationship(
+                "ForecastActual", back_populates="prediction", lazy="dynamic"
+            )
+
+        class ForecastActual(Base):
+            """Stores actual values for forecast accuracy comparison."""
+            __tablename__ = "forecast_actuals"
+
+            id: Mapped[int] = mapped_column(
+                Integer, primary_key=True, autoincrement=True
+            )
+            prediction_id: Mapped[int] = mapped_column(
+                Integer, ForeignKey("forecast_predictions.id"), index=True
+            )
+            
+            date: Mapped[datetime] = mapped_column(DateTime(timezone=False), index=True)
+            actual_value: Mapped[float] = mapped_column(Float, nullable=False)
+            recorded_at: Mapped[datetime] = mapped_column(
+                DateTime(timezone=False), default=_utcnow
+            )
+            
+            # Relationship
+            prediction: Mapped["ForecastPrediction"] = relationship(
+                "ForecastPrediction", back_populates="actuals"
+            )
+
     except Exception:
         CampaignRun = None  # type: ignore
         CampaignOutcome = None  # type: ignore
         PromptTestResult = None  # type: ignore
         PredictionRun = None  # type: ignore
+        ForecastPrediction = None  # type: ignore
+        ForecastActual = None  # type: ignore
 else:
     CampaignRun = None  # type: ignore
     CampaignOutcome = None  # type: ignore
     PromptTestResult = None  # type: ignore
     PredictionRun = None  # type: ignore
+    ForecastPrediction = None  # type: ignore
+    ForecastActual = None  # type: ignore

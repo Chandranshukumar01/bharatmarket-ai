@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from backend.services.prompt_optimizer import get_prompt_optimizer
 
-router = APIRouter(prefix="/prompt-analytics", tags=["Prompt Optimization"])
+router = APIRouter(tags=["Prompt Optimization"])
 
 
 @router.get("/performance")
