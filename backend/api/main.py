@@ -2,15 +2,18 @@
 Agentic AI system for hyperlocal marketing intelligence.
 """
 
+import asyncio
+import time
 from contextlib import asynccontextmanager
 
 import anyio
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi_cache import FastAPICache
 from fastapi_cache.backends.redis import RedisBackend
 from prometheus_fastapi_instrumentator import Instrumentator
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from backend.api.clerk_auth import ClerkAuthMiddleware
 from backend.api.middleware import BodySizeLimitMiddleware, RateLimitMiddleware
@@ -94,6 +97,44 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+class TimeoutMiddleware(BaseHTTPMiddleware):
+    """
+    Global timeout middleware - kills requests that take too long.
+    Prevents 15s hangs from ever reaching users.
+    """
+    def __init__(self, app, timeout_seconds: float = 8.0):
+        super().__init__(app)
+        self.timeout = timeout_seconds
+    
+    async def dispatch(self, request: Request, call_next):
+        # Skip timeout for health checks (they have their own)
+        if request.url.path == "/health" or request.url.path == "/api/v1/health":
+            return await call_next(request)
+        
+        start_time = time.time()
+        try:
+            # Apply timeout to all other requests
+            response = await asyncio.wait_for(
+                call_next(request),
+                timeout=self.timeout
+            )
+            return response
+            
+        except asyncio.TimeoutError:
+            process_time = time.time() - start_time
+            logger.error(f"Request timeout after {process_time:.2f}s: {request.url}")
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "detail": "Request timeout",
+                    "timeout_after": self.timeout,
+                    "retry_after": 5
+                },
+                headers={"Retry-After": "5"}
+            )
+
+
+app.add_middleware(TimeoutMiddleware, timeout_seconds=8.0)
 app.add_middleware(
     BodySizeLimitMiddleware, max_body_bytes=settings.max_request_body_bytes
 )
