@@ -1,0 +1,589 @@
+"""Competitive Intelligence & Dynamic Pricing Engine.
+
+Monitors competitor activities, analyzes market trends, and adjusts
+pricing dynamically based on competitive landscape.
+
+Day 16: Competitive Moat - Market awareness and dynamic pricing.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Any, Dict, List, Optional, Set
+from urllib.parse import urlparse
+
+import httpx
+from bs4 import BeautifulSoup
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class CompetitorPricePoint:
+    """A single price observation from a competitor."""
+    competitor: str
+    service: str  # campaign_generation, forecasting, analytics
+    price: float
+    currency: str
+    unit: str  # per_campaign, per_month, per_request
+    timestamp: datetime
+    source_url: str
+
+
+@dataclass
+class MarketTrend:
+    """Detected market trend."""
+    trend_type: str  # price_change, new_service, promotion
+    direction: str  # up, down, stable
+    magnitude: float  # Percentage change
+    affected_services: List[str]
+    confidence: float
+    detected_at: datetime
+
+
+class CompetitiveMonitor:
+    """
+    Monitor competitor activities and market trends.
+    
+    Features:
+    - Price tracking across competitors
+    - Market trend detection
+    - Alert system for significant changes
+    - Historical price analysis
+    """
+    
+    def __init__(self):
+        self.competitors: List[Dict[str, Any]] = []
+        self.price_history: Dict[str, List[CompetitorPricePoint]] = {}
+        self.market_trends: List[MarketTrend] = []
+        self.running = False
+        self._task: Optional[asyncio.Task] = None
+        self.scan_interval = 86400  # 24 hours
+        
+        # Default competitors (customize for your market)
+        self._load_default_competitors()
+    
+    def _load_default_competitors(self):
+        """Load default competitor list."""
+        # These would be your actual competitors in production
+        self.competitors = [
+            {
+                "name": "GenericMarketingPlatform",
+                "url": "https://example-marketing.com/pricing",
+                "services": ["campaign_generation", "analytics"],
+                "active": False  # Disabled by default
+            },
+            {
+                "name": "LocalCompetitorA",
+                "url": "https://local-competitor-a.com",
+                "services": ["campaign_generation"],
+                "active": False
+            }
+        ]
+    
+    async def start(self):
+        """Start the competitive monitoring loop."""
+        if self.running:
+            return
+        
+        self.running = True
+        self._task = asyncio.create_task(self._monitoring_loop())
+        logger.info("📊 Competitive Monitor started")
+    
+    async def stop(self):
+        """Stop the competitive monitor."""
+        self.running = False
+        if self._task:
+            self._task.cancel()
+            try:
+                await self._task
+            except asyncio.CancelledError:
+                pass
+        logger.info("📊 Competitive Monitor stopped")
+    
+    async def _monitoring_loop(self):
+        """Main monitoring loop."""
+        while self.running:
+            try:
+                await self.scan_competitors()
+                await asyncio.sleep(self.scan_interval)
+            except asyncio.CancelledError:
+                break
+            except Exception as e:
+                logger.error(f"Competitive monitoring error: {e}")
+                await asyncio.sleep(3600)  # 1 hour retry
+    
+    async def scan_competitors(self):
+        """Scan all active competitors for price and service changes."""
+        for competitor in self.competitors:
+            if not competitor.get("active", False):
+                continue
+            
+            try:
+                data = await self._scrape_competitor(competitor)
+                await self._analyze_and_store(competitor["name"], data)
+            except Exception as e:
+                logger.warning(f"Failed to scan {competitor['name']}: {e}")
+    
+    async def _scrape_competitor(self, competitor: Dict[str, Any]) -> Dict[str, Any]:
+        """Scrape competitor website for pricing and service info."""
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(
+                competitor["url"],
+                headers={
+                    "User-Agent": "BharatMarket-Research-Bot/1.0 (Research purposes)"
+                }
+            )
+            
+            soup = BeautifulSoup(response.text, 'html.parser')
+            
+            return {
+                "timestamp": datetime.now(),
+                "html_hash": hash(response.text) % 10000,  # Detect changes
+                "pricing": self._extract_pricing(soup),
+                "services": self._extract_services(soup),
+                "promotions": self._extract_promotions(soup)
+            }
+    
+    def _extract_pricing(self, soup: BeautifulSoup) -> List[Dict[str, Any]]:
+        """Extract pricing information from HTML."""
+        prices = []
+        
+        # Common price selectors
+        price_selectors = [
+            '.price', '.cost', '.amount', '.pricing-amount',
+            '[class*="price"]', '[class*="cost"]',
+            '.plan-price', '.subscription-price'
+        ]
+        
+        for selector in price_selectors:
+            for element in soup.select(selector):
+                try:
+                    price_text = element.get_text().strip()
+                    # Extract numeric value and currency
+                    price_data = self._parse_price_text(price_text)
+                    if price_data:
+                        prices.append(price_data)
+                except Exception:
+                    continue
+        
+        return prices
+    
+    def _parse_price_text(self, text: str) -> Optional[Dict[str, Any]]:
+        """Parse price text into structured data."""
+        import re
+        
+        # Match patterns like "₹500", "$10", "INR 1000", etc.
+        patterns = [
+            r'[₹$€£]\s*(\d+(?:,\d{3})*(?:\.\d{2})?)',
+            r'(\d+(?:,\d{3})*(?:\.\d{2})?)\s*(INR|USD|EUR|GBP)',
+            r'(?:Rs\.?|INR)\s*(\d+(?:,\d{3})*)',
+        ]
+        
+        for pattern in patterns:
+            match = re.search(pattern, text, re.IGNORECASE)
+            if match:
+                amount_str = match.group(1).replace(',', '')
+                try:
+                    return {
+                        "raw": text,
+                        "amount": float(amount_str),
+                        "currency": self._detect_currency(text),
+                        "unit": self._detect_unit(text)
+                    }
+                except ValueError:
+                    continue
+        
+        return None
+    
+    def _detect_currency(self, text: str) -> str:
+        """Detect currency from text."""
+        text_upper = text.upper()
+        if '₹' in text or 'INR' in text_upper or 'RS' in text_upper:
+            return "INR"
+        elif '$' in text or 'USD' in text_upper:
+            return "USD"
+        elif '€' in text or 'EUR' in text_upper:
+            return "EUR"
+        elif '£' in text or 'GBP' in text_upper:
+            return "GBP"
+        return "INR"  # Default for BharatMarket
+    
+    def _detect_unit(self, text: str) -> str:
+        """Detect pricing unit from text."""
+        text_lower = text.lower()
+        if any(x in text_lower for x in ['/month', 'monthly', 'per month', '/mo']):
+            return "per_month"
+        elif any(x in text_lower for x in ['/year', 'yearly', 'annual', 'per year']):
+            return "per_year"
+        elif any(x in text_lower for x in ['campaign', 'generation']):
+            return "per_campaign"
+        elif any(x in text_lower for x in ['request', 'api call']):
+            return "per_request"
+        return "per_campaign"
+    
+    def _extract_services(self, soup: BeautifulSoup) -> List[str]:
+        """Extract service offerings from HTML."""
+        services = []
+        
+        # Look for feature lists
+        feature_selectors = [
+            '.feature', '.service', '.capability',
+            '[class*="feature"]', '[class*="service"]'
+        ]
+        
+        for selector in feature_selectors:
+            for element in soup.select(selector):
+                text = element.get_text().strip().lower()
+                if any(x in text for x in ['campaign', 'marketing', 'analytics', 'forecast']):
+                    services.append(text[:50])  # Truncate long text
+        
+        return list(set(services))[:10]  # Limit to 10 unique services
+    
+    def _extract_promotions(self, soup: BeautifulSoup) -> List[Dict[str, Any]]:
+        """Extract promotional offers."""
+        promotions = []
+        
+        promo_keywords = ['discount', 'offer', 'sale', 'promo', 'deal', 'save']
+        
+        for element in soup.find_all(text=True):
+            text = element.strip().lower()
+            if any(keyword in text for keyword in promo_keywords):
+                if len(text) < 200:  # Keep only reasonably sized text
+                    promotions.append({
+                        "text": text,
+                        "type": "promotion"
+                    })
+        
+        return promotions[:5]  # Limit to 5 promos
+    
+    async def _analyze_and_store(self, competitor_name: str, data: Dict[str, Any]):
+        """Analyze scraped data and store price points."""
+        # Store price points
+        for price_data in data.get("pricing", []):
+            price_point = CompetitorPricePoint(
+                competitor=competitor_name,
+                service="unknown",  # Would be mapped based on context
+                price=price_data["amount"],
+                currency=price_data["currency"],
+                unit=price_data["unit"],
+                timestamp=data["timestamp"],
+                source_url=""
+            )
+            
+            key = f"{competitor_name}_{price_data['unit']}"
+            if key not in self.price_history:
+                self.price_history[key] = []
+            
+            self.price_history[key].append(price_point)
+            
+            # Keep only last 30 days
+            cutoff = datetime.now() - timedelta(days=30)
+            self.price_history[key] = [
+                p for p in self.price_history[key] if p.timestamp > cutoff
+            ]
+        
+        # Detect price changes
+        await self._detect_price_changes(competitor_name)
+    
+    async def _detect_price_changes(self, competitor_name: str):
+        """Detect significant price changes."""
+        for key, history in self.price_history.items():
+            if not key.startswith(competitor_name) or len(history) < 2:
+                continue
+            
+            # Compare latest to average of previous
+            latest = history[-1]
+            previous_avg = sum(p.price for p in history[:-1]) / (len(history) - 1)
+            
+            change_pct = (latest.price - previous_avg) / (previous_avg + 0.01)
+            
+            if abs(change_pct) > 0.20:  # 20%+ change
+                trend = MarketTrend(
+                    trend_type="price_change",
+                    direction="up" if change_pct > 0 else "down",
+                    magnitude=abs(change_pct),
+                    affected_services=[latest.service],
+                    confidence=0.8,
+                    detected_at=datetime.now()
+                )
+                
+                self.market_trends.append(trend)
+                
+                # Alert on significant changes
+                if abs(change_pct) > 0.30:  # 30%+ change
+                    await self._send_alert(
+                        f"🚨 {competitor_name} changed prices by {change_pct:.0%}!"
+                    )
+    
+    async def _send_alert(self, message: str):
+        """Send alert via Slack or other channels."""
+        logger.warning(f"COMPETITIVE ALERT: {message}")
+        
+        # TODO: Integrate with Slack webhook
+        # slack_webhook = os.getenv("SLACK_WEBHOOK_URL")
+        # if slack_webhook:
+        #     async with httpx.AsyncClient() as client:
+        #         await client.post(slack_webhook, json={"text": message})
+    
+    def get_competitor_summary(self) -> Dict[str, Any]:
+        """Get summary of competitive landscape."""
+        summaries = {}
+        
+        for key, history in self.price_history.items():
+            if not history:
+                continue
+            
+            competitor = key.split('_')[0]
+            latest = history[-1]
+            
+            if competitor not in summaries:
+                summaries[competitor] = {
+                    "latest_prices": [],
+                    "price_trends": []
+                }
+            
+            summaries[competitor]["latest_prices"].append({
+                "service": latest.service,
+                "price": latest.price,
+                "currency": latest.currency,
+                "unit": latest.unit,
+                "updated": latest.timestamp.isoformat()
+            })
+        
+        return {
+            "competitors_tracked": len(summaries),
+            "data_points": sum(len(h) for h in self.price_history.values()),
+            "latest_trends": [
+                {
+                    "type": t.trend_type,
+                    "direction": t.direction,
+                    "magnitude": f"{t.magnitude:.0%}",
+                    "detected": t.detected_at.isoformat()
+                }
+                for t in self.market_trends[-5:]
+            ],
+            "competitor_details": summaries
+        }
+
+
+class DynamicPricingEngine:
+    """
+    Dynamic pricing engine that adjusts prices based on:
+    - Competitor pricing
+    - Local demand (by city)
+    - Time of day/week
+    - User segment
+    
+    Ensures competitive positioning while maximizing revenue.
+    """
+    
+    def __init__(self, competitive_monitor: Optional[CompetitiveMonitor] = None):
+        self.monitor = competitive_monitor or CompetitiveMonitor()
+        
+        # Base prices in INR
+        self.base_prices = {
+            "campaign_generation": 500,
+            "cultural_validation": 200,
+            "forecasting": 300,
+            "analytics_report": 100,
+            "bulk_campaign_10": 4000,  # 20% discount
+            "subscription_monthly": 2000,
+            "subscription_annual": 18000,  # 25% discount
+        }
+        
+        # Multipliers by city tier
+        self.city_multipliers = {
+            "tier1": 1.2,    # Mumbai, Delhi, Bangalore
+            "tier2": 1.0,    # Pune, Hyderabad, Chennai
+            "tier3": 0.8,    # Smaller cities
+        }
+        
+        # Time-based multipliers
+        self.time_multipliers = {
+            "business_hours": 1.0,    # 9 AM - 6 PM
+            "evening": 0.9,           # 6 PM - 10 PM
+            "night": 0.8,             # 10 PM - 9 AM
+            "weekend": 0.85,          # Sat-Sun
+            "festival_season": 1.3,   # Diwali, etc.
+        }
+    
+    async def get_optimal_price(
+        self, 
+        service: str, 
+        city: str,
+        user_segment: str = "standard"
+    ) -> Dict[str, Any]:
+        """
+        Calculate optimal price for a service.
+        
+        Args:
+            service: Service identifier
+            city: Target city
+            user_segment: User tier (basic, standard, enterprise)
+        
+        Returns:
+            Price breakdown with reasoning
+        """
+        base = self.base_prices.get(service, 100)
+        
+        # 1. Competitor-based adjustment
+        competitor_avg = await self._get_competitor_avg(service)
+        competitor_adjustment = self._calculate_competitor_adjustment(base, competitor_avg)
+        
+        # 2. City-based adjustment
+        city_tier = self._get_city_tier(city)
+        city_mult = self.city_multipliers.get(city_tier, 1.0)
+        
+        # 3. Time-based adjustment
+        time_mult = self._get_time_multiplier()
+        
+        # 4. Segment-based adjustment
+        segment_mult = self._get_segment_multiplier(user_segment)
+        
+        # Calculate final price
+        adjusted_base = base * (1 + competitor_adjustment)
+        final_price = adjusted_base * city_mult * time_mult * segment_mult
+        
+        # Round to nearest 10 for INR
+        final_price = round(final_price / 10) * 10
+        
+        return {
+            "service": service,
+            "city": city,
+            "user_segment": user_segment,
+            "price": final_price,
+            "currency": "INR",
+            "breakdown": {
+                "base_price": base,
+                "competitor_adjustment": f"{competitor_adjustment:+.0%}",
+                "city_multiplier": f"{city_mult:.1f}x",
+                "time_multiplier": f"{time_mult:.1f}x",
+                "segment_multiplier": f"{time_mult:.1f}x",
+            },
+            "competitor_intelligence": {
+                "market_avg": competitor_avg,
+                "price_position": "competitive" if competitor_adjustment <= 0 else "premium",
+                "confidence": 0.7 if competitor_avg else 0.3
+            },
+            "valid_until": (datetime.now() + timedelta(hours=1)).isoformat()
+        }
+    
+    async def _get_competitor_avg(self, service: str) -> Optional[float]:
+        """Get average competitor price for a service."""
+        relevant_prices = []
+        
+        for key, history in self.monitor.price_history.items():
+            if history:
+                # Use most recent price
+                relevant_prices.append(history[-1].price)
+        
+        if relevant_prices:
+            return sum(relevant_prices) / len(relevant_prices)
+        
+        return None
+    
+    def _calculate_competitor_adjustment(
+        self, 
+        base: float, 
+        competitor_avg: Optional[float]
+    ) -> float:
+        """Calculate price adjustment based on competitor pricing."""
+        if competitor_avg is None:
+            return 0.0  # No data, no adjustment
+        
+        diff_pct = (base - competitor_avg) / competitor_avg
+        
+        if diff_pct > 0.3:
+            # We're 30%+ more expensive - reduce slightly
+            return -0.10
+        elif diff_pct < -0.2:
+            # We're 20%+ cheaper - can increase slightly
+            return 0.10
+        
+        return 0.0  # Already competitive
+    
+    def _get_city_tier(self, city: str) -> str:
+        """Determine city tier."""
+        tier1_cities = {"mumbai", "delhi", "bangalore", "hyderabad", "chennai", "kolkata", "pune"}
+        tier2_cities = {"ahmedabad", "jaipur", "lucknow", "kanpur", "nagpur", "indore", "thane"}
+        
+        city_lower = city.lower()
+        if city_lower in tier1_cities:
+            return "tier1"
+        elif city_lower in tier2_cities:
+            return "tier2"
+        return "tier3"
+    
+    def _get_time_multiplier(self) -> float:
+        """Get multiplier based on current time."""
+        now = datetime.now()
+        hour = now.hour
+        is_weekend = now.weekday() >= 5
+        
+        if is_weekend:
+            return self.time_multipliers["weekend"]
+        
+        if 9 <= hour < 18:
+            return self.time_multipliers["business_hours"]
+        elif 18 <= hour < 22:
+            return self.time_multipliers["evening"]
+        else:
+            return self.time_multipliers["night"]
+    
+    def _get_segment_multiplier(self, segment: str) -> float:
+        """Get multiplier based on user segment."""
+        multipliers = {
+            "basic": 1.0,
+            "standard": 1.0,
+            "premium": 0.9,      # 10% discount for premium
+            "enterprise": 0.8,   # 20% discount for enterprise
+        }
+        return multipliers.get(segment, 1.0)
+    
+    def get_pricing_dashboard(self) -> Dict[str, Any]:
+        """Get pricing intelligence dashboard."""
+        return {
+            "base_prices": self.base_prices,
+            "city_tiers": self.city_multipliers,
+            "time_multipliers": self.time_multipliers,
+            "competitive_summary": self.monitor.get_competitor_summary() if self.monitor else None,
+            "last_updated": datetime.now().isoformat()
+        }
+
+
+# Global instances
+_competitive_monitor: Optional[CompetitiveMonitor] = None
+_pricing_engine: Optional[DynamicPricingEngine] = None
+
+
+def get_competitive_monitor() -> CompetitiveMonitor:
+    """Get or create the global competitive monitor."""
+    global _competitive_monitor
+    if _competitive_monitor is None:
+        _competitive_monitor = CompetitiveMonitor()
+    return _competitive_monitor
+
+
+def get_pricing_engine() -> DynamicPricingEngine:
+    """Get or create the global pricing engine."""
+    global _pricing_engine
+    if _pricing_engine is None:
+        _pricing_engine = DynamicPricingEngine(get_competitive_monitor())
+    return _pricing_engine
+
+
+async def start_competitive_intelligence():
+    """Start competitive intelligence monitoring."""
+    monitor = get_competitive_monitor()
+    await monitor.start()
+
+
+async def stop_competitive_intelligence():
+    """Stop competitive intelligence monitoring."""
+    monitor = get_competitive_monitor()
+    await monitor.stop()

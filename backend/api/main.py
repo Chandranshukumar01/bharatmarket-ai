@@ -34,6 +34,7 @@ from backend.api.routes import (
 )
 from backend.api.routes.campaigns import router as campaigns_router
 from backend.api.admin import router as admin_router
+from backend.api.developer import router as developer_router
 from backend.middleware.usage_tracker import UsageTracker
 from backend.middleware.audit_logging import AuditLogMiddleware
 from backend.models.langgraph_workflow import close_checkpointer, setup_checkpointer
@@ -94,7 +95,24 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.exception("Failed to initialize schemas")
 
+    # Start auto-optimizer if enabled
+    from backend.services.auto_optimizer import start_auto_optimizer
+    from backend.services.competitive_intelligence import start_competitive_intelligence
+    
+    await start_auto_optimizer()
+    logger.info("🤖 Auto-Optimizer started (self-optimizing campaigns)")
+    
+    await start_competitive_intelligence()
+    logger.info("📊 Competitive Intelligence started (market monitoring)")
+
     yield
+
+    # Stop auto-optimizer on shutdown
+    from backend.services.auto_optimizer import stop_auto_optimizer
+    from backend.services.competitive_intelligence import stop_competitive_intelligence
+    
+    await stop_auto_optimizer()
+    await stop_competitive_intelligence()
 
     # Stop self-healing on shutdown
     if settings.enable_self_healing:
@@ -297,6 +315,7 @@ async def health_check():
 
 # Include routers
 app.include_router(admin_router, prefix="/admin", tags=["Admin"])
+app.include_router(developer_router, prefix="/developer", tags=["Developer"])
 
 app.include_router(
     predictions.router, prefix="/api/v1/predictions", tags=["Festival Predictions"]
