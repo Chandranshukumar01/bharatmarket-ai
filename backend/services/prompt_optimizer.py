@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from backend.db.session import get_async_session
+from backend.db.session_v2 import get_async_session
 from backend.services.db_models import CampaignRun
 
 logger = logging.getLogger(__name__)

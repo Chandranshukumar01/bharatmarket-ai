@@ -17,7 +17,12 @@ from typing import Any, Dict, List, Optional, Set
 from urllib.parse import urlparse
 
 import httpx
-from bs4 import BeautifulSoup
+
+try:
+    from bs4 import BeautifulSoup
+except ImportError:
+    BeautifulSoup = None  # type: ignore
+    logger.warning("BeautifulSoup not installed - web scraping features disabled")
 
 logger = logging.getLogger(__name__)
 

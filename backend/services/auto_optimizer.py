@@ -443,7 +443,7 @@ class AutoOptimizer:
     async def _get_active_campaigns(self) -> List[int]:
         """Fetch list of active campaign IDs from database."""
         from backend.services.db_models import CampaignRun
-        from backend.db.session import get_async_session
+        from backend.db.session_v2 import get_async_session
         
         if CampaignRun is None:
             return []
@@ -468,7 +468,7 @@ class AutoOptimizer:
     ) -> List[CampaignPerformance]:
         """Fetch historical performance data for a campaign from database."""
         from backend.services.db_models import CampaignOutcome, CampaignRun
-        from backend.db.session import get_async_session
+        from backend.db.session_v2 import get_async_session
         
         if CampaignOutcome is None or CampaignRun is None:
             return []
@@ -538,6 +538,184 @@ class AutoOptimizer:
             history = [h for h in history if h["campaign_id"] == campaign_id]
         
         return history[-limit:]
+    
+    # ==================== PROMPT OPTIMIZATION (Day 2) ====================
+    
+    async def optimize_campaign_generation(self) -> Dict[str, Any]:
+        """
+        Daily optimization: Switch to winning prompt variant based on A/B test data.
+        
+        Returns:
+            Dict with optimization status and winner information
+        """
+        from backend.services.prompt_optimizer import get_prompt_optimizer
+        
+        prompt_tester = get_prompt_optimizer()
+        test_id = "campaign_generation"
+        
+        # Get current winner from A/B test data
+        winner = await prompt_tester.get_variant_performance(test_id, min_samples=10)
+        
+        if not winner or not winner.get("winner"):
+            return {
+                "status": "insufficient_data",
+                "message": "Need 10+ samples per variant for statistical significance",
+                "current_data": winner.get("variants", {})
+            }
+        
+        winner_name = winner["winner"]["name"]
+        winner_stats = await self._get_variant_stats(winner_name)
+        
+        # Check if winner meets ROAS threshold (0.8 = 80% confidence)
+        if winner_stats["avg_roas"] < self.auto_optimize_threshold:
+            return {
+                "status": "winner_found_but_below_threshold",
+                "winner": winner_name,
+                "roas": winner_stats["avg_roas"],
+                "threshold": self.auto_optimize_threshold,
+                "message": f"Winner {winner_name} has ROAS {winner_stats['avg_roas']:.2f}, below threshold {self.auto_optimize_threshold}"
+            }
+        
+        # Apply optimization: Update default variant in Redis
+        await self._set_default_variant(test_id, winner_name)
+        
+        return {
+            "status": "optimized",
+            "action": f"Switched default prompt to {winner_name}",
+            "expected_improvement": f"{winner_stats['avg_roas']:.2f}x ROAS",
+            "confidence": winner_stats["confidence"],
+            "winner_stats": winner_stats
+        }
+    
+    async def _get_variant_stats(self, variant_name: str) -> Dict[str, Any]:
+        """Get detailed performance stats for a prompt variant."""
+        from backend.services.db_models import PromptTestResult
+        from backend.db.session_v2 import get_async_session
+        from sqlalchemy import func, select  # type: ignore
+        
+        if PromptTestResult is None:
+            return {
+                "avg_roas": 0,
+                "std_roas": 0,
+                "sample_size": 0,
+                "avg_conversion_rate": 0,
+                "confidence": 0
+            }
+        
+        try:
+            async with get_async_session() as session:
+                if session is None:
+                    return {"error": "Database not available"}
+                
+                stmt = (
+                    select(
+                        func.avg(PromptTestResult.roas).label("avg_roas"),
+                        func.stddev(PromptTestResult.roas).label("std_roas"),
+                        func.count(PromptTestResult.id).label("n"),
+                        func.avg(PromptTestResult.conversion_rate).label("avg_conv")
+                    )
+                    .where(PromptTestResult.variant_name == variant_name)
+                )
+                
+                result = await session.execute(stmt)
+                row = result.fetchone()
+                
+                if not row or row.n == 0:
+                    return {
+                        "avg_roas": 0,
+                        "std_roas": 0,
+                        "sample_size": 0,
+                        "avg_conversion_rate": 0,
+                        "confidence": 0
+                    }
+                
+                avg_roas = float(row.avg_roas or 0)
+                std_roas = float(row.std_roas or 0)
+                n = int(row.n)
+                avg_conv = float(row.avg_conv or 0)
+                
+                return {
+                    "avg_roas": avg_roas,
+                    "std_roas": std_roas,
+                    "sample_size": n,
+                    "avg_conversion_rate": avg_conv,
+                    "confidence": self._calculate_variant_confidence(n, std_roas)
+                }
+                
+        except Exception as e:
+            logger.warning(f"Failed to get variant stats: {e}")
+            return {
+                "avg_roas": 0,
+                "std_roas": 0,
+                "sample_size": 0,
+                "avg_conversion_rate": 0,
+                "confidence": 0,
+                "error": str(e)
+            }
+    
+    def _calculate_variant_confidence(self, n: int, std: float) -> float:
+        """Calculate statistical confidence for variant selection (simplified)."""
+        if n < 10:
+            return 0.3  # Very low confidence
+        elif n < 20:
+            return 0.5  # Low confidence
+        elif n < 30:
+            return 0.7  # Medium confidence
+        
+        if std == 0:
+            return 0.99  # Perfect consistency
+        
+        # Coefficient of variation (lower is more consistent)
+        cv = std / max(n, 1)
+        return max(0.7, min(0.99, 1.0 - cv))
+    
+    async def _set_default_variant(self, test_id: str, variant_name: str):
+        """Update configuration to use winning variant (stored in Redis)."""
+        try:
+            from backend.services.redis_service import redis_client
+            
+            await redis_client.set(
+                f"prompt_variant_default:{test_id}",
+                variant_name,
+                ex=86400  # 24 hour cache
+            )
+            
+            # Also store timestamp
+            await redis_client.set(
+                f"prompt_variant_updated:{test_id}",
+                datetime.utcnow().isoformat(),
+                ex=86400
+            )
+            
+            logger.info(f"🎯 Default prompt variant set to: {variant_name}")
+            
+        except Exception as e:
+            logger.warning(f"Failed to set default variant in Redis: {e}")
+            # Continue without Redis - not critical
+    
+    async def get_current_default_variant(self, test_id: str = "campaign_generation") -> str:
+        """Get the current default variant from Redis or return 'basic'."""
+        try:
+            from backend.services.redis_service import redis_client
+            
+            variant = await redis_client.get(f"prompt_variant_default:{test_id}")
+            return variant or "basic"
+            
+        except Exception:
+            return "basic"
+    
+    async def get_all_variant_stats(self) -> Dict[str, Any]:
+        """Get performance stats for all prompt variants."""
+        from backend.services.prompt_optimizer import get_prompt_optimizer
+        
+        prompt_tester = get_prompt_optimizer()
+        variants = prompt_tester.get_all_variants("campaign_generation")
+        
+        stats = {}
+        for variant in variants:
+            stats[variant.name] = await self._get_variant_stats(variant.name)
+        
+        return stats
 
 
 # Global optimizer instance

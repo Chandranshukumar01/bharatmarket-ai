@@ -25,7 +25,6 @@ except Exception:
 from backend.models.schemas import CampaignDraft
 from backend.services.budget_manager import get_budget_manager
 from backend.services.prompt_optimizer import get_prompt_optimizer
-from backend.services.campaign_helper import evaluate_cultural_safety, get_festival_info
 from backend.services.config_loader import load_cities, load_festivals
 from backend.services.graphrag import get_festival_graph_context
 from backend.services.graphrag_vector import query_festival_embeddings

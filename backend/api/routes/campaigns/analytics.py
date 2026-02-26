@@ -57,8 +57,8 @@ class ChannelPerformance(BaseModel):
 
 @router.post("/{campaign_run_id}/outcome", response_model=Dict[str, Any])
 async def report_campaign_outcome(
-    campaign_run_id: int = Path(..., description="Campaign run ID"),
-    outcome: CampaignOutcomeReport
+    outcome: CampaignOutcomeReport,
+    campaign_run_id: int = Path(..., description="Campaign run ID")
 ):
     """
     Report campaign outcome/metrics for a campaign run.

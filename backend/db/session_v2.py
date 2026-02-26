@@ -106,3 +106,7 @@ async def check_database_health() -> bool:
     except Exception as e:
         logger.warning(f"Database health check failed: {e}")
         return False
+
+
+# Alias for backward compatibility
+get_async_session = get_db
