@@ -81,6 +81,11 @@ async def lifespan(app: FastAPI):
     register_all_services()
     logger.info("✅ Lazy service loader registered (services load on-demand)")
 
+    # Start self-healing monitor if enabled
+    if settings.enable_self_healing:
+        from backend.services.self_healing import self_healing_manager
+        await self_healing_manager.start()
+
     await setup_checkpointer()
     try:
         await init_db_schema()
@@ -89,6 +94,11 @@ async def lifespan(app: FastAPI):
         logger.exception("Failed to initialize schemas")
 
     yield
+
+    # Stop self-healing on shutdown
+    if settings.enable_self_healing:
+        from backend.services.self_healing import self_healing_manager
+        await self_healing_manager.stop()
 
     close_checkpointer()
     close_neo4j_driver()

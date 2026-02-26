@@ -1,0 +1,84 @@
+# Render Blueprint - Infrastructure as Code for BharatMarket AI
+# Deploy entire stack with: render blueprint apply infrastructure/render.yaml
+
+services:
+  - type: web
+    name: bharatmarket-api
+    runtime: docker
+    repo: https://github.com/Chandranshukumar01/bharatmarket-ai
+    branch: main
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bharatmarket-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: bharatmarket-redis
+          property: connectionString
+      - key: GOOGLE_API_KEY
+        sync: false  # Manual entry required
+      - key: CLERK_SECRET_KEY
+        sync: false  # Manual entry required
+      - key: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+        sync: false  # Manual entry required
+      - key: ENABLE_TIMEGPT
+        value: false  # Until quota reset
+      - key: ENABLE_VECTOR_SEARCH
+        value: true
+      - key: RATE_LIMIT_REQUESTS
+        value: 100
+      - key: RATE_LIMIT_WINDOW
+        value: 60
+      - key: ADMIN_API_KEY
+        generateValue: true  # Auto-generate secure key
+      - key: PYTHONPATH
+        value: /app
+      - key: LOG_LEVEL
+        value: INFO
+      - key: ENABLE_SELF_HEALING
+        value: true
+    healthCheckPath: /health
+    autoDeploy: true
+    numInstances: 1
+    plan: starter  # Upgrade to standard for production traffic
+
+  - type: redis
+    name: bharatmarket-redis
+    ipAllowList: []  # Internal only - no external access
+    plan: starter
+
+  - type: web
+    name: bharatmarket-web
+    runtime: static
+    repo: https://github.com/Chandranshukumar01/bharatmarket-ai
+    branch: main
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: ./frontend/dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://bharatmarket-api.onrender.com
+
+# PostgreSQL Database
+databases:
+  - name: bharatmarket-db
+    databaseName: bharatmarket
+    user: bharatmarket
+    plan: starter  # 256MB RAM, 1GB storage
+
+# Environment groups for shared config
+envVarGroups:
+  - name: bharatmarket-common
+    envVars:
+      - key: APP_NAME
+        value: BharatMarket AI
+      - key: APP_VERSION
+        value: 1.0.0
+      - key: TARGET_CITIES
+        value: Mumbai,Delhi,Bangalore,Chennai,Kolkata,Hyderabad,Pune,Jaipur
+      - key: TARGET_LANGUAGES
+        value: en,hi,ta,te,mr,bn,gu,ml,kn
+
+version: "1"
