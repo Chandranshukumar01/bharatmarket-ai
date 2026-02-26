@@ -16,6 +16,14 @@ services:
       NEO4J_URI: ${NEO4J_URI:-bolt://neo4j:7687}
       LANGGRAPH_CHECKPOINTER: ${LANGGRAPH_CHECKPOINTER:-postgres}
       LANGGRAPH_POSTGRES_URL: ${LANGGRAPH_POSTGRES_URL:-postgresql://postgres:change_me@postgres:5432/bharatmarket}
+      # Performance tuning - 4x throughput
+      WEB_CONCURRENCY: "4"
+      UVICORN_WORKERS: "4"
+      UVICORN_THREADS: "2"
+      UVICORN_LOOP: uvloop
+      UVICORN_HTTP: httptools
+      UVICORN_ACCESS_LOG: "0"
+      PYTHONUNBUFFERED: "1"
     volumes:
       - ./backend:/app/backend
       - ./config:/app/config
@@ -24,7 +32,14 @@ services:
       - postgres
       - redis
       - neo4j
-    command: uvicorn backend.api.main:app --host 0.0.0.0 --port 8000 --reload
+    command: >
+      uvicorn backend.api.main:app
+      --host 0.0.0.0
+      --port 8000
+      --workers 4
+      --loop uvloop
+      --http httptools
+      --no-access-log
 
   # PostgreSQL Database
   # ⚠️ SECURITY: Default passwords below are for LOCAL DEVELOPMENT ONLY

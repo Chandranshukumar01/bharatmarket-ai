@@ -10,6 +10,11 @@ import anyio
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+try:
+    from fastapi.responses import ORJSONResponse
+    DEFAULT_RESPONSE_CLASS = ORJSONResponse
+except ImportError:
+    DEFAULT_RESPONSE_CLASS = JSONResponse
 from fastapi_cache import FastAPICache
 from fastapi_cache.backends.redis import RedisBackend
 from prometheus_fastapi_instrumentator import Instrumentator
@@ -134,6 +139,7 @@ app = FastAPI(
     description="Hyperlocal Marketing Intelligence Engine for Tier 2/3 Indian SMEs",
     version="0.1.0",
     lifespan=lifespan,
+    default_response_class=DEFAULT_RESPONSE_CLASS,  # Fast JSON serialization
 )
 
 class TimeoutMiddleware(BaseHTTPMiddleware):
@@ -173,24 +179,28 @@ class TimeoutMiddleware(BaseHTTPMiddleware):
             )
 
 
-app.add_middleware(AuditLogMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
 
-app.add_middleware(UsageTracker)
-
-app.add_middleware(TimeoutMiddleware, timeout_seconds=8.0)
 app.add_middleware(
     BodySizeLimitMiddleware, max_body_bytes=settings.max_request_body_bytes
 )
-app.add_middleware(
-    ClerkAuthMiddleware,
-    public_paths=["/", "/health", "/docs", "/openapi.json", "/api/v1/public"],
-)
+
+app.add_middleware(TimeoutMiddleware, timeout_seconds=8.0)
+
+app.add_middleware(UsageTracker)
+
 app.add_middleware(
     RateLimitMiddleware,
     max_requests=settings.rate_limit_requests,
     window_seconds=settings.rate_limit_window,
 )
-app.add_middleware(SecurityHeadersMiddleware)
+
+app.add_middleware(
+    ClerkAuthMiddleware,
+    public_paths=["/", "/health", "/docs", "/openapi.json", "/api/v1/public"],
+)
+
+app.add_middleware(AuditLogMiddleware)
 
 # CORS middleware MUST be added LAST to ensure it wraps all other middlewares
 # (FastAPI executes middlewares in the reverse order they were added for requests,
