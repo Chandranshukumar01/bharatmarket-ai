@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import asyncio
+import functools
+import logging
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -9,6 +13,31 @@ from backend.services.db import (
     is_postgres_configured,
 )
 from backend.services.db_models import Base, CampaignRun, PredictionRun
+
+# Thread pool for running blocking DB operations
+_db_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="db_worker")
+
+# Database operation timeout (seconds)
+DB_TIMEOUT = 3
+
+
+def _run_in_thread(func):
+    """Decorator to run blocking function in thread pool with timeout."""
+    @functools.wraps(func)
+    async def wrapper(*args, **kwargs):
+        loop = asyncio.get_event_loop()
+        try:
+            return await asyncio.wait_for(
+                loop.run_in_executor(_db_executor, functools.partial(func, *args, **kwargs)),
+                timeout=DB_TIMEOUT
+            )
+        except asyncio.TimeoutError:
+            logging.getLogger(__name__).warning(f"{func.__name__} timed out after {DB_TIMEOUT}s")
+            return None
+        except Exception as e:
+            logging.getLogger(__name__).warning(f"{func.__name__} failed: {e}")
+            return None
+    return wrapper
 
 
 def _to_iso(value: Any) -> Optional[str]:
@@ -30,42 +59,54 @@ async def init_db_schema() -> bool:
         return False
 
 
+@_run_in_thread
+def _save_campaign_run_sync(payload: Dict[str, Any], result: Dict[str, Any]) -> Optional[int]:
+    """Synchronous version of save_campaign_run to run in thread pool."""
+    import asyncio
+    
+    async def _impl():
+        async with get_async_session() as session:
+            if session is None:
+                return None
+
+            try:
+                row = CampaignRun(
+                    city=str(payload.get("city", "")),
+                    festival=str(payload.get("festival", "")),
+                    business_type=str(payload.get("business_type", "")),
+                    budget=float(payload.get("budget", 0.0)),
+                    language=str(payload.get("language", "")),
+                    message=str(result.get("message", "")),
+                    cultural_score=float(result.get("cultural_score", 0.0)),
+                    expected_roi=float(result.get("expected_roi", 0.0)),
+                    draft_json=result.get("draft"),
+                    validation_json=result.get("validation"),
+                    raw_json=result,
+                )
+                session.add(row)
+                await session.commit()
+                await session.refresh(row)
+                return int(row.id)
+            except Exception:
+                try:
+                    await session.rollback()
+                except Exception as e:
+                    logging.getLogger(__name__).warning(f"Rollback failed: {e}")
+                return None
+    
+    # Run the async function in the current thread's event loop
+    try:
+        return asyncio.run(_impl())
+    except Exception:
+        return None
+
+
 async def save_campaign_run(
     *, payload: Dict[str, Any], result: Dict[str, Any]
 ) -> Optional[int]:
     if not is_postgres_configured() or CampaignRun is None:
         return None
-
-    async with get_async_session() as session:
-        if session is None:
-            return None
-
-        try:
-            row = CampaignRun(
-                city=str(payload.get("city", "")),
-                festival=str(payload.get("festival", "")),
-                business_type=str(payload.get("business_type", "")),
-                budget=float(payload.get("budget", 0.0)),
-                language=str(payload.get("language", "")),
-                message=str(result.get("message", "")),
-                cultural_score=float(result.get("cultural_score", 0.0)),
-                expected_roi=float(result.get("expected_roi", 0.0)),
-                draft_json=result.get("draft"),
-                validation_json=result.get("validation"),
-                raw_json=result,
-            )
-            session.add(row)
-            await session.commit()
-            await session.refresh(row)
-            return int(row.id)
-        except Exception:
-            try:
-                await session.rollback()
-            except Exception as e:
-                import logging
-
-                logging.getLogger(__name__).warning(f"Rollback failed: {e}")
-            return None
+    return await _save_campaign_run_sync(payload, result)
 
 
 async def save_prediction_run(

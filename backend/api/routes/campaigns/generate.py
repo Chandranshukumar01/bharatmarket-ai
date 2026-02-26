@@ -1,6 +1,6 @@
-"""Campaign Generation API Routes
-Uses LangGraph agentic workflows + IndicBART for culturally-appropriate campaigns.
-"""
+"""Campaign generation endpoints."""
+
+from __future__ import annotations
 
 import asyncio
 import json
@@ -9,7 +9,6 @@ from typing import Dict, List
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
 
 from backend.api.routes.validators import (
     validate_business_type,
@@ -20,73 +19,16 @@ from backend.api.routes.validators import (
 )
 from backend.models.langgraph_workflow import generate_campaign_with_langgraph
 from backend.services.analytics_store import record_campaign
-from backend.services.config_loader import load_cities
 from backend.services.email_service import get_email_service
 from backend.services.graph_attribution import record_campaign_node
 from backend.services.persistence import save_campaign_run
 from backend.services.search_service import get_search_service
-from backend.services.validation import evaluate_cultural_safety
 from backend.services.webhook_service import get_webhook_service
 from backend.services.whatsapp_service import get_whatsapp_service
+from .models import CampaignGenerationRequest, CampaignGenerationResponse
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
-
-
-class CampaignGenerationRequest(BaseModel):
-    """Request model for campaign generation."""
-
-    city: str = Field(..., min_length=1, max_length=64, description="Target city")
-    business_type: str = Field(
-        ..., min_length=1, max_length=64, description="Business type"
-    )
-    festival: str = Field(..., min_length=1, max_length=128, description="Festival ID")
-    budget: float = Field(..., gt=0, le=1_000_000, description="Campaign budget in INR")
-    languages: List[str] = Field(
-        default=["hindi"], min_length=1, max_length=4, description="Target languages"
-    )
-    channels: List[str] = Field(
-        default=["whatsapp", "sms"],
-        min_length=1,
-        max_length=2,
-        description="Marketing channels",
-    )
-    tone: str = Field(
-        default="balanced",
-        description="Campaign tone (traditional, modern, urgent, balanced)",
-    )
-
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "city": "jaipur",
-                "business_type": "jewelry",
-                "festival": "dhanteras_2024",
-                "budget": 25000,
-                "languages": ["hindi", "english"],
-                "channels": ["whatsapp", "sms"],
-            }
-        }
-
-
-class CampaignGenerationResponse(BaseModel):
-    """Response model for campaign generation."""
-
-    campaign_plan: dict
-    templates: dict
-    cultural_validation: dict
-    expected_roi: dict
-
-
-class CulturalValidationRequest(BaseModel):
-    text: str = Field(
-        ..., min_length=1, max_length=5000, description="Campaign text to validate"
-    )
-    city: str = Field(..., min_length=1, max_length=64, description="Target city")
-    festival: str = Field(..., min_length=1, max_length=128, description="Festival ID")
-    language: str = Field(
-        ..., min_length=1, max_length=32, description="Language of the campaign text"
-    )
 
 
 @router.post("/generate", response_model=CampaignGenerationResponse)
@@ -155,7 +97,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
             expected_rois[lang] = float(last_result.get("expected_roi", 0.0))
             validations_by_lang[lang] = last_result.get("validation", {})
 
-            # Fire-and-forget persistence (could also be parallelized or background task)
+            # Fire-and-forget persistence
             record_campaign(
                 city=city_key,
                 business_type=business_key,
@@ -355,7 +297,7 @@ async def generate_campaign_stream(request: CampaignGenerationRequest):
                     except Exception as e:
                         logger.error(f"Failed to record analytics for {lang}: {e}")
 
-                    # Fix: Save to history (await properly to ensure persistence)
+                    # Save to history
                     try:
                         await save_campaign_run(
                             payload={
@@ -370,7 +312,7 @@ async def generate_campaign_stream(request: CampaignGenerationRequest):
                     except Exception as e:
                         logger.error(f"Failed to save history for {lang}: {e}")
 
-                    # Index for semantic search (fire-and-forget)
+                    # Index for semantic search
                     try:
                         search_service = get_search_service()
                         await search_service.index_campaign({
@@ -420,116 +362,3 @@ async def generate_campaign_stream(request: CampaignGenerationRequest):
     except Exception as e:
         logger.exception("Stream generation init failed")
         raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/validate-cultural")
-async def validate_cultural_safety(request: CulturalValidationRequest):
-    """Validate cultural appropriateness of campaign text.
-
-    3-Tier Validation: Technical → Cultural → Compliance
-    """
-    city_key = validate_city(request.city)
-    validate_festival(request.festival)
-    validate_languages([request.language])
-
-    cities = load_cities()
-    city_obj = cities.get(city_key, {}) if isinstance(cities, dict) else {}
-    cultural = city_obj.get("cultural_context") if isinstance(city_obj, dict) else {}
-    if not isinstance(cultural, dict):
-        cultural = {}
-
-    comms = (
-        cultural.get("communication_style", {})
-        if isinstance(cultural.get("communication_style", {}), dict)
-        else {}
-    )
-    pricing = (
-        cultural.get("pricing_psychology", {})
-        if isinstance(cultural.get("pricing_psychology", {}), dict)
-        else {}
-    )
-    colors = (
-        cultural.get("color_preferences", {})
-        if isinstance(cultural.get("color_preferences", {}), dict)
-        else {}
-    )
-
-    cultural_context = {
-        "tone": comms.get("tone", ""),
-        "formality": comms.get("formality", ""),
-        "key_phrases": comms.get("key_phrases", []),
-        "avoid": comms.get("avoid", []),
-        "pricing_preferred_endings": pricing.get("preferred_endings", []),
-        "pricing_avoid": pricing.get("avoid", []),
-        "color_auspicious": colors.get("auspicious", []),
-        "color_avoid": colors.get("avoid", []),
-        "timing_preferences": cultural.get("timing_preferences", {}),
-    }
-
-    evaluation = evaluate_cultural_safety(
-        text=request.text,
-        cultural_context=cultural_context,
-    )
-
-    return {
-        "score": evaluation.get("score", 0.0),
-        "passed": evaluation.get("passed", False),
-        "violations": evaluation.get("warnings", []),
-        "suggestions": [],
-        "checks": evaluation.get("checks", {}),
-    }
-
-
-@router.get("/templates/{city}/{festival}")
-async def get_templates(city: str, festival: str, language: str = "hindi"):
-    """Get pre-built campaign templates for a city-festival combination."""
-    from backend.services.config_loader import load_cities, load_festivals
-    from config.settings import BUSINESS_CONFIG
-
-    city_key = validate_city(city)
-    festival_key = validate_festival(festival)
-
-    cities = load_cities()
-    festivals = load_festivals()
-
-    # Load city and festival data for template generation context
-    city_data = cities.get(city_key, {})
-    festival_data = festivals.get(festival_key, {})
-
-    # Use festival date if available
-    festival_date = festival_data.get("date", "") if festival_data else ""
-    city_region = city_data.get("region", "") if city_data else ""
-
-    # Generate templates based on config
-    templates = []
-    for biz_type, biz_data in list(BUSINESS_CONFIG.items())[:3]:
-        peak_festivals = biz_data.get("peak_festivals", [])
-        # Check if current festival is a peak festival for this business
-        is_peak = festival_key in peak_festivals
-        template = {
-            "id": f"{festival_key}_{city_key}_{biz_type}",
-            "business_type": biz_type,
-            "language": language,
-            "whatsapp_template": (
-                f"🎉 {festival_key.replace('_', ' ').title()} special offer for "
-                f"{city_key.title()}! Best deals on {biz_type}. Visit us today!"
-            ),
-            "sms_template": (
-                f"{festival_key.title()} offer! {biz_type.title()} deals in "
-                f"{city_key.title()}. Limited time!"
-            ),
-            "key_emotions": biz_data.get("key_emotions", []),
-            "peak_festivals": peak_festivals,
-            "is_peak_festival": is_peak,
-            "festival_date": festival_date,
-            "city_region": city_region,
-        }
-        templates.append(template)
-
-    return {
-        "city": city_key,
-        "festival": festival_key,
-        "language": language,
-        "templates": templates,
-        "total": len(templates),
-    }

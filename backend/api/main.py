@@ -19,7 +19,6 @@ from backend.api.routes import (
     analytics,
     attribution,
     budget,
-    campaigns,
     emails,
     evaluation,
     history,
@@ -30,6 +29,7 @@ from backend.api.routes import (
     segments,
     webhooks,
 )
+from backend.api.routes.campaigns import router as campaigns_router
 from backend.models.langgraph_workflow import close_checkpointer, setup_checkpointer
 from backend.services.clients import (
     close_neo4j_driver,
@@ -198,6 +198,22 @@ async def health_check():
     # Simulation mode is active if Neo4j is not available
     simulation_mode = neo4j_status != "ok"
 
+    # If critical dependencies are down, return 503 Service Unavailable
+    if postgres_status != "ok":
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "status": "unhealthy",
+                "simulation_mode": simulation_mode,
+                "dependencies": {
+                    "postgres": postgres_status,
+                    "redis": redis_status,
+                    "neo4j": neo4j_status,
+                },
+                "models": "loaded",
+            }
+        )
+
     return {
         "status": "healthy",
         "simulation_mode": simulation_mode,
@@ -216,7 +232,7 @@ app.include_router(
 )
 
 app.include_router(
-    campaigns.router, prefix="/api/v1/campaigns", tags=["Campaign Generation"]
+    campaigns_router, prefix="/api/v1/campaigns", tags=["Campaign Generation"]
 )
 
 app.include_router(

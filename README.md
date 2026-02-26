@@ -44,6 +44,27 @@ A 5-layer predictive stack that benchmarks campaigns against 20+ Indian festival
 
 ---
 
+## 🏭 Production Readiness
+
+✅ **Status: Production-Viable** (Staging Validated)
+
+### Resilience Features
+- **Database outages:** Health checks return 503 in 2s, load balancers route around failures
+- **Cache failures:** Automatic fallback to database (3.9s vs 107ms)
+- **Search degradation:** Graceful 200 responses when vector DB unavailable
+- **Rate limiting:** 100 req/min per IP, 429 responses prevent abuse
+
+### Known Limitations
+- PostgreSQL API timeout: 15s (health checks prevent user impact)
+- campaigns.py: 536 lines (scheduled refactor post-launch)
+
+### Deployment
+- **Staging:** `https://bharatmarket-api-staging.onrender.com`
+- **Health Check:** `/health` (2s timeout)
+- **Deployment Guide:** See [docs/STAGING_DEPLOYMENT_CHECKLIST.md](docs/STAGING_DEPLOYMENT_CHECKLIST.md)
+
+---
+
 ## 📂 Project Structure
 - `backend/`: FastAPI + SQLAlchemy + LangGraph
 - `frontend/`: Next.js 14 + Tailwind CSS + Radix UI

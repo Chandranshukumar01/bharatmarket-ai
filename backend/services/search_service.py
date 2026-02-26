@@ -27,9 +27,20 @@ class SemanticSearchService:
 
     def __init__(self):
         self.settings = get_settings()
-        self.store = ChromaVectorStore()
         self.embedding_service = get_embedding_service()
-        self.enabled = self.settings.enable_vector_search and self.embedding_service.is_available
+        self.store = None
+        
+        try:
+            self.store = ChromaVectorStore()
+        except RuntimeError as e:
+            logger.warning(f"ChromaDB unavailable, vector search disabled: {e}")
+            self.store = None
+        
+        self.enabled = (
+            self.settings.enable_vector_search 
+            and self.embedding_service.is_available 
+            and self.store is not None
+        )
 
     async def index_festivals(self) -> int:
         """Index all festivals from YAML configuration.
@@ -340,9 +351,7 @@ class SemanticSearchService:
 
             if not embeddings or len(embeddings) != len(documents):
                 logger.error(
-                    f"Embedding generation mismatch: {
-                        len(embeddings)} vs {
-                        len(documents)}")
+                    f"Embedding generation mismatch: {len(embeddings)} vs {len(documents)}")
                 return 0
 
             # Attach embeddings to documents

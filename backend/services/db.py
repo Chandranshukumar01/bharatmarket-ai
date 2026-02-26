@@ -46,8 +46,20 @@ def get_async_engine():
     connect_args = {}
     if url.startswith("sqlite"):
         connect_args = {"check_same_thread": False}
+    else:
+        # PostgreSQL: add connection timeout to prevent hangs
+        connect_args = {"timeout": 5}  # 5 second connection timeout
 
-    return create_async_engine(url, pool_pre_ping=True, connect_args=connect_args)
+    return create_async_engine(
+        url, 
+        pool_pre_ping=True, 
+        connect_args={
+            "timeout": 5,  # 5 second connection timeout
+            "command_timeout": 5,  # 5 second query timeout
+        },
+        pool_timeout=5,  # Wait up to 5s for a connection from pool
+        pool_recycle=300,  # Recycle connections after 5 minutes
+    )
 
 
 @asynccontextmanager
