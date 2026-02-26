@@ -34,6 +34,7 @@ from backend.api.routes import (
 )
 from backend.api.routes.campaigns import router as campaigns_router
 from backend.api.admin import router as admin_router
+from backend.api.competitive import router as competitive_router
 from backend.api.developer import router as developer_router
 from backend.middleware.usage_tracker import UsageTracker
 from backend.middleware.audit_logging import AuditLogMiddleware
@@ -315,6 +316,7 @@ async def health_check():
 
 # Include routers
 app.include_router(admin_router, prefix="/admin", tags=["Admin"])
+app.include_router(competitive_router, prefix="/competitive", tags=["Competitive Intelligence"])
 app.include_router(developer_router, prefix="/developer", tags=["Developer"])
 
 app.include_router(
