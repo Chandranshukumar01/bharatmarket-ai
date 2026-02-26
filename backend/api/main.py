@@ -35,6 +35,7 @@ from backend.api.routes import (
 from backend.api.routes.campaigns import router as campaigns_router
 from backend.api.admin import router as admin_router
 from backend.middleware.usage_tracker import UsageTracker
+from backend.middleware.audit_logging import AuditLogMiddleware
 from backend.models.langgraph_workflow import close_checkpointer, setup_checkpointer
 from backend.services.clients import (
     close_neo4j_driver,
@@ -150,6 +151,8 @@ class TimeoutMiddleware(BaseHTTPMiddleware):
                 headers={"Retry-After": "5"}
             )
 
+
+app.add_middleware(AuditLogMiddleware)
 
 app.add_middleware(UsageTracker)
 
