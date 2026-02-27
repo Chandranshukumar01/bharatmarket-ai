@@ -51,9 +51,7 @@ def validate_festival(festival: str) -> str:
 
 
 def validate_languages(languages: Iterable[str]) -> List[str]:
-    normalized = [
-        normalize_key(lang) for lang in (languages or []) if normalize_key(lang)
-    ]
+    normalized = [normalize_key(lang) for lang in (languages or []) if normalize_key(lang)]
     if not normalized:
         normalized = ["hindi"]
     invalid = [lang for lang in normalized if lang not in _ALLOWED_LANGUAGES]
@@ -63,9 +61,7 @@ def validate_languages(languages: Iterable[str]) -> List[str]:
 
 
 def validate_channels(channels: Iterable[str]) -> List[str]:
-    normalized = [
-        normalize_key(channel) for channel in (channels or []) if normalize_key(channel)
-    ]
+    normalized = [normalize_key(channel) for channel in (channels or []) if normalize_key(channel)]
     if not normalized:
         normalized = ["whatsapp"]
     invalid = [channel for channel in normalized if channel not in _ALLOWED_CHANNELS]

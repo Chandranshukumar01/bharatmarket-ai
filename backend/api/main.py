@@ -10,8 +10,10 @@ import anyio
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+
 try:
     from fastapi.responses import ORJSONResponse
+
     DEFAULT_RESPONSE_CLASS = ORJSONResponse
 except ImportError:
     DEFAULT_RESPONSE_CLASS = JSONResponse
@@ -88,12 +90,14 @@ async def lifespan(app: FastAPI):
 
     # Register lazy-loaded services (reduces startup time by 50%+)
     from backend.services.lazy_loader import register_all_services
+
     register_all_services()
     logger.info("✅ Lazy service loader registered (services load on-demand)")
 
     # Start self-healing monitor if enabled
     if settings.enable_self_healing:
         from backend.services.self_healing import self_healing_manager
+
         await self_healing_manager.start()
 
     await setup_checkpointer()
@@ -106,10 +110,10 @@ async def lifespan(app: FastAPI):
     # Start auto-optimizer if enabled
     from backend.services.auto_optimizer import start_auto_optimizer
     from backend.services.competitive_intelligence import start_competitive_intelligence
-    
+
     await start_auto_optimizer()
     logger.info("🤖 Auto-Optimizer started (self-optimizing campaigns)")
-    
+
     await start_competitive_intelligence()
     logger.info("📊 Competitive Intelligence started (market monitoring)")
 
@@ -118,13 +122,14 @@ async def lifespan(app: FastAPI):
     # Stop auto-optimizer on shutdown
     from backend.services.auto_optimizer import stop_auto_optimizer
     from backend.services.competitive_intelligence import stop_competitive_intelligence
-    
+
     await stop_auto_optimizer()
     await stop_competitive_intelligence()
 
     # Stop self-healing on shutdown
     if settings.enable_self_healing:
         from backend.services.self_healing import self_healing_manager
+
         await self_healing_manager.stop()
 
     close_checkpointer()
@@ -142,48 +147,41 @@ app = FastAPI(
     default_response_class=DEFAULT_RESPONSE_CLASS,  # Fast JSON serialization
 )
 
+
 class TimeoutMiddleware(BaseHTTPMiddleware):
     """
     Global timeout middleware - kills requests that take too long.
     Prevents 15s hangs from ever reaching users.
     """
+
     def __init__(self, app, timeout_seconds: float = 8.0):
         super().__init__(app)
         self.timeout = timeout_seconds
-    
+
     async def dispatch(self, request: Request, call_next):
         # Skip timeout for health checks (they have their own)
         if request.url.path == "/health" or request.url.path == "/api/v1/health":
             return await call_next(request)
-        
+
         start_time = time.time()
         try:
             # Apply timeout to all other requests
-            response = await asyncio.wait_for(
-                call_next(request),
-                timeout=self.timeout
-            )
+            response = await asyncio.wait_for(call_next(request), timeout=self.timeout)
             return response
-            
+
         except asyncio.TimeoutError:
             process_time = time.time() - start_time
             logger.error(f"Request timeout after {process_time:.2f}s: {request.url}")
             return JSONResponse(
                 status_code=503,
-                content={
-                    "detail": "Request timeout",
-                    "timeout_after": self.timeout,
-                    "retry_after": 5
-                },
-                headers={"Retry-After": "5"}
+                content={"detail": "Request timeout", "timeout_after": self.timeout, "retry_after": 5},
+                headers={"Retry-After": "5"},
             )
 
 
 app.add_middleware(SecurityHeadersMiddleware)
 
-app.add_middleware(
-    BodySizeLimitMiddleware, max_body_bytes=settings.max_request_body_bytes
-)
+app.add_middleware(BodySizeLimitMiddleware, max_body_bytes=settings.max_request_body_bytes)
 
 app.add_middleware(TimeoutMiddleware, timeout_seconds=8.0)
 
@@ -208,8 +206,7 @@ app.add_middleware(AuditLogMiddleware)
 # Security: Validate CORS origins to prevent wildcard with credentials
 if "*" in settings.cors_origins and settings.cors_allow_credentials:
     logger.warning(
-        "CORS wildcard (*) with credentials=True is a security vulnerability. "
-        "Overriding to localhost only."
+        "CORS wildcard (*) with credentials=True is a security vulnerability. " "Overriding to localhost only."
     )
     cors_origins = ["http://localhost:3000"]
 else:
@@ -288,9 +285,10 @@ async def health_check():
     redis_status = await anyio.to_thread.run_sync(_check_redis)
     neo4j_status = await anyio.to_thread.run_sync(_check_neo4j)
     postgres_status = await _check_postgres()
-    
+
     # Check lazy-loaded services
     from backend.services.lazy_loader import loader
+
     lazy_services = loader.health()
 
     # Simulation mode is active if Neo4j is not available
@@ -310,7 +308,7 @@ async def health_check():
                 },
                 "lazy_services": lazy_services,
                 "models": "loaded",
-            }
+            },
         )
 
     return {
@@ -332,21 +330,13 @@ app.include_router(competitive_router, prefix="/competitive", tags=["Competitive
 app.include_router(developer_router, prefix="/developer", tags=["Developer"])
 app.include_router(prompt_analytics_router, prefix="/prompt-analytics", tags=["Prompt Optimization"])
 
-app.include_router(
-    predictions.router, prefix="/api/v1/predictions", tags=["Festival Predictions"]
-)
+app.include_router(predictions.router, prefix="/api/v1/predictions", tags=["Festival Predictions"])
 
-app.include_router(
-    forecasting_router, prefix="/api/v1/forecasting", tags=["Calibrated Forecasting"]
-)
+app.include_router(forecasting_router, prefix="/api/v1/forecasting", tags=["Calibrated Forecasting"])
 
-app.include_router(
-    campaigns_router, prefix="/api/v1/campaigns", tags=["Campaign Generation"]
-)
+app.include_router(campaigns_router, prefix="/api/v1/campaigns", tags=["Campaign Generation"])
 
-app.include_router(
-    analytics.router, prefix="/api/v1/analytics", tags=["Analytics & Metrics"]
-)
+app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["Analytics & Metrics"])
 
 app.include_router(history.router, prefix="/api/v1/history", tags=["History"])
 
@@ -355,15 +345,11 @@ app.include_router(evaluation.router, prefix="/api/v1/evaluation", tags=["Evalua
 # Email, Webhook, PDF routes
 app.include_router(emails.router, prefix="/api/v1/emails", tags=["Email Notifications"])
 
-app.include_router(
-    webhooks.router, prefix="/api/v1/webhooks", tags=["Webhook Integrations"]
-)
+app.include_router(webhooks.router, prefix="/api/v1/webhooks", tags=["Webhook Integrations"])
 
 app.include_router(pdf.router, prefix="/api/v1/pdf", tags=["PDF Export"])
 
-app.include_router(
-    budget.router, prefix="/api/v1", tags=["Budget Management"]
-)
+app.include_router(budget.router, prefix="/api/v1", tags=["Budget Management"])
 
 app.include_router(segments.router, prefix="/api/v1", tags=["Customer Segmentation"])
 

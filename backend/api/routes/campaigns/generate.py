@@ -44,9 +44,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
         if request.budget <= 0:
             raise HTTPException(status_code=400, detail="Budget must be positive.")
 
-        templates_by_channel: Dict[str, Dict[str, str]] = {
-            channel: {} for channel in channels
-        }
+        templates_by_channel: Dict[str, Dict[str, str]] = {channel: {} for channel in channels}
         cultural_scores: Dict[str, float] = {}
         expected_rois: Dict[str, float] = {}
         validations_by_lang: Dict[str, dict] = {}
@@ -70,9 +68,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
                 return {"language": lang, "result": None, "error": str(e)}
 
         async with asyncio.TaskGroup() as tg:
-            tasks = [
-                tg.create_task(_generate_single_language(lang)) for lang in languages
-            ]
+            tasks = [tg.create_task(_generate_single_language(lang)) for lang in languages]
 
         # Collect results after all tasks complete
         for task in tasks:
@@ -87,9 +83,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
             draft = last_result.get("draft", {}) or {}
 
             if "whatsapp" in templates_by_channel:
-                templates_by_channel["whatsapp"][lang] = draft.get(
-                    "whatsapp_text"
-                ) or last_result.get("message", "")
+                templates_by_channel["whatsapp"][lang] = draft.get("whatsapp_text") or last_result.get("message", "")
             if "sms" in templates_by_channel:
                 templates_by_channel["sms"][lang] = draft.get("sms_text", "")
 
@@ -135,19 +129,11 @@ async def generate_campaign(request: CampaignGenerationRequest):
                 logger.exception("Failed to persist campaign run")
 
         # Select best result for overview
-        best_language = (
-            max(cultural_scores, key=cultural_scores.get)
-            if cultural_scores
-            else languages[0]
-        )
+        best_language = max(cultural_scores, key=cultural_scores.get) if cultural_scores else languages[0]
         best_score = cultural_scores.get(best_language, 0.0)
         best_roi = expected_rois.get(best_language, 0.0)
         best_validation = validations_by_lang.get(best_language, {})
-        checks = (
-            best_validation.get("checks", {})
-            if isinstance(best_validation, dict)
-            else {}
-        )
+        checks = best_validation.get("checks", {}) if isinstance(best_validation, dict) else {}
 
         # Trigger notifications (email + whatsapp + webhooks) after successful generation
         try:
@@ -176,9 +162,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
                     to_phone="+919876543210",  # Demo phone
                     template_name="campaign_ready",
                     language_code=best_language[:2],
-                    components=[
-                        {"type": "body", "parameters": [{"type": "text", "text": request.festival}]}
-                    ]
+                    components=[{"type": "body", "parameters": [{"type": "text", "text": request.festival}]}],
                 )
             )
 
@@ -200,9 +184,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
             logger.error(f"Notification error: {e}")
 
         if not results:
-            raise HTTPException(
-                status_code=500, detail="Failed to generate campaign for any language"
-            )
+            raise HTTPException(status_code=500, detail="Failed to generate campaign for any language")
 
         # Use the LAST result's metadata for the plan structure (simplified)
         final_reference = results[-1]
@@ -211,23 +193,25 @@ async def generate_campaign(request: CampaignGenerationRequest):
         try:
             search_service = get_search_service()
             asyncio.create_task(
-                search_service.index_campaign({
-                    "id": f"{city_key}_{request.festival}_{business_key}_{best_language}",
-                    "city": city_key,
-                    "festival": request.festival,
-                    "business_type": business_key,
-                    "language": best_language,
-                    "content": {
-                        "whatsapp": templates_by_channel.get("whatsapp", {}),
-                        "sms": templates_by_channel.get("sms", {}),
-                    },
-                    "strategy": {
-                        "target_audience": final_reference.get("target_audience", ""),
-                        "key_messaging": final_reference.get("key_messaging", ""),
-                    },
-                    "cultural_score": best_score,
-                    "expected_roi": best_roi,
-                })
+                search_service.index_campaign(
+                    {
+                        "id": f"{city_key}_{request.festival}_{business_key}_{best_language}",
+                        "city": city_key,
+                        "festival": request.festival,
+                        "business_type": business_key,
+                        "language": best_language,
+                        "content": {
+                            "whatsapp": templates_by_channel.get("whatsapp", {}),
+                            "sms": templates_by_channel.get("sms", {}),
+                        },
+                        "strategy": {
+                            "target_audience": final_reference.get("target_audience", ""),
+                            "key_messaging": final_reference.get("key_messaging", ""),
+                        },
+                        "cultural_score": best_score,
+                        "expected_roi": best_roi,
+                    }
+                )
             )
         except Exception as e:
             logger.error(f"Failed to index campaign for search: {e}")
@@ -244,9 +228,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
             "cultural_validation": {
                 "score": best_score,
                 "checks_passed": [key for key, passed in checks.items() if passed],
-                "warnings": best_validation.get("warnings", [])
-                if isinstance(best_validation, dict)
-                else [],
+                "warnings": best_validation.get("warnings", []) if isinstance(best_validation, dict) else [],
                 "details": best_validation,
             },
             "expected_roi": {
@@ -315,25 +297,27 @@ async def generate_campaign_stream(request: CampaignGenerationRequest):
                     # Index for semantic search
                     try:
                         search_service = get_search_service()
-                        await search_service.index_campaign({
-                            "id": f"{city_key}_{request.festival}_{business_key}_{lang}",
-                            "city": city_key,
-                            "festival": request.festival,
-                            "business_type": business_key,
-                            "language": lang,
-                            "content": {
-                                "headlines": res.get("headlines", []),
-                                "ad_copy": res.get("ad_copy", ""),
-                                "call_to_action": res.get("call_to_action", ""),
-                                "cultural_elements": res.get("cultural_elements", []),
-                            },
-                            "strategy": {
-                                "target_audience": res.get("target_audience", ""),
-                                "key_messaging": res.get("key_messaging", ""),
-                            },
-                            "cultural_score": res.get("cultural_score", 0.0),
-                            "expected_roi": res.get("expected_roi", 0.0),
-                        })
+                        await search_service.index_campaign(
+                            {
+                                "id": f"{city_key}_{request.festival}_{business_key}_{lang}",
+                                "city": city_key,
+                                "festival": request.festival,
+                                "business_type": business_key,
+                                "language": lang,
+                                "content": {
+                                    "headlines": res.get("headlines", []),
+                                    "ad_copy": res.get("ad_copy", ""),
+                                    "call_to_action": res.get("call_to_action", ""),
+                                    "cultural_elements": res.get("cultural_elements", []),
+                                },
+                                "strategy": {
+                                    "target_audience": res.get("target_audience", ""),
+                                    "key_messaging": res.get("key_messaging", ""),
+                                },
+                                "cultural_score": res.get("cultural_score", 0.0),
+                                "expected_roi": res.get("expected_roi", 0.0),
+                            }
+                        )
                     except Exception as e:
                         logger.error(f"Failed to index campaign for search in stream: {e}")
 

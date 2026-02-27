@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -23,11 +23,12 @@ logger = logging.getLogger(__name__)
 @dataclass
 class PromptVariant:
     """A single prompt variant for A/B testing."""
+
     name: str
     version: int
     template: str
     description: str = ""
-    
+
     def render(self, **kwargs) -> str:
         """Render the prompt template with provided context."""
         try:
@@ -41,10 +42,10 @@ class PromptVariant:
 class PromptABTest:
     """
     A/B test different prompt versions with real conversion data.
-    
+
     Tracks which prompts produce campaigns with highest ROAS.
     """
-    
+
     # Define 3 prompt variants for testing
     VARIANTS = {
         "campaign_generation": [
@@ -64,7 +65,7 @@ Language: {language}
 Requested Tone: {tone}
 Festival uplift: {festival_uplift}%
 Cultural Tone context: {cultural_tone}
-"""
+""",
             ),
             PromptVariant(
                 name="cultural_deep",
@@ -106,7 +107,7 @@ OUTPUT JSON:
 }}
 
 Remember: Indian festival shoppers prioritize trust and social proof over aggressive discounts.
-"""
+""",
             ),
             PromptVariant(
                 name="competitive_urgency",
@@ -160,101 +161,95 @@ OUTPUT JSON:
 }}
 
 GOAL: Make customer feel SMART for choosing this over competitors.
-"""
-            )
+""",
+            ),
         ]
     }
-    
+
     def __init__(self):
         self.active_tests: Dict[str, str] = {}  # Track which variant is winning
-    
+
     def get_variant_for_test(
-        self, 
-        test_id: str, 
-        business_type: str,
-        force_variant: Optional[str] = None
+        self, test_id: str, business_type: str, force_variant: Optional[str] = None
     ) -> PromptVariant:
         """
         Get a prompt variant for A/B testing.
-        
+
         Args:
             test_id: The test identifier (e.g., "campaign_generation")
             business_type: Used for consistent variant assignment
             force_variant: If provided, use this specific variant
-            
+
         Returns:
             PromptVariant to use for this campaign
         """
         variants = self.VARIANTS.get(test_id, [])
         if not variants:
             raise ValueError(f"No variants found for test_id: {test_id}")
-        
+
         # If forcing a specific variant, use it
         if force_variant:
             for v in variants:
                 if v.name == force_variant:
                     return v
             logger.warning(f"Forced variant '{force_variant}' not found, using hash assignment")
-        
+
         # Use consistent hash-based assignment for even distribution
         # This ensures same business_type always gets same variant (for consistency)
         hash_input = f"{test_id}:{business_type}"
-        hash_val = int(hashlib.md5(hash_input.encode()).hexdigest(), 16)
-        
+        hash_val = int(hashlib.md5(hash_input.encode(), usedforsecurity=False).hexdigest(), 16)
+
         # Simple even distribution
         variant_index = hash_val % len(variants)
         return variants[variant_index]
-    
+
     def get_all_variants(self, test_id: str) -> List[PromptVariant]:
         """Get all available variants for a test."""
         return self.VARIANTS.get(test_id, [])
-    
+
     async def record_prompt_result(
-        self,
-        campaign_run_id: int,
-        variant_name: str,
-        outcome: Dict[str, Any]
+        self, campaign_run_id: int, variant_name: str, outcome: Dict[str, Any]
     ) -> Optional[int]:
         """
         Record the outcome of a campaign using a specific prompt variant.
-        
+
         Args:
             campaign_run_id: The campaign run ID
             variant_name: Which prompt variant was used
             outcome: Dict with impressions, clicks, conversions, revenue, spend
-            
+
         Returns:
             Record ID or None if failed
         """
         from backend.services.db_models import PromptTestResult
-        
+
         if PromptTestResult is None:
             logger.warning("PromptTestResult model not available")
             return None
-        
+
         try:
             async with get_async_session() as session:
                 if session is None:
                     return None
-                
+
                 # Get campaign info
                 campaign = await session.get(CampaignRun, campaign_run_id)
                 if not campaign:
                     logger.warning(f"Campaign {campaign_run_id} not found")
                     return None
-                
+
                 # Calculate metrics
                 revenue = float(outcome.get("revenue", 0))
                 spend = float(outcome.get("spend", 1))  # Avoid div by zero
                 roas = revenue / spend if spend > 0 else 0
-                
+
                 clicks = int(outcome.get("clicks", 0))
                 conversions = int(outcome.get("conversions", 0))
                 conversion_rate = conversions / max(clicks, 1)
-                
+
                 impressions = int(outcome.get("impressions", 0))
                 ctr = clicks / max(impressions, 1)
-                
+
                 result = PromptTestResult(
                     campaign_run_id=campaign_run_id,
                     variant_name=variant_name,
@@ -263,66 +258,56 @@ GOAL: Make customer feel SMART for choosing this over competitors.
                     ctr=ctr,
                     business_type=campaign.business_type,
                     city=campaign.city,
-                    timestamp=datetime.utcnow()
+                    timestamp=datetime.utcnow(),
                 )
-                
+
                 session.add(result)
                 await session.commit()
                 await session.refresh(result)
-                
-                logger.info(
-                    f"Prompt test recorded: {variant_name} "
-                    f"ROAS={roas:.2f}, ConvRate={conversion_rate:.2%}"
-                )
-                
+
+                logger.info(f"Prompt test recorded: {variant_name} " f"ROAS={roas:.2f}, ConvRate={conversion_rate:.2%}")
+
                 return int(result.id)
-                
+
         except Exception as e:
             logger.error(f"Failed to record prompt test result: {e}")
             return None
-    
-    async def get_variant_performance(
-        self, 
-        test_id: str,
-        min_samples: int = 10
-    ) -> Dict[str, Any]:
+
+    async def get_variant_performance(self, test_id: str, min_samples: int = 10) -> Dict[str, Any]:
         """
         Analyze performance of all variants for a test.
-        
+
         Returns:
             Dict with variant performance stats and winner
         """
         from backend.services.db_models import PromptTestResult
-        
+
         if PromptTestResult is None:
             return {"error": "PromptTestResult model not available"}
-        
+
         try:
             async with get_async_session() as session:
                 if session is None:
                     return {"error": "Database not available"}
-                
+
                 from sqlalchemy import func, select  # type: ignore
-                
+
                 # Get all variant names for this test
                 variant_names = [v.name for v in self.VARIANTS.get(test_id, [])]
-                
+
                 results = {}
                 for variant_name in variant_names:
-                    stmt = (
-                        select(
-                            func.avg(PromptTestResult.roas).label("avg_roas"),
-                            func.avg(PromptTestResult.conversion_rate).label("avg_conv_rate"),
-                            func.avg(PromptTestResult.ctr).label("avg_ctr"),
-                            func.count(PromptTestResult.id).label("sample_size"),
-                            func.stddev(PromptTestResult.roas).label("roas_stddev")
-                        )
-                        .where(PromptTestResult.variant_name == variant_name)
-                    )
-                    
+                    stmt = select(
+                        func.avg(PromptTestResult.roas).label("avg_roas"),
+                        func.avg(PromptTestResult.conversion_rate).label("avg_conv_rate"),
+                        func.avg(PromptTestResult.ctr).label("avg_ctr"),
+                        func.count(PromptTestResult.id).label("sample_size"),
+                        func.stddev(PromptTestResult.roas).label("roas_stddev"),
+                    ).where(PromptTestResult.variant_name == variant_name)
+
                     result = await session.execute(stmt)
                     row = result.fetchone()
-                    
+
                     if row and row.sample_size and row.sample_size >= min_samples:
                         results[variant_name] = {
                             "avg_roas": round(float(row.avg_roas or 0), 2),
@@ -331,10 +316,8 @@ GOAL: Make customer feel SMART for choosing this over competitors.
                             "sample_size": int(row.sample_size),
                             "roas_stddev": round(float(row.roas_stddev or 0), 2),
                             "confidence_interval": self._calculate_confidence_interval(
-                                float(row.avg_roas or 0),
-                                float(row.roas_stddev or 0),
-                                int(row.sample_size)
-                            )
+                                float(row.avg_roas or 0), float(row.roas_stddev or 0), int(row.sample_size)
+                            ),
                         }
                     else:
                         results[variant_name] = {
@@ -342,53 +325,45 @@ GOAL: Make customer feel SMART for choosing this over competitors.
                             "avg_conversion_rate": 0,
                             "avg_ctr": 0,
                             "sample_size": int(row.sample_size or 0) if row else 0,
-                            "status": "insufficient_data" if (row and row.sample_size) else "no_data"
+                            "status": "insufficient_data" if (row and row.sample_size) else "no_data",
                         }
-                
+
                 # Determine winner (highest ROAS with sufficient samples)
-                valid_results = {
-                    k: v for k, v in results.items() 
-                    if v.get("sample_size", 0) >= min_samples
-                }
-                
+                valid_results = {k: v for k, v in results.items() if v.get("sample_size", 0) >= min_samples}
+
                 winner = None
                 if valid_results:
                     winner = max(valid_results.items(), key=lambda x: x[1]["avg_roas"])
-                
+
                 return {
                     "test_id": test_id,
                     "variants": results,
-                    "winner": {
-                        "name": winner[0],
-                        "avg_roas": winner[1]["avg_roas"],
-                        "sample_size": winner[1]["sample_size"]
-                    } if winner else None,
+                    "winner": (
+                        {"name": winner[0], "avg_roas": winner[1]["avg_roas"], "sample_size": winner[1]["sample_size"]}
+                        if winner
+                        else None
+                    ),
                     "min_samples_required": min_samples,
-                    "test_status": "active" if valid_results else "collecting_data"
+                    "test_status": "active" if valid_results else "collecting_data",
                 }
-                
+
         except Exception as e:
             logger.error(f"Failed to get variant performance: {e}")
             return {"error": str(e)}
-    
-    def _calculate_confidence_interval(
-        self, 
-        mean: float, 
-        stddev: float, 
-        n: int,
-        confidence: float = 0.95
-    ) -> tuple:
+
+    def _calculate_confidence_interval(self, mean: float, stddev: float, n: int, confidence: float = 0.95) -> tuple:
         """Calculate confidence interval for ROAS."""
         if n < 2 or stddev == 0:
             return (mean, mean)
-        
+
         import math
+
         # Z-score for 95% confidence = 1.96
         z = 1.96
         margin = z * (stddev / math.sqrt(n))
-        
+
         return (round(mean - margin, 2), round(mean + margin, 2))
-    
+
     def get_winning_variant(self, test_id: str) -> Optional[str]:
         """Get the current winning variant name if determined."""
         return self.active_tests.get(test_id)

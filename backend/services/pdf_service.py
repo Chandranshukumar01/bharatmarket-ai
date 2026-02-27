@@ -109,11 +109,7 @@ class PDFExportService:
             # Summary stats
             story.append(Paragraph("Summary", heading_style))
             total_campaigns = len(campaigns)
-            avg_roi = (
-                sum(c.get("expected_roi", 0) for c in campaigns) / total_campaigns
-                if campaigns
-                else 0
-            )
+            avg_roi = sum(c.get("expected_roi", 0) for c in campaigns) / total_campaigns if campaigns else 0
 
             summary_data = [
                 ["Metric", "Value"],
@@ -248,11 +244,7 @@ class PDFExportService:
 
             story.append(Paragraph("Analytics Report", title_style))
             story.append(Spacer(1, 0.2 * inch))
-            story.append(
-                Paragraph(
-                    f"Period: {analytics_data.get('period', 'N/A')}", styles["Normal"]
-                )
-            )
+            story.append(Paragraph(f"Period: {analytics_data.get('period', 'N/A')}", styles["Normal"]))
             story.append(Spacer(1, 0.3 * inch))
 
             if progress_callback:

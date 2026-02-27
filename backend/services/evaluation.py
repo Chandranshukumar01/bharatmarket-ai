@@ -28,21 +28,9 @@ def _build_cultural_context(city_key: str) -> Dict[str, Any]:
     if not isinstance(cultural, dict):
         cultural = {}
 
-    comms = (
-        cultural.get("communication_style", {})
-        if isinstance(cultural.get("communication_style", {}), dict)
-        else {}
-    )
-    pricing = (
-        cultural.get("pricing_psychology", {})
-        if isinstance(cultural.get("pricing_psychology", {}), dict)
-        else {}
-    )
-    colors = (
-        cultural.get("color_preferences", {})
-        if isinstance(cultural.get("color_preferences", {}), dict)
-        else {}
-    )
+    comms = cultural.get("communication_style", {}) if isinstance(cultural.get("communication_style", {}), dict) else {}
+    pricing = cultural.get("pricing_psychology", {}) if isinstance(cultural.get("pricing_psychology", {}), dict) else {}
+    colors = cultural.get("color_preferences", {}) if isinstance(cultural.get("color_preferences", {}), dict) else {}
 
     return {
         "tone": comms.get("tone", ""),
@@ -124,9 +112,7 @@ def compare_campaign_to_experts(
     language_key = _normalize_key(language)
 
     warnings: List[str] = []
-    examples = (
-        expert_examples if expert_examples is not None else load_expert_campaigns()
-    )
+    examples = expert_examples if expert_examples is not None else load_expert_campaigns()
     if not examples:
         return {
             "similarity_score": 0.0,
@@ -142,9 +128,7 @@ def compare_campaign_to_experts(
         }
 
     filtered = [
-        example
-        for example in examples
-        if _matches_filters(example, city_key, festival_key, business_key, language_key)
+        example for example in examples if _matches_filters(example, city_key, festival_key, business_key, language_key)
     ]
     if not filtered:
         warnings.append("No expert campaigns matched filters; using full dataset.")
@@ -158,9 +142,7 @@ def compare_campaign_to_experts(
         candidate_text = str(example.get("text", "")).strip()
         if not candidate_text:
             continue
-        score = SequenceMatcher(
-            None, normalized_text.lower(), candidate_text.lower()
-        ).ratio()
+        score = SequenceMatcher(None, normalized_text.lower(), candidate_text.lower()).ratio()
         if score > best_score:
             best_score = score
             best_match = example

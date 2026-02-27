@@ -6,11 +6,10 @@ and provides real-time visibility into API spend.
 
 from __future__ import annotations
 
-import json
 import logging
 import time
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Optional
 
 from fastapi import Request
@@ -91,7 +90,7 @@ class UsageTracker(BaseHTTPMiddleware):
 
             return response
 
-        except Exception as e:
+        except Exception:
             self._record(path, 0, 0, True)
             raise
 
@@ -105,14 +104,9 @@ class UsageTracker(BaseHTTPMiddleware):
 
     def _check_quota(self, service: str) -> bool:
         """Check if we're within daily quota."""
-        return (
-            self.daily_stats[service]["calls"]
-            < self.quota_limits.get(service, 1000)
-        )
+        return self.daily_stats[service]["calls"] < self.quota_limits.get(service, 1000)
 
-    def _calculate_cost(
-        self, path: str, request: Request, response: Any
-    ) -> float:
+    def _calculate_cost(self, path: str, request: Request, response: Any) -> float:
         """Estimate API call cost."""
         if "generate" in path:
             # Estimate based on typical request/response sizes
@@ -122,9 +116,7 @@ class UsageTracker(BaseHTTPMiddleware):
             return self.costs["timegpt"]
         return 0.0
 
-    def _record(
-        self, path: str, latency: float, cost: float, error: bool
-    ):
+    def _record(self, path: str, latency: float, cost: float, error: bool):
         """Record usage statistics."""
         self.daily_stats[path]["calls"] += 1
         self.daily_stats[path]["cost_usd"] += cost
@@ -154,21 +146,13 @@ class UsageTracker(BaseHTTPMiddleware):
             if latencies:
                 avg_latency = sum(latencies) / len(latencies)
                 if avg_latency > 1000:
-                    recommendations.append(
-                        f"🐌 {path}: Slow ({avg_latency:.0f}ms) - consider caching"
-                    )
+                    recommendations.append(f"🐌 {path}: Slow ({avg_latency:.0f}ms) - consider caching")
 
             if stats["calls"] > 0 and stats["errors"] / stats["calls"] > 0.01:
-                recommendations.append(
-                    f"⚠️ {path}: High error rate ({stats['errors']}/{stats['calls']})"
-                )
+                recommendations.append(f"⚠️ {path}: High error rate ({stats['errors']}/{stats['calls']})")
 
-        total_cost = sum(
-            s["cost_usd"] for s in self.daily_stats.values()
-        )
-        total_calls = sum(
-            s["calls"] for s in self.daily_stats.values()
-        )
+        total_cost = sum(s["cost_usd"] for s in self.daily_stats.values())
+        total_calls = sum(s["calls"] for s in self.daily_stats.values())
 
         return {
             "date": datetime.now().isoformat(),

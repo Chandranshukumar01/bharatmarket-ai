@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 class LazyServiceLoader:
     """
     Lazy loader for heavy services (ChromaDB, Gemini, TimeGPT).
-    
+
     Reduces startup time and memory by initializing services only when first accessed.
     Failed initializations are cached as None to prevent repeated failures.
     """
@@ -58,11 +58,7 @@ class LazyServiceLoader:
 
     def health(self) -> dict[str, bool]:
         """Check which services are loaded and healthy."""
-        return {
-            name: svc is not None
-            for name, svc in self._services.items()
-            if name in self._initialized
-        }
+        return {name: svc is not None for name, svc in self._services.items() if name in self._initialized}
 
     def reset(self, name: str) -> None:
         """Force re-initialization of a service on next access."""
@@ -81,6 +77,7 @@ loader = LazyServiceLoader()
 def _create_chroma_service():
     """Factory for ChromaDB service."""
     from backend.services.search_service import SemanticSearchService
+
     return SemanticSearchService()
 
 
@@ -88,6 +85,7 @@ def _create_gemini_service():
     """Factory for Gemini service."""
     from backend.services.gemini_service import GeminiService
     from config.settings import get_settings
+
     settings = get_settings()
     return GeminiService(api_key=settings.google_api_key)
 
@@ -96,6 +94,7 @@ def _create_timegpt_service():
     """Factory for TimeGPT service."""
     from backend.services.timegpt_service import TimeGPTService
     from config.settings import get_settings
+
     settings = get_settings()
     return TimeGPTService(api_key=settings.timegpt_api_key)
 
@@ -103,12 +102,14 @@ def _create_timegpt_service():
 def _create_email_service():
     """Factory for email service."""
     from backend.services.email_service import get_email_service
+
     return get_email_service()
 
 
 def _create_whatsapp_service():
     """Factory for WhatsApp service."""
     from backend.services.whatsapp_service import get_whatsapp_service
+
     return get_whatsapp_service()
 
 

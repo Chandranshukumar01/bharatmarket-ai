@@ -5,8 +5,11 @@ services:
     repo: https://github.com/Chandranshukumar01/bharatmarket-ai
     plan: free
     region: singapore
-    buildCommand: pip install -r requirements/base.txt && pip install -r requirements/test.txt
-    startCommand: uvicorn backend.api.main:app --host 0.0.0.0 --port $PORT
+    buildCommand: pip install -r requirements/base.txt
+    startCommand: uvicorn backend.api.main:app --host 0.0.0.0 --port $PORT --workers 1 --loop uvloop
+    healthCheckPath: /health
+    healthCheckPort: 8000
+    healthCheckTimeoutSeconds: 10
     envVars:
       - key: DATABASE_URL
         value: sqlite:///./data/bharatmarket.db

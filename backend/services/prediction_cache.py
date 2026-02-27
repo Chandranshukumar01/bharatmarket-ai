@@ -5,11 +5,14 @@ Cache hit: < 5ms, Cache miss: compute and store
 """
 
 import json
+import logging
 import time
 from functools import wraps
 from typing import Callable, Optional
 
 from backend.services.clients import get_redis_client
+
+logger = logging.getLogger(__name__)
 
 
 def festival_city_key(festival: str, city: str, *args, **kwargs) -> str:
@@ -17,11 +20,7 @@ def festival_city_key(festival: str, city: str, *args, **kwargs) -> str:
     return f"prediction:{festival.lower()}:{city.lower()}"
 
 
-def cached(
-    ttl: int = 3600 * 24,  # 24 hours default
-    key_builder: Optional[Callable] = None,
-    prefix: str = "cache"
-):
+def cached(ttl: int = 3600 * 24, key_builder: Optional[Callable] = None, prefix: str = "cache"):  # 24 hours default
     """Decorator to cache function results in Redis.
 
     Args:
@@ -29,6 +28,7 @@ def cached(
         key_builder: Function to build cache key from arguments
         prefix: Key prefix for namespacing
     """
+
     def decorator(func: Callable) -> Callable:
         @wraps(func)
         async def async_wrapper(*args, **kwargs):
@@ -61,7 +61,7 @@ def cached(
                         }
                 except Exception as e:
                     # Log but don't fail on cache error
-                    print(f"Cache read error: {e}")
+                    logger.debug(f"Cache read error: {e}")
 
             # Compute result
             result = await func(*args, **kwargs)
@@ -69,13 +69,9 @@ def cached(
             # Store in cache
             if redis and result:
                 try:
-                    redis.setex(
-                        cache_key,
-                        ttl,
-                        json.dumps(result, default=str)
-                    )
+                    redis.setex(cache_key, ttl, json.dumps(result, default=str))
                 except Exception as e:
-                    print(f"Cache write error: {e}")
+                    logger.debug(f"Cache write error: {e}")
 
             return {
                 "result": result,
@@ -112,7 +108,7 @@ def cached(
                             "cache_time_ms": round(cache_time, 2),
                         }
                 except Exception as e:
-                    print(f"Cache read error: {e}")
+                    logger.debug(f"Cache read error: {e}")
 
             # Compute result
             result = func(*args, **kwargs)
@@ -120,13 +116,9 @@ def cached(
             # Store in cache
             if redis and result:
                 try:
-                    redis.setex(
-                        cache_key,
-                        ttl,
-                        json.dumps(result, default=str)
-                    )
+                    redis.setex(cache_key, ttl, json.dumps(result, default=str))
                 except Exception as e:
-                    print(f"Cache write error: {e}")
+                    logger.debug(f"Cache write error: {e}")
 
             return {
                 "result": result,
@@ -136,6 +128,7 @@ def cached(
 
         # Return appropriate wrapper based on if func is async
         import inspect
+
         if inspect.iscoroutinefunction(func):
             return async_wrapper
         return sync_wrapper
@@ -160,17 +153,11 @@ class PredictionCache:
             if data:
                 return json.loads(data)
         except Exception as e:
-            print(f"Cache get error: {e}")
+            logger.error(f"Cache get error: {e}")
 
         return None
 
-    async def set_prediction(
-        self,
-        festival: str,
-        city: str,
-        prediction: dict,
-        ttl: int = 3600 * 24
-    ) -> bool:
+    async def set_prediction(self, festival: str, city: str, prediction: dict, ttl: int = 3600 * 24) -> bool:
         """Cache prediction for festival/city."""
         if not self.redis:
             return False
@@ -180,7 +167,7 @@ class PredictionCache:
             self.redis.setex(key, ttl, json.dumps(prediction, default=str))
             return True
         except Exception as e:
-            print(f"Cache set error: {e}")
+            logger.error(f"Cache set error: {e}")
             return False
 
     async def invalidate_prediction(self, festival: str, city: str) -> bool:
@@ -193,7 +180,7 @@ class PredictionCache:
             self.redis.delete(key)
             return True
         except Exception as e:
-            print(f"Cache invalidate error: {e}")
+            logger.error(f"Cache invalidate error: {e}")
             return False
 
     def get_cache_stats(self) -> dict:
@@ -207,9 +194,8 @@ class PredictionCache:
                 "available": True,
                 "used_memory_human": info.get("used_memory_human"),
                 "connected_clients": info.get("connected_clients"),
-                "hit_rate": info.get("keyspace_hits", 0) / max(
-                    1, info.get("keyspace_hits", 0) + info.get("keyspace_misses", 0)
-                ),
+                "hit_rate": info.get("keyspace_hits", 0)
+                / max(1, info.get("keyspace_hits", 0) + info.get("keyspace_misses", 0)),
             }
         except Exception as e:
             return {"available": False, "error": str(e)}
@@ -229,10 +215,11 @@ def get_prediction_cache() -> PredictionCache:
 
 # Convenience decorator for festival predictions
 
+
 def cache_prediction(ttl: int = 3600 * 24):
     """Decorator to cache festival predictions."""
     return cached(
         ttl=ttl,
         key_builder=lambda festival, city, *args, **kwargs: festival_city_key(festival, city),
-        prefix="prediction"
+        prefix="prediction",
     )

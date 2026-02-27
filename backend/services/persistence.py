@@ -23,13 +23,13 @@ DB_TIMEOUT = 3
 
 def _run_in_thread(func):
     """Decorator to run blocking function in thread pool with timeout."""
+
     @functools.wraps(func)
     async def wrapper(*args, **kwargs):
         loop = asyncio.get_event_loop()
         try:
             return await asyncio.wait_for(
-                loop.run_in_executor(_db_executor, functools.partial(func, *args, **kwargs)),
-                timeout=DB_TIMEOUT
+                loop.run_in_executor(_db_executor, functools.partial(func, *args, **kwargs)), timeout=DB_TIMEOUT
             )
         except asyncio.TimeoutError:
             logging.getLogger(__name__).warning(f"{func.__name__} timed out after {DB_TIMEOUT}s")
@@ -37,6 +37,7 @@ def _run_in_thread(func):
         except Exception as e:
             logging.getLogger(__name__).warning(f"{func.__name__} failed: {e}")
             return None
+
     return wrapper
 
 
@@ -63,7 +64,7 @@ async def init_db_schema() -> bool:
 def _save_campaign_run_sync(payload: Dict[str, Any], result: Dict[str, Any]) -> Optional[int]:
     """Synchronous version of save_campaign_run to run in thread pool."""
     import asyncio
-    
+
     async def _impl():
         async with get_async_session() as session:
             if session is None:
@@ -93,7 +94,7 @@ def _save_campaign_run_sync(payload: Dict[str, Any], result: Dict[str, Any]) -> 
                 except Exception as e:
                     logging.getLogger(__name__).warning(f"Rollback failed: {e}")
                 return None
-    
+
     # Run the async function in the current thread's event loop
     try:
         return asyncio.run(_impl())
@@ -101,17 +102,13 @@ def _save_campaign_run_sync(payload: Dict[str, Any], result: Dict[str, Any]) -> 
         return None
 
 
-async def save_campaign_run(
-    *, payload: Dict[str, Any], result: Dict[str, Any]
-) -> Optional[int]:
+async def save_campaign_run(*, payload: Dict[str, Any], result: Dict[str, Any]) -> Optional[int]:
     if not is_postgres_configured() or CampaignRun is None:
         return None
     return await _save_campaign_run_sync(payload, result)
 
 
-async def save_prediction_run(
-    *, payload: Dict[str, Any], result: Dict[str, Any]
-) -> Optional[int]:
+async def save_prediction_run(*, payload: Dict[str, Any], result: Dict[str, Any]) -> Optional[int]:
     if not is_postgres_configured() or PredictionRun is None:
         return None
 
@@ -128,15 +125,9 @@ async def save_prediction_run(
                 city=str(payload.get("city", "")),
                 festival=str(payload.get("festival", "")),
                 business_type=str(payload.get("business_type", "")),
-                historical_avg_daily_sales=float(
-                    payload.get("historical_avg_daily_sales", 0.0)
-                ),
-                expected_uplift_percent=float(
-                    prediction.get("expected_uplift_percent", 0.0)
-                ),
-                confidence=float(
-                    result.get("confidence", prediction.get("confidence", 0.0))
-                ),
+                historical_avg_daily_sales=float(payload.get("historical_avg_daily_sales", 0.0)),
+                expected_uplift_percent=float(prediction.get("expected_uplift_percent", 0.0)),
+                confidence=float(result.get("confidence", prediction.get("confidence", 0.0))),
                 model_used=str(result.get("model_used", "")),
                 raw_json=result,
             )
@@ -164,9 +155,7 @@ async def list_campaign_runs(
     logger = logging.getLogger(__name__)
 
     if not is_postgres_configured() or CampaignRun is None:
-        logger.warning(
-            "list_campaign_runs: Database not configured or CampaignRun model unavailable"
-        )
+        logger.warning("list_campaign_runs: Database not configured or CampaignRun model unavailable")
         return []
 
     limit = max(1, min(int(limit), 200))
@@ -184,9 +173,7 @@ async def list_campaign_runs(
                 stmt = stmt.where(CampaignRun.city == city.lower())
             if business_type:
                 stmt = stmt.where(CampaignRun.business_type == business_type.lower())
-            stmt = (
-                stmt.order_by(desc(CampaignRun.created_at)).limit(limit).offset(offset)
-            )
+            stmt = stmt.order_by(desc(CampaignRun.created_at)).limit(limit).offset(offset)
 
             rows = (await session.execute(stmt)).scalars().all()
             return [
@@ -201,9 +188,7 @@ async def list_campaign_runs(
                     "message": row.message,
                     "cultural_score": float(row.cultural_score),
                     "expected_roi": float(row.expected_roi),
-                    "is_demo_mode": row.raw_json.get("is_demo_mode", False)
-                    if row.raw_json
-                    else False,
+                    "is_demo_mode": row.raw_json.get("is_demo_mode", False) if row.raw_json else False,
                 }
                 for row in rows
             ]
@@ -237,11 +222,7 @@ async def list_prediction_runs(
                 stmt = stmt.where(PredictionRun.city == city.lower())
             if business_type:
                 stmt = stmt.where(PredictionRun.business_type == business_type.lower())
-            stmt = (
-                stmt.order_by(desc(PredictionRun.created_at))
-                .limit(limit)
-                .offset(offset)
-            )
+            stmt = stmt.order_by(desc(PredictionRun.created_at)).limit(limit).offset(offset)
 
             rows = (await session.execute(stmt)).scalars().all()
             return [

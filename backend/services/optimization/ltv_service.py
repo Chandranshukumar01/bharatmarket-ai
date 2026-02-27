@@ -74,17 +74,13 @@ class LTVService:
 
         return result
 
-    async def predict_ltv_batch(
-        self, customers_rfm: List[Dict[str, Any]]
-    ) -> List[LTVResult]:
+    async def predict_ltv_batch(self, customers_rfm: List[Dict[str, Any]]) -> List[LTVResult]:
         """Batch predict LTV for multiple customers to optimize API usage."""
         if not customers_rfm:
             return []
 
         # If no API key or budget reached, use fallback
-        if not self.settings.google_api_key or not get_budget_manager().check_and_increment(
-            "gemini_api"
-        ):
+        if not self.settings.google_api_key or not get_budget_manager().check_and_increment("gemini_api"):
             return [self._get_fallback_result(c["id"], c) for c in customers_rfm]
 
         prompt = f"""

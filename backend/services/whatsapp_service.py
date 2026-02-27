@@ -23,11 +23,7 @@ class WhatsAppService:
         self.enabled = True  # Always enabled for demo
 
     async def send_template_message(
-        self,
-        to_phone: str,
-        template_name: str,
-        language_code: str,
-        components: List[Dict[str, Any]]
+        self, to_phone: str, template_name: str, language_code: str, components: List[Dict[str, Any]]
     ) -> Dict[str, Any]:
         """Simulate sending a WhatsApp template message."""
         logger.info(f"WhatsApp: Sending template '{template_name}' to {to_phone} ({language_code})")
@@ -48,21 +44,17 @@ class WhatsAppService:
 
         # Simulate network latency
         import asyncio
+
         await asyncio.sleep(0.5)
 
         return {
             "status": "sent",
             "message_id": f"wa_msg_{datetime.now().timestamp()}",
             "recipient": to_phone,
-            "timestamp": datetime.utcnow().isoformat()
+            "timestamp": datetime.utcnow().isoformat(),
         }
 
-    async def send_campaign_broadcast(
-        self,
-        recipients: List[str],
-        message_text: str,
-        city: str
-    ) -> Dict[str, Any]:
+    async def send_campaign_broadcast(self, recipients: List[str], message_text: str, city: str) -> Dict[str, Any]:
         """Simulate a bulk broadcast with local city context."""
         logger.info(f"WhatsApp: Broadcasting to {len(recipients)} users in {city}")
 
@@ -72,22 +64,25 @@ class WhatsAppService:
         for phone in recipients:
             # Randomly simulate delivery success
             import random  # nosec B311 - Used only for demo simulation, not cryptography
+
             success = random.random() > 0.05  # nosec B311
             if success:
                 success_count += 1
 
-            results.append({
-                "phone": phone,
-                "status": "delivered" if success else "failed",
-                "error": None if success else "Rate limit exceeded"
-            })
+            results.append(
+                {
+                    "phone": phone,
+                    "status": "delivered" if success else "failed",
+                    "error": None if success else "Rate limit exceeded",
+                }
+            )
 
         return {
             "broadcast_id": f"bc_{datetime.now().timestamp()}",
             "total_sent": len(recipients),
             "delivered": success_count,
             "city_context": city,
-            "results": results
+            "results": results,
         }
 
 

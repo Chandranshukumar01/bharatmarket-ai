@@ -4,7 +4,7 @@ Endpoints for managing webhooks and testing webhook delivery.
 
 from typing import Any, Dict, List
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, HttpUrl
 
 from backend.services.webhook_service import WebhookService, get_webhook_service
@@ -48,9 +48,7 @@ async def send_webhook(
     webhook_service: WebhookService = Depends(get_webhook_service),
 ):
     """Send a single webhook to external URL."""
-    result = await webhook_service.send_webhook(
-        url=str(request.url), event=request.event, payload=request.payload
-    )
+    result = await webhook_service.send_webhook(url=str(request.url), event=request.event, payload=request.payload)
 
     return WebhookResponse(
         success=result,
@@ -62,16 +60,13 @@ async def send_webhook(
 @router.post("/notify/campaign-created", response_model=WebhookResponse)
 async def notify_campaign_created(
     request: CampaignWebhookRequest,
-    background_tasks: BackgroundTasks,
     webhook_service: WebhookService = Depends(get_webhook_service),
 ):
     """Notify registered webhooks about new campaign creation."""
     urls = [str(url) for url in request.urls]
 
     # Run in background to not block response
-    results = await webhook_service.notify_campaign_created(
-        webhook_urls=urls, campaign_data=request.campaign_data
-    )
+    results = await webhook_service.notify_campaign_created(webhook_urls=urls, campaign_data=request.campaign_data)
 
     success_count = sum(results)
     total = len(results)
@@ -145,22 +140,46 @@ async def receive_webhook(
 
     logger = logging.getLogger(__name__)
 
-    # Security: Verify Resend Signature
+    # Security: Verify Resend Signature using official Svix library
     if integration == "resend" and settings.resend_signing_secret:
-        # Resend (via Svix) uses 'svix-signature' headers
-        # For simplicity and robustness, we log security context
         svix_id = request.headers.get("svix-id")
-        svix_sig = request.headers.get("svix-signature")
-        # svix-timestamp reserved for future signature verification
+        svix_timestamp = request.headers.get("svix-timestamp")
+        svix_signature = request.headers.get("svix-signature")
 
-        if not svix_sig:
+        if not svix_signature:
             logger.warning("Unsigned webhook received for Resend integration")
-            # In a strict production app, we would raise 401 here
-            # raise HTTPException(status_code=401, detail="Missing signature")
+            if settings.app_env == "production":
+                raise HTTPException(status_code=401, detail="Missing signature")
         else:
-            logger.info("Verifying Resend webhook signature", svix_id=svix_id)
-            # Full Svix verification requires 'svix' package or specific HMAC routine
-            # For now, we allow the request but log it for security audit
+            try:
+                from svix.webhooks import Webhook
+
+                # Create webhook verifier with Resend signing secret
+                wh = Webhook(settings.resend_signing_secret)
+
+                # Get raw body bytes
+                body = await request.body()
+
+                # Verify signature
+                wh.verify(body, {
+                    "svix-id": svix_id or "",
+                    "svix-timestamp": svix_timestamp or "",
+                    "svix-signature": svix_signature,
+                })
+
+                # Security: Prevent replay attacks (5 minute tolerance)
+                import time
+                if svix_timestamp:
+                    timestamp = int(svix_timestamp)
+                    now = int(time.time())
+                    if abs(now - timestamp) > 300:  # 5 minutes
+                        raise HTTPException(status_code=401, detail="Timestamp too old")
+
+                logger.info("Resend webhook signature verified", svix_id=svix_id)
+
+            except Exception as e:
+                logger.error(f"Webhook signature verification failed: {e}")
+                raise HTTPException(status_code=401, detail="Invalid signature") from e
 
     logger.info(f"Incoming webhook from {integration}: {event}")
 

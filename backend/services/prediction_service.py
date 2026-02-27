@@ -26,9 +26,7 @@ def _coerce_peak_window(value) -> list:
 
 
 def _estimated_window_days(peak_window: list) -> int:
-    if len(peak_window) >= 2 and all(
-        isinstance(v, (int, float)) for v in peak_window[:2]
-    ):
+    if len(peak_window) >= 2 and all(isinstance(v, (int, float)) for v in peak_window[:2]):
         return max(1, int(abs(peak_window[1] - peak_window[0]) + 1))
     return 7
 
@@ -65,13 +63,9 @@ async def predict_festival_sales(
         city_key = city.lower()
         business_key = business_type.lower()
 
-        festival_obj = (
-            festivals.get(festival_key, {}) if isinstance(festivals, dict) else {}
-        )
+        festival_obj = festivals.get(festival_key, {}) if isinstance(festivals, dict) else {}
         regional = (
-            (festival_obj.get("regional_variations") or {}).get(city_key, {})
-            if isinstance(festival_obj, dict)
-            else {}
+            (festival_obj.get("regional_variations") or {}).get(city_key, {}) if isinstance(festival_obj, dict) else {}
         )
         business_insights = (
             (festival_obj.get("business_insights") or {}).get(business_key, {})
@@ -125,15 +119,11 @@ async def predict_festival_sales(
         if settings.enable_timegpt:
             timegpt_result = await forecast_uplift(
                 historical_avg_daily_sales=historical_avg_daily_sales,
-                horizon_days=_estimated_window_days(
-                    _coerce_peak_window(regional.get("peak_shopping_window"))
-                ),
+                horizon_days=_estimated_window_days(_coerce_peak_window(regional.get("peak_shopping_window"))),
                 historical_series=historical_series,
             )
             if timegpt_result:
-                predicted_uplift = float(
-                    timegpt_result.get("expected_uplift_percent", predicted_uplift)
-                )
+                predicted_uplift = float(timegpt_result.get("expected_uplift_percent", predicted_uplift))
                 confidence = max(confidence, 0.7)
                 # Use the model_used from timegpt_result if available (indicates fallback)
                 timegpt_model = timegpt_result.get("model_used", "timegpt")
@@ -147,9 +137,7 @@ async def predict_festival_sales(
         festival_period = normal_period * (1 + predicted_uplift / 100.0)
 
         factors = {
-            "festival_strength": _strength_from_rating(
-                festival_obj.get("commercial_rating")
-            ),
+            "festival_strength": _strength_from_rating(festival_obj.get("commercial_rating")),
             "demand_multiplier": demand_multiplier,
             "top_categories": regional.get("top_categories", []),
             "key_products": business_insights.get("key_products", []),

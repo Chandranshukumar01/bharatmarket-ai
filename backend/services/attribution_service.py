@@ -46,9 +46,7 @@ class AttributionService:
                 "purchases": result["purchases"],
             }
 
-    async def calculate_attribution(
-        self, customer_id: str, model: str = "linear"
-    ) -> List[Dict[str, Any]]:
+    async def calculate_attribution(self, customer_id: str, model: str = "linear") -> List[Dict[str, Any]]:
         """Calculate revenue credit for each campaign in a customer's journey."""
         journey = await self.get_customer_journey(customer_id)
         if not journey or not journey["purchases"]:
@@ -123,9 +121,7 @@ class AttributionService:
         elif model == "time_decay":
             # Exponential decay based on time before purchase
             # We'll use the last purchase timestamp as reference
-            last_purchase_time = datetime.fromisoformat(
-                purchases[-1]["timestamp"].replace("Z", "+00:00")
-            )
+            last_purchase_time = datetime.fromisoformat(purchases[-1]["timestamp"].replace("Z", "+00:00"))
             weights = []
             for t in touchpoints:
                 t_time = datetime.fromisoformat(t["timestamp"].replace("Z", "+00:00"))

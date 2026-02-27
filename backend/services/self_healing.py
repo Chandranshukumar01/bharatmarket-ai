@@ -20,13 +20,13 @@ logger = logging.getLogger(__name__)
 class SelfHealingManager:
     """
     Automatically recover from common failures without human intervention.
-    
+
     Monitors:
     - Database connection pool exhaustion
     - Redis cache corruption
     - ChromaDB initialization failures
     - Memory pressure
-    
+
     Healing Actions:
     - Clear Redis cache
     - Refresh DB connection pool
@@ -47,7 +47,7 @@ class SelfHealingManager:
         """Start self-healing monitor."""
         if self._running:
             return
-        
+
         self._running = True
         self._task = asyncio.create_task(self._monitor_loop())
         logger.info("🩺 Self-healing monitor started (interval: %ds)", self.check_interval)
@@ -79,10 +79,10 @@ class SelfHealingManager:
         """Check all services and apply healing actions."""
         # Check database health
         await self._check_database()
-        
+
         # Check Redis health
         await self._check_redis()
-        
+
         # Check lazy-loaded services
         await self._check_lazy_services()
 
@@ -90,13 +90,14 @@ class SelfHealingManager:
         """Check and heal database connection issues."""
         try:
             from backend.db.session_v2 import check_database_health
+
             is_healthy = await check_database_health()
-            
+
             if not is_healthy:
                 await self._handle_failure("database", self._heal_database)
             else:
                 self._clear_failure("database")
-                
+
         except Exception as e:
             logger.warning(f"Database health check failed: {e}")
             await self._handle_failure("database", self._heal_database)
@@ -105,8 +106,9 @@ class SelfHealingManager:
         """Check and heal Redis issues."""
         try:
             from backend.services.clients import get_redis_client
+
             redis = get_redis_client()
-            
+
             if redis:
                 try:
                     redis.ping()
@@ -124,32 +126,29 @@ class SelfHealingManager:
                 service = loader._services.get(service_name)
                 if service is None:
                     # Service was initialized but is None (failed)
-                    await self._handle_failure(
-                        f"service:{service_name}",
-                        lambda: self._heal_service(service_name)
-                    )
+                    await self._handle_failure(f"service:{service_name}", lambda: self._heal_service(service_name))
 
     async def _handle_failure(self, service: str, heal_action):
         """Handle a service failure with cooldown and threshold."""
         now = datetime.now()
         last_heal = self.last_heal.get(service, datetime.min)
-        
+
         # Check cooldown
         if now - last_heal < self.heal_cooldown:
             logger.debug(f"{service} heal skipped - cooldown active")
             return
-        
+
         # Increment failure count
         self.failure_counts[service] = self.failure_counts.get(service, 0) + 1
         count = self.failure_counts[service]
-        
+
         logger.warning(f"{service} failure {count}/{self.failure_threshold}")
-        
+
         # Only heal after threshold reached
         if count >= self.failure_threshold:
             logger.info(f"🔧 Self-healing {service}...")
             self.last_heal[service] = now
-            
+
             try:
                 await heal_action()
                 self.failure_counts[service] = 0
@@ -166,6 +165,7 @@ class SelfHealingManager:
         """Heal database by refreshing connection pool."""
         try:
             from backend.services.db import engine
+
             if engine:
                 await engine.dispose()
                 logger.info("✅ Database connection pool refreshed")
@@ -177,18 +177,20 @@ class SelfHealingManager:
         """Heal Redis by clearing cache."""
         try:
             from backend.services.clients import get_redis_client
+
             redis = get_redis_client()
-            
+
             if redis:
                 # Clear all cache (aggressive but effective)
                 redis.flushdb()
                 logger.info("✅ Redis cache cleared")
-                
+
                 # Reinitialize Redis client
                 from backend.services.clients import _redis_client
+
                 global _redis_client
                 _redis_client = None  # Force reinit on next access
-                
+
         except Exception as e:
             logger.error(f"Redis healing failed: {e}")
             raise
@@ -204,9 +206,7 @@ class SelfHealingManager:
             "running": self._running,
             "check_interval_seconds": self.check_interval,
             "failure_counts": self.failure_counts.copy(),
-            "last_heal_times": {
-                k: v.isoformat() for k, v in self.last_heal.items()
-            },
+            "last_heal_times": {k: v.isoformat() for k, v in self.last_heal.items()},
             "threshold": self.failure_threshold,
             "cooldown_minutes": self.heal_cooldown.total_seconds() / 60,
         }

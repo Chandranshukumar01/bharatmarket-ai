@@ -25,7 +25,7 @@ def verify_admin(x_api_key: Optional[str] = Header(None)) -> bool:
 async def get_usage_report(admin: bool = Depends(verify_admin)):
     """
     Real-time usage and cost report.
-    
+
     Shows:
     - Daily API costs
     - Endpoint usage statistics
@@ -40,7 +40,7 @@ async def get_usage_report(admin: bool = Depends(verify_admin)):
 async def get_service_status(admin: bool = Depends(verify_admin)):
     """
     Status of lazy-loaded services.
-    
+
     Shows which services are initialized and available.
     """
     return {
@@ -51,26 +51,20 @@ async def get_service_status(admin: bool = Depends(verify_admin)):
 
 
 @router.post("/services/{service_name}/reset")
-async def reset_service(
-    service_name: str,
-    admin: bool = Depends(verify_admin)
-):
+async def reset_service(service_name: str, admin: bool = Depends(verify_admin)):
     """
     Force re-initialization of a lazy-loaded service.
-    
+
     Useful for recovering from transient failures.
     """
     if service_name not in loader._factories:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Service {service_name} not registered"
-        )
-    
+        raise HTTPException(status_code=404, detail=f"Service {service_name} not registered")
+
     loader.reset(service_name)
     return {
         "message": f"Service {service_name} marked for re-initialization",
         "status": "pending",
-        "next_access": "will trigger initialization"
+        "next_access": "will trigger initialization",
     }
 
 
@@ -80,13 +74,13 @@ async def detailed_health_check(admin: bool = Depends(verify_admin)):
     Detailed health check with all service states.
     """
     from backend.api.main import _check_redis, _check_neo4j, _check_postgres
-    
+
     redis_status = _check_redis()
     neo4j_status = _check_neo4j()
     postgres_status = await _check_postgres()
-    
+
     return {
-        "timestamp": __import__('datetime').datetime.now().isoformat(),
+        "timestamp": __import__("datetime").datetime.now().isoformat(),
         "core_dependencies": {
             "postgres": postgres_status,
             "redis": redis_status,

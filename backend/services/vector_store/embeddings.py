@@ -36,6 +36,7 @@ class GeminiEmbeddingService:
             return False
         try:
             import google.generativeai as genai
+
             genai.configure(api_key=self.settings.google_api_key)
             return True
         except ImportError:
@@ -60,7 +61,7 @@ class GeminiEmbeddingService:
 
             # Process in batches (free tier: 100 per call)
             for i in range(0, len(texts), self.batch_size):
-                batch = texts[i:i + self.batch_size]
+                batch = texts[i : i + self.batch_size]
 
                 def _embed_batch():
                     result = genai.embed_content(

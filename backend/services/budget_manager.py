@@ -21,26 +21,26 @@ class BudgetManager:
             "limit": 60,
             "window": "minute",
             "description": "AI Generation Requests",
-            "fallback_accuracy": "95% (Rule-based)"
+            "fallback_accuracy": "95% (Rule-based)",
         },
         "resend_emails": {
             "limit": 100,
             "window": "day",
             "description": "Transactional Emails",
-            "fallback_accuracy": "Queued"
+            "fallback_accuracy": "Queued",
         },
         "render_uptime": {
             "limit": 750,
             "window": "month",
             "description": "Server Uptime Hours",
-            "fallback_accuracy": "Sleep Mode"
+            "fallback_accuracy": "Sleep Mode",
         },
         "supabase_storage": {
             "limit": 500,
             "window": "total",
             "description": "Database Storage (MB)",
-            "fallback_accuracy": "Read-only"
-        }
+            "fallback_accuracy": "Read-only",
+        },
     }
 
     def __init__(self):
@@ -63,16 +63,18 @@ class BudgetManager:
             elif percentage >= 70:
                 level = "yellow"
 
-            status_list.append({
-                "service": service,
-                "used": used,
-                "limit": limit,
-                "percentage": round(percentage, 1),
-                "status": level,
-                "description": config["description"],
-                "fallback": config["fallback_accuracy"],
-                "window": config["window"]
-            })
+            status_list.append(
+                {
+                    "service": service,
+                    "used": used,
+                    "limit": limit,
+                    "percentage": round(percentage, 1),
+                    "status": level,
+                    "description": config["description"],
+                    "fallback": config["fallback_accuracy"],
+                    "window": config["window"],
+                }
+            )
         return status_list
 
     def check_and_increment(self, service: str) -> bool:

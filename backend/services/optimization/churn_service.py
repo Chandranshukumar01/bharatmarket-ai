@@ -26,9 +26,7 @@ class ChurnService:
     Focuses on margin-preserving retention for high-LTV customers.
     """
 
-    async def get_at_risk_high_value_customers(
-        self, business_id: UUID
-    ) -> List[Dict[str, Any]]:
+    async def get_at_risk_high_value_customers(self, business_id: UUID) -> List[Dict[str, Any]]:
         """Detects 'Champions' or 'Big Spenders' who haven't engaged in 30+ days."""
         async with get_async_session() as session:
             if session is None:
@@ -62,9 +60,7 @@ class ChurnService:
                     "name": c.name,
                     "last_active": c.last_order_at,
                     "total_revenue": c.total_revenue,
-                    "risk_level": "High"
-                    if (datetime.utcnow() - c.last_order_at).days > 60
-                    else "Medium",
+                    "risk_level": "High" if (datetime.utcnow() - c.last_order_at).days > 60 else "Medium",
                 }
                 for c in customers
             ]
@@ -97,9 +93,7 @@ class ChurnService:
             )
 
             # Customize for churn prevention
-            campaign["message"] = (
-                f"We miss you, {customer.name}! " + campaign["message"]
-            )
+            campaign["message"] = f"We miss you, {customer.name}! " + campaign["message"]
             campaign["offer_details"] = offer
             campaign["type"] = "retention_trigger"
 

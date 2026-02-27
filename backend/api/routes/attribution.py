@@ -32,17 +32,13 @@ async def get_customer_attribution(
 
 
 @router.get("/campaign/{campaign_id}/impact")
-async def get_campaign_impact(
-    campaign_id: str, service: AttributionService = Depends(get_attribution_service)
-):
+async def get_campaign_impact(campaign_id: str, service: AttributionService = Depends(get_attribution_service)):
     """Get the total attributed revenue impact for a campaign across all models."""
     return await service.get_campaign_revenue_impact(campaign_id)
 
 
 @router.get("/customer/{customer_id}/sankey")
-async def get_journey_sankey(
-    customer_id: str, service: AttributionService = Depends(get_attribution_service)
-):
+async def get_journey_sankey(customer_id: str, service: AttributionService = Depends(get_attribution_service)):
     """Get data formatted for a Sankey diagram visualization of the customer journey."""
     journey = await service.get_customer_journey(customer_id)
     if not journey:
@@ -76,8 +72,6 @@ async def get_journey_sankey(
             node_name = f"Product: {p['product']}"
             if node_name not in [n["name"] for n in nodes]:
                 nodes.append({"name": node_name})
-            links.append(
-                {"source": "Purchases", "target": node_name, "value": p["amount"]}
-            )
+            links.append({"source": "Purchases", "target": node_name, "value": p["amount"]})
 
     return {"nodes": nodes, "links": links}

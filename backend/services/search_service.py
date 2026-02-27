@@ -29,17 +29,15 @@ class SemanticSearchService:
         self.settings = get_settings()
         self.embedding_service = get_embedding_service()
         self.store = None
-        
+
         try:
             self.store = ChromaVectorStore()
         except RuntimeError as e:
             logger.warning(f"ChromaDB unavailable, vector search disabled: {e}")
             self.store = None
-        
+
         self.enabled = (
-            self.settings.enable_vector_search 
-            and self.embedding_service.is_available 
-            and self.store is not None
+            self.settings.enable_vector_search and self.embedding_service.is_available and self.store is not None
         )
 
     async def index_festivals(self) -> int:
@@ -97,7 +95,7 @@ class SemanticSearchService:
                     "festival": festival_key,
                     "name": festival_data.get("name", festival_key),
                     "tags": festival_data.get("tags", []),
-                }
+                },
             )
             documents.append(doc)
 
@@ -136,15 +134,9 @@ class SemanticSearchService:
             # Add cultural notes
             cultural = city_data.get("cultural_notes", {})
             if cultural:
-                text_parts.append(
-                    f"Color Preferences: {', '.join(cultural.get('color_preferences', []))}"
-                )
-                text_parts.append(
-                    f"Pricing Psychology: {cultural.get('pricing_psychology', '')}"
-                )
-                text_parts.append(
-                    f"Communication Style: {cultural.get('communication_style', '')}"
-                )
+                text_parts.append(f"Color Preferences: {', '.join(cultural.get('color_preferences', []))}")
+                text_parts.append(f"Pricing Psychology: {cultural.get('pricing_psychology', '')}")
+                text_parts.append(f"Communication Style: {cultural.get('communication_style', '')}")
 
             text = "\n".join(text_parts)
 
@@ -158,7 +150,7 @@ class SemanticSearchService:
                     "region": city_data.get("region", ""),
                     "tier": city_data.get("tier", 2),
                     "primary_language": city_data.get("primary_language", ""),
-                }
+                },
             )
             documents.append(doc)
 
@@ -227,7 +219,7 @@ class SemanticSearchService:
                     "business_type": business_type,
                     "language": language,
                     "created_at": campaign_data.get("created_at", ""),
-                }
+                },
             )
 
             count = await self._add_documents_async([doc])
@@ -350,8 +342,7 @@ class SemanticSearchService:
             embeddings = await self.embedding_service.embed_documents(texts)
 
             if not embeddings or len(embeddings) != len(documents):
-                logger.error(
-                    f"Embedding generation mismatch: {len(embeddings)} vs {len(documents)}")
+                logger.error(f"Embedding generation mismatch: {len(embeddings)} vs {len(documents)}")
                 return 0
 
             # Attach embeddings to documents

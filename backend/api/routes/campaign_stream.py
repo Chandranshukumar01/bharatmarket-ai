@@ -18,6 +18,7 @@ campaign_generators: Dict[str, asyncio.Queue] = {}
 
 class CampaignStatus(BaseModel):
     """Campaign generation status update."""
+
     campaign_id: str
     status: str  # "queued", "processing", "completed", "failed"
     progress: int  # 0-100
@@ -39,7 +40,7 @@ async def update_campaign_status(
     progress: int = 0,
     message: Optional[str] = None,
     result: Optional[Dict] = None,
-    error: Optional[str] = None
+    error: Optional[str] = None,
 ) -> None:
     """Update campaign status and notify SSE clients.
 
@@ -80,9 +81,7 @@ async def campaign_status_generator(campaign_id: str) -> AsyncGenerator[str, Non
             except asyncio.TimeoutError:
                 # Send keep-alive ping
                 loop_time = asyncio.get_event_loop().time()
-                yield (
-                    f"event: ping\ndata: {json.dumps({'time': str(loop_time)})}\n\n"
-                )
+                yield (f"event: ping\ndata: {json.dumps({'time': str(loop_time)})}\n\n")
                 continue
 
             # Send status update
@@ -128,18 +127,15 @@ async def campaign_stream(request: Request, campaign_id: str):
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",  # Disable nginx buffering
-        }
+        },
     )
 
 
 # Integration with campaign generation
 
+
 async def stream_campaign_generation(
-    campaign_id: str,
-    city: str,
-    festival: str,
-    business_type: str,
-    language: str
+    campaign_id: str, city: str, festival: str, business_type: str, language: str
 ) -> None:
     """Stream campaign generation progress updates.
 
@@ -157,46 +153,31 @@ async def stream_campaign_generation(
     """
     # Initial status
     await update_campaign_status(
-        campaign_id=campaign_id,
-        status="processing",
-        progress=0,
-        message="Initializing campaign generation..."
+        campaign_id=campaign_id, status="processing", progress=0, message="Initializing campaign generation..."
     )
 
     # Step 1: Loading configuration
     await asyncio.sleep(0.5)
     await update_campaign_status(
-        campaign_id=campaign_id,
-        status="processing",
-        progress=20,
-        message=f"Loading festival data for {festival}..."
+        campaign_id=campaign_id, status="processing", progress=20, message=f"Loading festival data for {festival}..."
     )
 
     # Step 2: Cultural validation
     await asyncio.sleep(0.5)
     await update_campaign_status(
-        campaign_id=campaign_id,
-        status="processing",
-        progress=40,
-        message="Validating cultural safety..."
+        campaign_id=campaign_id, status="processing", progress=40, message="Validating cultural safety..."
     )
 
     # Step 3: AI generation
     await asyncio.sleep(1.0)
     await update_campaign_status(
-        campaign_id=campaign_id,
-        status="processing",
-        progress=70,
-        message="Generating marketing content..."
+        campaign_id=campaign_id, status="processing", progress=70, message="Generating marketing content..."
     )
 
     # Step 4: Finalizing
     await asyncio.sleep(0.5)
     await update_campaign_status(
-        campaign_id=campaign_id,
-        status="processing",
-        progress=90,
-        message="Finalizing campaign..."
+        campaign_id=campaign_id, status="processing", progress=90, message="Finalizing campaign..."
     )
 
     # Complete
@@ -223,7 +204,7 @@ async def stream_campaign_generation(
         status="completed",
         progress=100,
         message="Campaign generated successfully!",
-        result=result
+        result=result,
     )
 
 

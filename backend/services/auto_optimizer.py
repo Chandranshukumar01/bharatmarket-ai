@@ -11,8 +11,8 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional, Tuple
+from datetime import datetime
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 
@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class CampaignPerformance:
     """Performance metrics for a single campaign."""
+
     campaign_id: int
     city: str
     festival: str
@@ -33,15 +34,16 @@ class CampaignPerformance:
     engagement_score: float
     roi: float
     timestamp: datetime
-    
+
     # Trend indicators
     ctr_trend: float = 0.0  # -1.0 to 1.0
     engagement_velocity: float = 0.0
-    
+
 
 @dataclass
 class OptimizationRecommendation:
     """A single optimization recommendation."""
+
     type: str  # targeting, creative, bidding, timing
     action: str
     reason: str
@@ -52,6 +54,7 @@ class OptimizationRecommendation:
 @dataclass
 class OptimizationResult:
     """Result of optimization analysis."""
+
     campaign_id: int
     status: str  # auto_optimized, recommendations_ready, insufficient_data
     confidence: float
@@ -62,44 +65,41 @@ class OptimizationResult:
 
 class CampaignPerformanceAnalyzer:
     """Analyzes campaign performance trends and generates insights."""
-    
+
     def __init__(self, min_samples: int = 10):
         self.min_samples = min_samples
-    
-    def calculate_trends(
-        self, 
-        performances: List[CampaignPerformance]
-    ) -> Dict[str, Any]:
+
+    def calculate_trends(self, performances: List[CampaignPerformance]) -> Dict[str, Any]:
         """Calculate performance trends from historical data."""
         if len(performances) < 2:
             return {"error": "Insufficient data for trend analysis"}
-        
+
         # Sort by timestamp
         sorted_perf = sorted(performances, key=lambda x: x.timestamp)
-        
+
         # Split into recent vs older (last 30% vs first 70%)
         split_idx = int(len(sorted_perf) * 0.7)
         recent = sorted_perf[split_idx:]
         older = sorted_perf[:split_idx]
-        
+
         if not recent or not older:
             return {"error": "Cannot split data for trend analysis"}
-        
+
         # Calculate metrics
         recent_ctr = np.mean([p.ctr for p in recent])
         older_ctr = np.mean([p.ctr for p in older])
         ctr_trend = (recent_ctr - older_ctr) / (older_ctr + 0.001)
-        
+
         recent_roi = np.mean([p.roi for p in recent])
         older_roi = np.mean([p.roi for p in older])
         roi_trend = (recent_roi - older_roi) / (older_roi + 0.001)
-        
+
         recent_engagement = np.mean([p.engagement_score for p in recent])
         recent_cpa = np.mean([p.cost_per_acquisition for p in recent])
-        
+
         # Volatility (standard deviation of ROI)
         roi_volatility = np.std([p.roi for p in sorted_perf])
-        
+
         return {
             "ctr_trend": round(ctr_trend, 3),
             "roi_trend": round(roi_trend, 3),
@@ -109,74 +109,70 @@ class CampaignPerformanceAnalyzer:
             "recent_cpa": round(recent_cpa, 2),
             "roi_volatility": round(roi_volatility, 3),
             "sample_count": len(sorted_perf),
-            "trend_direction": "improving" if roi_trend > 0.05 else ("declining" if roi_trend < -0.05 else "stable")
+            "trend_direction": "improving" if roi_trend > 0.05 else ("declining" if roi_trend < -0.05 else "stable"),
         }
-    
-    def detect_anomalies(
-        self, 
-        performances: List[CampaignPerformance]
-    ) -> List[Dict[str, Any]]:
+
+    def detect_anomalies(self, performances: List[CampaignPerformance]) -> List[Dict[str, Any]]:
         """Detect anomalous performance patterns."""
         if len(performances) < 5:
             return []
-        
+
         anomalies = []
         rois = [p.roi for p in performances]
         mean_roi = np.mean(rois)
         std_roi = np.std(rois)
-        
+
         for perf in performances[-5:]:  # Check last 5
             z_score = (perf.roi - mean_roi) / (std_roi + 0.001)
             if abs(z_score) > 2:  # 2 standard deviations
-                anomalies.append({
-                    "campaign_id": perf.campaign_id,
-                    "timestamp": perf.timestamp.isoformat(),
-                    "metric": "roi",
-                    "value": perf.roi,
-                    "z_score": round(z_score, 2),
-                    "severity": "high" if abs(z_score) > 3 else "medium"
-                })
-        
+                anomalies.append(
+                    {
+                        "campaign_id": perf.campaign_id,
+                        "timestamp": perf.timestamp.isoformat(),
+                        "metric": "roi",
+                        "value": perf.roi,
+                        "z_score": round(z_score, 2),
+                        "severity": "high" if abs(z_score) > 3 else "medium",
+                    }
+                )
+
         return anomalies
 
 
 class AutoOptimizer:
     """
     AI-powered campaign auto-optimizer.
-    
+
     Analyzes campaign performance and either:
     - Auto-applies optimizations (if confidence > 80%)
     - Generates recommendations for manual review
-    
+
     Runs continuously as a background task.
     """
-    
+
     def __init__(
-        self,
-        min_samples: int = 10,
-        auto_optimize_threshold: float = 0.8,
-        optimization_interval: int = 3600  # 1 hour
+        self, min_samples: int = 10, auto_optimize_threshold: float = 0.8, optimization_interval: int = 3600  # 1 hour
     ):
         self.min_samples = min_samples
         self.auto_optimize_threshold = auto_optimize_threshold
         self.optimization_interval = optimization_interval
-        
+
         self.analyzer = CampaignPerformanceAnalyzer(min_samples)
         self.optimization_history: List[Dict[str, Any]] = []
         self.running = False
         self._task: Optional[asyncio.Task] = None
-        
+
         logger.info("🤖 Auto-Optimizer initialized")
-    
+
     async def start(self):
         """Start the auto-optimizer background loop."""
         if self.running:
             return
-        
+
         self.running = True
         self._task = asyncio.create_task(self._optimization_loop())
         logger.info("🤖 Auto-Optimizer started")
-    
+
     async def stop(self):
         """Stop the auto-optimizer."""
         self.running = False
@@ -187,7 +183,7 @@ class AutoOptimizer:
             except asyncio.CancelledError:
                 pass
         logger.info("🤖 Auto-Optimizer stopped")
-    
+
     async def _optimization_loop(self):
         """Main optimization loop running every interval."""
         while self.running:
@@ -199,231 +195,219 @@ class AutoOptimizer:
             except Exception as e:
                 logger.error(f"Auto-optimizer cycle error: {e}")
                 await asyncio.sleep(300)  # 5 min retry
-    
+
     async def _run_optimization_cycle(self):
         """Run one optimization cycle across all active campaigns."""
         logger.debug("Running optimization cycle")
-        
+
         active_campaigns = await self._get_active_campaigns()
-        
+
         results = []
         for campaign_id in active_campaigns:
             try:
                 result = await self.analyze_and_optimize(campaign_id)
                 results.append(result)
-                
+
                 if result.status == "auto_optimized":
-                    logger.info(
-                        f"✅ Campaign {campaign_id} auto-optimized "
-                        f"({len(result.changes_applied)} changes)"
-                    )
-                
+                    logger.info(f"✅ Campaign {campaign_id} auto-optimized " f"({len(result.changes_applied)} changes)")
+
             except Exception as e:
                 logger.error(f"Failed to optimize campaign {campaign_id}: {e}")
-        
+
         logger.info(f"Optimization cycle complete: {len(results)} campaigns analyzed")
-    
-    async def analyze_and_optimize(
-        self, 
-        campaign_id: int
-    ) -> OptimizationResult:
+
+    async def analyze_and_optimize(self, campaign_id: int) -> OptimizationResult:
         """
         Analyze a single campaign and apply optimizations if appropriate.
-        
+
         Returns OptimizationResult with status and applied changes.
         """
         # Fetch performance data
         performances = await self._fetch_performance(campaign_id)
-        
+
         if len(performances) < self.min_samples:
             return OptimizationResult(
-                campaign_id=campaign_id,
-                status="insufficient_data",
-                confidence=0.0,
-                expected_improvement=0.0
+                campaign_id=campaign_id, status="insufficient_data", confidence=0.0, expected_improvement=0.0
             )
-        
+
         # Calculate trends
         trends = self.analyzer.calculate_trends(performances)
-        
+
         # Detect anomalies
         anomalies = self.analyzer.detect_anomalies(performances)
-        
+
         # Generate recommendations
-        recommendations = self._generate_recommendations(
-            campaign_id, trends, performances[-1], anomalies
-        )
-        
+        recommendations = self._generate_recommendations(campaign_id, trends, performances[-1], anomalies)
+
         # Calculate confidence
         confidence = self._calculate_confidence(recommendations, trends, len(performances))
-        
+
         # Auto-apply if confidence is high enough
         if confidence >= self.auto_optimize_threshold and recommendations:
             changes = await self._apply_optimizations(campaign_id, recommendations)
-            
-            self.optimization_history.append({
-                "campaign_id": campaign_id,
-                "timestamp": datetime.now().isoformat(),
-                "status": "auto_optimized",
-                "changes": changes,
-                "confidence": confidence,
-                "trends": trends
-            })
-            
-            expected_improvement = min(
-                sum(r.expected_impact for r in recommendations) * 0.5,
-                0.30  # Cap at 30%
+
+            self.optimization_history.append(
+                {
+                    "campaign_id": campaign_id,
+                    "timestamp": datetime.now().isoformat(),
+                    "status": "auto_optimized",
+                    "changes": changes,
+                    "confidence": confidence,
+                    "trends": trends,
+                }
             )
-            
+
+            expected_improvement = min(sum(r.expected_impact for r in recommendations) * 0.5, 0.30)  # Cap at 30%
+
             return OptimizationResult(
                 campaign_id=campaign_id,
                 status="auto_optimized",
                 confidence=confidence,
                 recommendations=recommendations,
                 changes_applied=changes,
-                expected_improvement=expected_improvement
+                expected_improvement=expected_improvement,
             )
-        
+
         return OptimizationResult(
             campaign_id=campaign_id,
             status="recommendations_ready",
             confidence=confidence,
             recommendations=recommendations,
-            expected_improvement=sum(r.expected_impact for r in recommendations)
+            expected_improvement=sum(r.expected_impact for r in recommendations),
         )
-    
+
     def _generate_recommendations(
-        self,
-        campaign_id: int,
-        trends: Dict[str, Any],
-        latest: CampaignPerformance,
-        anomalies: List[Dict[str, Any]]
+        self, campaign_id: int, trends: Dict[str, Any], latest: CampaignPerformance, anomalies: List[Dict[str, Any]]
     ) -> List[OptimizationRecommendation]:
         """Generate optimization recommendations based on analysis."""
         recommendations = []
-        
+
         # CTR declining? Adjust targeting
         ctr_trend = trends.get("ctr_trend", 0)
         if ctr_trend < -0.15:  # 15%+ decline
-            recommendations.append(OptimizationRecommendation(
-                type="targeting",
-                action="expand_audience_20_percent",
-                reason=f"CTR declining {abs(ctr_trend):.0%}, expand reach",
-                priority=5,
-                expected_impact=0.15
-            ))
+            recommendations.append(
+                OptimizationRecommendation(
+                    type="targeting",
+                    action="expand_audience_20_percent",
+                    reason=f"CTR declining {abs(ctr_trend):.0%}, expand reach",
+                    priority=5,
+                    expected_impact=0.15,
+                )
+            )
         elif ctr_trend < -0.05:  # 5%+ decline
-            recommendations.append(OptimizationRecommendation(
-                type="targeting",
-                action="refine_audience_segment",
-                reason=f"CTR declining {abs(ctr_trend):.0%}, refine targeting",
-                priority=3,
-                expected_impact=0.08
-            ))
-        
+            recommendations.append(
+                OptimizationRecommendation(
+                    type="targeting",
+                    action="refine_audience_segment",
+                    reason=f"CTR declining {abs(ctr_trend):.0%}, refine targeting",
+                    priority=3,
+                    expected_impact=0.08,
+                )
+            )
+
         # High engagement but low conversion? Fix CTA
         if latest.engagement_score > 0.7 and latest.conversion_rate < 0.02:
-            recommendations.append(OptimizationRecommendation(
-                type="creative",
-                action="strengthen_call_to_action",
-                reason="High engagement (70%+) but low conversion (<2%)",
-                priority=4,
-                expected_impact=0.20
-            ))
-        
+            recommendations.append(
+                OptimizationRecommendation(
+                    type="creative",
+                    action="strengthen_call_to_action",
+                    reason="High engagement (70%+) but low conversion (<2%)",
+                    priority=4,
+                    expected_impact=0.20,
+                )
+            )
+
         # Cost too high? Reduce bids
         if latest.cost_per_acquisition > 100:  # INR 100+ per acquisition
-            recommendations.append(OptimizationRecommendation(
-                type="bidding",
-                action="reduce_bid_15_percent",
-                reason=f"CPA high at ₹{latest.cost_per_acquisition:.0f}",
-                priority=4,
-                expected_impact=0.10
-            ))
-        
+            recommendations.append(
+                OptimizationRecommendation(
+                    type="bidding",
+                    action="reduce_bid_15_percent",
+                    reason=f"CPA high at ₹{latest.cost_per_acquisition:.0f}",
+                    priority=4,
+                    expected_impact=0.10,
+                )
+            )
+
         # Low engagement? Refresh creative
         if latest.engagement_score < 0.3 and trends.get("roi_trend", 0) < 0:
-            recommendations.append(OptimizationRecommendation(
-                type="creative",
-                action="refresh_creative_assets",
-                reason="Low engagement score (<30%) and declining ROI",
-                priority=5,
-                expected_impact=0.25
-            ))
-        
+            recommendations.append(
+                OptimizationRecommendation(
+                    type="creative",
+                    action="refresh_creative_assets",
+                    reason="Low engagement score (<30%) and declining ROI",
+                    priority=5,
+                    expected_impact=0.25,
+                )
+            )
+
         # Anomalies detected? Alert and pause
         if anomalies:
             severity = max(a["severity"] for a in anomalies)
             if severity == "high":
-                recommendations.append(OptimizationRecommendation(
-                    type="alert",
-                    action="pause_and_review",
-                    reason=f"High severity anomaly detected: {anomalies[0]['metric']}",
-                    priority=5,
-                    expected_impact=0.0
-                ))
-        
+                recommendations.append(
+                    OptimizationRecommendation(
+                        type="alert",
+                        action="pause_and_review",
+                        reason=f"High severity anomaly detected: {anomalies[0]['metric']}",
+                        priority=5,
+                        expected_impact=0.0,
+                    )
+                )
+
         # Sort by priority (highest first)
         recommendations.sort(key=lambda x: x.priority, reverse=True)
-        
+
         return recommendations
-    
+
     def _calculate_confidence(
-        self,
-        recommendations: List[OptimizationRecommendation],
-        trends: Dict[str, Any],
-        sample_count: int
+        self, recommendations: List[OptimizationRecommendation], trends: Dict[str, Any], sample_count: int
     ) -> float:
         """Calculate confidence score for auto-optimization."""
         base_confidence = 0.5
-        
+
         # Higher confidence with more data
         if sample_count >= 50:
             base_confidence += 0.15
         elif sample_count >= 20:
             base_confidence += 0.10
-        
+
         # Higher confidence with clear trends
         trend_direction = trends.get("trend_direction", "stable")
         if trend_direction == "declining":
             base_confidence += 0.15  # Clear problem to fix
-        
+
         # Higher confidence with strong recommendations
         if any(r.priority >= 4 for r in recommendations):
             base_confidence += 0.10
-        
+
         return min(base_confidence, 0.95)
-    
+
     async def _apply_optimizations(
-        self,
-        campaign_id: int,
-        recommendations: List[OptimizationRecommendation]
+        self, campaign_id: int, recommendations: List[OptimizationRecommendation]
     ) -> List[Dict[str, Any]]:
         """Apply optimization changes to a campaign."""
         changes = []
-        
+
         for rec in recommendations:
             if rec.type == "alert":
                 # Don't auto-apply alerts
                 continue
-            
+
             change_record = await self._execute_change(campaign_id, rec)
             if change_record:
                 changes.append(change_record)
-        
+
         return changes
-    
+
     async def _execute_change(
-        self,
-        campaign_id: int,
-        recommendation: OptimizationRecommendation
+        self, campaign_id: int, recommendation: OptimizationRecommendation
     ) -> Optional[Dict[str, Any]]:
         """Execute a single optimization change."""
         logger.info(
-            f"Applying optimization to campaign {campaign_id}: "
-            f"{recommendation.type} - {recommendation.action}"
+            f"Applying optimization to campaign {campaign_id}: " f"{recommendation.type} - {recommendation.action}"
         )
-        
+
         # In production, this would update the campaign in the database
         # For now, we log the intended change
         change_record = {
@@ -432,28 +416,29 @@ class AutoOptimizer:
             "action": recommendation.action,
             "applied_at": datetime.now().isoformat(),
             "reason": recommendation.reason,
-            "expected_impact": recommendation.expected_impact
+            "expected_impact": recommendation.expected_impact,
         }
-        
+
         # TODO: Actually update campaign settings in DB
         # await update_campaign_settings(campaign_id, recommendation)
-        
+
         return change_record
-    
+
     async def _get_active_campaigns(self) -> List[int]:
         """Fetch list of active campaign IDs from database."""
         from backend.services.db_models import CampaignRun
         from backend.db.session_v2 import get_async_session
-        
+
         if CampaignRun is None:
             return []
-        
+
         try:
             async with get_async_session() as session:
                 if session is None:
                     return []
-                
+
                 from sqlalchemy import select  # type: ignore
+
                 stmt = select(CampaignRun.id).where(CampaignRun.expected_roi > 0)
                 result = await session.execute(stmt)
                 campaign_ids = [row[0] for row in result.fetchall()]
@@ -461,33 +446,30 @@ class AutoOptimizer:
         except Exception as e:
             logger.warning(f"Failed to fetch active campaigns: {e}")
             return []
-    
-    async def _fetch_performance(
-        self, 
-        campaign_id: int
-    ) -> List[CampaignPerformance]:
+
+    async def _fetch_performance(self, campaign_id: int) -> List[CampaignPerformance]:
         """Fetch historical performance data for a campaign from database."""
         from backend.services.db_models import CampaignOutcome, CampaignRun
         from backend.db.session_v2 import get_async_session
-        
+
         if CampaignOutcome is None or CampaignRun is None:
             return []
-        
+
         try:
             async with get_async_session() as session:
                 if session is None:
                     return []
-                
+
                 from sqlalchemy import select  # type: ignore
-                
+
                 # Get campaign info for metadata
                 campaign_stmt = select(CampaignRun).where(CampaignRun.id == campaign_id)
                 campaign_result = await session.execute(campaign_stmt)
                 campaign = campaign_result.scalar_one_or_none()
-                
+
                 if not campaign:
                     return []
-                
+
                 # Get outcomes ordered by timestamp
                 outcome_stmt = (
                     select(CampaignOutcome)
@@ -496,7 +478,7 @@ class AutoOptimizer:
                 )
                 result = await session.execute(outcome_stmt)
                 outcomes = result.scalars().all()
-                
+
                 # Convert to CampaignPerformance objects
                 performances = []
                 for o in outcomes:
@@ -505,67 +487,65 @@ class AutoOptimizer:
                     conversion_rate = o.conversions / max(o.clicks, 1)
                     cost_per_acquisition = o.spend / max(o.conversions, 1)
                     roi = (o.revenue - o.spend) / max(o.spend, 1)
-                    
-                    performances.append(CampaignPerformance(
-                        campaign_id=campaign_id,
-                        city=campaign.city,
-                        festival=campaign.festival,
-                        business_type=campaign.business_type,
-                        budget=campaign.budget,
-                        ctr=ctr,
-                        conversion_rate=conversion_rate,
-                        cost_per_acquisition=cost_per_acquisition,
-                        engagement_score=o.engagement_score,
-                        roi=roi,
-                        timestamp=o.timestamp
-                    ))
-                
+
+                    performances.append(
+                        CampaignPerformance(
+                            campaign_id=campaign_id,
+                            city=campaign.city,
+                            festival=campaign.festival,
+                            business_type=campaign.business_type,
+                            budget=campaign.budget,
+                            ctr=ctr,
+                            conversion_rate=conversion_rate,
+                            cost_per_acquisition=cost_per_acquisition,
+                            engagement_score=o.engagement_score,
+                            roi=roi,
+                            timestamp=o.timestamp,
+                        )
+                    )
+
                 return performances
-                
+
         except Exception as e:
             logger.warning(f"Failed to fetch performance for campaign {campaign_id}: {e}")
             return []
-    
-    def get_optimization_history(
-        self,
-        campaign_id: Optional[int] = None,
-        limit: int = 100
-    ) -> List[Dict[str, Any]]:
+
+    def get_optimization_history(self, campaign_id: Optional[int] = None, limit: int = 100) -> List[Dict[str, Any]]:
         """Get optimization history, optionally filtered by campaign."""
         history = self.optimization_history
-        
+
         if campaign_id is not None:
             history = [h for h in history if h["campaign_id"] == campaign_id]
-        
+
         return history[-limit:]
-    
+
     # ==================== PROMPT OPTIMIZATION (Day 2) ====================
-    
+
     async def optimize_campaign_generation(self) -> Dict[str, Any]:
         """
         Daily optimization: Switch to winning prompt variant based on A/B test data.
-        
+
         Returns:
             Dict with optimization status and winner information
         """
         from backend.services.prompt_optimizer import get_prompt_optimizer
-        
+
         prompt_tester = get_prompt_optimizer()
         test_id = "campaign_generation"
-        
+
         # Get current winner from A/B test data
         winner = await prompt_tester.get_variant_performance(test_id, min_samples=10)
-        
+
         if not winner or not winner.get("winner"):
             return {
                 "status": "insufficient_data",
                 "message": "Need 10+ samples per variant for statistical significance",
-                "current_data": winner.get("variants", {})
+                "current_data": winner.get("variants", {}),
             }
-        
+
         winner_name = winner["winner"]["name"]
         winner_stats = await self._get_variant_stats(winner_name)
-        
+
         # Check if winner meets ROAS threshold (0.8 = 80% confidence)
         if winner_stats["avg_roas"] < self.auto_optimize_threshold:
             return {
@@ -573,75 +553,60 @@ class AutoOptimizer:
                 "winner": winner_name,
                 "roas": winner_stats["avg_roas"],
                 "threshold": self.auto_optimize_threshold,
-                "message": f"Winner {winner_name} has ROAS {winner_stats['avg_roas']:.2f}, below threshold {self.auto_optimize_threshold}"
+                "message": f"Winner {winner_name} has ROAS {winner_stats['avg_roas']:.2f}, below threshold {self.auto_optimize_threshold}",
             }
-        
+
         # Apply optimization: Update default variant in Redis
         await self._set_default_variant(test_id, winner_name)
-        
+
         return {
             "status": "optimized",
             "action": f"Switched default prompt to {winner_name}",
             "expected_improvement": f"{winner_stats['avg_roas']:.2f}x ROAS",
             "confidence": winner_stats["confidence"],
-            "winner_stats": winner_stats
+            "winner_stats": winner_stats,
         }
-    
+
     async def _get_variant_stats(self, variant_name: str) -> Dict[str, Any]:
         """Get detailed performance stats for a prompt variant."""
         from backend.services.db_models import PromptTestResult
         from backend.db.session_v2 import get_async_session
         from sqlalchemy import func, select  # type: ignore
-        
+
         if PromptTestResult is None:
-            return {
-                "avg_roas": 0,
-                "std_roas": 0,
-                "sample_size": 0,
-                "avg_conversion_rate": 0,
-                "confidence": 0
-            }
-        
+            return {"avg_roas": 0, "std_roas": 0, "sample_size": 0, "avg_conversion_rate": 0, "confidence": 0}
+
         try:
             async with get_async_session() as session:
                 if session is None:
                     return {"error": "Database not available"}
-                
-                stmt = (
-                    select(
-                        func.avg(PromptTestResult.roas).label("avg_roas"),
-                        func.stddev(PromptTestResult.roas).label("std_roas"),
-                        func.count(PromptTestResult.id).label("n"),
-                        func.avg(PromptTestResult.conversion_rate).label("avg_conv")
-                    )
-                    .where(PromptTestResult.variant_name == variant_name)
-                )
-                
+
+                stmt = select(
+                    func.avg(PromptTestResult.roas).label("avg_roas"),
+                    func.stddev(PromptTestResult.roas).label("std_roas"),
+                    func.count(PromptTestResult.id).label("n"),
+                    func.avg(PromptTestResult.conversion_rate).label("avg_conv"),
+                ).where(PromptTestResult.variant_name == variant_name)
+
                 result = await session.execute(stmt)
                 row = result.fetchone()
-                
+
                 if not row or row.n == 0:
-                    return {
-                        "avg_roas": 0,
-                        "std_roas": 0,
-                        "sample_size": 0,
-                        "avg_conversion_rate": 0,
-                        "confidence": 0
-                    }
-                
+                    return {"avg_roas": 0, "std_roas": 0, "sample_size": 0, "avg_conversion_rate": 0, "confidence": 0}
+
                 avg_roas = float(row.avg_roas or 0)
                 std_roas = float(row.std_roas or 0)
                 n = int(row.n)
                 avg_conv = float(row.avg_conv or 0)
-                
+
                 return {
                     "avg_roas": avg_roas,
                     "std_roas": std_roas,
                     "sample_size": n,
                     "avg_conversion_rate": avg_conv,
-                    "confidence": self._calculate_variant_confidence(n, std_roas)
+                    "confidence": self._calculate_variant_confidence(n, std_roas),
                 }
-                
+
         except Exception as e:
             logger.warning(f"Failed to get variant stats: {e}")
             return {
@@ -650,9 +615,9 @@ class AutoOptimizer:
                 "sample_size": 0,
                 "avg_conversion_rate": 0,
                 "confidence": 0,
-                "error": str(e)
+                "error": str(e),
             }
-    
+
     def _calculate_variant_confidence(self, n: int, std: float) -> float:
         """Calculate statistical confidence for variant selection (simplified)."""
         if n < 10:
@@ -661,60 +626,52 @@ class AutoOptimizer:
             return 0.5  # Low confidence
         elif n < 30:
             return 0.7  # Medium confidence
-        
+
         if std == 0:
             return 0.99  # Perfect consistency
-        
+
         # Coefficient of variation (lower is more consistent)
         cv = std / max(n, 1)
         return max(0.7, min(0.99, 1.0 - cv))
-    
+
     async def _set_default_variant(self, test_id: str, variant_name: str):
         """Update configuration to use winning variant (stored in Redis)."""
         try:
             from backend.services.redis_service import redis_client
-            
-            await redis_client.set(
-                f"prompt_variant_default:{test_id}",
-                variant_name,
-                ex=86400  # 24 hour cache
-            )
-            
+
+            await redis_client.set(f"prompt_variant_default:{test_id}", variant_name, ex=86400)  # 24 hour cache
+
             # Also store timestamp
-            await redis_client.set(
-                f"prompt_variant_updated:{test_id}",
-                datetime.utcnow().isoformat(),
-                ex=86400
-            )
-            
+            await redis_client.set(f"prompt_variant_updated:{test_id}", datetime.utcnow().isoformat(), ex=86400)
+
             logger.info(f"🎯 Default prompt variant set to: {variant_name}")
-            
+
         except Exception as e:
             logger.warning(f"Failed to set default variant in Redis: {e}")
             # Continue without Redis - not critical
-    
+
     async def get_current_default_variant(self, test_id: str = "campaign_generation") -> str:
         """Get the current default variant from Redis or return 'basic'."""
         try:
             from backend.services.redis_service import redis_client
-            
+
             variant = await redis_client.get(f"prompt_variant_default:{test_id}")
             return variant or "basic"
-            
+
         except Exception:
             return "basic"
-    
+
     async def get_all_variant_stats(self) -> Dict[str, Any]:
         """Get performance stats for all prompt variants."""
         from backend.services.prompt_optimizer import get_prompt_optimizer
-        
+
         prompt_tester = get_prompt_optimizer()
         variants = prompt_tester.get_all_variants("campaign_generation")
-        
+
         stats = {}
         for variant in variants:
             stats[variant.name] = await self._get_variant_stats(variant.name)
-        
+
         return stats
 
 

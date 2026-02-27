@@ -2,6 +2,7 @@
 # Install via: pip install -r requirements/base.txt
 
 # Web framework
+fastapi>=0.104.0,<0.110.0
 fastapi-cache2==0.2.1
 redis>=5.0.0
 prometheus-fastapi-instrumentator>=6.0.0
@@ -60,3 +61,6 @@ PyJWT==2.8.0
 resend>=2.0.0
 reportlab>=4.0.0
 email-validator>=2.0.0
+
+# Webhook verification (Svix - Resend uses this)
+svix>=1.0.0

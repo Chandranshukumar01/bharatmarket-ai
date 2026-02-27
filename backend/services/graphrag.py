@@ -16,9 +16,7 @@ GRAPHRAG_QUERIES = Counter(
 )
 
 
-def _fetch_from_neo4j(
-    driver, city: str, festival: str, business_type: str
-) -> Optional[Dict[str, Any]]:
+def _fetch_from_neo4j(driver, city: str, festival: str, business_type: str) -> Optional[Dict[str, Any]]:
     """Execute Cypher query to get real graph context."""
     query = """
     MATCH (c:City {name: $city})
@@ -39,9 +37,7 @@ def _fetch_from_neo4j(
     """
     try:
         with driver.session() as session:
-            result = session.run(
-                query, city=city, festival=festival, business_type=business_type
-            ).single()
+            result = session.run(query, city=city, festival=festival, business_type=business_type).single()
             if result:
                 return {
                     "city": result["city"],
@@ -60,9 +56,7 @@ def _fetch_from_neo4j(
     return None
 
 
-def get_festival_graph_context(
-    *, city: str, festival: str, business_type: str
-) -> Dict[str, Any]:
+def get_festival_graph_context(*, city: str, festival: str, business_type: str) -> Dict[str, Any]:
     """Fetch GraphRAG context. Tries Neo4j first, falls back to simulation."""
     # 1. Try Neo4j
     driver = get_neo4j_driver()

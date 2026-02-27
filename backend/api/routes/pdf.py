@@ -87,9 +87,7 @@ async def download_sample_campaign_report(
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": "attachment; filename=sample-campaign-report.pdf"
-        },
+        headers={"Content-Disposition": "attachment; filename=sample-campaign-report.pdf"},
     )
 
 

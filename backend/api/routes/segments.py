@@ -72,9 +72,7 @@ async def list_segments(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post(
-    "/", response_model=CustomerSegmentResponse, status_code=status.HTTP_201_CREATED
-)
+@router.post("/", response_model=CustomerSegmentResponse, status_code=status.HTTP_201_CREATED)
 async def create_segment(
     segment_data: CustomerSegmentCreate,
     service: SegmentationService = Depends(get_segmentation_service),
@@ -103,9 +101,7 @@ async def get_segment(
     segment = await service.db.get(SegmentModel, segment_id)
 
     if not segment or segment.business_id != business_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Segment not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Segment not found")
 
     return segment
 

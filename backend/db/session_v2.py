@@ -13,7 +13,6 @@ from typing import AsyncGenerator
 
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import (
-    create_async_engine,
     AsyncSession,
     async_sessionmaker,
 )
@@ -44,11 +43,8 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
     Dependency for FastAPI - provides database session with timeout handling.
     """
     if engine is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Database not configured"
-        )
-    
+        raise HTTPException(status_code=503, detail="Database not configured")
+
     async with AsyncSessionLocal() as session:
         try:
             yield session
@@ -66,11 +62,8 @@ async def get_db_with_timeout(timeout_seconds: float = 6.0):
     Context manager with explicit timeout for critical operations.
     """
     if engine is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Database not configured"
-        )
-    
+        raise HTTPException(status_code=503, detail="Database not configured")
+
     try:
         async with asyncio.timeout(timeout_seconds):
             async with AsyncSessionLocal() as session:
@@ -78,16 +71,10 @@ async def get_db_with_timeout(timeout_seconds: float = 6.0):
                 await session.commit()
     except asyncio.TimeoutError:
         logger.error(f"Database operation timed out after {timeout_seconds}s")
-        raise HTTPException(
-            status_code=503,
-            detail="Database temporarily unavailable. Please retry."
-        )
+        raise HTTPException(status_code=503, detail="Database temporarily unavailable. Please retry.")
     except (OperationalError, SATimeoutError) as e:
         logger.error(f"Database error: {e}")
-        raise HTTPException(
-            status_code=503,
-            detail="Database connection failed."
-        )
+        raise HTTPException(status_code=503, detail="Database connection failed.")
 
 
 # Health check function
@@ -97,11 +84,12 @@ async def check_database_health() -> bool:
     """
     if engine is None:
         return False
-    
+
     try:
         async with asyncio.timeout(2.0):
             async with AsyncSessionLocal() as session:
                 from sqlalchemy import text
+
                 result = await session.execute(text("SELECT 1"))
                 return result.scalar() == 1
     except Exception as e:

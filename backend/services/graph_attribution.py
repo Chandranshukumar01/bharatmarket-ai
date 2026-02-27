@@ -18,18 +18,10 @@ async def init_attribution_schema():
 
     with driver.session() as session:
         # Constraints for uniqueness
-        session.run(
-            "CREATE CONSTRAINT IF NOT EXISTS FOR (c:Customer) REQUIRE c.id IS UNIQUE"
-        )
-        session.run(
-            "CREATE CONSTRAINT IF NOT EXISTS FOR (ca:Campaign) REQUIRE ca.id IS UNIQUE"
-        )
-        session.run(
-            "CREATE CONSTRAINT IF NOT EXISTS FOR (p:Product) REQUIRE p.id IS UNIQUE"
-        )
-        session.run(
-            "CREATE CONSTRAINT IF NOT EXISTS FOR (pu:Purchase) REQUIRE pu.id IS UNIQUE"
-        )
+        session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (c:Customer) REQUIRE c.id IS UNIQUE")
+        session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (ca:Campaign) REQUIRE ca.id IS UNIQUE")
+        session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (p:Product) REQUIRE p.id IS UNIQUE")
+        session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (pu:Purchase) REQUIRE pu.id IS UNIQUE")
 
         # Indexes for performance
         session.run("CREATE INDEX IF NOT EXISTS FOR (c:Customer) ON (c.email)")

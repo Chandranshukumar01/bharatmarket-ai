@@ -24,9 +24,7 @@ class PricingEngine:
         # Margin floor: never discount more than this percentage
         self.max_discount_limit = 35.0
 
-    async def get_recommended_offer(
-        self, segment_name: str, business_id: UUID
-    ) -> Dict[str, Any]:
+    async def get_recommended_offer(self, segment_name: str, business_id: UUID) -> Dict[str, Any]:
         """Get recommended offer based on segment behavior and A/B testing.
 
         Rules:
@@ -120,15 +118,12 @@ class PricingEngine:
             "value": 15,
             "label": "15% Welcome Discount",
             "reason": (
-                "Market-standard fallback for unsegmented traffic, "
-                "balancing acquisition volume and retail margins."
+                "Market-standard fallback for unsegmented traffic, " "balancing acquisition volume and retail margins."
             ),
         }
 
     async def _initialize_default_test(self, session, business_id: UUID) -> ABTest:
-        test = ABTest(
-            business_id=business_id, name="General Pricing Experiment", status="active"
-        )
+        test = ABTest(business_id=business_id, name="General Pricing Experiment", status="active")
         session.add(test)
         await session.flush()
 
@@ -155,9 +150,7 @@ class PricingEngine:
         await session.commit()
         return test
 
-    async def _optimize_test(
-        self, session, test: ABTest, variants: List[ABTestVariant]
-    ):
+    async def _optimize_test(self, session, test: ABTest, variants: List[ABTestVariant]):
         """Analyze results and promote winner."""
 
         # Calculate conversion rates
@@ -170,9 +163,7 @@ class PricingEngine:
         test.winner_variant_id = winner.id
         # We keep status active so it keeps using the winner
         await session.commit()
-        logger.info(
-            f"💰 Optimized pricing for business {test.business_id}. Winner Variant: {winner.id}"
-        )
+        logger.info(f"💰 Optimized pricing for business {test.business_id}. Winner Variant: {winner.id}")
 
 
 _pricing_engine: Optional[PricingEngine] = None

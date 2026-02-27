@@ -47,9 +47,7 @@ class ChromaVectorStore(VectorStore):
         filters: Optional[Dict[str, Any]] = None,
     ) -> List[VectorDocument]:
         try:
-            results = self.collection.query(
-                query_texts=[query_text], n_results=n_results, where=filters
-            )
+            results = self.collection.query(query_texts=[query_text], n_results=n_results, where=filters)
         except Exception as e:
             logger.error(f"Chroma query failed: {e}")
             return []
@@ -63,9 +61,7 @@ class ChromaVectorStore(VectorStore):
                     id=results["ids"][0][i],
                     text=results["documents"][0][i],
                     metadata=results["metadatas"][0][i] if results["metadatas"] else {},
-                    distance=results["distances"][0][i]
-                    if results["distances"]
-                    else None,
+                    distance=results["distances"][0][i] if results["distances"] else None,
                 )
                 documents.append(doc)
 

@@ -18,8 +18,10 @@ router = APIRouter(prefix="/developer", tags=["developer"])
 
 # ============ Pydantic Models ============
 
+
 class SDKDownloadRequest(BaseModel):
     """Request to generate an SDK."""
+
     language: str = Field(..., description="Programming language (python, javascript, php, go)")
     version: str = Field(default="latest", description="SDK version")
     api_key: Optional[str] = Field(None, description="API key to embed in SDK")
@@ -27,6 +29,7 @@ class SDKDownloadRequest(BaseModel):
 
 class SDKInfo(BaseModel):
     """SDK information response."""
+
     language: str
     version: str
     code: str
@@ -37,6 +40,7 @@ class SDKInfo(BaseModel):
 
 class APIEndpointInfo(BaseModel):
     """API endpoint information."""
+
     path: str
     method: str
     summary: str
@@ -49,6 +53,7 @@ class APIEndpointInfo(BaseModel):
 
 class PlaygroundSession(BaseModel):
     """Interactive playground session."""
+
     session_id: str
     api_key: Optional[str]
     base_url: str = "https://api.bharatmarket.ai"
@@ -57,6 +62,7 @@ class PlaygroundSession(BaseModel):
 
 class CodeExample(BaseModel):
     """Code example for a specific use case."""
+
     title: str
     description: str
     language: str
@@ -273,8 +279,7 @@ if __name__ == "__main__":
     forecast = client.get_forecast(city="Mumbai", days=30)
     print(f"Sales forecast: {forecast}")
 ''',
-
-    "javascript": '''/**
+    "javascript": """/**
  * BharatMarket AI JavaScript SDK
  * 
  * Official JavaScript/TypeScript client for BharatMarket AI API.
@@ -417,9 +422,8 @@ if (typeof module !== 'undefined' && module.exports) {
 if (typeof window !== 'undefined') {
   window.BharatMarketClient = BharatMarketClient;
 }
-''',
-
-    "php": '''<?php
+""",
+    "php": """<?php
 /**
  * BharatMarket AI PHP SDK
  * 
@@ -546,9 +550,8 @@ class BharatMarketClient {
         return $this->request("/api/v1/campaigns/templates/$city/$festival", 'GET');
     }
 }
-''',
-
-    "go": '''// BharatMarket AI Go SDK
+""",
+    "go": """// BharatMarket AI Go SDK
 //
 // Official Go client for BharatMarket AI API.
 //
@@ -685,17 +688,18 @@ func (c *Client) GenerateCampaign(ctx context.Context, req GenerateCampaignReque
     
     return &result, nil
 }
-''',
+""",
 }
 
 
 # ============ API Endpoints ============
 
+
 @router.post("/sdk", response_model=SDKInfo)
 async def generate_sdk(request: SDKDownloadRequest):
     """
     Generate a custom SDK for your preferred programming language.
-    
+
     Available languages:
     - **python**: Full-featured async/sync client
     - **javascript**: Browser and Node.js compatible
@@ -703,28 +707,28 @@ async def generate_sdk(request: SDKDownloadRequest):
     - **go**: Production-ready Go client
     """
     language = request.language.lower()
-    
+
     if language not in SDK_TEMPLATES:
         raise HTTPException(
             status_code=400,
-            detail=f"Language '{request.language}' not supported. Available: {list(SDK_TEMPLATES.keys())}"
+            detail=f"Language '{request.language}' not supported. Available: {list(SDK_TEMPLATES.keys())}",
         )
-    
+
     code = SDK_TEMPLATES[language]
-    
+
     # Embed API key if provided (for copy-paste convenience)
     if request.api_key:
-        code = code.replace('your_api_key_here', request.api_key)
-        code = code.replace('your_key', request.api_key)
-        code = code.replace('your_api_key', request.api_key)
-    
+        code = code.replace("your_api_key_here", request.api_key)
+        code = code.replace("your_key", request.api_key)
+        code = code.replace("your_api_key", request.api_key)
+
     installation_commands = {
         "python": "pip install bharatmarket-ai",
         "javascript": "npm install @bharatmarket/ai",
         "php": "composer require bharatmarket/ai",
         "go": "go get github.com/bharatmarket/ai-go",
     }
-    
+
     examples = [
         {
             "title": "Generate Campaign",
@@ -739,24 +743,22 @@ async def generate_sdk(request: SDKDownloadRequest):
             "description": "Check content for cultural appropriateness",
         },
     ]
-    
+
     return SDKInfo(
         language=language,
         version=request.version,
         code=code,
         installation=installation_commands.get(language, f"Install {language} SDK"),
         documentation_url=f"https://docs.bharatmarket.ai/sdks/{language}",
-        examples=examples
+        examples=examples,
     )
 
 
 @router.get("/playground", response_model=PlaygroundSession)
-async def api_playground(
-    api_key: Optional[str] = Query(None, description="Optional API key for testing")
-):
+async def api_playground(api_key: Optional[str] = Query(None, description="Optional API key for testing")):
     """
     Interactive API playground with try-it-now functionality.
-    
+
     Test API endpoints directly from the documentation.
     """
     endpoints = [
@@ -777,15 +779,15 @@ async def api_playground(
                 "budget": 25000,
                 "festival": "Diwali",
                 "languages": ["en", "hi"],
-                "tone": "festive"
+                "tone": "festive",
             },
             response_example={
                 "campaign_plan": {"timeline": {}, "budget_allocation": {}},
                 "templates": {"whatsapp": {}, "sms": {}},
                 "cultural_validation": {"score": 0.92, "checks_passed": ["festival_appropriate"]},
-                "expected_roi": {"predicted": 2.8, "confidence": 0.85}
+                "expected_roi": {"predicted": 2.8, "confidence": 0.85},
             },
-            try_it_url="/api/v1/campaigns/generate"
+            try_it_url="/api/v1/campaigns/generate",
         ),
         APIEndpointInfo(
             path="/api/v1/predictions",
@@ -797,17 +799,9 @@ async def api_playground(
                 {"name": "metric", "type": "string", "required": False, "default": "sales"},
                 {"name": "days", "type": "integer", "required": False, "default": 30},
             ],
-            request_example={
-                "city": "Mumbai",
-                "metric": "sales",
-                "days": 30
-            },
-            response_example={
-                "forecast": [],
-                "confidence": 0.88,
-                "trend": "upward"
-            },
-            try_it_url="/api/v1/predictions"
+            request_example={"city": "Mumbai", "metric": "sales", "days": 30},
+            response_example={"forecast": [], "confidence": 0.88, "trend": "upward"},
+            try_it_url="/api/v1/predictions",
         ),
         APIEndpointInfo(
             path="/api/v1/campaigns/validate-cultural",
@@ -819,17 +813,9 @@ async def api_playground(
                 {"name": "festival", "type": "string", "required": True},
                 {"name": "content", "type": "string", "required": True},
             ],
-            request_example={
-                "city": "Mumbai",
-                "festival": "Diwali",
-                "content": "Celebrate with our festival offers!"
-            },
-            response_example={
-                "is_appropriate": True,
-                "score": 0.95,
-                "recommendations": []
-            },
-            try_it_url="/api/v1/campaigns/validate-cultural"
+            request_example={"city": "Mumbai", "festival": "Diwali", "content": "Celebrate with our festival offers!"},
+            response_example={"is_appropriate": True, "score": 0.95, "recommendations": []},
+            try_it_url="/api/v1/campaigns/validate-cultural",
         ),
         APIEndpointInfo(
             path="/api/v1/health",
@@ -838,30 +824,24 @@ async def api_playground(
             description="Check API status",
             parameters=[],
             request_example=None,
-            response_example={
-                "status": "healthy",
-                "dependencies": {"postgres": "ok", "redis": "ok"}
-            },
-            try_it_url="/api/v1/health"
+            response_example={"status": "healthy", "dependencies": {"postgres": "ok", "redis": "ok"}},
+            try_it_url="/api/v1/health",
         ),
     ]
-    
+
     return PlaygroundSession(
-        session_id="demo-session",
-        api_key=api_key,
-        base_url="https://api.bharatmarket.ai",
-        endpoints=endpoints
+        session_id="demo-session", api_key=api_key, base_url="https://api.bharatmarket.ai", endpoints=endpoints
     )
 
 
 @router.get("/examples")
 async def get_code_examples(
     language: Optional[str] = Query(None, description="Filter by language"),
-    use_case: Optional[str] = Query(None, description="Filter by use case (campaign, forecast, validation)")
+    use_case: Optional[str] = Query(None, description="Filter by use case (campaign, forecast, validation)"),
 ):
     """
     Get ready-to-use code examples for common use cases.
-    
+
     Examples are production-ready and copy-paste friendly.
     """
     examples = [
@@ -869,7 +849,7 @@ async def get_code_examples(
             title="Quick Campaign Generation",
             description="Generate your first campaign in 3 lines",
             language="python",
-            code='''from bharatmarket import BharatMarketClient
+            code="""from bharatmarket import BharatMarketClient
 
 client = BharatMarketClient(api_key="your_key")
 campaign = client.generate_campaign(
@@ -878,14 +858,14 @@ campaign = client.generate_campaign(
     budget=25000
 )
 print(campaign["templates"]["whatsapp"]["en"])
-''',
-            output_preview='🎉 Special Diwali Offer! Get 20% off on all jewelry...'
+""",
+            output_preview="🎉 Special Diwali Offer! Get 20% off on all jewelry...",
         ),
         CodeExample(
             title="Batch Campaign Generation",
             description="Generate campaigns for multiple cities",
             language="python",
-            code='''from bharatmarket import BharatMarketClient
+            code="""from bharatmarket import BharatMarketClient
 import asyncio
 
 client = BharatMarketClient(api_key="your_key")
@@ -904,14 +884,14 @@ tasks = [
 campaigns = await asyncio.gather(*tasks)
 for city, campaign in zip(cities, campaigns):
     print(f"{city}: ROI {campaign['expected_roi']['predicted']}x")
-''',
-            output_preview='Mumbai: ROI 2.8x\nDelhi: ROI 3.1x\nBangalore: ROI 2.5x\nChennai: ROI 2.9x'
+""",
+            output_preview="Mumbai: ROI 2.8x\nDelhi: ROI 3.1x\nBangalore: ROI 2.5x\nChennai: ROI 2.9x",
         ),
         CodeExample(
             title="Sales Forecasting",
             description="Get AI-powered sales predictions",
             language="javascript",
-            code='''const { BharatMarketClient } = require('@bharatmarket/ai');
+            code="""const { BharatMarketClient } = require('@bharatmarket/ai');
 
 const client = new BharatMarketClient({ apiKey: 'your_key' });
 
@@ -928,14 +908,14 @@ async function getForecast() {
 }
 
 getForecast();
-''',
-            output_preview='Expected uplift: 35%\nConfidence: 0.88'
+""",
+            output_preview="Expected uplift: 35%\nConfidence: 0.88",
         ),
         CodeExample(
             title="Cultural Validation",
             description="Validate content before publishing",
             language="php",
-            code='''<?php
+            code="""<?php
 require_once 'vendor/autoload.php';
 
 use BharatMarket\\Client;
@@ -954,42 +934,31 @@ if ($result['is_appropriate']) {
 } else {
     echo "⚠️ Issues found: " . implode(', ', $result['issues']);
 }
-''',
-            output_preview='✅ Content is culturally appropriate\nScore: 0.94'
+""",
+            output_preview="✅ Content is culturally appropriate\nScore: 0.94",
         ),
     ]
-    
+
     # Filter by language if specified
     if language:
-        language_map = {
-            "python": "python",
-            "javascript": "javascript",
-            "js": "javascript",
-            "php": "php"
-        }
+        language_map = {"python": "python", "javascript": "javascript", "js": "javascript", "php": "php"}
         target_lang = language_map.get(language.lower(), language.lower())
         examples = [e for e in examples if e.language == target_lang]
-    
+
     # Filter by use case if specified
     if use_case:
         use_case_map = {
             "campaign": ["Campaign", "Batch Campaign"],
             "forecast": ["Forecast", "Prediction"],
-            "validation": ["Validation", "Validate"]
+            "validation": ["Validation", "Validate"],
         }
         keywords = use_case_map.get(use_case.lower(), [use_case])
-        examples = [
-            e for e in examples 
-            if any(kw in e.title or kw in e.description for kw in keywords)
-        ]
-    
+        examples = [e for e in examples if any(kw in e.title or kw in e.description for kw in keywords)]
+
     return {
         "examples": examples,
         "total": len(examples),
-        "filters_applied": {
-            "language": language,
-            "use_case": use_case
-        }
+        "filters_applied": {"language": language, "use_case": use_case},
     }
 
 
@@ -1006,18 +975,18 @@ async def developer_status():
             "api_reference": "https://docs.bharatmarket.ai/api",
             "sdks": "https://docs.bharatmarket.ai/sdks",
             "examples": "https://docs.bharatmarket.ai/examples",
-            "webhooks": "https://docs.bharatmarket.ai/webhooks"
+            "webhooks": "https://docs.bharatmarket.ai/webhooks",
         },
         "support": {
             "email": "dev-support@bharatmarket.ai",
             "slack": "https://bharatmarket-ai.slack.com",
             "github": "https://github.com/bharatmarket-ai",
-            "status_page": "https://status.bharatmarket.ai"
+            "status_page": "https://status.bharatmarket.ai",
         },
         "getting_started": [
             "1. Get your API key from /admin",
             "2. Download SDK: POST /developer/sdk",
             "3. Try examples: GET /developer/examples",
-            "4. Test in playground: GET /developer/playground"
-        ]
+            "4. Test in playground: GET /developer/playground",
+        ],
     }

@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 try:
     import pydantic
@@ -77,30 +80,30 @@ def get_chroma_client(persist_directory: Optional[str] = None):
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", category=UserWarning, module="pydantic")
             import chromadb  # type: ignore
-        print("✅ chromadb imported successfully")
+        logger.info("✅ chromadb imported successfully")
     except Exception as e:
         # If it's the specific Pydantic V2 "non-annotated attribute" error,
         # we still try to proceed or log it as a known environment conflict.
         err_msg = str(e)
         if "non-annotated attribute" in err_msg:
-            print(f"⚠️ chromadb import Warning (Pydantic V2 Conflict): {err_msg}")
+            logger.warning(f"⚠️ chromadb import Warning (Pydantic V2 Conflict): {err_msg}")
             # Note: The import might have actually partially succeeded or failed.
             # We return None to trigger MemoryVectorStore fallback.
         else:
-            print(f"❌ chromadb import failed: {e}")
+            logger.error(f"❌ chromadb import failed: {e}")
         return None
 
     persist_dir = persist_directory or settings.chroma_persist_directory
-    print(f"📂 Chroma Persist Dir: {persist_dir}")
+    logger.info(f"📂 Chroma Persist Dir: {persist_dir}")
     try:
         # Graceful degradation for Environment incompatibilities (e.g. Python <-> Chroma)
         try:
             return chromadb.PersistentClient(path=persist_dir)
         except Exception as e:
-            print(f"❌ Chroma client creation failed (Environment Issue): {e}")
+            logger.error(f"❌ Chroma client creation failed (Environment Issue): {e}")
             return None
     except Exception as e:
-        print(f"❌ Chroma client creation failed: {e}")
+        logger.error(f"❌ Chroma client creation failed: {e}")
         return None
 
 

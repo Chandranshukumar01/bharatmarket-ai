@@ -26,13 +26,14 @@ from pydantic import BaseModel
 
 class APIVersion(str, Enum):
     """Supported API versions."""
+
     V1 = "1"
     V2 = "2"
 
 
 class VersionConfig:
     """Configuration for each API version."""
-    
+
     VERSIONS = {
         APIVersion.V1: {
             "status": "stable",
@@ -51,6 +52,7 @@ class VersionConfig:
 
 class VersionInfo(BaseModel):
     """Version information response."""
+
     current: str
     supported: list[str]
     latest: str
@@ -61,7 +63,7 @@ class VersionInfo(BaseModel):
 def get_api_version(request: Request) -> APIVersion:
     """
     Determine API version from request.
-    
+
     Priority:
     1. X-API-Version header
     2. URL path prefix (/api/v1/, /api/v2/)
@@ -73,18 +75,15 @@ def get_api_version(request: Request) -> APIVersion:
         try:
             return APIVersion(header_version)
         except ValueError:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid API version: {header_version}. Supported: 1, 2"
-            )
-    
+            raise HTTPException(status_code=400, detail=f"Invalid API version: {header_version}. Supported: 1, 2")
+
     # Check URL path
     path = request.url.path
     if "/api/v2/" in path:
         return APIVersion.V2
     elif "/api/v1/" in path:
         return APIVersion.V1
-    
+
     # Default to v1
     return APIVersion.V1
 
@@ -92,26 +91,26 @@ def get_api_version(request: Request) -> APIVersion:
 def check_version_status(version: APIVersion) -> Optional[dict]:
     """
     Check version status and return deprecation warning if applicable.
-    
+
     Returns warning header content or None if version is current.
     """
     config = VersionConfig.VERSIONS.get(version)
     if not config:
         return None
-    
+
     if config["deprecated"]:
         return {
             "warning": f"API version {version.value} is deprecated",
             "sunset_date": config["sunset_date"],
             "migration_guide": f"{config['docs_url']}/migration",
         }
-    
+
     return None
 
 
 class VersionedResponse:
     """Wrapper for versioned API responses."""
-    
+
     @staticmethod
     def wrap_response(data: dict, version: APIVersion) -> dict:
         """Add version metadata to response."""

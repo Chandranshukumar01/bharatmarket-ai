@@ -51,8 +51,8 @@ def get_async_engine():
         connect_args = {"timeout": 5}  # 5 second connection timeout
 
     return create_async_engine(
-        url, 
-        pool_pre_ping=True, 
+        url,
+        pool_pre_ping=True,
         connect_args={
             "timeout": 5,  # 5 second connection timeout
             "command_timeout": 5,  # 5 second query timeout

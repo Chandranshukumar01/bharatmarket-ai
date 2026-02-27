@@ -18,10 +18,10 @@ router = APIRouter(prefix="/search", tags=["search"])
 
 class SearchRequest(BaseModel):
     """Search request model."""
+
     query: str = Field(..., min_length=1, max_length=500, description="Search query text")
     filters: Optional[Dict[str, Any]] = Field(
-        default=None,
-        description="Optional filters: city, festival, type, language"
+        default=None, description="Optional filters: city, festival, type, language"
     )
     hybrid: bool = Field(default=False, description="Enable hybrid search (vector + keyword)")
     limit: int = Field(default=10, ge=1, le=50, description="Maximum number of results")
@@ -29,6 +29,7 @@ class SearchRequest(BaseModel):
 
 class SearchResult(BaseModel):
     """Individual search result."""
+
     id: str
     text: str
     metadata: Dict[str, Any]
@@ -38,6 +39,7 @@ class SearchResult(BaseModel):
 
 class SearchResponse(BaseModel):
     """Search response model."""
+
     results: List[SearchResult]
     total: int
     query: str
@@ -61,17 +63,14 @@ async def search(request: SearchRequest) -> SearchResponse:
     settings = get_settings()
 
     if not settings.enable_vector_search:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Vector search is disabled"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vector search is disabled")
 
     search_service = get_search_service()
 
     if not search_service.enabled:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Search service unavailable - check embedding configuration"
+            detail="Search service unavailable - check embedding configuration",
         )
 
     try:
@@ -100,13 +99,15 @@ async def search(request: SearchRequest) -> SearchResponse:
             else:
                 score = 1.0 - (doc.distance or 0)
 
-            results.append(SearchResult(
-                id=doc.id,
-                text=doc.text[:500] + "..." if len(doc.text) > 500 else doc.text,
-                metadata=doc.metadata,
-                score=round(score, 3),
-                type=doc.metadata.get("type", "unknown"),
-            ))
+            results.append(
+                SearchResult(
+                    id=doc.id,
+                    text=doc.text[:500] + "..." if len(doc.text) > 500 else doc.text,
+                    metadata=doc.metadata,
+                    score=round(score, 3),
+                    type=doc.metadata.get("type", "unknown"),
+                )
+            )
 
         return SearchResponse(
             results=results,
@@ -116,10 +117,7 @@ async def search(request: SearchRequest) -> SearchResponse:
         )
 
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Search failed: {str(e)}"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Search failed: {str(e)}")
 
 
 @router.get("/health")

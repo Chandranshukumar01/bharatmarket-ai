@@ -25,13 +25,13 @@ logger = logging.getLogger("security.audit")
 class AuditLogMiddleware(BaseHTTPMiddleware):
     """
     Comprehensive audit logging for all API requests.
-    
+
     Captures:
     - Request details (method, path, IP, user agent)
     - Authentication context (user ID, API key hash)
     - Request/response metadata (timing, size, status)
     - Security context (suspicious patterns, rate limit hits)
-    
+
     Does NOT log:
     - Request/response bodies (PII protection)
     - API keys or passwords
@@ -41,31 +41,40 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
     def __init__(self, app):
         super().__init__(app)
         self.suspicious_patterns = [
-            "../", "..\\",  # Path traversal
-            "<script", "javascript:",  # XSS attempts
-            "SELECT", "INSERT", "UPDATE", "DELETE", "DROP",  # SQL injection probes
-            ";", "&&", "||", "|",  # Command injection
+            "../",
+            "..\\",  # Path traversal
+            "<script",
+            "javascript:",  # XSS attempts
+            "SELECT",
+            "INSERT",
+            "UPDATE",
+            "DELETE",
+            "DROP",  # SQL injection probes
+            ";",
+            "&&",
+            "||",
+            "|",  # Command injection
         ]
 
     async def dispatch(self, request: Request, call_next):
         start_time = time.time()
-        
+
         # Build audit context
         audit_entry = self._build_audit_entry(request)
-        
+
         # Check for suspicious patterns
         audit_entry["security_flags"] = self._check_suspicious(request)
-        
+
         try:
             response = await call_next(request)
-            
+
             # Add response metadata
             audit_entry["response"] = {
                 "status_code": response.status_code,
                 "duration_ms": round((time.time() - start_time) * 1000, 2),
                 "content_length": response.headers.get("content-length"),
             }
-            
+
             # Flag security events
             if response.status_code == 429:
                 audit_entry["security_flags"].append("rate_limit_exceeded")
@@ -73,15 +82,15 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
                 audit_entry["security_flags"].append("auth_failure")
             if response.status_code == 403:
                 audit_entry["security_flags"].append("access_denied")
-            
+
             # Log based on severity
             self._log_entry(audit_entry)
-            
+
             # Add security headers to response
             response.headers["X-Request-ID"] = audit_entry["request_id"]
-            
+
             return response
-            
+
         except Exception as e:
             audit_entry["response"] = {
                 "status_code": 500,
@@ -95,23 +104,22 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
     def _build_audit_entry(self, request: Request) -> Dict[str, Any]:
         """Build base audit entry from request."""
         # Generate unique request ID
-        request_id = hashlib.sha256(
-            f"{request.url}{time.time()}{id(request)}".encode()
-        ).hexdigest()[:16]
-        
+        request_id = hashlib.sha256(f"{request.url}{time.time()}{id(request)}".encode()).hexdigest()[:16]
+
         # Extract client info
-        client_ip = request.headers.get(
-            "x-forwarded-for", 
-            request.client.host if request.client else "unknown"
-        ).split(",")[0].strip()
-        
+        client_ip = (
+            request.headers.get("x-forwarded-for", request.client.host if request.client else "unknown")
+            .split(",")[0]
+            .strip()
+        )
+
         # Get user context (from auth middleware)
         user_id = getattr(request.state, "user_id", None)
         api_key_hash = None
         if "x-api-key" in request.headers:
             api_key = request.headers["x-api-key"]
             api_key_hash = hashlib.sha256(api_key.encode()).hexdigest()[:16]
-        
+
         return {
             "timestamp": datetime.utcnow().isoformat(),
             "request_id": request_id,
@@ -134,31 +142,31 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
     def _check_suspicious(self, request: Request) -> list[str]:
         """Check for suspicious patterns in request."""
         flags = []
-        
+
         # Check URL path
         path = str(request.url.path).lower()
         for pattern in self.suspicious_patterns:
             if pattern.lower() in path:
                 flags.append(f"suspicious_pattern:{pattern}")
-        
+
         # Check query params
         query = str(request.query_params).lower()
         for pattern in self.suspicious_patterns:
             if pattern.lower() in query:
                 flags.append(f"suspicious_query:{pattern}")
-        
+
         # Check headers for known attack signatures
         user_agent = request.headers.get("user-agent", "").lower()
         if "sqlmap" in user_agent or "nikto" in user_agent or "nmap" in user_agent:
             flags.append("security_scanner_detected")
-        
+
         return flags
 
     def _log_entry(self, entry: Dict[str, Any], level: str = "info") -> None:
         """Log audit entry with appropriate level."""
         # Format as JSON for structured logging
         log_line = json.dumps(entry, default=str)
-        
+
         # Determine log level based on security flags
         if entry.get("security_flags"):
             if "rate_limit_exceeded" in entry["security_flags"]:
@@ -176,51 +184,50 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
 
 class SecurityEventLogger:
     """Helper for logging specific security events."""
-    
+
     @staticmethod
-    def log_auth_failure(
-        user_id: Optional[str] = None, 
-        ip: Optional[str] = None, 
-        reason: str = "unknown"
-    ):
+    def log_auth_failure(user_id: Optional[str] = None, ip: Optional[str] = None, reason: str = "unknown"):
         """Log authentication failure."""
-        logger.warning(json.dumps({
-            "event": "auth_failure",
-            "user_id": user_id,
-            "ip": ip,
-            "reason": reason,
-            "timestamp": datetime.utcnow().isoformat(),
-        }))
-    
+        logger.warning(
+            json.dumps(
+                {
+                    "event": "auth_failure",
+                    "user_id": user_id,
+                    "ip": ip,
+                    "reason": reason,
+                    "timestamp": datetime.utcnow().isoformat(),
+                }
+            )
+        )
+
     @staticmethod
-    def log_suspicious_activity(
-        activity_type: str,
-        details: Dict[str, Any],
-        severity: str = "medium"
-    ):
+    def log_suspicious_activity(activity_type: str, details: Dict[str, Any], severity: str = "medium"):
         """Log suspicious activity alert."""
         log_method = logger.error if severity == "high" else logger.warning
-        log_method(json.dumps({
-            "event": "suspicious_activity",
-            "type": activity_type,
-            "severity": severity,
-            "details": details,
-            "timestamp": datetime.utcnow().isoformat(),
-        }))
-    
+        log_method(
+            json.dumps(
+                {
+                    "event": "suspicious_activity",
+                    "type": activity_type,
+                    "severity": severity,
+                    "details": details,
+                    "timestamp": datetime.utcnow().isoformat(),
+                }
+            )
+        )
+
     @staticmethod
-    def log_data_access(
-        user_id: str,
-        resource_type: str,
-        resource_id: str,
-        action: str
-    ):
+    def log_data_access(user_id: str, resource_type: str, resource_id: str, action: str):
         """Log data access for compliance auditing."""
-        logger.info(json.dumps({
-            "event": "data_access",
-            "user_id": user_id,
-            "resource_type": resource_type,
-            "resource_id": resource_id,
-            "action": action,
-            "timestamp": datetime.utcnow().isoformat(),
-        }))
+        logger.info(
+            json.dumps(
+                {
+                    "event": "data_access",
+                    "user_id": user_id,
+                    "resource_type": resource_type,
+                    "resource_id": resource_id,
+                    "action": action,
+                    "timestamp": datetime.utcnow().isoformat(),
+                }
+            )
+        )

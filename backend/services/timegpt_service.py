@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class ForecastCacheEntry:
     """Cache entry for forecast results."""
+
     result: Dict[str, float]
     timestamp: float
     params_hash: str
@@ -72,7 +73,7 @@ class TimeGPTClient:
             key_data["last"] = json.dumps(last_point, sort_keys=True)
 
         key_string = json.dumps(key_data, sort_keys=True)
-        return hashlib.md5(key_string.encode()).hexdigest()
+        return hashlib.md5(key_string.encode(), usedforsecurity=False).hexdigest()
 
     def _get_cached_result(self, cache_key: str) -> Optional[Dict[str, float]]:
         """Get cached forecast if still valid."""
@@ -106,8 +107,7 @@ class TimeGPTClient:
             self._last_reset = now
 
         if self._calls_this_month >= self.rate_limit_calls:
-            logger.warning(
-                f"TimeGPT rate limit reached: {self._calls_this_month}/{self.rate_limit_calls}")
+            logger.warning(f"TimeGPT rate limit reached: {self._calls_this_month}/{self.rate_limit_calls}")
             return False
         return True
 
@@ -116,8 +116,7 @@ class TimeGPTClient:
         self._calls_this_month += 1
         logger.info(f"TimeGPT API call {self._calls_this_month}/{self.rate_limit_calls}")
 
-    def _build_synthetic_series(self, avg_daily_sales: float,
-                                days: int = 30) -> Optional[List[Dict[str, Any]]]:
+    def _build_synthetic_series(self, avg_daily_sales: float, days: int = 30) -> Optional[List[Dict[str, Any]]]:
         """Build synthetic time series data when historical data not available."""
         try:
             import pandas as pd  # type: ignore
@@ -130,15 +129,18 @@ class TimeGPTClient:
         dates = pd.date_range(start=start_date, end=end_date, freq="D")
 
         import random  # nosec B311 - Used only for demo/synthetic data generation, not cryptography
+
         series = []
         for i, date in enumerate(dates):
             weekday_factor = 1.2 if date.weekday() < 5 else 0.8
             noise = random.uniform(0.9, 1.1)  # nosec B311
             value = avg_daily_sales * weekday_factor * noise
-            series.append({
-                "ds": date.isoformat(),
-                "y": round(value, 2),
-            })
+            series.append(
+                {
+                    "ds": date.isoformat(),
+                    "y": round(value, 2),
+                }
+            )
 
         return series
 
@@ -199,6 +201,7 @@ class TimeGPTClient:
         # Simple heuristic fallback
         logger.info("Using heuristic fallback for forecasting")
         import random  # nosec B311 - Used only for demo/synthetic data generation, not cryptography
+
         heuristic_uplift = random.uniform(15.0, 25.0)  # nosec B311
         forecast_mean = historical_avg_daily_sales * (1 + heuristic_uplift / 100)
 
@@ -229,39 +232,27 @@ class TimeGPTClient:
 
         if not self.settings.enable_timegpt:
             logger.info("TimeGPT disabled, using fallback")
-            result = await self._fallback_forecast(
-                historical_avg_daily_sales, horizon_days, historical_series
-            )
+            result = await self._fallback_forecast(historical_avg_daily_sales, horizon_days, historical_series)
             if result:
                 self._cache_result(cache_key, result)
             return result
 
         if not self.api_key:
-            logger.warning(
-                "TimeGPT API key not configured, using fallback"
-            )
-            result = await self._fallback_forecast(
-                historical_avg_daily_sales, horizon_days, historical_series
-            )
+            logger.warning("TimeGPT API key not configured, using fallback")
+            result = await self._fallback_forecast(historical_avg_daily_sales, horizon_days, historical_series)
             if result:
                 self._cache_result(cache_key, result)
             return result
 
         if not self._check_rate_limit():
-            logger.warning(
-                "TimeGPT rate limit exceeded, using fallback"
-            )
-            result = await self._fallback_forecast(
-                historical_avg_daily_sales, horizon_days, historical_series
-            )
+            logger.warning("TimeGPT rate limit exceeded, using fallback")
+            result = await self._fallback_forecast(historical_avg_daily_sales, horizon_days, historical_series)
             if result:
                 self._cache_result(cache_key, result)
             return result
 
         try:
-            forecast_result = await self._call_timegpt_api(
-                historical_avg_daily_sales, horizon_days, historical_series
-            )
+            forecast_result = await self._call_timegpt_api(historical_avg_daily_sales, horizon_days, historical_series)
 
             if forecast_result:
                 self._increment_call_count()
@@ -272,9 +263,7 @@ class TimeGPTClient:
             logger.error(f"TimeGPT API call failed: {e}")
 
         logger.info("TimeGPT API failed, using fallback")
-        result = await self._fallback_forecast(
-            historical_avg_daily_sales, horizon_days, historical_series
-        )
+        result = await self._fallback_forecast(historical_avg_daily_sales, horizon_days, historical_series)
         if result:
             self._cache_result(cache_key, result)
         return result
@@ -351,7 +340,7 @@ class TimeGPTClient:
     ) -> Optional[Dict]:
         """
         Get TimeGPT forecast with Indian market calibration.
-        
+
         Args:
             city: Target city (Mumbai, Delhi, Bangalore, etc.)
             business_type: Type of business (jewelry, fashion, electronics, etc.)
@@ -359,56 +348,48 @@ class TimeGPTClient:
             horizon_days: Number of days to forecast
             historical_avg_daily_sales: Baseline daily sales
             historical_series: Optional historical time series data
-            
+
         Returns:
             Dictionary with calibrated forecast and metadata
         """
         from backend.services.indian_market_calibration import IndianMarketCalendar
         from backend.services.forecast_accuracy_tracker import get_forecast_tracker
-        
+
         # Use default if no historical data provided
         if historical_avg_daily_sales is None:
             historical_avg_daily_sales = 50000.0  # Default ₹50K/day
-        
+
         # Get base forecast from TimeGPT
         base_result = await self.forecast(
             historical_avg_daily_sales=historical_avg_daily_sales,
             horizon_days=horizon_days,
-            historical_series=historical_series
+            historical_series=historical_series,
         )
-        
+
         if not base_result:
             logger.warning("Base forecast failed, cannot apply calibration")
             return None
-        
+
         # Generate daily forecast values from base
         base_mean = base_result.get("forecast_mean", historical_avg_daily_sales)
         base_values = [base_mean] * horizon_days  # Simplified - flat forecast
-        
+
         # Generate date range
         start_date = datetime.utcnow()
         forecast_dates = [start_date + timedelta(days=i) for i in range(horizon_days)]
-        
+
         # Apply Indian market calibration
         calibrated_values, factors_log = IndianMarketCalendar.calibrate_forecast(
-            base_values,
-            forecast_dates,
-            city,
-            business_type
+            base_values, forecast_dates, city, business_type
         )
-        
+
         # Calculate confidence based on calibration strength
         avg_multiplier = np.mean([f["total_multiplier"] for f in factors_log]) if factors_log else 1.0
         confidence = min(0.95, 0.7 + (avg_multiplier - 1.0) * 0.1)  # Higher confidence with more factors
-        
+
         # Identify key factors
-        key_factors = IndianMarketCalendar.identify_key_factors(
-            forecast_dates,
-            city,
-            business_type,
-            top_n=5
-        )
-        
+        key_factors = IndianMarketCalendar.identify_key_factors(forecast_dates, city, business_type, top_n=5)
+
         # Store prediction for accuracy tracking
         tracker = get_forecast_tracker()
         prediction_id = await tracker.record_prediction(
@@ -418,19 +399,19 @@ class TimeGPTClient:
             forecast_values=calibrated_values,
             forecast_dates=forecast_dates,
             base_values=base_values,
-            calibration_applied=True
+            calibration_applied=True,
         )
-        
+
         # Calculate uplift
         calibrated_mean = np.mean(calibrated_values)
         base_mean = np.mean(base_values)
         uplift_percent = ((calibrated_mean / base_mean) - 1.0) * 100 if base_mean > 0 else 0
-        
+
         logger.info(
             f"📊 Calibrated forecast for {city} {business_type}: "
             f"{uplift_percent:+.1f}% vs base (confidence: {confidence:.2f})"
         )
-        
+
         return {
             "city": city,
             "business_type": business_type,

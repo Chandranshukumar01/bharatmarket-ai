@@ -1,42 +1,57 @@
 # BharatMarket AI - Production Dockerfile
+# Multi-stage build for optimized image size (~180MB vs 1.66GB)
 
-FROM python:3.11-slim
+# Stage 1: Builder (compile dependencies)
+FROM python:3.11-slim as builder
 
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    git \
+# Install build dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements
-COPY requirements.txt .
-COPY requirements/ ./requirements/
+# Copy and install production requirements only
+COPY requirements/base.txt .
+RUN pip install --user --no-cache-dir -r base.txt
 
-# Cache bust: update this date to force fresh install
-ARG CACHE_BUST=2026-02-09-deployment-fix-final
+# Stage 2: Production (runtime only)
+FROM python:3.11-slim
 
-# Install Python dependencies using uv (80x faster)
-RUN pip install uv && uv pip install --system --no-cache-dir -r requirements.txt
+# Create non-root user
+RUN groupadd -r appuser && useradd -r -g appuser appuser
 
-# Install IndicBART optionally
-ARG INSTALL_INDICBART=0
-RUN if [ "$INSTALL_INDICBART" = "1" ]; then pip install git+https://github.com/AI4Bharat/IndicBART; fi
+WORKDIR /app
 
-# Create a non-root user
-RUN useradd -m -u 1000 appuser
+# Copy only installed packages from builder
+COPY --from=builder /root/.local /home/appuser/.local
+COPY --from=builder /usr/lib/x86_64-linux-gnu/libpq.so* /usr/lib/x86_64-linux-gnu/ 2>/dev/null || true
+
+# Set environment
+ENV PATH=/home/appuser/.local/bin:$PATH \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONFAULTHANDLER=1 \
+    PORT=8000
 
 # Copy application code
-COPY backend/ ./backend/
-COPY config/ ./config/
-COPY scripts/ ./scripts/
+COPY --chown=appuser:appuser backend/ ./backend/
+COPY --chown=appuser:appuser config/ ./config/
+COPY --chown=appuser:appuser scripts/ ./scripts/
+COPY --chown=appuser:appuser cache/ ./cache/ 2>/dev/null || true
 
-# Switch to non-root user
+# Cleanup bytecode and switch user
+RUN find /app -name "*.pyc" -delete && \
+    find /app -name "__pycache__" -delete && \
+    chown -R appuser:appuser /home/appuser/.local
+
 USER appuser
 
-# Expose port
 EXPOSE 8000
 
-# Run application
-CMD uvicorn backend.api.main:app --host 0.0.0.0 --port ${PORT:-8000}
+# Free tier: 1 worker, memory efficient + health check using wget (curl not in slim image)
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+  CMD wget --quiet --tries=1 --timeout=5 --spider http://localhost:8000/health || exit 1
+
+CMD ["uvicorn", "backend.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--loop", "uvloop"]

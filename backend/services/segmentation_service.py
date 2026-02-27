@@ -135,14 +135,10 @@ class SegmentationService:
         for segment in segments:
             await self._calculate_segment_memberships(business_id, segment)
 
-        logger.info(
-            f"Auto-segmentation complete for {business_id}: {len(segments)} segments"
-        )
+        logger.info(f"Auto-segmentation complete for {business_id}: {len(segments)} segments")
         return segments
 
-    async def get_segment_customers(
-        self, segment_id: UUID, limit: int = 100, offset: int = 0
-    ) -> List[Customer]:
+    async def get_segment_customers(self, segment_id: UUID, limit: int = 100, offset: int = 0) -> List[Customer]:
         """Get all customers in a specific segment."""
         query = (
             select(Customer)
@@ -224,9 +220,7 @@ class SegmentationService:
 
     # Private helper methods
 
-    async def _get_recent_segments(
-        self, business_id: UUID, max_age_hours: int = 24
-    ) -> Optional[List[CustomerSegment]]:
+    async def _get_recent_segments(self, business_id: UUID, max_age_hours: int = 24) -> Optional[List[CustomerSegment]]:
         """Check if segments were calculated recently."""
         cutoff = datetime.utcnow() - timedelta(hours=max_age_hours)
         query = (
@@ -272,9 +266,7 @@ class SegmentationService:
         await self.db.refresh(segment)
         return segment
 
-    async def _calculate_segment_memberships(
-        self, business_id: UUID, segment: CustomerSegment
-    ) -> int:
+    async def _calculate_segment_memberships(self, business_id: UUID, segment: CustomerSegment) -> int:
         """Calculate which customers belong to a segment."""
         criteria = segment.criteria
         now = datetime.utcnow()
@@ -300,19 +292,13 @@ class SegmentationService:
 
         # Monetary conditions
         if "avg_order_value_min" in criteria:
-            conditions.append(
-                Customer.avg_order_value >= criteria["avg_order_value_min"]
-            )
+            conditions.append(Customer.avg_order_value >= criteria["avg_order_value_min"])
         if "avg_order_value_max" in criteria:
-            conditions.append(
-                Customer.avg_order_value <= criteria["avg_order_value_max"]
-            )
+            conditions.append(Customer.avg_order_value <= criteria["avg_order_value_max"])
 
         # Discount behavior
         if "discount_usage_rate_min" in criteria:
-            conditions.append(
-                Customer.discount_usage_rate >= criteria["discount_usage_rate_min"]
-            )
+            conditions.append(Customer.discount_usage_rate >= criteria["discount_usage_rate_min"])
 
         # Execute query
         query = select(Customer.id).where(and_(*conditions))
@@ -321,9 +307,7 @@ class SegmentationService:
 
         # Clear old memberships
         await self.db.execute(
-            delete(CustomerSegmentMembership).where(
-                CustomerSegmentMembership.segment_id == segment.segment_id
-            )
+            delete(CustomerSegmentMembership).where(CustomerSegmentMembership.segment_id == segment.segment_id)
         )
 
         # Create new memberships

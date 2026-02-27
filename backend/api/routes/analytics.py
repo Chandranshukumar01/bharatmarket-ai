@@ -20,18 +20,14 @@ router = APIRouter()
 @router.get("/metrics/overview")
 async def get_overview(response: Response):
     """Get high-level overview metrics with Edge Cache."""
-    response.headers["Cache-Control"] = (
-        "public, s-maxage=300, stale-while-revalidate=600"
-    )
+    response.headers["Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=600"
     return get_overview_metrics()
 
 
 @router.get("/metrics/charts")
 async def get_dashboard_charts_api(response: Response):
     """Get data for dashboard visualization with Edge Cache."""
-    response.headers["Cache-Control"] = (
-        "public, s-maxage=300, stale-while-revalidate=600"
-    )
+    response.headers["Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=600"
     return get_dashboard_charts()
 
 
