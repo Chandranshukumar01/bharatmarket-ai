@@ -64,3 +64,6 @@ email-validator>=2.0.0
 
 # Webhook verification (Svix - Resend uses this)
 svix>=1.0.0
+
+# Performance Testing
+locust>=2.20.0
