@@ -69,7 +69,9 @@ class CampaignPerformanceAnalyzer:
     def __init__(self, min_samples: int = 10):
         self.min_samples = min_samples
 
-    def calculate_trends(self, performances: List[CampaignPerformance]) -> Dict[str, Any]:
+    def calculate_trends(
+        self, performances: List[CampaignPerformance]
+    ) -> Dict[str, Any]:
         """Calculate performance trends from historical data."""
         if len(performances) < 2:
             return {"error": "Insufficient data for trend analysis"}
@@ -109,10 +111,14 @@ class CampaignPerformanceAnalyzer:
             "recent_cpa": round(recent_cpa, 2),
             "roi_volatility": round(roi_volatility, 3),
             "sample_count": len(sorted_perf),
-            "trend_direction": "improving" if roi_trend > 0.05 else ("declining" if roi_trend < -0.05 else "stable"),
+            "trend_direction": "improving"
+            if roi_trend > 0.05
+            else ("declining" if roi_trend < -0.05 else "stable"),
         }
 
-    def detect_anomalies(self, performances: List[CampaignPerformance]) -> List[Dict[str, Any]]:
+    def detect_anomalies(
+        self, performances: List[CampaignPerformance]
+    ) -> List[Dict[str, Any]]:
         """Detect anomalous performance patterns."""
         if len(performances) < 5:
             return []
@@ -151,7 +157,10 @@ class AutoOptimizer:
     """
 
     def __init__(
-        self, min_samples: int = 10, auto_optimize_threshold: float = 0.8, optimization_interval: int = 3600  # 1 hour
+        self,
+        min_samples: int = 10,
+        auto_optimize_threshold: float = 0.8,
+        optimization_interval: int = 3600,  # 1 hour
     ):
         self.min_samples = min_samples
         self.auto_optimize_threshold = auto_optimize_threshold
@@ -209,7 +218,10 @@ class AutoOptimizer:
                 results.append(result)
 
                 if result.status == "auto_optimized":
-                    logger.info(f"✅ Campaign {campaign_id} auto-optimized " f"({len(result.changes_applied)} changes)")
+                    logger.info(
+                        f"✅ Campaign {campaign_id} auto-optimized "
+                        f"({len(result.changes_applied)} changes)"
+                    )
 
             except Exception as e:
                 logger.error(f"Failed to optimize campaign {campaign_id}: {e}")
@@ -227,7 +239,10 @@ class AutoOptimizer:
 
         if len(performances) < self.min_samples:
             return OptimizationResult(
-                campaign_id=campaign_id, status="insufficient_data", confidence=0.0, expected_improvement=0.0
+                campaign_id=campaign_id,
+                status="insufficient_data",
+                confidence=0.0,
+                expected_improvement=0.0,
             )
 
         # Calculate trends
@@ -237,10 +252,14 @@ class AutoOptimizer:
         anomalies = self.analyzer.detect_anomalies(performances)
 
         # Generate recommendations
-        recommendations = self._generate_recommendations(campaign_id, trends, performances[-1], anomalies)
+        recommendations = self._generate_recommendations(
+            campaign_id, trends, performances[-1], anomalies
+        )
 
         # Calculate confidence
-        confidence = self._calculate_confidence(recommendations, trends, len(performances))
+        confidence = self._calculate_confidence(
+            recommendations, trends, len(performances)
+        )
 
         # Auto-apply if confidence is high enough
         if confidence >= self.auto_optimize_threshold and recommendations:
@@ -257,7 +276,9 @@ class AutoOptimizer:
                 }
             )
 
-            expected_improvement = min(sum(r.expected_impact for r in recommendations) * 0.5, 0.30)  # Cap at 30%
+            expected_improvement = min(
+                sum(r.expected_impact for r in recommendations) * 0.5, 0.30
+            )  # Cap at 30%
 
             return OptimizationResult(
                 campaign_id=campaign_id,
@@ -277,7 +298,11 @@ class AutoOptimizer:
         )
 
     def _generate_recommendations(
-        self, campaign_id: int, trends: Dict[str, Any], latest: CampaignPerformance, anomalies: List[Dict[str, Any]]
+        self,
+        campaign_id: int,
+        trends: Dict[str, Any],
+        latest: CampaignPerformance,
+        anomalies: List[Dict[str, Any]],
     ) -> List[OptimizationRecommendation]:
         """Generate optimization recommendations based on analysis."""
         recommendations = []
@@ -361,7 +386,10 @@ class AutoOptimizer:
         return recommendations
 
     def _calculate_confidence(
-        self, recommendations: List[OptimizationRecommendation], trends: Dict[str, Any], sample_count: int
+        self,
+        recommendations: List[OptimizationRecommendation],
+        trends: Dict[str, Any],
+        sample_count: int,
     ) -> float:
         """Calculate confidence score for auto-optimization."""
         base_confidence = 0.5
@@ -405,7 +433,8 @@ class AutoOptimizer:
     ) -> Optional[Dict[str, Any]]:
         """Execute a single optimization change."""
         logger.info(
-            f"Applying optimization to campaign {campaign_id}: " f"{recommendation.type} - {recommendation.action}"
+            f"Applying optimization to campaign {campaign_id}: "
+            f"{recommendation.type} - {recommendation.action}"
         )
 
         # In production, this would update the campaign in the database
@@ -507,10 +536,14 @@ class AutoOptimizer:
                 return performances
 
         except Exception as e:
-            logger.warning(f"Failed to fetch performance for campaign {campaign_id}: {e}")
+            logger.warning(
+                f"Failed to fetch performance for campaign {campaign_id}: {e}"
+            )
             return []
 
-    def get_optimization_history(self, campaign_id: Optional[int] = None, limit: int = 100) -> List[Dict[str, Any]]:
+    def get_optimization_history(
+        self, campaign_id: Optional[int] = None, limit: int = 100
+    ) -> List[Dict[str, Any]]:
         """Get optimization history, optionally filtered by campaign."""
         history = self.optimization_history
 
@@ -574,7 +607,13 @@ class AutoOptimizer:
         from sqlalchemy import func, select  # type: ignore
 
         if PromptTestResult is None:
-            return {"avg_roas": 0, "std_roas": 0, "sample_size": 0, "avg_conversion_rate": 0, "confidence": 0}
+            return {
+                "avg_roas": 0,
+                "std_roas": 0,
+                "sample_size": 0,
+                "avg_conversion_rate": 0,
+                "confidence": 0,
+            }
 
         try:
             async with get_async_session() as session:
@@ -592,7 +631,13 @@ class AutoOptimizer:
                 row = result.fetchone()
 
                 if not row or row.n == 0:
-                    return {"avg_roas": 0, "std_roas": 0, "sample_size": 0, "avg_conversion_rate": 0, "confidence": 0}
+                    return {
+                        "avg_roas": 0,
+                        "std_roas": 0,
+                        "sample_size": 0,
+                        "avg_conversion_rate": 0,
+                        "confidence": 0,
+                    }
 
                 avg_roas = float(row.avg_roas or 0)
                 std_roas = float(row.std_roas or 0)
@@ -639,10 +684,16 @@ class AutoOptimizer:
         try:
             from backend.services.redis_service import redis_client
 
-            await redis_client.set(f"prompt_variant_default:{test_id}", variant_name, ex=86400)  # 24 hour cache
+            await redis_client.set(
+                f"prompt_variant_default:{test_id}", variant_name, ex=86400
+            )  # 24 hour cache
 
             # Also store timestamp
-            await redis_client.set(f"prompt_variant_updated:{test_id}", datetime.utcnow().isoformat(), ex=86400)
+            await redis_client.set(
+                f"prompt_variant_updated:{test_id}",
+                datetime.utcnow().isoformat(),
+                ex=86400,
+            )
 
             logger.info(f"🎯 Default prompt variant set to: {variant_name}")
 
@@ -650,7 +701,9 @@ class AutoOptimizer:
             logger.warning(f"Failed to set default variant in Redis: {e}")
             # Continue without Redis - not critical
 
-    async def get_current_default_variant(self, test_id: str = "campaign_generation") -> str:
+    async def get_current_default_variant(
+        self, test_id: str = "campaign_generation"
+    ) -> str:
         """Get the current default variant from Redis or return 'basic'."""
         try:
             from backend.services.redis_service import redis_client

@@ -59,8 +59,12 @@ async def get_competitive_positioning():
 
 @router.get("/competitors", response_model=list[CompetitorResponse])
 async def list_competitors(
-    threat_level: Optional[str] = Query(None, description="Filter by threat level: HIGH, MEDIUM, LOW"),
-    active_only: bool = Query(True, description="Only return actively monitored competitors"),
+    threat_level: Optional[str] = Query(
+        None, description="Filter by threat level: HIGH, MEDIUM, LOW"
+    ),
+    active_only: bool = Query(
+        True, description="Only return actively monitored competitors"
+    ),
 ):
     """
     List all tracked competitors with their threat levels and weaknesses.
@@ -79,7 +83,9 @@ async def list_competitors(
         competitors = [c for c in competitors if c.get("active", False)]
 
     if threat_level:
-        competitors = [c for c in competitors if c.get("threat_level") == threat_level.upper()]
+        competitors = [
+            c for c in competitors if c.get("threat_level") == threat_level.upper()
+        ]
 
     return [
         CompetitorResponse(
@@ -174,7 +180,9 @@ async def get_competitive_comparison_table():
 
 
 @router.get("/pricing-analysis")
-async def get_pricing_analysis(service: str = Query("campaign_generation", description="Service to analyze")):
+async def get_pricing_analysis(
+    service: str = Query("campaign_generation", description="Service to analyze"),
+):
     """
     Returns competitive pricing analysis for a specific service.
 
@@ -192,7 +200,9 @@ async def get_pricing_analysis(service: str = Query("campaign_generation", descr
         if history:
             competitor_prices.append(history[-1].price)
 
-    competitor_avg = sum(competitor_prices) / len(competitor_prices) if competitor_prices else None
+    competitor_avg = (
+        sum(competitor_prices) / len(competitor_prices) if competitor_prices else None
+    )
 
     # Determine our position
     if competitor_avg:
@@ -210,7 +220,10 @@ async def get_pricing_analysis(service: str = Query("campaign_generation", descr
         position = "market_leader"
         recommendation = "First mover advantage - no direct price competition"
 
-    price_diff_pct = ((our_price - (competitor_avg or our_price)) / ((competitor_avg or our_price) + 0.01)) * 100
+    price_diff_pct = (
+        (our_price - (competitor_avg or our_price))
+        / ((competitor_avg or our_price) + 0.01)
+    ) * 100
 
     return {
         "service": service,
@@ -296,8 +309,12 @@ async def get_current_threat_assessment():
         "overall_threat_level": "MEDIUM",
         "reasoning": "High-threat competitors exist but lack our key differentiators",
         "high_threat_count": len(high_threats),
-        "medium_threat_count": len([c for c in active_competitors if c.get("threat_level") == "MEDIUM"]),
-        "low_threat_count": len([c for c in active_competitors if c.get("threat_level") == "LOW"]),
+        "medium_threat_count": len(
+            [c for c in active_competitors if c.get("threat_level") == "MEDIUM"]
+        ),
+        "low_threat_count": len(
+            [c for c in active_competitors if c.get("threat_level") == "LOW"]
+        ),
         "immediate_concerns": [
             {
                 "competitor": "HikeMyTraffic",

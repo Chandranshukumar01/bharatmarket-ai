@@ -1,7 +1,6 @@
 """Health endpoint tests for BharatMarket AI."""
 
 
-
 def test_health_check(client):
     """Test health endpoint returns correct structure."""
     response = client.get("/health")

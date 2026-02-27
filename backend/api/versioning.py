@@ -75,7 +75,10 @@ def get_api_version(request: Request) -> APIVersion:
         try:
             return APIVersion(header_version)
         except ValueError:
-            raise HTTPException(status_code=400, detail=f"Invalid API version: {header_version}. Supported: 1, 2")
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid API version: {header_version}. Supported: 1, 2",
+            )
 
     # Check URL path
     path = request.url.path

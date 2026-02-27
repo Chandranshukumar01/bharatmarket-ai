@@ -29,7 +29,9 @@ class CampaignConversionTracker:
     - Campaign effectiveness analytics
     """
 
-    async def record_outcome(self, campaign_run_id: int, metrics: Dict[str, Any]) -> Optional[int]:
+    async def record_outcome(
+        self, campaign_run_id: int, metrics: Dict[str, Any]
+    ) -> Optional[int]:
         """
         Record a campaign outcome/metrics update.
 
@@ -86,7 +88,9 @@ class CampaignConversionTracker:
             logger.error(f"Failed to record campaign outcome: {e}")
             return None
 
-    async def get_campaign_performance(self, campaign_run_id: int) -> Optional[Dict[str, Any]]:
+    async def get_campaign_performance(
+        self, campaign_run_id: int
+    ) -> Optional[Dict[str, Any]]:
         """
         Get aggregated performance for a campaign.
 
@@ -202,7 +206,9 @@ class CampaignConversionTracker:
             logger.error(f"Failed to get channel analytics: {e}")
             return []
 
-    async def get_city_comparison(self, business_type: Optional[str] = None) -> List[Dict[str, Any]]:
+    async def get_city_comparison(
+        self, business_type: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
         """Compare campaign performance across cities."""
         if CampaignOutcome is None:
             return []

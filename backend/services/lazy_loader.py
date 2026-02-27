@@ -58,7 +58,11 @@ class LazyServiceLoader:
 
     def health(self) -> dict[str, bool]:
         """Check which services are loaded and healthy."""
-        return {name: svc is not None for name, svc in self._services.items() if name in self._initialized}
+        return {
+            name: svc is not None
+            for name, svc in self._services.items()
+            if name in self._initialized
+        }
 
     def reset(self, name: str) -> None:
         """Force re-initialization of a service on next access."""

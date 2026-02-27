@@ -104,11 +104,15 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
     def _build_audit_entry(self, request: Request) -> Dict[str, Any]:
         """Build base audit entry from request."""
         # Generate unique request ID
-        request_id = hashlib.sha256(f"{request.url}{time.time()}{id(request)}".encode()).hexdigest()[:16]
+        request_id = hashlib.sha256(
+            f"{request.url}{time.time()}{id(request)}".encode()
+        ).hexdigest()[:16]
 
         # Extract client info
         client_ip = (
-            request.headers.get("x-forwarded-for", request.client.host if request.client else "unknown")
+            request.headers.get(
+                "x-forwarded-for", request.client.host if request.client else "unknown"
+            )
             .split(",")[0]
             .strip()
         )
@@ -186,7 +190,9 @@ class SecurityEventLogger:
     """Helper for logging specific security events."""
 
     @staticmethod
-    def log_auth_failure(user_id: Optional[str] = None, ip: Optional[str] = None, reason: str = "unknown"):
+    def log_auth_failure(
+        user_id: Optional[str] = None, ip: Optional[str] = None, reason: str = "unknown"
+    ):
         """Log authentication failure."""
         logger.warning(
             json.dumps(
@@ -201,7 +207,9 @@ class SecurityEventLogger:
         )
 
     @staticmethod
-    def log_suspicious_activity(activity_type: str, details: Dict[str, Any], severity: str = "medium"):
+    def log_suspicious_activity(
+        activity_type: str, details: Dict[str, Any], severity: str = "medium"
+    ):
         """Log suspicious activity alert."""
         log_method = logger.error if severity == "high" else logger.warning
         log_method(
@@ -217,7 +225,9 @@ class SecurityEventLogger:
         )
 
     @staticmethod
-    def log_data_access(user_id: str, resource_type: str, resource_id: str, action: str):
+    def log_data_access(
+        user_id: str, resource_type: str, resource_id: str, action: str
+    ):
         """Log data access for compliance auditing."""
         logger.info(
             json.dumps(

@@ -24,7 +24,9 @@ class CampaignOutcomeReport(BaseModel):
     conversions: int = Field(default=0, ge=0, description="Total conversions (sales)")
     revenue: float = Field(default=0.0, ge=0, description="Revenue in INR")
     spend: float = Field(default=0.0, ge=0, description="Ad spend in INR")
-    engagement_score: float = Field(default=0.0, ge=0, le=1, description="Engagement 0-1")
+    engagement_score: float = Field(
+        default=0.0, ge=0, le=1, description="Engagement 0-1"
+    )
     channel: str = Field(default="unknown", description="Channel: whatsapp, sms, email")
 
 
@@ -60,7 +62,8 @@ class ChannelPerformance(BaseModel):
 
 @router.post("/{campaign_run_id}/outcome", response_model=Dict[str, Any])
 async def report_campaign_outcome(
-    outcome: CampaignOutcomeReport, campaign_run_id: int = Path(..., description="Campaign run ID")
+    outcome: CampaignOutcomeReport,
+    campaign_run_id: int = Path(..., description="Campaign run ID"),
 ):
     """
     Report campaign outcome/metrics for a campaign run.
@@ -87,7 +90,9 @@ async def report_campaign_outcome(
     """
     tracker = get_conversion_tracker()
 
-    outcome_id = await tracker.record_outcome(campaign_run_id=campaign_run_id, metrics=outcome.dict())
+    outcome_id = await tracker.record_outcome(
+        campaign_run_id=campaign_run_id, metrics=outcome.dict()
+    )
 
     if outcome_id is None:
         raise HTTPException(status_code=500, detail="Failed to record campaign outcome")
@@ -105,8 +110,12 @@ async def report_campaign_outcome(
     }
 
 
-@router.get("/{campaign_run_id}/performance", response_model=CampaignPerformanceResponse)
-async def get_campaign_performance(campaign_run_id: int = Path(..., description="Campaign run ID")):
+@router.get(
+    "/{campaign_run_id}/performance", response_model=CampaignPerformanceResponse
+)
+async def get_campaign_performance(
+    campaign_run_id: int = Path(..., description="Campaign run ID"),
+):
     """
     Get aggregated performance metrics for a campaign.
 
@@ -121,13 +130,18 @@ async def get_campaign_performance(campaign_run_id: int = Path(..., description=
     performance = await tracker.get_campaign_performance(campaign_run_id)
 
     if performance is None:
-        raise HTTPException(status_code=404, detail=f"No performance data found for campaign {campaign_run_id}")
+        raise HTTPException(
+            status_code=404,
+            detail=f"No performance data found for campaign {campaign_run_id}",
+        )
 
     return CampaignPerformanceResponse(**performance)
 
 
 @router.get("/{campaign_run_id}/channels", response_model=List[ChannelPerformance])
-async def get_channel_analytics(campaign_run_id: int = Path(..., description="Campaign run ID")):
+async def get_channel_analytics(
+    campaign_run_id: int = Path(..., description="Campaign run ID"),
+):
     """
     Get performance breakdown by channel (WhatsApp, SMS, Email).
 
@@ -138,7 +152,10 @@ async def get_channel_analytics(campaign_run_id: int = Path(..., description="Ca
     channels = await tracker.get_channel_analytics(campaign_run_id)
 
     if not channels:
-        raise HTTPException(status_code=404, detail=f"No channel data found for campaign {campaign_run_id}")
+        raise HTTPException(
+            status_code=404,
+            detail=f"No channel data found for campaign {campaign_run_id}",
+        )
 
     return [ChannelPerformance(**ch) for ch in channels]
 
@@ -156,7 +173,9 @@ async def get_city_performance_comparison():
     cities = await tracker.get_city_comparison()
 
     if not cities:
-        raise HTTPException(status_code=404, detail="No city performance data available")
+        raise HTTPException(
+            status_code=404, detail="No city performance data available"
+        )
 
     return {
         "cities": cities,

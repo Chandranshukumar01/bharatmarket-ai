@@ -50,7 +50,9 @@ class SelfHealingManager:
 
         self._running = True
         self._task = asyncio.create_task(self._monitor_loop())
-        logger.info("🩺 Self-healing monitor started (interval: %ds)", self.check_interval)
+        logger.info(
+            "🩺 Self-healing monitor started (interval: %ds)", self.check_interval
+        )
 
     async def stop(self):
         """Stop self-healing monitor."""
@@ -126,7 +128,10 @@ class SelfHealingManager:
                 service = loader._services.get(service_name)
                 if service is None:
                     # Service was initialized but is None (failed)
-                    await self._handle_failure(f"service:{service_name}", lambda: self._heal_service(service_name))
+                    await self._handle_failure(
+                        f"service:{service_name}",
+                        lambda: self._heal_service(service_name),
+                    )
 
     async def _handle_failure(self, service: str, heal_action):
         """Handle a service failure with cooldown and threshold."""
@@ -186,8 +191,6 @@ class SelfHealingManager:
                 logger.info("✅ Redis cache cleared")
 
                 # Reinitialize Redis client
-                from backend.services.clients import _redis_client
-
                 global _redis_client
                 _redis_client = None  # Force reinit on next access
 

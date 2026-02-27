@@ -56,13 +56,17 @@ class ClerkAuthMiddleware(BaseHTTPMiddleware):
 
         # SANITIZATION: Remove protocol if present to prevent "https://https://..."
         if domain:
-            domain = domain.replace("https://", "").replace("http://", "").strip().strip("/")
+            domain = (
+                domain.replace("https://", "").replace("http://", "").strip().strip("/")
+            )
 
         if not domain and self.settings.clerk_publishable_key:
             # Derivation: pk_test_Y2xlcmsuYXBwLmNvbSQ -> base64 decode -> clerk.app.com
             # For now, we'll try to find it in the settings or provide a clearer error
             pass
-        return domain or "sweet-aardvark-1.clerk.accounts.dev"  # Use the dev domain from your screenshot as fallback
+        return (
+            domain or "sweet-aardvark-1.clerk.accounts.dev"
+        )  # Use the dev domain from your screenshot as fallback
 
     async def _get_jwks(self):
         """Fetch JWKS from Clerk with 24-hour TTL caching.
@@ -85,7 +89,9 @@ class ClerkAuthMiddleware(BaseHTTPMiddleware):
                 # Don't update cache on error - allow retry on next request
         return self.jwks
 
-    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+    async def dispatch(
+        self, request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
         # 0. Skip OPTIONS requests (CORS Preflight)
         if request.method == "OPTIONS":
             return await call_next(request)
@@ -107,7 +113,11 @@ class ClerkAuthMiddleware(BaseHTTPMiddleware):
             # Fallback to API Key for CLI/Testing ONLY if API_KEY is set in config
             # CRITICAL: Prevent bypass if API_KEY is empty/default
             api_key = request.headers.get("x-api-key")
-            if self.settings.api_key and len(self.settings.api_key) > 8 and api_key == self.settings.api_key:
+            if (
+                self.settings.api_key
+                and len(self.settings.api_key) > 8
+                and api_key == self.settings.api_key
+            ):
                 return await call_next(request)
 
             return JSONResponse(

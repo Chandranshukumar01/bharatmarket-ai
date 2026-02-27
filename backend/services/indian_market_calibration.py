@@ -55,34 +55,79 @@ class IndianMarketCalendar:
 
     # Major festivals with commercial impact for 2026
     FESTIVALS_2026: Dict[str, FestivalData] = {
-        "diwali": FestivalData(name="Diwali", date="2026-11-12", impact=2.5, duration_days=15),  # 150% boost
-        "holi": FestivalData(name="Holi", date="2026-03-03", impact=1.8, duration_days=7),  # 80% boost
-        "eid": FestivalData(name="Eid-ul-Fitr", date="2026-03-23", impact=2.0, duration_days=5),  # 100% boost
-        "christmas": FestivalData(name="Christmas", date="2026-12-25", impact=1.4, duration_days=10),  # 40% boost
+        "diwali": FestivalData(
+            name="Diwali", date="2026-11-12", impact=2.5, duration_days=15
+        ),  # 150% boost
+        "holi": FestivalData(
+            name="Holi", date="2026-03-03", impact=1.8, duration_days=7
+        ),  # 80% boost
+        "eid": FestivalData(
+            name="Eid-ul-Fitr", date="2026-03-23", impact=2.0, duration_days=5
+        ),  # 100% boost
+        "christmas": FestivalData(
+            name="Christmas", date="2026-12-25", impact=1.4, duration_days=10
+        ),  # 40% boost
         "pongal": FestivalData(
-            name="Pongal", date="2026-01-14", impact=1.5, duration_days=5, region="south"  # 50% boost
+            name="Pongal",
+            date="2026-01-14",
+            impact=1.5,
+            duration_days=5,
+            region="south",  # 50% boost
         ),
         "onam": FestivalData(
-            name="Onam", date="2026-08-28", impact=1.6, duration_days=10, region="kerala"  # 60% boost
+            name="Onam",
+            date="2026-08-28",
+            impact=1.6,
+            duration_days=10,
+            region="kerala",  # 60% boost
         ),
         "durga_puja": FestivalData(
-            name="Durga Puja", date="2026-10-20", impact=1.9, duration_days=10, region="east"  # 90% boost
+            name="Durga Puja",
+            date="2026-10-20",
+            impact=1.9,
+            duration_days=10,
+            region="east",  # 90% boost
         ),
-        "dhanteras": FestivalData(name="Dhanteras", date="2026-11-10", impact=2.2, duration_days=2),  # 120% boost
+        "dhanteras": FestivalData(
+            name="Dhanteras", date="2026-11-10", impact=2.2, duration_days=2
+        ),  # 120% boost
     }
 
     # Regional multipliers (city tier + cultural factors)
     CITIES: Dict[str, CityData] = {
-        "mumbai": CityData(name="Mumbai", tier=1, multiplier=1.3, festivals=["diwali", "holi", "eid", "christmas"]),
-        "delhi": CityData(name="Delhi", tier=1, multiplier=1.2, festivals=["diwali", "holi", "eid"]),
-        "bangalore": CityData(
-            name="Bangalore", tier=1, multiplier=1.25, festivals=["diwali", "holi", "pongal", "christmas"]
+        "mumbai": CityData(
+            name="Mumbai",
+            tier=1,
+            multiplier=1.3,
+            festivals=["diwali", "holi", "eid", "christmas"],
         ),
-        "chennai": CityData(name="Chennai", tier=2, multiplier=1.0, festivals=["diwali", "pongal"]),
-        "hyderabad": CityData(name="Hyderabad", tier=2, multiplier=1.1, festivals=["diwali", "holi", "eid"]),
-        "pune": CityData(name="Pune", tier=2, multiplier=1.05, festivals=["diwali", "holi"]),
-        "kolkata": CityData(name="Kolkata", tier=2, multiplier=0.95, festivals=["diwali", "durga_puja"]),
-        "ahmedabad": CityData(name="Ahmedabad", tier=3, multiplier=0.9, festivals=["diwali", "holi"]),
+        "delhi": CityData(
+            name="Delhi", tier=1, multiplier=1.2, festivals=["diwali", "holi", "eid"]
+        ),
+        "bangalore": CityData(
+            name="Bangalore",
+            tier=1,
+            multiplier=1.25,
+            festivals=["diwali", "holi", "pongal", "christmas"],
+        ),
+        "chennai": CityData(
+            name="Chennai", tier=2, multiplier=1.0, festivals=["diwali", "pongal"]
+        ),
+        "hyderabad": CityData(
+            name="Hyderabad",
+            tier=2,
+            multiplier=1.1,
+            festivals=["diwali", "holi", "eid"],
+        ),
+        "pune": CityData(
+            name="Pune", tier=2, multiplier=1.05, festivals=["diwali", "holi"]
+        ),
+        "kolkata": CityData(
+            name="Kolkata", tier=2, multiplier=0.95, festivals=["diwali", "durga_puja"]
+        ),
+        "ahmedabad": CityData(
+            name="Ahmedabad", tier=3, multiplier=0.9, festivals=["diwali", "holi"]
+        ),
     }
 
     # Business type seasonality multipliers
@@ -121,7 +166,9 @@ class IndianMarketCalendar:
     }
 
     @classmethod
-    def get_festival_impact(cls, date: datetime, city: str, business_type: str) -> float:
+    def get_festival_impact(
+        cls, date: datetime, city: str, business_type: str
+    ) -> float:
         """
         Calculate festival impact multiplier for a specific date.
 
@@ -153,7 +200,9 @@ class IndianMarketCalendar:
                 # Check if city observes this festival
                 if festival_name in city_data.festivals:
                     # Check business type amplification
-                    business_multipliers = cls.BUSINESS_SEASONALITY.get(business_lower, {})
+                    business_multipliers = cls.BUSINESS_SEASONALITY.get(
+                        business_lower, {}
+                    )
 
                     # Get specific festival multiplier for business type
                     business_boost = business_multipliers.get(festival_name, 1.0)
@@ -162,7 +211,10 @@ class IndianMarketCalendar:
                     total_impact = festival_data.impact * business_boost
                     base_multiplier = max(base_multiplier, total_impact)
 
-                    logger.debug(f"Festival {festival_name} active on {date.date()}: " f"{total_impact:.2f}x impact")
+                    logger.debug(
+                        f"Festival {festival_name} active on {date.date()}: "
+                        f"{total_impact:.2f}x impact"
+                    )
 
         return base_multiplier
 
@@ -238,7 +290,11 @@ class IndianMarketCalendar:
 
     @classmethod
     def calibrate_forecast(
-        cls, base_forecast: List[float], dates: List[datetime], city: str, business_type: str
+        cls,
+        base_forecast: List[float],
+        dates: List[datetime],
+        city: str,
+        business_type: str,
     ) -> Tuple[List[float], List[Dict]]:
         """
         Apply all Indian market factors to TimeGPT forecast.
@@ -264,7 +320,9 @@ class IndianMarketCalendar:
             weather_mult = cls.get_weather_impact(date, city)
 
             # Combined multiplier (cap at 5x to prevent extreme values)
-            total_mult = min(festival_mult * payday_mult * weather_mult * city_multiplier, 5.0)
+            total_mult = min(
+                festival_mult * payday_mult * weather_mult * city_multiplier, 5.0
+            )
 
             calibrated_value = value * total_mult
             calibrated.append(calibrated_value)
@@ -292,7 +350,9 @@ class IndianMarketCalendar:
         return calibrated, factors_log
 
     @classmethod
-    def identify_key_factors(cls, dates: List[datetime], city: str, business_type: str, top_n: int = 5) -> List[Dict]:
+    def identify_key_factors(
+        cls, dates: List[datetime], city: str, business_type: str, top_n: int = 5
+    ) -> List[Dict]:
         """
         Identify what factors are affecting the forecast most.
 
@@ -321,7 +381,7 @@ class IndianMarketCalendar:
                                 "type": "festival",
                                 "name": fdata.name,
                                 "impact": festival_mult,
-                                "description": f"{fdata.name} period (+{(festival_mult-1)*100:.0f}%)",
+                                "description": f"{fdata.name} period (+{(festival_mult - 1) * 100:.0f}%)",
                             }
                         )
                         break
@@ -331,11 +391,18 @@ class IndianMarketCalendar:
             if payday_mult != 1.0:
                 date.day
                 if payday_mult > 1.0:
-                    desc = f"Payday boost (+{(payday_mult-1)*100:.0f}%)"
+                    desc = f"Payday boost (+{(payday_mult - 1) * 100:.0f}%)"
                 else:
-                    desc = f"Month-end dip ({(payday_mult-1)*100:.0f}%)"
+                    desc = f"Month-end dip ({(payday_mult - 1) * 100:.0f}%)"
 
-                factors.append({"date": date.isoformat(), "type": "payday", "impact": payday_mult, "description": desc})
+                factors.append(
+                    {
+                        "date": date.isoformat(),
+                        "type": "payday",
+                        "impact": payday_mult,
+                        "description": desc,
+                    }
+                )
 
             # Weather factors
             weather_mult = cls.get_weather_impact(date, city)
@@ -347,7 +414,12 @@ class IndianMarketCalendar:
                     desc = f"Monsoon dip in {month}"
 
                 factors.append(
-                    {"date": date.isoformat(), "type": "weather", "impact": weather_mult, "description": desc}
+                    {
+                        "date": date.isoformat(),
+                        "type": "weather",
+                        "impact": weather_mult,
+                        "description": desc,
+                    }
                 )
 
         # Sort by impact and return top N
@@ -440,12 +512,18 @@ class IndianMarketCalendar:
 
 
 # Convenience functions for direct use
-def calibrate_forecast(base_forecast: List[float], dates: List[datetime], city: str, business_type: str) -> List[float]:
+def calibrate_forecast(
+    base_forecast: List[float], dates: List[datetime], city: str, business_type: str
+) -> List[float]:
     """Quick calibration function."""
-    calibrated, _ = IndianMarketCalendar.calibrate_forecast(base_forecast, dates, city, business_type)
+    calibrated, _ = IndianMarketCalendar.calibrate_forecast(
+        base_forecast, dates, city, business_type
+    )
     return calibrated
 
 
-def get_forecast_factors(dates: List[datetime], city: str, business_type: str) -> List[Dict]:
+def get_forecast_factors(
+    dates: List[datetime], city: str, business_type: str
+) -> List[Dict]:
     """Get factors affecting forecast."""
     return IndianMarketCalendar.identify_key_factors(dates, city, business_type)

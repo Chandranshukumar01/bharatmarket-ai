@@ -97,7 +97,9 @@ class CompetitiveMonitor:
             return False
 
         self._monitored_domains.add(domain)
-        self.competitors.append({"name": name, "url": url, "domain": domain, **metadata})
+        self.competitors.append(
+            {"name": name, "url": url, "domain": domain, **metadata}
+        )
         logger.info(f"Added competitor: {name} ({domain})")
         return True
 
@@ -127,7 +129,11 @@ class CompetitiveMonitor:
                 "monitor_pricing": True,
                 "threat_level": "HIGH",
                 "differentiator": "We have TimeGPT forecasting, they don't",
-                "weaknesses": ["No campaign generation", "No forecasting", "No cultural targeting"],
+                "weaknesses": [
+                    "No campaign generation",
+                    "No forecasting",
+                    "No cultural targeting",
+                ],
                 "active": True,
             },
             {
@@ -147,7 +153,10 @@ class CompetitiveMonitor:
                 "monitor_pricing": False,
                 "threat_level": "MEDIUM",
                 "differentiator": "We focus on campaign generation, they focus on SEO",
-                "weaknesses": ["No cultural/festival targeting", "No campaign generation"],
+                "weaknesses": [
+                    "No cultural/festival targeting",
+                    "No campaign generation",
+                ],
                 "active": False,
             },
             {
@@ -157,7 +166,10 @@ class CompetitiveMonitor:
                 "monitor_pricing": True,
                 "threat_level": "MEDIUM",
                 "differentiator": "40x cheaper, India-specific cultural targeting",
-                "weaknesses": ["Expensive (₹66K/month)", "Generic (not India-specific)"],
+                "weaknesses": [
+                    "Expensive (₹66K/month)",
+                    "Generic (not India-specific)",
+                ],
                 "active": True,
             },
             {
@@ -220,7 +232,10 @@ class CompetitiveMonitor:
         """Scrape competitor website for pricing and service info."""
         async with httpx.AsyncClient(timeout=10.0) as client:
             response = await client.get(
-                competitor["url"], headers={"User-Agent": "BharatMarket-Research-Bot/1.0 (Research purposes)"}
+                competitor["url"],
+                headers={
+                    "User-Agent": "BharatMarket-Research-Bot/1.0 (Research purposes)"
+                },
             )
 
             soup = BeautifulSoup(response.text, "html.parser")
@@ -320,12 +335,21 @@ class CompetitiveMonitor:
         services = []
 
         # Look for feature lists
-        feature_selectors = [".feature", ".service", ".capability", '[class*="feature"]', '[class*="service"]']
+        feature_selectors = [
+            ".feature",
+            ".service",
+            ".capability",
+            '[class*="feature"]',
+            '[class*="service"]',
+        ]
 
         for selector in feature_selectors:
             for element in soup.select(selector):
                 text = element.get_text().strip().lower()
-                if any(x in text for x in ["campaign", "marketing", "analytics", "forecast"]):
+                if any(
+                    x in text
+                    for x in ["campaign", "marketing", "analytics", "forecast"]
+                ):
                     services.append(text[:50])  # Truncate long text
 
         return list(set(services))[:10]  # Limit to 10 unique services
@@ -366,7 +390,9 @@ class CompetitiveMonitor:
 
             # Keep only last 30 days
             cutoff = datetime.now() - timedelta(days=30)
-            self.price_history[key] = [p for p in self.price_history[key] if p.timestamp > cutoff]
+            self.price_history[key] = [
+                p for p in self.price_history[key] if p.timestamp > cutoff
+            ]
 
         # Detect price changes
         await self._detect_price_changes(competitor_name)
@@ -397,7 +423,9 @@ class CompetitiveMonitor:
 
                 # Alert on significant changes
                 if abs(change_pct) > 0.30:  # 30%+ change
-                    await self._send_alert(f"🚨 {competitor_name} changed prices by {change_pct:.0%}!")
+                    await self._send_alert(
+                        f"🚨 {competitor_name} changed prices by {change_pct:.0%}!"
+                    )
 
     async def _send_alert(self, message: str):
         """Send alert via Slack or other channels."""
@@ -480,7 +508,9 @@ class CompetitiveMonitor:
             "market_position": "Only AI campaign platform with cultural + forecasting in India",
             "tagline": "TimeGPT + Gemini + Indian Cultural Intelligence",
             "total_competitors": len(self.competitors),
-            "high_threat_competitors": len([c for c in active_competitors if c.get("threat_level") == "HIGH"]),
+            "high_threat_competitors": len(
+                [c for c in active_competitors if c.get("threat_level") == "HIGH"]
+            ),
             "unique_differentiators": our_unique_features,
             "pricing_advantage": {
                 "our_range": "₹500-2,000/month",
@@ -489,7 +519,11 @@ class CompetitiveMonitor:
             },
             "competitor_analysis": competitor_weaknesses,
             "direct_threats": [
-                {"name": c["name"], "threat_level": c["threat_level"], "why": c.get("differentiator", "")}
+                {
+                    "name": c["name"],
+                    "threat_level": c["threat_level"],
+                    "why": c.get("differentiator", ""),
+                }
                 for c in active_competitors
                 if c.get("threat_level") in ["HIGH", "MEDIUM"]
             ],
@@ -551,7 +585,9 @@ class DynamicPricingEngine:
             "festival_season": 1.3,  # Diwali, etc.
         }
 
-    async def get_optimal_price(self, service: str, city: str, user_segment: str = "standard") -> Dict[str, Any]:
+    async def get_optimal_price(
+        self, service: str, city: str, user_segment: str = "standard"
+    ) -> Dict[str, Any]:
         """
         Calculate optimal price for a service.
 
@@ -567,7 +603,9 @@ class DynamicPricingEngine:
 
         # 1. Competitor-based adjustment
         competitor_avg = await self._get_competitor_avg(service)
-        competitor_adjustment = self._calculate_competitor_adjustment(base, competitor_avg)
+        competitor_adjustment = self._calculate_competitor_adjustment(
+            base, competitor_avg
+        )
 
         # 2. City-based adjustment
         city_tier = self._get_city_tier(city)
@@ -601,7 +639,9 @@ class DynamicPricingEngine:
             },
             "competitor_intelligence": {
                 "market_avg": competitor_avg,
-                "price_position": "competitive" if competitor_adjustment <= 0 else "premium",
+                "price_position": "competitive"
+                if competitor_adjustment <= 0
+                else "premium",
                 "confidence": 0.7 if competitor_avg else 0.3,
             },
             "valid_until": (datetime.now() + timedelta(hours=1)).isoformat(),
@@ -621,7 +661,9 @@ class DynamicPricingEngine:
 
         return None
 
-    def _calculate_competitor_adjustment(self, base: float, competitor_avg: Optional[float]) -> float:
+    def _calculate_competitor_adjustment(
+        self, base: float, competitor_avg: Optional[float]
+    ) -> float:
         """Calculate price adjustment based on competitor pricing."""
         if competitor_avg is None:
             return 0.0  # No data, no adjustment
@@ -639,8 +681,24 @@ class DynamicPricingEngine:
 
     def _get_city_tier(self, city: str) -> str:
         """Determine city tier."""
-        tier1_cities = {"mumbai", "delhi", "bangalore", "hyderabad", "chennai", "kolkata", "pune"}
-        tier2_cities = {"ahmedabad", "jaipur", "lucknow", "kanpur", "nagpur", "indore", "thane"}
+        tier1_cities = {
+            "mumbai",
+            "delhi",
+            "bangalore",
+            "hyderabad",
+            "chennai",
+            "kolkata",
+            "pune",
+        }
+        tier2_cities = {
+            "ahmedabad",
+            "jaipur",
+            "lucknow",
+            "kanpur",
+            "nagpur",
+            "indore",
+            "thane",
+        }
 
         city_lower = city.lower()
         if city_lower in tier1_cities:
@@ -681,7 +739,9 @@ class DynamicPricingEngine:
             "base_prices": self.base_prices,
             "city_tiers": self.city_multipliers,
             "time_multipliers": self.time_multipliers,
-            "competitive_summary": self.monitor.get_competitor_summary() if self.monitor else None,
+            "competitive_summary": self.monitor.get_competitor_summary()
+            if self.monitor
+            else None,
             "last_updated": datetime.now().isoformat(),
         }
 

@@ -71,7 +71,9 @@ async def get_db_with_timeout(timeout_seconds: float = 6.0):
                 await session.commit()
     except asyncio.TimeoutError:
         logger.error(f"Database operation timed out after {timeout_seconds}s")
-        raise HTTPException(status_code=503, detail="Database temporarily unavailable. Please retry.")
+        raise HTTPException(
+            status_code=503, detail="Database temporarily unavailable. Please retry."
+        )
     except (OperationalError, SATimeoutError) as e:
         logger.error(f"Database error: {e}")
         raise HTTPException(status_code=503, detail="Database connection failed.")

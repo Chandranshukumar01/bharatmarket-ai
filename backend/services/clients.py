@@ -4,6 +4,8 @@ import logging
 from functools import lru_cache
 from typing import Optional
 
+from config.settings import get_settings
+
 logger = logging.getLogger(__name__)
 
 try:
@@ -13,8 +15,6 @@ try:
     pydantic.BaseSettings = BaseSettings
 except ImportError:
     pass
-
-from config.settings import get_settings
 
 
 def get_postgres_pool():
@@ -86,7 +86,9 @@ def get_chroma_client(persist_directory: Optional[str] = None):
         # we still try to proceed or log it as a known environment conflict.
         err_msg = str(e)
         if "non-annotated attribute" in err_msg:
-            logger.warning(f"⚠️ chromadb import Warning (Pydantic V2 Conflict): {err_msg}")
+            logger.warning(
+                f"⚠️ chromadb import Warning (Pydantic V2 Conflict): {err_msg}"
+            )
             # Note: The import might have actually partially succeeded or failed.
             # We return None to trigger MemoryVectorStore fallback.
         else:

@@ -28,7 +28,9 @@ class WebhookService:
         """Generate HMAC signature for webhook payload."""
         if not self.secret:
             return ""
-        return hmac.new(self.secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
+        return hmac.new(
+            self.secret.encode(), payload.encode(), hashlib.sha256
+        ).hexdigest()
 
     async def send_webhook(self, url: str, event: str, payload: Dict[str, Any]) -> bool:
         """Send webhook to external URL."""
@@ -62,7 +64,9 @@ class WebhookService:
             logger.error(f"Webhook error: {e}")
             return False
 
-    async def notify_campaign_created(self, webhook_urls: List[str], campaign_data: Dict[str, Any]) -> List[bool]:
+    async def notify_campaign_created(
+        self, webhook_urls: List[str], campaign_data: Dict[str, Any]
+    ) -> List[bool]:
         """Notify all registered webhooks about new campaign."""
         if not self.enabled or not webhook_urls:
             return []
@@ -87,7 +91,9 @@ class WebhookService:
 
         return results
 
-    async def notify_prediction_complete(self, webhook_urls: List[str], prediction_data: Dict[str, Any]) -> List[bool]:
+    async def notify_prediction_complete(
+        self, webhook_urls: List[str], prediction_data: Dict[str, Any]
+    ) -> List[bool]:
         """Notify webhooks about completed prediction."""
         if not self.enabled or not webhook_urls:
             return []

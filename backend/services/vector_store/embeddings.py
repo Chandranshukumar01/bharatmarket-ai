@@ -40,7 +40,9 @@ class GeminiEmbeddingService:
             genai.configure(api_key=self.settings.google_api_key)
             return True
         except ImportError:
-            logger.warning("google-generativeai not installed. Gemini embeddings disabled.")
+            logger.warning(
+                "google-generativeai not installed. Gemini embeddings disabled."
+            )
             return False
         except Exception as e:
             logger.warning(f"Failed to configure Gemini: {e}")
@@ -75,7 +77,9 @@ class GeminiEmbeddingService:
                 batch_embeddings = await anyio.to_thread.run_sync(_embed_batch)
                 all_embeddings.extend(batch_embeddings)
 
-                logger.debug(f"Embedded batch {i // self.batch_size + 1}: {len(batch)} texts")
+                logger.debug(
+                    f"Embedded batch {i // self.batch_size + 1}: {len(batch)} texts"
+                )
 
             return all_embeddings
 

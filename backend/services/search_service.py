@@ -37,7 +37,9 @@ class SemanticSearchService:
             self.store = None
 
         self.enabled = (
-            self.settings.enable_vector_search and self.embedding_service.is_available and self.store is not None
+            self.settings.enable_vector_search
+            and self.embedding_service.is_available
+            and self.store is not None
         )
 
     async def index_festivals(self) -> int:
@@ -134,9 +136,15 @@ class SemanticSearchService:
             # Add cultural notes
             cultural = city_data.get("cultural_notes", {})
             if cultural:
-                text_parts.append(f"Color Preferences: {', '.join(cultural.get('color_preferences', []))}")
-                text_parts.append(f"Pricing Psychology: {cultural.get('pricing_psychology', '')}")
-                text_parts.append(f"Communication Style: {cultural.get('communication_style', '')}")
+                text_parts.append(
+                    f"Color Preferences: {', '.join(cultural.get('color_preferences', []))}"
+                )
+                text_parts.append(
+                    f"Pricing Psychology: {cultural.get('pricing_psychology', '')}"
+                )
+                text_parts.append(
+                    f"Communication Style: {cultural.get('communication_style', '')}"
+                )
 
             text = "\n".join(text_parts)
 
@@ -312,7 +320,9 @@ class SemanticSearchService:
 
             # Combine scores
             vector_score = 1.0 - (doc.distance or 0)  # Convert distance to similarity
-            hybrid_score = (vector_weight * vector_score) + ((1 - vector_weight) * keyword_score)
+            hybrid_score = (vector_weight * vector_score) + (
+                (1 - vector_weight) * keyword_score
+            )
 
             # Store hybrid score in metadata
             doc.metadata["hybrid_score"] = hybrid_score
@@ -320,7 +330,9 @@ class SemanticSearchService:
             doc.metadata["keyword_score"] = keyword_score
 
         # Sort by hybrid score
-        vector_results.sort(key=lambda x: x.metadata.get("hybrid_score", 0), reverse=True)
+        vector_results.sort(
+            key=lambda x: x.metadata.get("hybrid_score", 0), reverse=True
+        )
 
         return vector_results[:limit]
 
@@ -342,7 +354,9 @@ class SemanticSearchService:
             embeddings = await self.embedding_service.embed_documents(texts)
 
             if not embeddings or len(embeddings) != len(documents):
-                logger.error(f"Embedding generation mismatch: {len(embeddings)} vs {len(documents)}")
+                logger.error(
+                    f"Embedding generation mismatch: {len(embeddings)} vs {len(documents)}"
+                )
                 return 0
 
             # Attach embeddings to documents

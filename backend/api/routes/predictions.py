@@ -39,8 +39,12 @@ class FestivalPredictionRequest(BaseModel):
         max_length=64,
         description="Business type (jewelry, textiles, electronics)",
     )
-    festival: str = Field(..., min_length=1, max_length=128, description="Festival ID (e.g., diwali_2024)")
-    historical_avg_daily_sales: float = Field(..., gt=0, le=1_000_000_000, description="Average daily sales in INR")
+    festival: str = Field(
+        ..., min_length=1, max_length=128, description="Festival ID (e.g., diwali_2024)"
+    )
+    historical_avg_daily_sales: float = Field(
+        ..., gt=0, le=1_000_000_000, description="Average daily sales in INR"
+    )
     historical_series: Optional[List[dict]] = Field(
         default=None,
         max_length=730,
@@ -113,7 +117,9 @@ async def predict_festival_sales(prediction_request: FestivalPredictionRequest):
         validate_festival(prediction_request.festival)
         business_key = validate_business_type(prediction_request.business_type)
         if prediction_request.historical_avg_daily_sales <= 0:
-            raise HTTPException(status_code=400, detail="Historical average sales must be positive.")
+            raise HTTPException(
+                status_code=400, detail="Historical average sales must be positive."
+            )
 
         result = predict_festival_sales_service(
             city=city_key,
@@ -131,7 +137,9 @@ async def predict_festival_sales(prediction_request: FestivalPredictionRequest):
             city=city_key,
             business_type=business_key,
             predicted_uplift=float(prediction_data.get("expected_uplift_percent", 0.0)),
-            confidence=float(result.get("confidence", 0.0)) if isinstance(result, dict) else 0.0,
+            confidence=float(result.get("confidence", 0.0))
+            if isinstance(result, dict)
+            else 0.0,
         )
 
         try:
@@ -211,7 +219,9 @@ async def batch_predict_festivals(cities: List[str], festival: str):
                 historical_avg_daily_sales=50000,  # Default baseline
             )
             predictions[city_key] = {
-                "expected_uplift_percent": result.get("prediction", {}).get("expected_uplift_percent", 0),
+                "expected_uplift_percent": result.get("prediction", {}).get(
+                    "expected_uplift_percent", 0
+                ),
                 "confidence": result.get("confidence", 0),
             }
         except HTTPException as e:

@@ -21,14 +21,20 @@ def build_query_embedding(text: str) -> List[float]:
     return _hash_embedding(text, settings.neo4j_vector_dimensions)
 
 
-def query_festival_embeddings(*, query_text: str, top_k: int = 3) -> List[Dict[str, Any]]:
+def query_festival_embeddings(
+    *, query_text: str, top_k: int = 3
+) -> List[Dict[str, Any]]:
     driver = get_neo4j_driver()
     if not driver:
         return []
 
     settings = get_settings()
     embedding = build_query_embedding(query_text)
-    query = "CALL db.index.vector.queryNodes($index_name, $k, $embedding) " "YIELD node, score " "RETURN node, score"
+    query = (
+        "CALL db.index.vector.queryNodes($index_name, $k, $embedding) "
+        "YIELD node, score "
+        "RETURN node, score"
+    )
 
     try:
         with driver.session() as session:
@@ -47,7 +53,9 @@ def query_festival_embeddings(*, query_text: str, top_k: int = 3) -> List[Dict[s
                     name = node.get("name")
                 else:
                     name = None
-                output.append({"node": node, "score": record.get("score"), "name": name})
+                output.append(
+                    {"node": node, "score": record.get("score"), "name": name}
+                )
             return output
     except Exception:
         return []

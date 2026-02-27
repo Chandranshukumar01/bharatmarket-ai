@@ -65,7 +65,9 @@ async def get_prompt_optimization_status():
 
     try:
         # Get current default variant
-        current_default = await optimizer.get_current_default_variant("campaign_generation")
+        current_default = await optimizer.get_current_default_variant(
+            "campaign_generation"
+        )
 
         # Get all variant stats
         stats = await optimizer.get_all_variant_stats()
@@ -75,7 +77,9 @@ async def get_prompt_optimization_status():
         try:
             from backend.services.redis_service import redis_client
 
-            last_optimized = await redis_client.get("prompt_variant_updated:campaign_generation")
+            last_optimized = await redis_client.get(
+                "prompt_variant_updated:campaign_generation"
+            )
         except Exception:
             pass
 
@@ -91,7 +95,9 @@ async def get_prompt_optimization_status():
 
 
 @router.get("/prompt-optimization/recommendations/{campaign_id}")
-async def get_prompt_recommendations(campaign_id: int = Path(..., description="Campaign ID to analyze")):
+async def get_prompt_recommendations(
+    campaign_id: int = Path(..., description="Campaign ID to analyze"),
+):
     """
     Specific recommendations for a campaign based on its performance.
 
@@ -194,13 +200,17 @@ async def record_conversion(request: ConversionRecordRequest):
 
 
 @router.get("/ltv/{customer_id}")
-async def get_predicted_ltv(customer_id: UUID, service: LTVService = Depends(get_ltv_service)):
+async def get_predicted_ltv(
+    customer_id: UUID, service: LTVService = Depends(get_ltv_service)
+):
     """Get 90-day predicted spend for a specific customer.
     Uses AI analysis of purchase history.
     """
     result = await service.predict_ltv(customer_id)
     if not result:
-        raise HTTPException(status_code=404, detail="Customer data unavailable for prediction")
+        raise HTTPException(
+            status_code=404, detail="Customer data unavailable for prediction"
+        )
     return result
 
 
@@ -217,7 +227,9 @@ async def get_price_recommendation(
 
 
 @router.get("/send-time/{customer_id}")
-async def get_send_time_recommendation(customer_id: UUID, service: SendTimeService = Depends(get_send_time_service)):
+async def get_send_time_recommendation(
+    customer_id: UUID, service: SendTimeService = Depends(get_send_time_service)
+):
     """Get personalized optimal send time based on collaborative filtering."""
     return await service.get_optimal_time(customer_id)
 
@@ -232,6 +244,8 @@ async def get_at_risk_customers(
 
 
 @router.post("/churn/trigger-retention/{customer_id}")
-async def trigger_retention_flow(customer_id: UUID, service: ChurnService = Depends(get_churn_service)):
+async def trigger_retention_flow(
+    customer_id: UUID, service: ChurnService = Depends(get_churn_service)
+):
     """Auto-generate a retention campaign for an at-risk customer."""
     return await service.generate_retention_campaign(customer_id)

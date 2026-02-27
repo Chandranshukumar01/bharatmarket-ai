@@ -20,7 +20,9 @@ def festival_city_key(festival: str, city: str, *args, **kwargs) -> str:
     return f"prediction:{festival.lower()}:{city.lower()}"
 
 
-def cached(ttl: int = 3600 * 24, key_builder: Optional[Callable] = None, prefix: str = "cache"):  # 24 hours default
+def cached(
+    ttl: int = 3600 * 24, key_builder: Optional[Callable] = None, prefix: str = "cache"
+):  # 24 hours default
     """Decorator to cache function results in Redis.
 
     Args:
@@ -157,7 +159,9 @@ class PredictionCache:
 
         return None
 
-    async def set_prediction(self, festival: str, city: str, prediction: dict, ttl: int = 3600 * 24) -> bool:
+    async def set_prediction(
+        self, festival: str, city: str, prediction: dict, ttl: int = 3600 * 24
+    ) -> bool:
         """Cache prediction for festival/city."""
         if not self.redis:
             return False
@@ -220,6 +224,8 @@ def cache_prediction(ttl: int = 3600 * 24):
     """Decorator to cache festival predictions."""
     return cached(
         ttl=ttl,
-        key_builder=lambda festival, city, *args, **kwargs: festival_city_key(festival, city),
+        key_builder=lambda festival, city, *args, **kwargs: festival_city_key(
+            festival, city
+        ),
         prefix="prediction",
     )

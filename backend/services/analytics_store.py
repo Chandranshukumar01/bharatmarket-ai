@@ -24,8 +24,14 @@ def _get_redis() -> Any:
 def _decode_hash(raw: dict) -> Dict[str, float]:
     decoded: Dict[str, float] = {}
     for key, value in (raw or {}).items():
-        key_str = key.decode("utf-8") if isinstance(key, (bytes, bytearray)) else str(key)
-        value_str = value.decode("utf-8") if isinstance(value, (bytes, bytearray)) else str(value)
+        key_str = (
+            key.decode("utf-8") if isinstance(key, (bytes, bytearray)) else str(key)
+        )
+        value_str = (
+            value.decode("utf-8")
+            if isinstance(value, (bytes, bytearray))
+            else str(value)
+        )
         try:
             decoded[key_str] = float(value_str)
         except (ValueError, TypeError):
@@ -51,7 +57,9 @@ class _AnalyticsStore:
 _STORE = _AnalyticsStore()
 
 
-def record_campaign(*, city: str, business_type: str, cultural_score: float, expected_roi: float) -> None:
+def record_campaign(
+    *, city: str, business_type: str, cultural_score: float, expected_roi: float
+) -> None:
     """Record a campaign generation with timestamp for trend analysis."""
     city_key = (city or "").lower()
     business_key = (business_type or "").lower()
@@ -68,11 +76,15 @@ def record_campaign(*, city: str, business_type: str, cultural_score: float, exp
 
             # City counters
             pipe.hincrby(_CITY_KEY.format(city_key), "count", 1)
-            pipe.hincrbyfloat(_CITY_KEY.format(city_key), "sum_roi", float(expected_roi))
+            pipe.hincrbyfloat(
+                _CITY_KEY.format(city_key), "sum_roi", float(expected_roi)
+            )
 
             # Business counters
             pipe.hincrby(_BUSINESS_KEY.format(business_key), "count", 1)
-            pipe.hincrbyfloat(_BUSINESS_KEY.format(business_key), "sum_roi", float(expected_roi))
+            pipe.hincrbyfloat(
+                _BUSINESS_KEY.format(business_key), "sum_roi", float(expected_roi)
+            )
 
             # Daily trend data
             daily_key = _DAILY_TRENDS_KEY.format(today)
@@ -96,14 +108,24 @@ def record_campaign(*, city: str, business_type: str, cultural_score: float, exp
     _STORE.cumulative_cultural_score += float(cultural_score)
     _STORE.cumulative_expected_roi += float(expected_roi)
 
-    _STORE.city_campaign_counts[city_key] = _STORE.city_campaign_counts.get(city_key, 0) + 1
-    _STORE.city_roi_sum[city_key] = _STORE.city_roi_sum.get(city_key, 0.0) + float(expected_roi)
+    _STORE.city_campaign_counts[city_key] = (
+        _STORE.city_campaign_counts.get(city_key, 0) + 1
+    )
+    _STORE.city_roi_sum[city_key] = _STORE.city_roi_sum.get(city_key, 0.0) + float(
+        expected_roi
+    )
 
-    _STORE.business_campaign_counts[business_key] = _STORE.business_campaign_counts.get(business_key, 0) + 1
-    _STORE.business_roi_sum[business_key] = _STORE.business_roi_sum.get(business_key, 0.0) + float(expected_roi)
+    _STORE.business_campaign_counts[business_key] = (
+        _STORE.business_campaign_counts.get(business_key, 0) + 1
+    )
+    _STORE.business_roi_sum[business_key] = _STORE.business_roi_sum.get(
+        business_key, 0.0
+    ) + float(expected_roi)
 
 
-def record_prediction(*, city: str, business_type: str, predicted_uplift: float, confidence: float) -> None:
+def record_prediction(
+    *, city: str, business_type: str, predicted_uplift: float, confidence: float
+) -> None:
     city_key = (city or "").lower()
     business_key = (business_type or "").lower()
 
@@ -112,8 +134,12 @@ def record_prediction(*, city: str, business_type: str, predicted_uplift: float,
         try:
             pipe = client.pipeline()
             pipe.hincrby(_TOTALS_KEY, "total_predictions", 1)
-            pipe.hincrbyfloat(_TOTALS_KEY, "sum_prediction_confidence", float(confidence))
-            pipe.hincrbyfloat(_TOTALS_KEY, "sum_predicted_uplift", float(predicted_uplift))
+            pipe.hincrbyfloat(
+                _TOTALS_KEY, "sum_prediction_confidence", float(confidence)
+            )
+            pipe.hincrbyfloat(
+                _TOTALS_KEY, "sum_predicted_uplift", float(predicted_uplift)
+            )
             pipe.execute()
             return
         except Exception:
@@ -124,8 +150,12 @@ def record_prediction(*, city: str, business_type: str, predicted_uplift: float,
     _STORE.cumulative_prediction_confidence += float(confidence)
     _STORE.cumulative_predicted_uplift += float(predicted_uplift)
 
-    _STORE.city_campaign_counts[city_key] = _STORE.city_campaign_counts.get(city_key, 0) + 1
-    _STORE.business_campaign_counts[business_key] = _STORE.business_campaign_counts.get(business_key, 0) + 1
+    _STORE.city_campaign_counts[city_key] = (
+        _STORE.city_campaign_counts.get(city_key, 0) + 1
+    )
+    _STORE.business_campaign_counts[business_key] = (
+        _STORE.business_campaign_counts.get(business_key, 0) + 1
+    )
 
 
 def get_overview_metrics() -> Dict[str, float]:
@@ -135,9 +165,15 @@ def get_overview_metrics() -> Dict[str, float]:
             totals = _decode_hash(client.hgetall(_TOTALS_KEY))
             total_predictions = int(totals.get("total_predictions", 0.0))
             total_campaigns = int(totals.get("total_campaigns", 0.0))
-            avg_cultural = totals.get("sum_cultural_score", 0.0) / total_campaigns if total_campaigns else 0.0
+            avg_cultural = (
+                totals.get("sum_cultural_score", 0.0) / total_campaigns
+                if total_campaigns
+                else 0.0
+            )
             avg_prediction_confidence = (
-                totals.get("sum_prediction_confidence", 0.0) / total_predictions if total_predictions else 0.0
+                totals.get("sum_prediction_confidence", 0.0) / total_predictions
+                if total_predictions
+                else 0.0
             )
             return {
                 "totalPredictions": total_predictions,
@@ -149,9 +185,15 @@ def get_overview_metrics() -> Dict[str, float]:
         except Exception:
             pass  # Continue to memory fallback
 
-    avg_cultural = _STORE.cumulative_cultural_score / _STORE.total_campaigns if _STORE.total_campaigns else 0.0
+    avg_cultural = (
+        _STORE.cumulative_cultural_score / _STORE.total_campaigns
+        if _STORE.total_campaigns
+        else 0.0
+    )
     avg_prediction_confidence = (
-        _STORE.cumulative_prediction_confidence / _STORE.total_predictions if _STORE.total_predictions else 0.0
+        _STORE.cumulative_prediction_confidence / _STORE.total_predictions
+        if _STORE.total_predictions
+        else 0.0
     )
 
     return {
@@ -171,9 +213,15 @@ def get_model_performance() -> Dict[str, Dict[str, float]]:
             total_predictions = int(totals.get("total_predictions", 0.0))
             total_campaigns = int(totals.get("total_campaigns", 0.0))
             avg_prediction_confidence = (
-                totals.get("sum_prediction_confidence", 0.0) / total_predictions if total_predictions else 0.0
+                totals.get("sum_prediction_confidence", 0.0) / total_predictions
+                if total_predictions
+                else 0.0
             )
-            avg_cultural = totals.get("sum_cultural_score", 0.0) / total_campaigns if total_campaigns else 0.0
+            avg_cultural = (
+                totals.get("sum_cultural_score", 0.0) / total_campaigns
+                if total_campaigns
+                else 0.0
+            )
             return {
                 "festival_prediction": {
                     "accuracy": float(round(avg_prediction_confidence, 3)),
@@ -194,9 +242,15 @@ def get_model_performance() -> Dict[str, Dict[str, float]]:
             pass
 
     avg_prediction_confidence = (
-        _STORE.cumulative_prediction_confidence / _STORE.total_predictions if _STORE.total_predictions else 0.0
+        _STORE.cumulative_prediction_confidence / _STORE.total_predictions
+        if _STORE.total_predictions
+        else 0.0
     )
-    avg_cultural = _STORE.cumulative_cultural_score / _STORE.total_campaigns if _STORE.total_campaigns else 0.0
+    avg_cultural = (
+        _STORE.cumulative_cultural_score / _STORE.total_campaigns
+        if _STORE.total_campaigns
+        else 0.0
+    )
 
     return {
         "festival_prediction": {
@@ -278,7 +332,9 @@ def get_cultural_safety_trend(days: int = 7) -> List[Dict[str, Any]]:
     if client:
         try:
             # Get recent entries from sorted set
-            recent_entries = client.zrevrange(_CULTURAL_TRENDS_KEY, 0, days - 1, withscores=True)
+            recent_entries = client.zrevrange(
+                _CULTURAL_TRENDS_KEY, 0, days - 1, withscores=True
+            )
 
             # Group by day and calculate averages
             daily_scores: Dict[str, List[float]] = {}
@@ -322,7 +378,9 @@ def get_cultural_safety_trend(days: int = 7) -> List[Dict[str, Any]]:
     for i in range(days):
         date = (datetime.now() - timedelta(days=days - i - 1)).strftime("%Y-%m-%d")
         score = base_scores[i % len(base_scores)] + random.uniform(-1, 1)  # nosec B311
-        trend_data.append({"date": date, "score": round(score, 1), "count": random.randint(12, 28)})  # nosec B311
+        trend_data.append(
+            {"date": date, "score": round(score, 1), "count": random.randint(12, 28)}
+        )  # nosec B311
 
     return trend_data
 
@@ -468,7 +526,9 @@ def get_dashboard_charts() -> Dict[str, Any]:
 
                 if count > 0:
                     avg_roi = roi_sum / count
-                    business_data.append({"name": b_type.title(), "roi": round(avg_roi, 1)})
+                    business_data.append(
+                        {"name": b_type.title(), "roi": round(avg_roi, 1)}
+                    )
         except Exception as e:
             # Log error but continue with empty business data
             logger.error(f"Redis error loading business data: {e}")

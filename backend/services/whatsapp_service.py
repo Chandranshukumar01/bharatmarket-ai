@@ -23,10 +23,16 @@ class WhatsAppService:
         self.enabled = True  # Always enabled for demo
 
     async def send_template_message(
-        self, to_phone: str, template_name: str, language_code: str, components: List[Dict[str, Any]]
+        self,
+        to_phone: str,
+        template_name: str,
+        language_code: str,
+        components: List[Dict[str, Any]],
     ) -> Dict[str, Any]:
         """Simulate sending a WhatsApp template message."""
-        logger.info(f"WhatsApp: Sending template '{template_name}' to {to_phone} ({language_code})")
+        logger.info(
+            f"WhatsApp: Sending template '{template_name}' to {to_phone} ({language_code})"
+        )
 
         # In a real app, this would call:
         # https://graph.facebook.com/v17.0/{phone_number_id}/messages
@@ -54,7 +60,9 @@ class WhatsAppService:
             "timestamp": datetime.utcnow().isoformat(),
         }
 
-    async def send_campaign_broadcast(self, recipients: List[str], message_text: str, city: str) -> Dict[str, Any]:
+    async def send_campaign_broadcast(
+        self, recipients: List[str], message_text: str, city: str
+    ) -> Dict[str, Any]:
         """Simulate a bulk broadcast with local city context."""
         logger.info(f"WhatsApp: Broadcasting to {len(recipients)} users in {city}")
 

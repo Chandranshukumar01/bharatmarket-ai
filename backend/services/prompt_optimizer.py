@@ -192,12 +192,16 @@ GOAL: Make customer feel SMART for choosing this over competitors.
             for v in variants:
                 if v.name == force_variant:
                     return v
-            logger.warning(f"Forced variant '{force_variant}' not found, using hash assignment")
+            logger.warning(
+                f"Forced variant '{force_variant}' not found, using hash assignment"
+            )
 
         # Use consistent hash-based assignment for even distribution
         # This ensures same business_type always gets same variant (for consistency)
         hash_input = f"{test_id}:{business_type}"
-        hash_val = int(hashlib.md5(hash_input.encode(), usedforsecurity=False).hexdigest(), 16)
+        hash_val = int(
+            hashlib.md5(hash_input.encode(), usedforsecurity=False).hexdigest(), 16
+        )
 
         # Simple even distribution
         variant_index = hash_val % len(variants)
@@ -265,7 +269,10 @@ GOAL: Make customer feel SMART for choosing this over competitors.
                 await session.commit()
                 await session.refresh(result)
 
-                logger.info(f"Prompt test recorded: {variant_name} " f"ROAS={roas:.2f}, ConvRate={conversion_rate:.2%}")
+                logger.info(
+                    f"Prompt test recorded: {variant_name} "
+                    f"ROAS={roas:.2f}, ConvRate={conversion_rate:.2%}"
+                )
 
                 return int(result.id)
 
@@ -273,7 +280,9 @@ GOAL: Make customer feel SMART for choosing this over competitors.
             logger.error(f"Failed to record prompt test result: {e}")
             return None
 
-    async def get_variant_performance(self, test_id: str, min_samples: int = 10) -> Dict[str, Any]:
+    async def get_variant_performance(
+        self, test_id: str, min_samples: int = 10
+    ) -> Dict[str, Any]:
         """
         Analyze performance of all variants for a test.
 
@@ -299,7 +308,9 @@ GOAL: Make customer feel SMART for choosing this over competitors.
                 for variant_name in variant_names:
                     stmt = select(
                         func.avg(PromptTestResult.roas).label("avg_roas"),
-                        func.avg(PromptTestResult.conversion_rate).label("avg_conv_rate"),
+                        func.avg(PromptTestResult.conversion_rate).label(
+                            "avg_conv_rate"
+                        ),
                         func.avg(PromptTestResult.ctr).label("avg_ctr"),
                         func.count(PromptTestResult.id).label("sample_size"),
                         func.stddev(PromptTestResult.roas).label("roas_stddev"),
@@ -311,12 +322,16 @@ GOAL: Make customer feel SMART for choosing this over competitors.
                     if row and row.sample_size and row.sample_size >= min_samples:
                         results[variant_name] = {
                             "avg_roas": round(float(row.avg_roas or 0), 2),
-                            "avg_conversion_rate": round(float(row.avg_conv_rate or 0), 4),
+                            "avg_conversion_rate": round(
+                                float(row.avg_conv_rate or 0), 4
+                            ),
                             "avg_ctr": round(float(row.avg_ctr or 0), 4),
                             "sample_size": int(row.sample_size),
                             "roas_stddev": round(float(row.roas_stddev or 0), 2),
                             "confidence_interval": self._calculate_confidence_interval(
-                                float(row.avg_roas or 0), float(row.roas_stddev or 0), int(row.sample_size)
+                                float(row.avg_roas or 0),
+                                float(row.roas_stddev or 0),
+                                int(row.sample_size),
                             ),
                         }
                     else:
@@ -325,11 +340,17 @@ GOAL: Make customer feel SMART for choosing this over competitors.
                             "avg_conversion_rate": 0,
                             "avg_ctr": 0,
                             "sample_size": int(row.sample_size or 0) if row else 0,
-                            "status": "insufficient_data" if (row and row.sample_size) else "no_data",
+                            "status": "insufficient_data"
+                            if (row and row.sample_size)
+                            else "no_data",
                         }
 
                 # Determine winner (highest ROAS with sufficient samples)
-                valid_results = {k: v for k, v in results.items() if v.get("sample_size", 0) >= min_samples}
+                valid_results = {
+                    k: v
+                    for k, v in results.items()
+                    if v.get("sample_size", 0) >= min_samples
+                }
 
                 winner = None
                 if valid_results:
@@ -339,7 +360,11 @@ GOAL: Make customer feel SMART for choosing this over competitors.
                     "test_id": test_id,
                     "variants": results,
                     "winner": (
-                        {"name": winner[0], "avg_roas": winner[1]["avg_roas"], "sample_size": winner[1]["sample_size"]}
+                        {
+                            "name": winner[0],
+                            "avg_roas": winner[1]["avg_roas"],
+                            "sample_size": winner[1]["sample_size"],
+                        }
                         if winner
                         else None
                     ),
@@ -351,7 +376,9 @@ GOAL: Make customer feel SMART for choosing this over competitors.
             logger.error(f"Failed to get variant performance: {e}")
             return {"error": str(e)}
 
-    def _calculate_confidence_interval(self, mean: float, stddev: float, n: int, confidence: float = 0.95) -> tuple:
+    def _calculate_confidence_interval(
+        self, mean: float, stddev: float, n: int, confidence: float = 0.95
+    ) -> tuple:
         """Calculate confidence interval for ROAS."""
         if n < 2 or stddev == 0:
             return (mean, mean)

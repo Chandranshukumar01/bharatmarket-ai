@@ -93,7 +93,9 @@ class ForecastAccuracyTracker:
         Returns:
             Prediction ID or None if failed
         """
-        from backend.services.db_models import ForecastPrediction as DBForecastPrediction
+        from backend.services.db_models import (
+            ForecastPrediction as DBForecastPrediction,
+        )
 
         if DBForecastPrediction is None:
             logger.warning("ForecastPrediction model not available")
@@ -130,7 +132,9 @@ class ForecastAccuracyTracker:
             logger.error(f"Failed to record forecast: {e}")
             return None
 
-    async def record_actual(self, prediction_id: int, date: datetime, actual_value: float) -> bool:
+    async def record_actual(
+        self, prediction_id: int, date: datetime, actual_value: float
+    ) -> bool:
         """
         Record actual value when it occurs for accuracy comparison.
 
@@ -154,13 +158,19 @@ class ForecastAccuracyTracker:
                     return False
 
                 actual = DBForecastActual(
-                    prediction_id=prediction_id, date=date, actual_value=actual_value, recorded_at=datetime.utcnow()
+                    prediction_id=prediction_id,
+                    date=date,
+                    actual_value=actual_value,
+                    recorded_at=datetime.utcnow(),
                 )
 
                 session.add(actual)
                 await session.commit()
 
-                logger.info(f"✅ Recorded actual for prediction {prediction_id}: " f"{date.date()} = {actual_value}")
+                logger.info(
+                    f"✅ Recorded actual for prediction {prediction_id}: "
+                    f"{date.date()} = {actual_value}"
+                )
 
                 return True
 
@@ -168,7 +178,9 @@ class ForecastAccuracyTracker:
             logger.error(f"Failed to record actual: {e}")
             return False
 
-    async def get_accuracy_report(self, city: str, business_type: str, metric: str, days_back: int = 90) -> Dict:
+    async def get_accuracy_report(
+        self, city: str, business_type: str, metric: str, days_back: int = 90
+    ) -> Dict:
         """
         Calculate forecast accuracy metrics.
 
@@ -200,7 +212,10 @@ class ForecastAccuracyTracker:
 
                 stmt = (
                     select(DBForecastPrediction, DBForecastActual)
-                    .join(DBForecastActual, DBForecastPrediction.id == DBForecastActual.prediction_id)
+                    .join(
+                        DBForecastActual,
+                        DBForecastPrediction.id == DBForecastActual.prediction_id,
+                    )
                     .where(
                         and_(
                             DBForecastPrediction.city == city.lower(),
@@ -239,19 +254,29 @@ class ForecastAccuracyTracker:
                         idx = prediction.forecast_dates.index(forecast_date_str)
 
                         calibrated_forecast = prediction.forecast_values[idx]
-                        base_forecast = prediction.base_values[idx] if prediction.base_values else calibrated_forecast
+                        base_forecast = (
+                            prediction.base_values[idx]
+                            if prediction.base_values
+                            else calibrated_forecast
+                        )
                         actual_value = actual.actual_value
 
                         # Calculate errors
-                        calibrated_error = abs((actual_value - calibrated_forecast) / max(actual_value, 1))
-                        base_error = abs((actual_value - base_forecast) / max(actual_value, 1))
+                        calibrated_error = abs(
+                            (actual_value - calibrated_forecast) / max(actual_value, 1)
+                        )
+                        base_error = abs(
+                            (actual_value - base_forecast) / max(actual_value, 1)
+                        )
 
                         calibrated_errors.append(calibrated_error)
                         base_errors.append(base_error)
 
                         # Directional accuracy (did we predict up/down correctly?)
                         if idx > 0:
-                            prev_actual = prediction.forecast_values[idx - 1]  # Previous day
+                            prev_actual = prediction.forecast_values[
+                                idx - 1
+                            ]  # Previous day
                             actual_direction = actual_value > prev_actual
                             forecast_direction = calibrated_forecast > prev_actual
 
@@ -269,7 +294,9 @@ class ForecastAccuracyTracker:
                 calibrated_rmse = np.sqrt(np.mean([e**2 for e in calibrated_errors]))
 
                 directional_accuracy = (
-                    (directional_correct / directional_total * 100) if directional_total > 0 else None
+                    (directional_correct / directional_total * 100)
+                    if directional_total > 0
+                    else None
                 )
 
                 # Improvement from calibration
@@ -287,11 +314,17 @@ class ForecastAccuracyTracker:
                     "calibrated": {
                         "mape": round(calibrated_mape, 2),
                         "rmse": round(calibrated_rmse, 4),
-                        "directional_accuracy": round(directional_accuracy, 1) if directional_accuracy else None,
+                        "directional_accuracy": round(directional_accuracy, 1)
+                        if directional_accuracy
+                        else None,
                     },
-                    "base_timegpt": {"mape": round(base_mape, 2) if base_mape else None} if base_mape else None,
+                    "base_timegpt": {"mape": round(base_mape, 2) if base_mape else None}
+                    if base_mape
+                    else None,
                     "improvement": {
-                        "mape_reduction_percentage": round(improvement, 1) if improvement else None,
+                        "mape_reduction_percentage": round(improvement, 1)
+                        if improvement
+                        else None,
                         "calibration_better": improvement > 0 if improvement else None,
                     },
                     "summary": (

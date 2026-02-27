@@ -26,7 +26,9 @@ class EmailService:
         self.api_key = self.settings.resend_api_key or ""
         self.from_email = "noreply@bharatmarket.ai"
 
-    async def send_campaign_generated(self, to_email: str, user_name: str, campaign_data: dict) -> bool:
+    async def send_campaign_generated(
+        self, to_email: str, user_name: str, campaign_data: dict
+    ) -> bool:
         """Send campaign generation confirmation email."""
         if not self.enabled or not self.api_key:
             logger.info("Email notifications disabled or no API key")
@@ -84,7 +86,9 @@ class EmailService:
             logger.error(f"Failed to send email: {e}")
             return False
 
-    async def send_weekly_report(self, to_email: str, user_name: str, stats: dict) -> bool:
+    async def send_weekly_report(
+        self, to_email: str, user_name: str, stats: dict
+    ) -> bool:
         """Send weekly campaign performance report."""
         if not self.enabled or not self.api_key:
             return False

@@ -153,31 +153,46 @@ async def stream_campaign_generation(
     """
     # Initial status
     await update_campaign_status(
-        campaign_id=campaign_id, status="processing", progress=0, message="Initializing campaign generation..."
+        campaign_id=campaign_id,
+        status="processing",
+        progress=0,
+        message="Initializing campaign generation...",
     )
 
     # Step 1: Loading configuration
     await asyncio.sleep(0.5)
     await update_campaign_status(
-        campaign_id=campaign_id, status="processing", progress=20, message=f"Loading festival data for {festival}..."
+        campaign_id=campaign_id,
+        status="processing",
+        progress=20,
+        message=f"Loading festival data for {festival}...",
     )
 
     # Step 2: Cultural validation
     await asyncio.sleep(0.5)
     await update_campaign_status(
-        campaign_id=campaign_id, status="processing", progress=40, message="Validating cultural safety..."
+        campaign_id=campaign_id,
+        status="processing",
+        progress=40,
+        message="Validating cultural safety...",
     )
 
     # Step 3: AI generation
     await asyncio.sleep(1.0)
     await update_campaign_status(
-        campaign_id=campaign_id, status="processing", progress=70, message="Generating marketing content..."
+        campaign_id=campaign_id,
+        status="processing",
+        progress=70,
+        message="Generating marketing content...",
     )
 
     # Step 4: Finalizing
     await asyncio.sleep(0.5)
     await update_campaign_status(
-        campaign_id=campaign_id, status="processing", progress=90, message="Finalizing campaign..."
+        campaign_id=campaign_id,
+        status="processing",
+        progress=90,
+        message="Finalizing campaign...",
     )
 
     # Complete

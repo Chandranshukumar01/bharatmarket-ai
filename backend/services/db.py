@@ -43,12 +43,9 @@ def get_async_engine():
         return None
 
     # SQLite-specific args
-    connect_args = {}
     if url.startswith("sqlite"):
-        connect_args = {"check_same_thread": False}
-    else:
-        # PostgreSQL: add connection timeout to prevent hangs
-        connect_args = {"timeout": 5}  # 5 second connection timeout
+        pass  # No special args needed for SQLite async
+    # PostgreSQL: timeouts handled in create_async_engine below
 
     return create_async_engine(
         url,

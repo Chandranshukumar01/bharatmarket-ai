@@ -24,7 +24,9 @@ class MemoryVectorStore(VectorStore):
         new_embeddings = service.embed_documents(texts)
 
         if not new_embeddings:
-            logger.warning("No embeddings generated. Documents added without vector search capability.")
+            logger.warning(
+                "No embeddings generated. Documents added without vector search capability."
+            )
             # Still add docs, but they won't be searchable by vector
             self.documents.extend(documents)
             return len(documents)
@@ -95,8 +97,7 @@ class MemoryVectorStore(VectorStore):
                     continue
 
             doc.distance = (
-                1.0
-                - similarities[idx]
+                1.0 - similarities[idx]
                 # Convert similarity to distance-like metric (smaller is better usually,
                 # but here 0 is perfect match?)
             )

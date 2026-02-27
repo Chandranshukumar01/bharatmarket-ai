@@ -32,12 +32,16 @@ def get_vector_store() -> VectorStore:
         import sys
 
         if sys.platform == "win32" and sys.version_info >= (3, 13):
-            logger.warning("Detected Python 3.13+ on Windows. Defaulting to MemoryVectorStore for stability.")
+            logger.warning(
+                "Detected Python 3.13+ on Windows. Defaulting to MemoryVectorStore for stability."
+            )
             return MemoryVectorStore()
 
         from backend.services.vector_store.chroma_store import ChromaVectorStore
 
         return ChromaVectorStore()
     except Exception as e:
-        logger.warning(f"ChromaDB unavailable ({e}). Falling back to MemoryVectorStore.")
+        logger.warning(
+            f"ChromaDB unavailable ({e}). Falling back to MemoryVectorStore."
+        )
         return MemoryVectorStore()

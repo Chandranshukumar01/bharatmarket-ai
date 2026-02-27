@@ -32,9 +32,21 @@ async def validate_cultural_safety_endpoint(request: CulturalValidationRequest):
     if not isinstance(cultural, dict):
         cultural = {}
 
-    comms = cultural.get("communication_style", {}) if isinstance(cultural.get("communication_style", {}), dict) else {}
-    pricing = cultural.get("pricing_psychology", {}) if isinstance(cultural.get("pricing_psychology", {}), dict) else {}
-    colors = cultural.get("color_preferences", {}) if isinstance(cultural.get("color_preferences", {}), dict) else {}
+    comms = (
+        cultural.get("communication_style", {})
+        if isinstance(cultural.get("communication_style", {}), dict)
+        else {}
+    )
+    pricing = (
+        cultural.get("pricing_psychology", {})
+        if isinstance(cultural.get("pricing_psychology", {}), dict)
+        else {}
+    )
+    colors = (
+        cultural.get("color_preferences", {})
+        if isinstance(cultural.get("color_preferences", {}), dict)
+        else {}
+    )
 
     cultural_context = {
         "tone": comms.get("tone", ""),

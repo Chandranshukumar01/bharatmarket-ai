@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional
 
 import anyio
 import httpx
+import numpy as np
 
 from config.settings import get_settings
 
@@ -107,16 +108,22 @@ class TimeGPTClient:
             self._last_reset = now
 
         if self._calls_this_month >= self.rate_limit_calls:
-            logger.warning(f"TimeGPT rate limit reached: {self._calls_this_month}/{self.rate_limit_calls}")
+            logger.warning(
+                f"TimeGPT rate limit reached: {self._calls_this_month}/{self.rate_limit_calls}"
+            )
             return False
         return True
 
     def _increment_call_count(self) -> None:
         """Increment API call counter."""
         self._calls_this_month += 1
-        logger.info(f"TimeGPT API call {self._calls_this_month}/{self.rate_limit_calls}")
+        logger.info(
+            f"TimeGPT API call {self._calls_this_month}/{self.rate_limit_calls}"
+        )
 
-    def _build_synthetic_series(self, avg_daily_sales: float, days: int = 30) -> Optional[List[Dict[str, Any]]]:
+    def _build_synthetic_series(
+        self, avg_daily_sales: float, days: int = 30
+    ) -> Optional[List[Dict[str, Any]]]:
         """Build synthetic time series data when historical data not available."""
         try:
             import pandas as pd  # type: ignore
@@ -163,7 +170,9 @@ class TimeGPTClient:
             if historical_series:
                 df = pd.DataFrame(historical_series)
             else:
-                synthetic = self._build_synthetic_series(historical_avg_daily_sales, days=30)
+                synthetic = self._build_synthetic_series(
+                    historical_avg_daily_sales, days=30
+                )
                 if not synthetic:
                     raise ValueError("No data available for forecasting")
                 df = pd.DataFrame(synthetic)
@@ -224,7 +233,9 @@ class TimeGPTClient:
             logger.warning("Invalid historical_avg_daily_sales")
             return None
 
-        cache_key = self._get_cache_key(historical_avg_daily_sales, horizon_days, historical_series)
+        cache_key = self._get_cache_key(
+            historical_avg_daily_sales, horizon_days, historical_series
+        )
 
         cached = self._get_cached_result(cache_key)
         if cached:
@@ -232,27 +243,35 @@ class TimeGPTClient:
 
         if not self.settings.enable_timegpt:
             logger.info("TimeGPT disabled, using fallback")
-            result = await self._fallback_forecast(historical_avg_daily_sales, horizon_days, historical_series)
+            result = await self._fallback_forecast(
+                historical_avg_daily_sales, horizon_days, historical_series
+            )
             if result:
                 self._cache_result(cache_key, result)
             return result
 
         if not self.api_key:
             logger.warning("TimeGPT API key not configured, using fallback")
-            result = await self._fallback_forecast(historical_avg_daily_sales, horizon_days, historical_series)
+            result = await self._fallback_forecast(
+                historical_avg_daily_sales, horizon_days, historical_series
+            )
             if result:
                 self._cache_result(cache_key, result)
             return result
 
         if not self._check_rate_limit():
             logger.warning("TimeGPT rate limit exceeded, using fallback")
-            result = await self._fallback_forecast(historical_avg_daily_sales, horizon_days, historical_series)
+            result = await self._fallback_forecast(
+                historical_avg_daily_sales, horizon_days, historical_series
+            )
             if result:
                 self._cache_result(cache_key, result)
             return result
 
         try:
-            forecast_result = await self._call_timegpt_api(historical_avg_daily_sales, horizon_days, historical_series)
+            forecast_result = await self._call_timegpt_api(
+                historical_avg_daily_sales, horizon_days, historical_series
+            )
 
             if forecast_result:
                 self._increment_call_count()
@@ -263,7 +282,9 @@ class TimeGPTClient:
             logger.error(f"TimeGPT API call failed: {e}")
 
         logger.info("TimeGPT API failed, using fallback")
-        result = await self._fallback_forecast(historical_avg_daily_sales, horizon_days, historical_series)
+        result = await self._fallback_forecast(
+            historical_avg_daily_sales, horizon_days, historical_series
+        )
         if result:
             self._cache_result(cache_key, result)
         return result
@@ -292,7 +313,9 @@ class TimeGPTClient:
             df["unique_id"] = "series_1"
             df = df[["unique_id", "ds", "y"]]
         else:
-            synthetic = self._build_synthetic_series(historical_avg_daily_sales, days=30)
+            synthetic = self._build_synthetic_series(
+                historical_avg_daily_sales, days=30
+            )
             if not synthetic:
                 return None
             df = pd.DataFrame(synthetic)
@@ -384,11 +407,19 @@ class TimeGPTClient:
         )
 
         # Calculate confidence based on calibration strength
-        avg_multiplier = np.mean([f["total_multiplier"] for f in factors_log]) if factors_log else 1.0
-        confidence = min(0.95, 0.7 + (avg_multiplier - 1.0) * 0.1)  # Higher confidence with more factors
+        avg_multiplier = (
+            np.mean([f["total_multiplier"] for f in factors_log])
+            if factors_log
+            else 1.0
+        )
+        confidence = min(
+            0.95, 0.7 + (avg_multiplier - 1.0) * 0.1
+        )  # Higher confidence with more factors
 
         # Identify key factors
-        key_factors = IndianMarketCalendar.identify_key_factors(forecast_dates, city, business_type, top_n=5)
+        key_factors = IndianMarketCalendar.identify_key_factors(
+            forecast_dates, city, business_type, top_n=5
+        )
 
         # Store prediction for accuracy tracking
         tracker = get_forecast_tracker()
@@ -405,7 +436,9 @@ class TimeGPTClient:
         # Calculate uplift
         calibrated_mean = np.mean(calibrated_values)
         base_mean = np.mean(base_values)
-        uplift_percent = ((calibrated_mean / base_mean) - 1.0) * 100 if base_mean > 0 else 0
+        uplift_percent = (
+            ((calibrated_mean / base_mean) - 1.0) * 100 if base_mean > 0 else 0
+        )
 
         logger.info(
             f"📊 Calibrated forecast for {city} {business_type}: "

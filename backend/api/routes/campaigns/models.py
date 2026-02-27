@@ -10,10 +10,14 @@ class CampaignGenerationRequest(BaseModel):
     """Request model for campaign generation."""
 
     city: str = Field(..., min_length=1, max_length=64, description="Target city")
-    business_type: str = Field(..., min_length=1, max_length=64, description="Business type")
+    business_type: str = Field(
+        ..., min_length=1, max_length=64, description="Business type"
+    )
     festival: str = Field(..., min_length=1, max_length=128, description="Festival ID")
     budget: float = Field(..., gt=0, le=1_000_000, description="Campaign budget in INR")
-    languages: List[str] = Field(default=["hindi"], min_length=1, max_length=4, description="Target languages")
+    languages: List[str] = Field(
+        default=["hindi"], min_length=1, max_length=4, description="Target languages"
+    )
     channels: List[str] = Field(
         default=["whatsapp", "sms"],
         min_length=1,
@@ -50,7 +54,11 @@ class CampaignGenerationResponse(BaseModel):
 class CulturalValidationRequest(BaseModel):
     """Request model for cultural validation."""
 
-    text: str = Field(..., min_length=1, max_length=5000, description="Campaign text to validate")
+    text: str = Field(
+        ..., min_length=1, max_length=5000, description="Campaign text to validate"
+    )
     city: str = Field(..., min_length=1, max_length=64, description="Target city")
     festival: str = Field(..., min_length=1, max_length=128, description="Festival ID")
-    language: str = Field(..., min_length=1, max_length=32, description="Language of the campaign text")
+    language: str = Field(
+        ..., min_length=1, max_length=32, description="Language of the campaign text"
+    )

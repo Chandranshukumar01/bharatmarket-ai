@@ -48,7 +48,9 @@ async def send_webhook(
     webhook_service: WebhookService = Depends(get_webhook_service),
 ):
     """Send a single webhook to external URL."""
-    result = await webhook_service.send_webhook(url=str(request.url), event=request.event, payload=request.payload)
+    result = await webhook_service.send_webhook(
+        url=str(request.url), event=request.event, payload=request.payload
+    )
 
     return WebhookResponse(
         success=result,
@@ -66,7 +68,9 @@ async def notify_campaign_created(
     urls = [str(url) for url in request.urls]
 
     # Run in background to not block response
-    results = await webhook_service.notify_campaign_created(webhook_urls=urls, campaign_data=request.campaign_data)
+    results = await webhook_service.notify_campaign_created(
+        webhook_urls=urls, campaign_data=request.campaign_data
+    )
 
     success_count = sum(results)
     total = len(results)
@@ -161,14 +165,18 @@ async def receive_webhook(
                 body = await request.body()
 
                 # Verify signature
-                wh.verify(body, {
-                    "svix-id": svix_id or "",
-                    "svix-timestamp": svix_timestamp or "",
-                    "svix-signature": svix_signature,
-                })
+                wh.verify(
+                    body,
+                    {
+                        "svix-id": svix_id or "",
+                        "svix-timestamp": svix_timestamp or "",
+                        "svix-signature": svix_signature,
+                    },
+                )
 
                 # Security: Prevent replay attacks (5 minute tolerance)
                 import time
+
                 if svix_timestamp:
                     timestamp = int(svix_timestamp)
                     now = int(time.time())

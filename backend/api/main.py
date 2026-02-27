@@ -174,14 +174,20 @@ class TimeoutMiddleware(BaseHTTPMiddleware):
             logger.error(f"Request timeout after {process_time:.2f}s: {request.url}")
             return JSONResponse(
                 status_code=503,
-                content={"detail": "Request timeout", "timeout_after": self.timeout, "retry_after": 5},
+                content={
+                    "detail": "Request timeout",
+                    "timeout_after": self.timeout,
+                    "retry_after": 5,
+                },
                 headers={"Retry-After": "5"},
             )
 
 
 app.add_middleware(SecurityHeadersMiddleware)
 
-app.add_middleware(BodySizeLimitMiddleware, max_body_bytes=settings.max_request_body_bytes)
+app.add_middleware(
+    BodySizeLimitMiddleware, max_body_bytes=settings.max_request_body_bytes
+)
 
 app.add_middleware(TimeoutMiddleware, timeout_seconds=8.0)
 
@@ -206,7 +212,8 @@ app.add_middleware(AuditLogMiddleware)
 # Security: Validate CORS origins to prevent wildcard with credentials
 if "*" in settings.cors_origins and settings.cors_allow_credentials:
     logger.warning(
-        "CORS wildcard (*) with credentials=True is a security vulnerability. " "Overriding to localhost only."
+        "CORS wildcard (*) with credentials=True is a security vulnerability. "
+        "Overriding to localhost only."
     )
     cors_origins = ["http://localhost:3000"]
 else:
@@ -326,17 +333,29 @@ async def health_check():
 
 # Include routers
 app.include_router(admin_router, prefix="/admin", tags=["Admin"])
-app.include_router(competitive_router, prefix="/competitive", tags=["Competitive Intelligence"])
+app.include_router(
+    competitive_router, prefix="/competitive", tags=["Competitive Intelligence"]
+)
 app.include_router(developer_router, prefix="/developer", tags=["Developer"])
-app.include_router(prompt_analytics_router, prefix="/prompt-analytics", tags=["Prompt Optimization"])
+app.include_router(
+    prompt_analytics_router, prefix="/prompt-analytics", tags=["Prompt Optimization"]
+)
 
-app.include_router(predictions.router, prefix="/api/v1/predictions", tags=["Festival Predictions"])
+app.include_router(
+    predictions.router, prefix="/api/v1/predictions", tags=["Festival Predictions"]
+)
 
-app.include_router(forecasting_router, prefix="/api/v1/forecasting", tags=["Calibrated Forecasting"])
+app.include_router(
+    forecasting_router, prefix="/api/v1/forecasting", tags=["Calibrated Forecasting"]
+)
 
-app.include_router(campaigns_router, prefix="/api/v1/campaigns", tags=["Campaign Generation"])
+app.include_router(
+    campaigns_router, prefix="/api/v1/campaigns", tags=["Campaign Generation"]
+)
 
-app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["Analytics & Metrics"])
+app.include_router(
+    analytics.router, prefix="/api/v1/analytics", tags=["Analytics & Metrics"]
+)
 
 app.include_router(history.router, prefix="/api/v1/history", tags=["History"])
 
@@ -345,7 +364,9 @@ app.include_router(evaluation.router, prefix="/api/v1/evaluation", tags=["Evalua
 # Email, Webhook, PDF routes
 app.include_router(emails.router, prefix="/api/v1/emails", tags=["Email Notifications"])
 
-app.include_router(webhooks.router, prefix="/api/v1/webhooks", tags=["Webhook Integrations"])
+app.include_router(
+    webhooks.router, prefix="/api/v1/webhooks", tags=["Webhook Integrations"]
+)
 
 app.include_router(pdf.router, prefix="/api/v1/pdf", tags=["PDF Export"])
 

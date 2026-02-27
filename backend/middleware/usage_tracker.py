@@ -146,10 +146,14 @@ class UsageTracker(BaseHTTPMiddleware):
             if latencies:
                 avg_latency = sum(latencies) / len(latencies)
                 if avg_latency > 1000:
-                    recommendations.append(f"🐌 {path}: Slow ({avg_latency:.0f}ms) - consider caching")
+                    recommendations.append(
+                        f"🐌 {path}: Slow ({avg_latency:.0f}ms) - consider caching"
+                    )
 
             if stats["calls"] > 0 and stats["errors"] / stats["calls"] > 0.01:
-                recommendations.append(f"⚠️ {path}: High error rate ({stats['errors']}/{stats['calls']})")
+                recommendations.append(
+                    f"⚠️ {path}: High error rate ({stats['errors']}/{stats['calls']})"
+                )
 
         total_cost = sum(s["cost_usd"] for s in self.daily_stats.values())
         total_calls = sum(s["calls"] for s in self.daily_stats.values())

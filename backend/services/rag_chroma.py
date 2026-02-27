@@ -17,7 +17,9 @@ def index_campaign_examples(examples: Iterable[Dict[str, Any]]) -> int:
         if not text:
             continue
 
-        doc = VectorDocument(id=str(ex.get("id", "")), text=text, metadata=ex.get("metadata", {}))
+        doc = VectorDocument(
+            id=str(ex.get("id", "")), text=text, metadata=ex.get("metadata", {})
+        )
         docs.append(doc)
 
     return store.add_documents(docs)
@@ -36,5 +38,7 @@ def query_similar_campaigns(
     # Transform back to dicts expected by consumers
     output = []
     for doc in results:
-        output.append({"text": doc.text, "metadata": doc.metadata, "distance": doc.distance})
+        output.append(
+            {"text": doc.text, "metadata": doc.metadata, "distance": doc.distance}
+        )
     return output

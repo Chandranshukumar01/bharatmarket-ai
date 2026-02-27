@@ -58,7 +58,9 @@ async def get_prompt_performance(
 
 
 @router.get("/variants")
-async def list_prompt_variants(test_id: str = Query("campaign_generation", description="Test identifier")):
+async def list_prompt_variants(
+    test_id: str = Query("campaign_generation", description="Test identifier"),
+):
     """
     List all available prompt variants for a test.
 
@@ -70,7 +72,10 @@ async def list_prompt_variants(test_id: str = Query("campaign_generation", descr
 
     return {
         "test_id": test_id,
-        "variants": [{"name": v.name, "version": v.version, "description": v.description} for v in variants],
+        "variants": [
+            {"name": v.name, "version": v.version, "description": v.description}
+            for v in variants
+        ],
         "total_variants": len(variants),
     }
 
@@ -84,7 +89,9 @@ async def get_prompt_comparison_table():
     """
     optimizer = get_prompt_optimizer()
 
-    results = await optimizer.get_variant_performance("campaign_generation", min_samples=5)
+    results = await optimizer.get_variant_performance(
+        "campaign_generation", min_samples=5
+    )
 
     variants_data = results.get("variants", {})
 
@@ -98,7 +105,9 @@ async def get_prompt_comparison_table():
                 "conversion_rate": f"{data.get('avg_conversion_rate', 0):.1%}",
                 "ctr": f"{data.get('avg_ctr', 0):.1%}",
                 "sample_size": data.get("sample_size", 0),
-                "status": "🏆 Winner" if results.get("winner", {}).get("name") == variant_name else "Testing",
+                "status": "🏆 Winner"
+                if results.get("winner", {}).get("name") == variant_name
+                else "Testing",
             }
         )
 
@@ -128,7 +137,9 @@ async def get_prompt_recommendations():
     """
     optimizer = get_prompt_optimizer()
 
-    results = await optimizer.get_variant_performance("campaign_generation", min_samples=10)
+    results = await optimizer.get_variant_performance(
+        "campaign_generation", min_samples=10
+    )
 
     winner = results.get("winner")
     variants = results.get("variants", {})
@@ -167,7 +178,9 @@ async def get_prompt_recommendations():
                 "priority": "HIGH",
                 "action": "Continue collecting data",
                 "reason": f"Need {results.get('min_samples_required', 10)} samples per variant",
-                "current_samples": {name: data.get("sample_size", 0) for name, data in variants.items()},
+                "current_samples": {
+                    name: data.get("sample_size", 0) for name, data in variants.items()
+                },
             }
         )
 

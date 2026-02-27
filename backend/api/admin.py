@@ -58,7 +58,9 @@ async def reset_service(service_name: str, admin: bool = Depends(verify_admin)):
     Useful for recovering from transient failures.
     """
     if service_name not in loader._factories:
-        raise HTTPException(status_code=404, detail=f"Service {service_name} not registered")
+        raise HTTPException(
+            status_code=404, detail=f"Service {service_name} not registered"
+        )
 
     loader.reset(service_name)
     return {

@@ -26,7 +26,9 @@ class IntelligenceEngine:
     # Layer 2: Cultural Pattern Recognition (Hardcoded for Free Tier)
     FESTIVAL_PATTERNS = {
         "diwali": {
-            "mumbai": {"retail": {"optimal_days_before": 7, "optimal_hour": 18, "uplift": 3.5}},
+            "mumbai": {
+                "retail": {"optimal_days_before": 7, "optimal_hour": 18, "uplift": 3.5}
+            },
             "jaipur": {
                 "jewelry": {
                     "optimal_days_before": 10,
@@ -43,7 +45,9 @@ class IntelligenceEngine:
             },
         },
         "navratri": {
-            "mumbai": {"fashion": {"optimal_days_before": 3, "optimal_hour": 19, "uplift": 2.9}},
+            "mumbai": {
+                "fashion": {"optimal_days_before": 3, "optimal_hour": 19, "uplift": 2.9}
+            },
             "surat": {
                 "textiles": {
                     "optimal_days_before": 7,
@@ -52,7 +56,11 @@ class IntelligenceEngine:
                 }
             },
         },
-        "dhanteras": {"jaipur": {"jewelry": {"optimal_days_before": 1, "optimal_hour": 10, "uplift": 5.0}}},
+        "dhanteras": {
+            "jaipur": {
+                "jewelry": {"optimal_days_before": 1, "optimal_hour": 10, "uplift": 5.0}
+            }
+        },
     }
 
     def __init__(self):
@@ -74,7 +82,9 @@ class IntelligenceEngine:
                 CampaignRun.business_type,
                 func.avg(CampaignRun.expected_roi).label("avg_roi"),
                 func.count().label("sample_size"),
-            ).group_by(CampaignRun.city, CampaignRun.festival, CampaignRun.business_type)
+            ).group_by(
+                CampaignRun.city, CampaignRun.festival, CampaignRun.business_type
+            )
 
             result = await session.execute(stmt)
             matrix = {}
@@ -86,12 +96,16 @@ class IntelligenceEngine:
                 }
 
             # Cache the matrix in DB
-            cache_row = IntelligenceCache(key="performance_matrix", data=matrix, updated_at=datetime.utcnow())
+            cache_row = IntelligenceCache(
+                key="performance_matrix", data=matrix, updated_at=datetime.utcnow()
+            )
             await session.merge(cache_row)
             await session.commit()
             logger.info("✅ Intelligence Engine: Layer 1 Performance Matrix refreshed.")
 
-    async def get_historical_benchmark(self, city: str, festival: str, business_type: str) -> Optional[Dict[str, Any]]:
+    async def get_historical_benchmark(
+        self, city: str, festival: str, business_type: str
+    ) -> Optional[Dict[str, Any]]:
         async with get_async_session() as session:
             if session is None:
                 return None
@@ -104,7 +118,9 @@ class IntelligenceEngine:
 
     # --- Layer 2: Cultural Pattern Recognition ---
 
-    def get_cultural_recommendation(self, city: str, festival: str, business_type: str) -> Dict[str, Any]:
+    def get_cultural_recommendation(
+        self, city: str, festival: str, business_type: str
+    ) -> Dict[str, Any]:
         festival_data = self.FESTIVAL_PATTERNS.get(festival.lower(), {})
         city_data = festival_data.get(city.lower(), {})
         category_data = city_data.get(business_type.lower(), {})
@@ -127,7 +143,9 @@ class IntelligenceEngine:
 
     # --- Layer 3: Competitive Intelligence (Simulated Benchmark) ---
 
-    async def get_market_benchmarks(self, city: str, business_type: str) -> Dict[str, Any]:
+    async def get_market_benchmarks(
+        self, city: str, business_type: str
+    ) -> Dict[str, Any]:
         """Anonymized industry benchmarks for Indian SMEs."""
         # In a real app, this comes from an aggregated global project
         # For demo, we use regional heuristics
@@ -150,7 +168,9 @@ class IntelligenceEngine:
 
     # --- Layer 4: Predictive Scoring Engine ---
 
-    async def predict_campaign_performance(self, params: Dict[str, Any]) -> Dict[str, Any]:
+    async def predict_campaign_performance(
+        self, params: Dict[str, Any]
+    ) -> Dict[str, Any]:
         """Weighted ensemble prediction engine."""
         city = params.get("city", "")
         festival = params.get("festival", "")
@@ -223,7 +243,9 @@ class IntelligenceEngine:
             # await self.refresh_performance_matrix()
 
             await session.commit()
-            logger.info(f"🔄 Feedback loop: Recorded {actual_roi}x ROI for campaign {campaign_id}")
+            logger.info(
+                f"🔄 Feedback loop: Recorded {actual_roi}x ROI for campaign {campaign_id}"
+            )
 
 
 _intelligence_engine: Optional[IntelligenceEngine] = None

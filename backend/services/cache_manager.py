@@ -78,7 +78,8 @@ class IntelligentCache:
         try:
             conn = sqlite3.connect(self.l3_path)
             cursor = conn.execute(
-                "SELECT value FROM cache WHERE key = ? AND expires_at > strftime('%s', 'now')", (key,)
+                "SELECT value FROM cache WHERE key = ? AND expires_at > strftime('%s', 'now')",
+                (key,),
             )
             row = cursor.fetchone()
             conn.close()
@@ -86,11 +87,12 @@ class IntelligentCache:
             if row:
                 try:
                     # Try JSON first (new format)
-                    return json.loads(row[0].decode('utf-8'))
+                    return json.loads(row[0].decode("utf-8"))
                 except (json.JSONDecodeError, UnicodeDecodeError):
                     # Fallback to pickle (legacy format) - migrate to JSON
                     try:
                         import pickle
+
                         value = pickle.loads(row[0])
                         # Re-save as JSON for next time (fire-and-forget)
                         self._l3_set(key, value, 3600)
@@ -129,7 +131,9 @@ class IntelligentCache:
     def _make_key(self, prefix: str, params: dict) -> str:
         """Deterministic cache key."""
         param_str = json.dumps(params, sort_keys=True)
-        hash_val = hashlib.md5(param_str.encode(), usedforsecurity=False).hexdigest()[:12]
+        hash_val = hashlib.md5(param_str.encode(), usedforsecurity=False).hexdigest()[
+            :12
+        ]
         return f"{prefix}:{hash_val}"
 
     async def get(self, key: str) -> Optional[Any]:
@@ -154,7 +158,7 @@ class IntelligentCache:
                 val = redis.get(f"l2:{key}")
                 if val:
                     # Promote to L1
-                    data = json.loads(val.decode('utf-8'))
+                    data = json.loads(val.decode("utf-8"))
                     self._l1_set(key, data, ttl_seconds=60)
                     self.redis_hits += 1
                     logger.debug(f"L2→L1 promotion: {key}")

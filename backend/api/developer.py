@@ -22,7 +22,9 @@ router = APIRouter(prefix="/developer", tags=["developer"])
 class SDKDownloadRequest(BaseModel):
     """Request to generate an SDK."""
 
-    language: str = Field(..., description="Programming language (python, javascript, php, go)")
+    language: str = Field(
+        ..., description="Programming language (python, javascript, php, go)"
+    )
     version: str = Field(default="latest", description="SDK version")
     api_key: Optional[str] = Field(None, description="API key to embed in SDK")
 
@@ -755,7 +757,9 @@ async def generate_sdk(request: SDKDownloadRequest):
 
 
 @router.get("/playground", response_model=PlaygroundSession)
-async def api_playground(api_key: Optional[str] = Query(None, description="Optional API key for testing")):
+async def api_playground(
+    api_key: Optional[str] = Query(None, description="Optional API key for testing"),
+):
     """
     Interactive API playground with try-it-now functionality.
 
@@ -768,10 +772,30 @@ async def api_playground(api_key: Optional[str] = Query(None, description="Optio
             summary="Generate AI campaign",
             description="Create a culturally-appropriate marketing campaign",
             parameters=[
-                {"name": "city", "type": "string", "required": True, "example": "Mumbai"},
-                {"name": "business_type", "type": "string", "required": True, "example": "jewelry"},
-                {"name": "budget", "type": "number", "required": True, "example": 25000},
-                {"name": "festival", "type": "string", "required": False, "example": "Diwali"},
+                {
+                    "name": "city",
+                    "type": "string",
+                    "required": True,
+                    "example": "Mumbai",
+                },
+                {
+                    "name": "business_type",
+                    "type": "string",
+                    "required": True,
+                    "example": "jewelry",
+                },
+                {
+                    "name": "budget",
+                    "type": "number",
+                    "required": True,
+                    "example": 25000,
+                },
+                {
+                    "name": "festival",
+                    "type": "string",
+                    "required": False,
+                    "example": "Diwali",
+                },
             ],
             request_example={
                 "city": "Mumbai",
@@ -784,7 +808,10 @@ async def api_playground(api_key: Optional[str] = Query(None, description="Optio
             response_example={
                 "campaign_plan": {"timeline": {}, "budget_allocation": {}},
                 "templates": {"whatsapp": {}, "sms": {}},
-                "cultural_validation": {"score": 0.92, "checks_passed": ["festival_appropriate"]},
+                "cultural_validation": {
+                    "score": 0.92,
+                    "checks_passed": ["festival_appropriate"],
+                },
                 "expected_roi": {"predicted": 2.8, "confidence": 0.85},
             },
             try_it_url="/api/v1/campaigns/generate",
@@ -796,7 +823,12 @@ async def api_playground(api_key: Optional[str] = Query(None, description="Optio
             description="TimeGPT-powered sales forecasting",
             parameters=[
                 {"name": "city", "type": "string", "required": True},
-                {"name": "metric", "type": "string", "required": False, "default": "sales"},
+                {
+                    "name": "metric",
+                    "type": "string",
+                    "required": False,
+                    "default": "sales",
+                },
                 {"name": "days", "type": "integer", "required": False, "default": 30},
             ],
             request_example={"city": "Mumbai", "metric": "sales", "days": 30},
@@ -813,8 +845,16 @@ async def api_playground(api_key: Optional[str] = Query(None, description="Optio
                 {"name": "festival", "type": "string", "required": True},
                 {"name": "content", "type": "string", "required": True},
             ],
-            request_example={"city": "Mumbai", "festival": "Diwali", "content": "Celebrate with our festival offers!"},
-            response_example={"is_appropriate": True, "score": 0.95, "recommendations": []},
+            request_example={
+                "city": "Mumbai",
+                "festival": "Diwali",
+                "content": "Celebrate with our festival offers!",
+            },
+            response_example={
+                "is_appropriate": True,
+                "score": 0.95,
+                "recommendations": [],
+            },
             try_it_url="/api/v1/campaigns/validate-cultural",
         ),
         APIEndpointInfo(
@@ -824,20 +864,28 @@ async def api_playground(api_key: Optional[str] = Query(None, description="Optio
             description="Check API status",
             parameters=[],
             request_example=None,
-            response_example={"status": "healthy", "dependencies": {"postgres": "ok", "redis": "ok"}},
+            response_example={
+                "status": "healthy",
+                "dependencies": {"postgres": "ok", "redis": "ok"},
+            },
             try_it_url="/api/v1/health",
         ),
     ]
 
     return PlaygroundSession(
-        session_id="demo-session", api_key=api_key, base_url="https://api.bharatmarket.ai", endpoints=endpoints
+        session_id="demo-session",
+        api_key=api_key,
+        base_url="https://api.bharatmarket.ai",
+        endpoints=endpoints,
     )
 
 
 @router.get("/examples")
 async def get_code_examples(
     language: Optional[str] = Query(None, description="Filter by language"),
-    use_case: Optional[str] = Query(None, description="Filter by use case (campaign, forecast, validation)"),
+    use_case: Optional[str] = Query(
+        None, description="Filter by use case (campaign, forecast, validation)"
+    ),
 ):
     """
     Get ready-to-use code examples for common use cases.
@@ -941,7 +989,12 @@ if ($result['is_appropriate']) {
 
     # Filter by language if specified
     if language:
-        language_map = {"python": "python", "javascript": "javascript", "js": "javascript", "php": "php"}
+        language_map = {
+            "python": "python",
+            "javascript": "javascript",
+            "js": "javascript",
+            "php": "php",
+        }
         target_lang = language_map.get(language.lower(), language.lower())
         examples = [e for e in examples if e.language == target_lang]
 
@@ -953,7 +1006,11 @@ if ($result['is_appropriate']) {
             "validation": ["Validation", "Validate"],
         }
         keywords = use_case_map.get(use_case.lower(), [use_case])
-        examples = [e for e in examples if any(kw in e.title or kw in e.description for kw in keywords)]
+        examples = [
+            e
+            for e in examples
+            if any(kw in e.title or kw in e.description for kw in keywords)
+        ]
 
     return {
         "examples": examples,

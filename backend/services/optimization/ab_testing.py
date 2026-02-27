@@ -37,7 +37,9 @@ class CampaignABTest:
         self.session = session
         self.consistent_hash = ConsistentHash()
 
-    async def assign_variant(self, business_id: str, test_id: str, user_id: Optional[str] = None) -> Dict[str, Any]:
+    async def assign_variant(
+        self, business_id: str, test_id: str, user_id: Optional[str] = None
+    ) -> Dict[str, Any]:
         """Assign variant using consistent hashing for stickiness.
 
         Args:
@@ -49,7 +51,9 @@ class CampaignABTest:
             Variant assignment with metadata
         """
         # Get test and variants
-        result = await self.session.execute(select(ABTest).where(ABTest.id == test_id, ABTest.status == "active"))
+        result = await self.session.execute(
+            select(ABTest).where(ABTest.id == test_id, ABTest.status == "active")
+        )
         test = result.scalar_one_or_none()
 
         if not test:
@@ -68,7 +72,9 @@ class CampaignABTest:
                 }
 
         # Get all variants
-        variants_result = await self.session.execute(select(ABTestVariant).where(ABTestVariant.test_id == test_id))
+        variants_result = await self.session.execute(
+            select(ABTestVariant).where(ABTestVariant.test_id == test_id)
+        )
         variants = list(variants_result.scalars().all())
 
         if not variants:
@@ -120,7 +126,11 @@ class CampaignABTest:
         }
 
     async def record_conversion(
-        self, test_id: str, variant_id: str, user_id: Optional[str] = None, conversion_value: float = 1.0
+        self,
+        test_id: str,
+        variant_id: str,
+        user_id: Optional[str] = None,
+        conversion_value: float = 1.0,
     ) -> bool:
         """Record a conversion event for a variant.
 
@@ -262,7 +272,9 @@ class CampaignABTest:
         # Need significant p-value and minimum sample size
         min_sample_size = 100  # Minimum conversions per variant
 
-        has_enough_data = all(v["conversions"] >= min_sample_size for v in stats["variants"])
+        has_enough_data = all(
+            v["conversions"] >= min_sample_size for v in stats["variants"]
+        )
 
         if chi_square["is_significant"] and has_enough_data:
             # Select winner (highest conversion rate)
@@ -272,7 +284,8 @@ class CampaignABTest:
             await self.select_winner(test_id, winner["variant_id"])
 
             logger.info(
-                f"Auto-selected winner for test {test_id}: " f"{winner['name']} (rate: {winner['conversion_rate']}%)"
+                f"Auto-selected winner for test {test_id}: "
+                f"{winner['name']} (rate: {winner['conversion_rate']}%)"
             )
 
             return winner["variant_id"]
@@ -306,7 +319,9 @@ class CampaignABTest:
             await self.session.rollback()
             return False
 
-    async def create_test(self, name: str, business_id: str, variants: List[Dict[str, Any]]) -> str:
+    async def create_test(
+        self, name: str, business_id: str, variants: List[Dict[str, Any]]
+    ) -> str:
         """Create a new A/B test.
 
         Args:
@@ -331,7 +346,9 @@ class CampaignABTest:
                 name=variant_config["name"],
                 description=variant_config.get("description", ""),
                 offer_details=variant_config.get("offer_details", {}),
-                traffic_percentage=variant_config.get("traffic_percentage", 100 / len(variants)),
+                traffic_percentage=variant_config.get(
+                    "traffic_percentage", 100 / len(variants)
+                ),
             )
             self.session.add(variant)
 

@@ -127,11 +127,16 @@ async def record_actual_outcome(request: RecordActualRequest):
         date = datetime.fromisoformat(request.date)
 
         success = await tracker.record_actual(
-            prediction_id=request.prediction_id, date=date, actual_value=request.actual_value
+            prediction_id=request.prediction_id,
+            date=date,
+            actual_value=request.actual_value,
         )
 
         if success:
-            return {"status": "success", "message": "Actual value recorded for accuracy tracking"}
+            return {
+                "status": "success",
+                "message": "Actual value recorded for accuracy tracking",
+            }
         else:
             raise HTTPException(status_code=500, detail="Failed to record actual value")
 
@@ -140,7 +145,9 @@ async def record_actual_outcome(request: RecordActualRequest):
 
 
 @router.get("/pending", response_model=List[Dict[str, Any]])
-async def get_pending_predictions(days_old: int = Query(30, description="How many days back to check")):
+async def get_pending_predictions(
+    days_old: int = Query(30, description="How many days back to check"),
+):
     """
     Get forecasts that are waiting for actual values.
 
@@ -158,7 +165,9 @@ async def get_pending_predictions(days_old: int = Query(30, description="How man
 
 
 @router.get("/festival-calendar", response_model=List[Dict[str, Any]])
-async def get_festival_calendar(year: int = Query(2026, description="Year for calendar")):
+async def get_festival_calendar(
+    year: int = Query(2026, description="Year for calendar"),
+):
     """
     Get Indian festival calendar with commercial impact data.
 
@@ -216,8 +225,14 @@ async def compare_calibrated_vs_base(
             "city": city,
             "business_type": business_type,
             "comparison": {
-                "base_timegpt": {"mean_daily": base_mean, "total_forecast": base_mean * horizon_days},
-                "calibrated": {"mean_daily": calibrated_mean, "total_forecast": calibrated_mean * horizon_days},
+                "base_timegpt": {
+                    "mean_daily": base_mean,
+                    "total_forecast": base_mean * horizon_days,
+                },
+                "calibrated": {
+                    "mean_daily": calibrated_mean,
+                    "total_forecast": calibrated_mean * horizon_days,
+                },
                 "improvement": {
                     "uplift_percent": uplift,
                     "additional_revenue": (calibrated_mean - base_mean) * horizon_days,

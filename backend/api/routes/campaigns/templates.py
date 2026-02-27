@@ -43,7 +43,8 @@ async def get_templates(city: str, festival: str, language: str = "hindi"):
                 f"{city_key.title()}! Best deals on {biz_type}. Visit us today!"
             ),
             "sms_template": (
-                f"{festival_key.title()} offer! {biz_type.title()} deals in " f"{city_key.title()}. Limited time!"
+                f"{festival_key.title()} offer! {biz_type.title()} deals in "
+                f"{city_key.title()}. Limited time!"
             ),
             "key_emotions": biz_data.get("key_emotions", []),
             "peak_festivals": peak_festivals,

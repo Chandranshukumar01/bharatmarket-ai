@@ -55,17 +55,23 @@ async def setup_checkpointer() -> None:
 
             _CHECKPOINTER = InMemorySaver()
         except Exception:
-            logger.warning("LangGraph memory checkpointer unavailable; running without checkpointing.")
+            logger.warning(
+                "LangGraph memory checkpointer unavailable; running without checkpointing."
+            )
         return
 
     if mode == "postgres":
         if not settings.langgraph_postgres_url:
-            logger.warning("LANGGRAPH_POSTGRES_URL not set; skipping Postgres checkpointer.")
+            logger.warning(
+                "LANGGRAPH_POSTGRES_URL not set; skipping Postgres checkpointer."
+            )
             return
         try:
             from langgraph.checkpoint.postgres import PostgresSaver  # type: ignore
         except Exception:
-            logger.warning("LangGraph PostgresSaver unavailable; install extras to enable checkpointing.")
+            logger.warning(
+                "LangGraph PostgresSaver unavailable; install extras to enable checkpointing."
+            )
             return
         try:
             ctx = PostgresSaver.from_conn_string(settings.langgraph_postgres_url)
@@ -125,12 +131,18 @@ def festival_analyzer(state: CampaignState) -> CampaignState:
     city_key = (state.get("city") or "").lower()
     business_type = (state.get("business_type") or "").lower()
 
-    festival_obj = festivals.get(festival_key, {}) if isinstance(festivals, dict) else {}
+    festival_obj = (
+        festivals.get(festival_key, {}) if isinstance(festivals, dict) else {}
+    )
     regional = (
-        (festival_obj.get("regional_variations") or {}).get(city_key, {}) if isinstance(festival_obj, dict) else {}
+        (festival_obj.get("regional_variations") or {}).get(city_key, {})
+        if isinstance(festival_obj, dict)
+        else {}
     )
     business_insights = (
-        (festival_obj.get("business_insights") or {}).get(business_type, {}) if isinstance(festival_obj, dict) else {}
+        (festival_obj.get("business_insights") or {}).get(business_type, {})
+        if isinstance(festival_obj, dict)
+        else {}
     )
 
     avg_uplift = regional.get("avg_sales_uplift_percent")
@@ -279,7 +291,9 @@ def _generate_with_llm(llm, state, prompt_optimizer=None, variant_name=None):
 
         # Get variant for this campaign
         variant = prompt_optimizer.get_variant_for_test(
-            "campaign_generation", state.get("business_type", "unknown"), force_variant=variant_name
+            "campaign_generation",
+            state.get("business_type", "unknown"),
+            force_variant=variant_name,
         )
 
         # Store which variant was used
@@ -291,8 +305,24 @@ def _generate_with_llm(llm, state, prompt_optimizer=None, variant_name=None):
         business_type = state.get("business_type", "")
 
         # Determine city tier
-        tier1_cities = {"mumbai", "delhi", "bangalore", "hyderabad", "chennai", "kolkata", "pune"}
-        tier2_cities = {"ahmedabad", "jaipur", "lucknow", "kanpur", "nagpur", "indore", "thane"}
+        tier1_cities = {
+            "mumbai",
+            "delhi",
+            "bangalore",
+            "hyderabad",
+            "chennai",
+            "kolkata",
+            "pune",
+        }
+        tier2_cities = {
+            "ahmedabad",
+            "jaipur",
+            "lucknow",
+            "kanpur",
+            "nagpur",
+            "indore",
+            "thane",
+        }
         city_lower = city.lower()
         if city_lower in tier1_cities:
             city_tier = "1"
@@ -319,10 +349,17 @@ def _generate_with_llm(llm, state, prompt_optimizer=None, variant_name=None):
             "holi": "Joy, social gathering, color, playfulness, spring celebration",
             "eid_ul_fitr": "Gratitude, family feasts, new clothes, charity, blessings",
             "dhanteras": "Gold/jewelry buying, investment, auspicious timing",
-        }.get(festival.lower().replace("_", " ").split()[0], "Traditional celebration with family")
+        }.get(
+            festival.lower().replace("_", " ").split()[0],
+            "Traditional celebration with family",
+        )
 
-        purchase_drivers = "Quality, trust, festival auspiciousness, social proof, value for money"
-        price_sensitivity = "Medium-High - look for deals but prioritize trust and quality"
+        purchase_drivers = (
+            "Quality, trust, festival auspiciousness, social proof, value for money"
+        )
+        price_sensitivity = (
+            "Medium-High - look for deals but prioritize trust and quality"
+        )
 
         # Render optimized prompt
         prompt = variant.render(
@@ -366,8 +403,12 @@ def campaign_generator(state: CampaignState) -> CampaignState:
     budget_mgr = get_budget_manager()
 
     # 0. Check Free Tier Budget or Explicit Demo Mode
-    if os.getenv("DEMO_MODE") == "true" or not budget_mgr.check_and_increment("gemini_api"):
-        logger.warning("🚨 Demo Mode active or Free tier budget reached. Forcing Mock Gen.")
+    if os.getenv("DEMO_MODE") == "true" or not budget_mgr.check_and_increment(
+        "gemini_api"
+    ):
+        logger.warning(
+            "🚨 Demo Mode active or Free tier budget reached. Forcing Mock Gen."
+        )
         state["is_demo_mode"] = True
         campaign_draft = None
     else:
@@ -408,7 +449,9 @@ def campaign_generator(state: CampaignState) -> CampaignState:
 
     # 3. Emergency Demo Mock (Rate Limit / API Outage Protection)
     if campaign_draft is None:
-        logger.warning("⚠️ All Models Failed (Likely Rate Limit). Engaging Demo Mock Mode.")
+        logger.warning(
+            "⚠️ All Models Failed (Likely Rate Limit). Engaging Demo Mock Mode."
+        )
         state["is_demo_mode"] = True  # Mark as demo mode for UI indicator
         city = state["city"].title()
         festival = state["festival"].replace("_", " ").title()
@@ -425,7 +468,7 @@ def campaign_generator(state: CampaignState) -> CampaignState:
                     f"⏰ सीमित समय के लिए\n"
                     f"👉 अभी बुक करें: wa.me/919XXXXXXX"
                 ),
-                sms_text=(f"{festival} स्पेशल! {city} में {biz} पर भारी छूट. " f"आज ही आएं."),
+                sms_text=(f"{festival} स्पेशल! {city} में {biz} पर भारी छूट. आज ही आएं."),
                 offer=f"{festival} महाधमाका 20% छूट",
                 cta="अभी ऑर्डर करें",
                 disclaimer="शर्तें लागू।",
@@ -439,7 +482,9 @@ def campaign_generator(state: CampaignState) -> CampaignState:
                     f"⏰ குறைந்த நேரம் மட்டும்\n"
                     f"👉 இப்போதே பதிவு செய்யுங்கள்: wa.me/919XXXXXXX"
                 ),
-                sms_text=(f"{festival} சிறப்பு! {city}ல் {biz}ல் 20% தள்ளுபடி. " f"இன்றே வாருங்கள்."),
+                sms_text=(
+                    f"{festival} சிறப்பு! {city}ல் {biz}ல் 20% தள்ளுபடி. இன்றே வாருங்கள்."
+                ),
                 offer=f"{festival} சிறப்பு 20% தள்ளுபடி",
                 cta="இப்போது முன்பதிவு செய்",
                 disclaimer="விதிமுறைகள் பொருந்தும்.",
@@ -453,7 +498,7 @@ def campaign_generator(state: CampaignState) -> CampaignState:
                     f"⏰ મર્યાદિત સમય\n"
                     f"👉 હવે બુક કરો: wa.me/919XXXXXXX"
                 ),
-                sms_text=(f"{festival} સ્પેશિયલ! {city}માં {biz} પર 20% છૂટ. " f"આજે મળો."),
+                sms_text=(f"{festival} સ્પેશિયલ! {city}માં {biz} પર 20% છૂટ. આજે મળો."),
                 offer=f"{festival} સ્પેશિયલ 20% ડિસ્કાઉન્ટ",
                 cta="અત્યારે બુક કરો",
                 disclaimer="T&C લાગુ.",
@@ -467,7 +512,7 @@ def campaign_generator(state: CampaignState) -> CampaignState:
                     f"⏰ मर्यादित वेळासाठी\n"
                     f"👉 आत्ताच बुक करा: wa.me/919XXXXXXX"
                 ),
-                sms_text=(f"{festival} स्पेशल! {city}मध्ये {biz}वर 20% सूट. " f"आजच भेट द्या."),
+                sms_text=(f"{festival} स्पेशल! {city}मध्ये {biz}वर 20% सूट. आजच भेट द्या."),
                 offer=f"{festival} स्पेशल 20% सूट",
                 cta="आत्ता बुक करा",
                 disclaimer="अटी लागू.",
@@ -481,7 +526,10 @@ def campaign_generator(state: CampaignState) -> CampaignState:
                     f"⏰ Limited Time Offer\n"
                     f"👉 Book Now: wa.me/919XXXXXXX"
                 ),
-                sms_text=(f"{festival} Special in {city}! " f"Flat 20% off on {biz}. Visit us today."),
+                sms_text=(
+                    f"{festival} Special in {city}! "
+                    f"Flat 20% off on {biz}. Visit us today."
+                ),
                 offer=f"{festival} Special 20% Off",
                 cta="Book Now",
                 disclaimer="T&C Apply.",
@@ -660,7 +708,9 @@ async def generate_campaign_with_langgraph(
     import uuid
 
     config = {"configurable": {"thread_id": str(uuid.uuid4())}}
-    result = await anyio.to_thread.run_sync(lambda: app.invoke(initial_state, config=config))
+    result = await anyio.to_thread.run_sync(
+        lambda: app.invoke(initial_state, config=config)
+    )
 
     logger.info("\n" + "=" * 60)
     logger.info("✅ Campaign Generation Complete!")

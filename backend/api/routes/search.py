@@ -19,11 +19,15 @@ router = APIRouter(prefix="/search", tags=["search"])
 class SearchRequest(BaseModel):
     """Search request model."""
 
-    query: str = Field(..., min_length=1, max_length=500, description="Search query text")
+    query: str = Field(
+        ..., min_length=1, max_length=500, description="Search query text"
+    )
     filters: Optional[Dict[str, Any]] = Field(
         default=None, description="Optional filters: city, festival, type, language"
     )
-    hybrid: bool = Field(default=False, description="Enable hybrid search (vector + keyword)")
+    hybrid: bool = Field(
+        default=False, description="Enable hybrid search (vector + keyword)"
+    )
     limit: int = Field(default=10, ge=1, le=50, description="Maximum number of results")
 
 
@@ -63,7 +67,9 @@ async def search(request: SearchRequest) -> SearchResponse:
     settings = get_settings()
 
     if not settings.enable_vector_search:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vector search is disabled")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Vector search is disabled"
+        )
 
     search_service = get_search_service()
 
@@ -117,7 +123,9 @@ async def search(request: SearchRequest) -> SearchResponse:
         )
 
     except Exception as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Search failed: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=f"Search failed: {str(e)}"
+        )
 
 
 @router.get("/health")
