@@ -1,4 +1,10 @@
-# BharatMarket AI - Deployment Guide
+# Product Deployment
+
+> **Domain-focused**: Feature deployment, configuration, environment setup, business logic  
+> **Audience**: Product managers, new developers, business stakeholders setting up the platform  
+> **Complement**: [Systems Deployment](../SYSTEMS_DEPLOYMENT.md) for infrastructure, optimization, and production operations
+
+---
 
 ## Purpose
 Complete guide for setting up and deploying BharatMarket AI from local development to production.

@@ -1,4 +1,10 @@
-# System Architecture
+# Systems Architecture
+
+> **Engineering-focused**: Performance, scalability, caching, resilience  
+> **Audience**: Senior engineers, SREs, hiring managers evaluating technical depth  
+> **Complement**: [Product Architecture](docs/PRODUCT_ARCHITECTURE.md) for cultural intelligence and business logic
+
+---
 
 How BharatMarket AI handles **10,000+ SMBs** across India with **<100ms latency**.
 

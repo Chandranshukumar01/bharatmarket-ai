@@ -1,4 +1,10 @@
-# BharatMarket AI - Architecture & Technical Design
+# Product Architecture
+
+> **Domain-focused**: Cultural intelligence, business logic, configuration, product decisions  
+> **Audience**: Product managers, domain experts, new team members, business stakeholders  
+> **Complement**: [Systems Architecture](../SYSTEMS_ARCHITECTURE.md) for performance, scalability, and technical implementation
+
+---
 
 ## Purpose
 This document describes the system architecture, technical decisions, data schemas, and implementation roadmap. It covers how components are wired, data flows, and the rationale behind key architectural choices.

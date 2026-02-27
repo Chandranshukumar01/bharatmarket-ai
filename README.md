@@ -14,7 +14,7 @@
 [![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker)](https://docker.com)
 [![Render](https://img.shields.io/badge/Render-46E3B7?logo=render)](https://render.com)
 
-[� Contact](mailto:chandranshukumar01@gmail.com) • [�📚 API Docs](http://localhost:8000/docs) • [🚀 Live Demo](https://bharatmarket-api-staging.onrender.com) • [📊 Architecture](./ARCHITECTURE.md)
+[� Contact](mailto:chandranshukumar01@gmail.com) • [�📚 API Docs](http://localhost:8000/docs) • [🚀 Live Demo](https://bharatmarket-api-staging.onrender.com) • [📊 Systems Architecture](./SYSTEMS_ARCHITECTURE.md)
 
 ---
 
@@ -106,7 +106,7 @@ curl http://localhost:8000/api/v1/campaigns/templates/jaipur/diwali
 - **Cache:** Redis 7 with persistence
 - **Security:** Non-root containers, CORS restricted
 
-*[Full deployment guide](./DEPLOYMENT.md)*
+*[Full deployment guide](./SYSTEMS_DEPLOYMENT.md)*
 
 ---
 
@@ -123,15 +123,37 @@ Every deployment verified with [7-step protocol](./TESTING.md):
 
 ---
 
-## 📄 Documentation
+## � Documentation Architecture
 
-| Doc | Purpose |
-|-----|---------|
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | System design, data flow, tech choices |
-| [DEPLOYMENT.md](./DEPLOYMENT.md) | Docker, Render, environment variables |
-| [API.md](./API.md) | 73 endpoints, request/response examples |
-| [PERFORMANCE.md](./PERFORMANCE.md) | Benchmarks, optimization decisions |
-| [TESTING.md](./TESTING.md) | 7-step verification protocol |
+We maintain two complementary documentation streams for different audiences:
+
+### Systems Documentation (Engineering)
+For senior engineers, SREs, and hiring managers evaluating technical implementation:
+
+- [SYSTEMS_ARCHITECTURE.md](./SYSTEMS_ARCHITECTURE.md) — Performance, caching, scalability, resilience
+- [SYSTEMS_DEPLOYMENT.md](./SYSTEMS_DEPLOYMENT.md) — Infrastructure, optimization, monitoring
+- [PERFORMANCE.md](./PERFORMANCE.md) — Benchmarks, latency targets, load testing
+
+### Product Documentation (Domain)
+For product managers, domain experts, and new team members:
+
+- [docs/PRODUCT_ARCHITECTURE.md](docs/PRODUCT_ARCHITECTURE.md) — Cultural intelligence, business logic, configuration
+- [docs/PRODUCT_DEPLOYMENT.md](docs/PRODUCT_DEPLOYMENT.md) — Feature deployment, environment setup
+- [docs/ROADMAP.md](docs/ROADMAP.md) — Product milestones and backlog
+
+### Operations & Security
+- [docs/RUNBOOK.md](docs/RUNBOOK.md) — Incident response, monitoring, on-call procedures
+- [docs/SECURITY.md](docs/SECURITY.md) — Threat model, audit results, best practices
+- [docs/TESTING.md](docs/TESTING.md) — Test pyramid, CI/CD, coverage targets
+
+### Architecture Decisions
+- [docs/adr/](docs/adr/) — Architecture Decision Records (MADR 4.0 format)
+  - ADR-001: K-Means Segmentation
+  - ADR-002: Neo4j Attribution
+  - ADR-003: Free Tier Transparency
+
+### Portfolio Materials
+- [docs/portfolio/](docs/portfolio/) — Executive summary, PRD, technical architecture, business metrics
 
 ---
 
