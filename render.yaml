@@ -8,11 +8,12 @@ services:
     buildCommand: pip install -r requirements/base.txt
     startCommand: uvicorn backend.api.main:app --host 0.0.0.0 --port $PORT --workers 1 --loop uvloop
     healthCheckPath: /health
-    healthCheckPort: 8000
     healthCheckTimeoutSeconds: 10
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
       - key: DATABASE_URL
-        value: sqlite:///./data/bharatmarket.db
+        sync: false
       - key: REDIS_URL
         fromService:
           type: redis
