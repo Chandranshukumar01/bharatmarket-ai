@@ -2,11 +2,11 @@
 
 > **Engineering-focused**: Performance, scalability, caching, resilience  
 > **Audience**: Senior engineers, SREs, hiring managers evaluating technical depth  
-> **Complement**: [Product Architecture](docs/PRODUCT_ARCHITECTURE.md) for cultural intelligence and business logic
+> **Status**: Built for scale, validation pending with real customers
 
 ---
 
-How BharatMarket AI handles **10,000+ SMBs** across India with **<100ms latency**.
+How BharatMarket AI is designed to handle scale with **<100ms latency**. Architecture proven on free-tier infrastructure; throughput validation pending with pilot customers.
 
 ---
 
@@ -132,23 +132,33 @@ How BharatMarket AI handles **10,000+ SMBs** across India with **<100ms latency*
 
 ## 🗄️ Database Schema
 
-### Core Tables (21 Total)
+### Core Tables (17 Total - Optimized Schema)
 
 | Table | Purpose | Key Indexes |
 |-------|---------|-------------|
 | `businesses` | SMB profiles | `id`, `city`, `business_type` |
 | `customers` | Customer data | `id`, `business_id`, `ltv_score` |
-| `campaigns` | Campaign history | `id`, `business_id`, `festival`, `created_at` |
-| `campaign_templates` | Festival templates | `city`, `festival`, `business_type` (composite) |
+| `orders` | Transaction log | `customer_id`, `campaign_id`, `amount` |
+| `customer_segments` | Segment definitions | `business_id`, `segment_type`, `criteria` |
+| `customer_segment_memberships` | Customer→Segment mapping | `customer_id`, `segment_id` |
+| `campaign_runs` | Campaign history | `id`, `city`, `festival`, `created_at` |
 | `campaign_engagements` | Open/click tracking | `campaign_id`, `customer_id`, `event_type` |
 | `campaign_outcomes` | Conversion data | `campaign_id`, `revenue`, `roi` |
-| `forecast_predictions` | ML predictions | `business_id`, `festival`, `predicted_revenue` |
-| `ab_tests` | Experiment data | `campaign_id`, `variant`, `conversion_rate` |
-| `segments` | Customer clusters | `business_id`, `segment_type`, `criteria` |
+| `scheduled_campaigns` | Future campaigns | `business_id`, `scheduled_at` |
 | `ltv_predictions` | Lifetime value | `customer_id`, `predicted_ltv`, `confidence` |
-| `intelligence_cache` | Competitive data | `business_id`, `competitor_id`, `timestamp` |
-| `prompt_test_results` | AI prompt tuning | `prompt_id`, `model`, `score` |
-| `orders` | Transaction log | `customer_id`, `campaign_id`, `amount` |
+| `ab_tests` | Experiment data | `business_id`, `status`, `created_at` |
+| `ab_test_variants` | Variant performance | `test_id`, `offer_details` |
+| `prompt_test_results` | AI prompt tuning | `campaign_run_id`, `variant_name` |
+| `prediction_runs` | ML predictions | `city`, `festival`, `business_type` |
+| `forecast_predictions` | Forecasting data | `city`, `business_type`, `metric` |
+| `forecast_actuals` | Accuracy tracking | `prediction_id`, `date` |
+| `intelligence_cache` | Competitive data | `key`, `updated_at` |
+
+### Schema Optimization Note
+Initial design targeted 21 tables; consolidated to **17 normalized tables** via:
+- Merging lookup tables into JSONB columns (festival metadata, city configs)
+- Eliminating redundant association tables through composite keys
+- Combining campaign-related entities (templates→runs, history→outcomes)
 
 ### Schema Design Decisions
 

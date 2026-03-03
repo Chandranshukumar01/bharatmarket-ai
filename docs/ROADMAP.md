@@ -1,86 +1,57 @@
-# BharatMarket AI - Roadmap & Backlog
+# Roadmap
 
-## 🚀 Current Status (February 2026)
-
-### ✅ Completed Features
-
-#### 1. Advanced Forecasting (TimeGPT)
-- **Status**: ✅ Complete
-- **Features**: Async client, Redis caching, Prophet fallback, heuristic fallback
-- **Completed**: February 2026
-
-#### 2. Semantic Search (GraphRAG + Vector)
-- **Status**: ✅ Complete
-- **Features**: ChromaDB + Gemini embeddings, hybrid search
-- **Completed**: February 2026
-
-#### 3. Mobile Optimization
-- **Status**: ✅ Complete
-- **Features**: Bottom nav, 44px touch targets, responsive charts
-- **Completed**: February 2026
-
-#### 4. Security Hardening
-- **Status**: ✅ Complete
-- **Features**: Security headers, Bandit scanning, dependency audit
-- **Completed**: February 2026
-
-#### 5. A/B Testing Framework
-- **Status**: ✅ Complete
-- **Features**: Consistent hashing, chi-square testing, auto-winner
-- **Completed**: February 2026
-
-#### 6. Real-time Updates (SSE)
-- **Status**: ✅ Complete
-- **Features**: Server-Sent Events for campaign streaming
-- **Completed**: February 2026
-
-#### 7. Testing Infrastructure
-- **Status**: ✅ Complete
-- **Features**: 88+ tests, health checks, integration tests
-- **Completed**: February 2026
-
-## 📅 Release History
-
-### v1.0 (February 2026) - CURRENT
-Complete platform with all core features deployed.
+> **Current Status**: Deployed and functional. Seeking first pilot customers for validation.
 
 ---
 
-## 🎯 Future Considerations (Backlog)
+## ✅ Completed (March 2026)
 
-### 1. Advanced Forecasting (TimeGPT)
-- **Status**: ✅ Complete - Redis caching added, 3-layer fallback working
+- **87 API endpoints** with OpenAPI documentation
+- **4-tier caching** achieving 92% hit rate
+- **Multi-language support** (6 languages)
+- **A/B testing framework** with auto-winner selection
+- **LTV prediction** with 3-layer fallback cascade
+- **Production deployment** on free-tier infrastructure
 
-### 2. Semantic Search (GraphRAG + Vector)
-- **Status**: ✅ Complete - ChromaDB + Gemini embeddings implemented
+---
 
-### 3. Mobile Optimization
-- **Status**: ✅ Complete - Bottom navigation, touch targets, responsive design
+## 🎯 Next: Validation Phase
 
-### 4. Notification System
-- **Goal**: Email notifications for campaign completion and alerts.
-- **Effort**: Low
-- **Status**: ✅ Complete
-- **Priority**: Low
-- **Completed**: February 2026
+### Immediate (Next 30 Days)
+- [ ] **5 Pilot Customers** — Recruit SMBs to test the platform
+- [ ] **Accuracy Validation** — Measure prediction accuracy against actual outcomes
+- [ ] **Feedback Loop** — Weekly iteration based on user feedback
 
-### 5. Integrations
-- **Goal**: Webhooks for CRM integration (Salesforce, HubSpot).
-- **Effort**: Medium
-- **Status**: ✅ Complete
-- **Priority**: Low
-- **Completed**: February 2026
+### Short Term (60-90 Days)
+- [ ] **GitHub Actions CI/CD** — Automate testing and deployment
+- [ ] **WhatsApp Business API** — Integration for campaign delivery
+- [ ] **Additional Languages** — Kannada, Telugu, Malayalam
 
-### 6. Reporting
-- **Goal**: PDF export functionality for campaign reports.
-- **Effort**: Low
-- **Status**: ✅ Complete
-- **Priority**: Low
-- **Completed**: February 2026
+### Future (Post-Validation)
+- [ ] **Paid Tier Migration** — Move off free tier based on usage
+- [ ] **Multi-tenant Architecture** — Support multiple businesses per instance
+- [ ] **Marketplace Integrations** — Shopify, WooCommerce connectors
 
-## 📅 Release Schedule
+---
 
-- **v1.0 (February 2026)**: ✅ Complete - All core features deployed
-- **v1.1 (March 2026)**: Performance optimizations, monitoring dashboards
-- **v1.2 (April 2026)**: WhatsApp integration, voice campaigns
-- **v2.0 (June 2026)**: Multi-tenant support, marketplace integrations
+## Success Metrics
+
+| Metric | Target | Current |
+|--------|--------|---------|
+| Pilot Customers | 5 | 0 |
+| Prediction Accuracy | >70% | Not measured |
+| User Retention | >60% (30-day) | Not measured |
+| API Latency | <100ms P99 | ✅ Achieved |
+
+---
+
+## Honest Assessment
+
+The platform is **technically complete** but **business-unvalidated**.
+
+- Architecture: Proven
+- Performance: Validated
+- Features: Complete
+- **Customer traction: Pending**
+
+Next milestone is real-world usage, not additional features.

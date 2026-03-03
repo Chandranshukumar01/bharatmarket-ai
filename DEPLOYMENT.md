@@ -1,12 +1,14 @@
-# Systems Deployment
+# Deployment
 
-> **Engineering-focused**: Infrastructure, optimization, monitoring, production operations  
-> **Audience**: DevOps, SREs, engineers deploying and maintaining the system  
-> **Complement**: [Product Deployment](docs/PRODUCT_DEPLOYMENT.md) for feature configuration and business logic
+> **Live**: [bharatmarket-ai.vercel.app](https://bharatmarket-ai.vercel.app)  
+> **API**: [bharatmarket-api.onrender.com](https://bharatmarket-api.onrender.com)  
+> **Status**: Deployed on free-tier infrastructure
 
 ---
 
-Deploy BharatMarket AI to production in **10 minutes**.
+Current deployment uses Render (backend) + Vercel (frontend) + Redis Cloud — all free tier.
+
+Health check: `curl https://bharatmarket-api.onrender.com/health`
 
 ---
 

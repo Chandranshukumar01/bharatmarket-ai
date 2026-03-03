@@ -177,7 +177,7 @@ export function GeneratorForm() {
                             <CampaignResultCard
                                 key={i}
                                 res={res}
-                                optimizeRevenue={form.getValues("optimize_revenue")}
+                                optimizeRevenue={form.getValues("optimize_revenue") ?? false}
                             />
                         ))}
 
