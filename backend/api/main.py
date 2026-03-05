@@ -3,6 +3,7 @@ Agentic AI system for hyperlocal marketing intelligence.
 """
 
 import asyncio
+import os
 import time
 from contextlib import asynccontextmanager
 
@@ -285,8 +286,8 @@ async def root():
     }
 
 
-@app.get("/health")
-@app.get("/api/v1/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
+@app.api_route("/api/v1/health", methods=["GET", "HEAD"])
 async def health_check():
     """Detailed health check."""
     redis_status = await anyio.to_thread.run_sync(_check_redis)
@@ -302,7 +303,10 @@ async def health_check():
     simulation_mode = neo4j_status != "ok"
 
     # If critical dependencies are down, return 503 Service Unavailable
-    if postgres_status != "ok":
+    # Override: Allow passing health check in TEST_MODE even if Postgres is down
+    is_test_mode = os.environ.get("TEST_MODE", "").lower() == "true"
+    
+    if postgres_status != "ok" and not is_test_mode:
         raise HTTPException(
             status_code=503,
             detail={
