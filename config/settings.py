@@ -130,11 +130,14 @@ class Settings(BaseSettings):
     # CORS
     # ============================================
     cors_origins: List[str] = Field(
-        default_factory=lambda: ["http://localhost:3000"],
+        default_factory=lambda: [
+            "http://localhost:3000",
+            "https://localhost:3000",
+        ],
         env="CORS_ORIGINS",
     )
     cors_origin_regex: str = Field(
-        default=r"https://.*\.vercel\.app|http://localhost:\d+",
+        default=r"https?://.*",
         env="CORS_ORIGIN_REGEX",
     )
     cors_allow_methods: List[str] = Field(
@@ -142,7 +145,7 @@ class Settings(BaseSettings):
         env="CORS_ALLOW_METHODS",
     )
     cors_allow_headers: List[str] = Field(
-        default_factory=lambda: ["Content-Type", "Authorization", "Accept", "Origin", "X-Requested-With"],
+        default_factory=lambda: ["Content-Type", "Authorization", "Accept", "Origin", "X-Requested-With", "X-API-Key"],
         env="CORS_ALLOW_HEADERS",
     )
     cors_allow_credentials: bool = Field(default=True, env="CORS_ALLOW_CREDENTIALS")

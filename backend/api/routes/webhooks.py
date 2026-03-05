@@ -10,7 +10,7 @@ from pydantic import BaseModel, HttpUrl
 from backend.services.webhook_service import WebhookService, get_webhook_service
 from config.settings import get_settings
 
-router = APIRouter(prefix="/webhooks", tags=["Webhooks"])
+router = APIRouter(tags=["Webhooks"])
 settings = get_settings()
 
 
@@ -209,3 +209,21 @@ async def receive_webhook(
         "event": event,
         "processed": True,
     }
+
+
+# Alias for /receive/resend for backward compatibility with tests
+@router.post("/resend")
+async def resend_webhook(
+    request: Request,
+    payload: Dict[str, Any],
+):
+    """Receive Resend webhooks (alias for /receive/resend).
+    
+    This endpoint exists for backward compatibility with tests.
+    """
+    return await receive_webhook(
+        integration="resend",
+        request=request,
+        payload=payload,
+        event=payload.get("event", "email.delivered")
+    )
