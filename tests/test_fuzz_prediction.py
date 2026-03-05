@@ -10,7 +10,8 @@ from backend.services.prediction_service import predict_festival_sales
     category=st.text(min_size=1, max_size=50),
     is_holiday=st.booleans()
 )
-def test_predict_festival_sales_fuzz(target_date, category, is_holiday):
+@pytest.mark.asyncio
+async def test_predict_festival_sales_fuzz(target_date, category, is_holiday):
     """
     Property-based test to ensure prediction service never crashes
     regardless of input inputs (valid or invalid).
@@ -19,7 +20,7 @@ def test_predict_festival_sales_fuzz(target_date, category, is_holiday):
         # Convert date to datetime as expected by some internal logic likely
         dt = datetime.combine(target_date, datetime.min.time())
         
-        result = predict_festival_sales(
+        result = await predict_festival_sales(
             city="jaipur", # Fuzzing dates doesn't make sense if func doesn't take date. Fuzz strings instead.
             festival=category, # Using category fuzz string as festival
             business_type=category,

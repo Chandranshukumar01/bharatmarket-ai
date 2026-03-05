@@ -19,6 +19,12 @@ RUN pip install --user --no-cache-dir -r base.txt
 # Stage 2: Production (runtime only)
 FROM python:3.11-slim
 
+# Install runtime dependencies (libpq for postgres, wget for healthcheck)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    wget \
+    && rm -rf /var/lib/apt/lists/*
+
 # Create non-root user
 RUN groupadd -r appuser && useradd -r -g appuser appuser
 
@@ -26,7 +32,6 @@ WORKDIR /app
 
 # Copy only installed packages from builder
 COPY --from=builder /root/.local /home/appuser/.local
-COPY --from=builder /usr/lib/x86_64-linux-gnu/libpq.so* /usr/lib/x86_64-linux-gnu/ 2>/dev/null || true
 
 # Set environment
 ENV PATH=/home/appuser/.local/bin:$PATH \
@@ -39,7 +44,7 @@ ENV PATH=/home/appuser/.local/bin:$PATH \
 COPY --chown=appuser:appuser backend/ ./backend/
 COPY --chown=appuser:appuser config/ ./config/
 COPY --chown=appuser:appuser scripts/ ./scripts/
-COPY --chown=appuser:appuser cache/ ./cache/ 2>/dev/null || true
+COPY --chown=appuser:appuser cache/ ./cache/
 
 # Cleanup bytecode and switch user
 RUN find /app -name "*.pyc" -delete && \
@@ -50,7 +55,7 @@ USER appuser
 
 EXPOSE 8000
 
-# Free tier: 1 worker, memory efficient + health check using wget (curl not in slim image)
+# Free tier: 1 worker, memory efficient + health check using wget
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
   CMD wget --quiet --tries=1 --timeout=5 --spider http://localhost:8000/health || exit 1
 

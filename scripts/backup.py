@@ -30,6 +30,11 @@ class BackupManager:
         self.s3_bucket = os.getenv("BACKUP_S3_BUCKET", "bharatmarket-backups")
         self.backup_dir = Path(os.getenv("BACKUP_DIR", "./backups"))
         self.retention_days = int(os.getenv("BACKUP_RETENTION_DAYS", "7"))
+        
+        # Cloudflare R2 / S3-compatible settings
+        self.endpoint_url = os.getenv("R2_ENDPOINT_URL")
+        self.access_key = os.getenv("R2_ACCESS_KEY_ID")
+        self.secret_key = os.getenv("R2_SECRET_ACCESS_KEY")
 
     async def backup_postgresql(self) -> Path:
         """Create PostgreSQL backup dump."""
@@ -94,10 +99,15 @@ class BackupManager:
             import boto3
             from botocore.exceptions import ClientError
 
-            s3 = boto3.client("s3")
+            s3 = boto3.client(
+                "s3",
+                endpoint_url=self.endpoint_url,
+                aws_access_key_id=self.access_key,
+                aws_secret_access_key=self.secret_key
+            )
             s3_key = f"database/{local_file.name}"
 
-            logger.info(f"Uploading to S3: s3://{self.s3_bucket}/{s3_key}")
+            logger.info(f"Uploading to storage: {self.s3_bucket}/{s3_key}")
 
             s3.upload_file(
                 str(local_file),

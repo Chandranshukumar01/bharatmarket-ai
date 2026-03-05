@@ -13,6 +13,7 @@ import sqlite3
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
+import inspect
 from typing import Any, Callable, Optional
 
 from backend.services.clients import get_redis_client
@@ -232,7 +233,10 @@ class IntelligentCache:
 
         # Compute
         logger.debug(f"Cache miss, computing: {key}")
-        result = compute()
+        if inspect.iscoroutinefunction(compute):
+            result = await compute()
+        else:
+            result = compute()
 
         # Store in cache
         await self.set(key, result, l1_ttl, l2_ttl)
@@ -276,6 +280,7 @@ class IntelligentCache:
 
         return {
             "l1_cache_size": len(self.l1_cache),
+            "l1_size": len(self.l1_cache),  # alias for backward compat
             "l1_hit_rate": f"{l1_rate:.1%}",
             "l1_hits": self.l1_hits,
             "l1_misses": self.l1_misses,

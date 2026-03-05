@@ -42,18 +42,15 @@ def get_async_engine():
     if not url:
         return None
 
-    # SQLite-specific args
-    if url.startswith("sqlite"):
-        pass  # No special args needed for SQLite async
-    # PostgreSQL: timeouts handled in create_async_engine below
+    # SQLite-specific args vs PostgreSQL args
+    connect_args = {"timeout": 5}  # 5 second connection/lock timeout
+    if url.startswith("postgresql"):
+        connect_args["command_timeout"] = 5  # 5 second query timeout
 
     return create_async_engine(
         url,
         pool_pre_ping=True,
-        connect_args={
-            "timeout": 5,  # 5 second connection timeout
-            "command_timeout": 5,  # 5 second query timeout
-        },
+        connect_args=connect_args,
         pool_timeout=5,  # Wait up to 5s for a connection from pool
         pool_recycle=300,  # Recycle connections after 5 minutes
     )

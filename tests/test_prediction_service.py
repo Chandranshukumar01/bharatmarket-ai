@@ -6,11 +6,12 @@ from unittest.mock import patch, MagicMock
 class TestPredictionService:
     """Test the prediction service ensemble logic."""
 
-    def test_predict_festival_sales_returns_valid_structure(self):
+    @pytest.mark.asyncio
+    async def test_predict_festival_sales_returns_valid_structure(self):
         """Should return a valid prediction structure."""
         from backend.services.prediction_service import predict_festival_sales
         
-        result = predict_festival_sales(
+        result = await predict_festival_sales(
             city="jaipur",
             festival="diwali_2024",
             business_type="jewelry",
@@ -24,11 +25,12 @@ class TestPredictionService:
         assert "confidence" in result
         assert "model_used" in result
 
-    def test_prediction_confidence_in_valid_range(self):
+    @pytest.mark.asyncio
+    async def test_prediction_confidence_in_valid_range(self):
         """Confidence should be between 0 and 1."""
         from backend.services.prediction_service import predict_festival_sales
         
-        result = predict_festival_sales(
+        result = await predict_festival_sales(
             city="lucknow",
             festival="eid_2024",
             business_type="textiles",
@@ -38,12 +40,13 @@ class TestPredictionService:
         
         assert 0.0 <= result["confidence"] <= 1.0
 
-    def test_prediction_uses_graph_context(self):
+    @pytest.mark.asyncio
+    async def test_prediction_uses_graph_context(self):
         """Prediction should incorporate GraphRAG context."""
         from backend.services.prediction_service import predict_festival_sales
         
         # High-impact festival for jewelry in Jaipur
-        result = predict_festival_sales(
+        result = await predict_festival_sales(
             city="jaipur",
             festival="dhanteras_2024",
             business_type="jewelry",
@@ -60,11 +63,12 @@ class TestPredictionService:
 class TestHistoricalSeriesHandling:
     """Test handling of historical time series data."""
 
-    def test_handles_empty_series(self):
+    @pytest.mark.asyncio
+    async def test_handles_empty_series(self):
         """Should work without historical series."""
         from backend.services.prediction_service import predict_festival_sales
         
-        result = predict_festival_sales(
+        result = await predict_festival_sales(
             city="surat",
             festival="navratri_2024",
             business_type="textiles",
@@ -75,7 +79,8 @@ class TestHistoricalSeriesHandling:
         assert result is not None
         assert "prediction" in result
 
-    def test_handles_valid_series(self):
+    @pytest.mark.asyncio
+    async def test_handles_valid_series(self):
         """Should process valid historical series."""
         from backend.services.prediction_service import predict_festival_sales
         
@@ -86,7 +91,7 @@ class TestHistoricalSeriesHandling:
             {"ds": "2024-01-03", "y": 52000},
         ]
         
-        result = predict_festival_sales(
+        result = await predict_festival_sales(
             city="mumbai",
             festival="diwali_2024",
             business_type="electronics",

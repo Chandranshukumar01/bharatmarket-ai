@@ -15,7 +15,8 @@ import {
     Lightbulb,
     Moon,
     Sun,
-    Activity
+    Activity,
+    Rocket
 } from "lucide-react";
 import { Button } from "src/components/ui/button";
 import { ScrollArea } from "src/components/ui/scroll-area";

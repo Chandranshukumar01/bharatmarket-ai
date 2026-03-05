@@ -29,7 +29,7 @@ async def test_generate_campaign_flow():
 
     # Extend patch scope to cover the request
     with patch(
-        "backend.api.routes.campaigns.generate_campaign_with_langgraph",
+        "backend.api.routes.campaigns.generate.generate_campaign_with_langgraph",
         new_callable=AsyncMock
     ) as mock_agent:
         mock_agent.return_value = mock_result

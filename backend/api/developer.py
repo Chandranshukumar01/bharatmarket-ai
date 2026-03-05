@@ -281,12 +281,12 @@ if __name__ == "__main__":
     forecast = client.get_forecast(city="Mumbai", days=30)
     print(f"Sales forecast: {forecast}")
 ''',
-    "javascript": """/**
+    "javascript": r"""/**
  * BharatMarket AI JavaScript SDK
- * 
+ *
  * Official JavaScript/TypeScript client for BharatMarket AI API.
  * Works in Node.js and browsers.
- * 
+ *
  * @example
  * const client = new BharatMarketClient({ apiKey: 'your_key' });
  * const campaign = await client.generateCampaign({
