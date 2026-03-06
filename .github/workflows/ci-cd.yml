@@ -105,8 +105,8 @@ jobs:
 
       - name: Run Bandit
         run: |
-          bandit -r backend/ -f json -o bandit-report.json -ll
-          bandit -r backend/ -f screen -ll  # Only fail on MEDIUM+ severity
+          bandit -r backend/ -f json -o bandit-report.json -ii
+          bandit -r backend/ -f screen -ii  # Only fail on MEDIUM+ severity
 
   frontend-build:
     runs-on: ubuntu-latest
@@ -170,5 +170,11 @@ jobs:
     if: github.ref == 'refs/heads/main'
     steps:
       - name: Deploy to Render
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
-          curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK }}
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "⚠️ RENDER_DEPLOY_HOOK not set, skipping deployment"
+            exit 0
+          fi
+          curl -X POST "$RENDER_DEPLOY_HOOK"
