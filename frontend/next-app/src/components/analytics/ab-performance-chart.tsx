@@ -25,9 +25,9 @@ const abData = [
 
 export default function ABPerformanceChart() {
     return (
-        <div className="h-[400px] w-full mt-4">
-            <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={abData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+        <div className="h-[400px] w-full mt-4 min-h-[400px]">
+            <ResponsiveContainer width="100%" height="100%" className="min-h-[400px]">
+                <BarChart data={abData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }} className="min-h-[400px]">
                     <CartesianGrid strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
                     <YAxis fontSize={12} tickLine={false} axisLine={false} />

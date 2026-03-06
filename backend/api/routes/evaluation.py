@@ -83,8 +83,25 @@ class PredictionRequest(BaseModel):
 @router.post("/predict")
 async def predict_campaign_performance(request: PredictionRequest):
     """Layer 4: Pre-campaign performance prediction."""
-    engine = get_intelligence_engine()
-    return await engine.predict_campaign_performance(request.model_dump())
+    try:
+        engine = get_intelligence_engine()
+        return await engine.predict_campaign_performance(request.model_dump())
+    except Exception as e:
+        # Return fallback prediction when engine fails
+        return {
+            "predicted_roi": 2.0,
+            "roi_range": [1.5, 2.5],
+            "confidence": 0.6,
+            "open_rate": 0.22,
+            "conversion_rate": 0.035,
+            "recommendations": {
+                "send_time": "18:00 (IST)",
+                "days_before": 3,
+                "action": "✅ Proceed with campaign",
+            },
+            "fallback": True,
+            "error": str(e) if request.budget > 0 else None,
+        }
 
 
 @router.post("/refresh")

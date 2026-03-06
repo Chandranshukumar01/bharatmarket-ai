@@ -157,7 +157,7 @@ export function PerformanceCharts({
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="pl-2">
-                    <div className="h-[200px] md:h-[300px]">
+                    <div className="h-[200px] md:h-[300px] min-h-[200px]">
                         <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={lineChartData}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -211,7 +211,7 @@ export function PerformanceCharts({
                 </CardHeader>
                 <CardContent>
                     {hasCityData ? (
-                        <div className="h-[200px] md:h-[300px]">
+                        <div className="h-[200px] md:h-[300px] min-h-[200px]">
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
                                     <Pie
@@ -249,7 +249,7 @@ export function PerformanceCharts({
                 </CardHeader>
                 <CardContent>
                     {hasBusinessData ? (
-                        <div className="h-[200px] md:h-[300px]">
+                        <div className="h-[200px] md:h-[300px] min-h-[200px]">
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={businessData}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} />

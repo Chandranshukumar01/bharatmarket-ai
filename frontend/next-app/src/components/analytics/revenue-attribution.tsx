@@ -72,7 +72,7 @@ export function RevenueAttribution({ customerId = "demo_customer" }: Attribution
         </div>
       </CardHeader>
       <CardContent>
-        <div className="h-[400px] w-full">
+        <div className="h-[400px] w-full min-h-[400px]">
           {data && data.nodes && data.nodes.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
               <Sankey
