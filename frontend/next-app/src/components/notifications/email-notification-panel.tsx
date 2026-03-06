@@ -35,7 +35,8 @@ export function EmailNotificationPanel({ campaignData }: EmailNotificationPanelP
 
     setLoading(true);
     try {
-      const response = await fetch("/api/v1/emails/campaign-generated", {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
+      const response = await fetch(`${apiUrl}/emails/campaign-generated`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

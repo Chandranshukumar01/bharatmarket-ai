@@ -20,7 +20,8 @@ export function RevenueAttribution({ customerId = "demo_customer" }: Attribution
     const fetchData = async () => {
       setLoading(true)
       try {
-        const response = await axios.get(`/api/v1/attribution/customer/${customerId}/sankey`)
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || ""
+        const response = await axios.get(`${apiUrl}/attribution/customer/${customerId}/sankey`)
         setData(response.data)
       } catch (error) {
         console.error("Error fetching attribution data:", error)

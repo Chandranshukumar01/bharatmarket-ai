@@ -37,7 +37,8 @@ export function WebhookIntegrationPanel({ campaignData }: WebhookIntegrationPane
 
     setLoading(true);
     try {
-      const response = await fetch("/api/v1/webhooks/send", {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
+      const response = await fetch(`${apiUrl}/webhooks/send`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -78,7 +79,8 @@ export function WebhookIntegrationPanel({ campaignData }: WebhookIntegrationPane
 
     setLoading(true);
     try {
-      const response = await fetch("/api/v1/webhooks/notify/campaign-created", {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
+      const response = await fetch(`${apiUrl}/webhooks/notify/campaign-created`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
