@@ -299,31 +299,18 @@ async def health_check():
 
     lazy_services = loader.health()
 
-    # Simulation mode is active if Neo4j is not available
+    # Determine overall status
+    all_healthy = all([
+        postgres_status == "ok",
+        redis_status == "ok",
+        neo4j_status == "ok"
+    ])
+
+    status = "healthy" if all_healthy else "degraded"
     simulation_mode = neo4j_status != "ok"
 
-    # If critical dependencies are down, return 503 Service Unavailable
-    # Override: Allow passing health check in TEST_MODE even if Postgres is down
-    is_test_mode = os.environ.get("TEST_MODE", "").lower() == "true"
-    
-    if postgres_status != "ok" and not is_test_mode:
-        raise HTTPException(
-            status_code=503,
-            detail={
-                "status": "unhealthy",
-                "simulation_mode": simulation_mode,
-                "dependencies": {
-                    "postgres": postgres_status,
-                    "redis": redis_status,
-                    "neo4j": neo4j_status,
-                },
-                "lazy_services": lazy_services,
-                "models": "loaded",
-            },
-        )
-
     return {
-        "status": "healthy",
+        "status": status,
         "simulation_mode": simulation_mode,
         "dependencies": {
             "postgres": postgres_status,
