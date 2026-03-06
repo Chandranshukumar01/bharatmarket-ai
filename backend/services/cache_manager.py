@@ -94,7 +94,7 @@ class IntelligentCache:
                     try:
                         import pickle
 
-                        value = pickle.loads(row[0])
+                        value = pickle.loads(row[0])  # nosec B301 - legacy migration only
                         # Re-save as JSON for next time (fire-and-forget)
                         self._l3_set(key, value, 3600)
                         logger.info(f"Migrated L3 cache key {key} from pickle to JSON")

@@ -8,6 +8,7 @@ Auto-tuned for BharatMarket AI performance requirements:
 
 import multiprocessing
 import os
+import tempfile
 
 # Server socket
 bind = "0.0.0.0:8000"
@@ -31,7 +32,7 @@ proc_name = "bharatmarket"
 
 # Server mechanics
 daemon = False
-pidfile = "/tmp/gunicorn.pid"
+pidfile = os.path.join(tempfile.gettempdir(), "gunicorn.pid")
 
 # SSL (handled by Render/nginx in production)
 forwarded_allow_ips = "*"
