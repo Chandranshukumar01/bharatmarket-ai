@@ -133,6 +133,8 @@ class Settings(BaseSettings):
         default_factory=lambda: [
             "http://localhost:3000",
             "https://localhost:3000",
+            "https://bharatmarket-l0tbuanfw-chandranshu-kumars-projects.vercel.app",
+            "https://*.vercel.app",
         ],
         env="CORS_ORIGINS",
     )
