@@ -18,54 +18,55 @@ const DEMO_TEST_ID = "cultural_relevance_v1";
 
 export default function ABTestingContent() {
     const [isInitialized, setIsInitialized] = useState(false);
+    const [testError, setTestError] = useState<string | null>(null);
 
     // Initialize demo test on mount
     useEffect(() => {
-        const framework = abTestingFramework;
-        let test = framework.getTest(DEMO_TEST_ID);
+        try {
+            const framework = abTestingFramework;
+            let test = framework.getTest(DEMO_TEST_ID);
 
-        if (!test) {
-            framework.createTest({
-                id: DEMO_TEST_ID, // Force ID for demo
-                name: "Cultural Relevance Uplift",
-                description: "Testing agentic cultural adaptation vs generic translation",
-                metric: "conversion_rate",
-                minimumSampleSize: 100,
-                significanceLevel: 0.05
-            } as any);
+            if (!test) {
+                framework.createTest({
+                    id: DEMO_TEST_ID, // Force ID for demo
+                    name: "Cultural Relevance Uplift",
+                    description: "Testing agentic cultural adaptation vs generic translation",
+                    metric: "conversion_rate",
+                    minimumSampleSize: 100,
+                    significanceLevel: 0.05
+                } as any);
 
-            framework.addVariant(DEMO_TEST_ID, {
-                name: "Control (Generic)",
-                description: "Standard translation model",
-                config: { model: "gpt-3.5-turbo" },
-                createdAt: new Date().toISOString()
-            });
+                // Small delay to ensure test is created before adding variants
+                setTimeout(() => {
+                    try {
+                        framework.addVariant(DEMO_TEST_ID, {
+                            name: "Control (Generic)",
+                            description: "Standard translation model",
+                            config: { model: "gpt-3.5-turbo" },
+                            createdAt: new Date().toISOString()
+                        });
 
-            framework.addVariant(DEMO_TEST_ID, {
-                name: "Test (Agentic)",
-                description: "BharatMarket AI Cultural Agents",
-                config: { model: "gemini-1.5", agents: true },
-                createdAt: new Date().toISOString()
-            });
+                        framework.addVariant(DEMO_TEST_ID, {
+                            name: "Test (Agentic)",
+                            description: "BharatMarket AI Cultural Agents",
+                            config: { model: "gemini-1.5", agents: true },
+                            createdAt: new Date().toISOString()
+                        });
 
-            framework.startTest(DEMO_TEST_ID);
-
-            // Seed some initial data
-            const testVariant = framework.getTest(DEMO_TEST_ID)?.variants[1];
-            const controlVariant = framework.getTest(DEMO_TEST_ID)?.variants[0];
-
-            if (testVariant && controlVariant) {
-                // Simulate 500 impressions
-                for (let i = 0; i < 500; i++) {
-                    framework.recordImpression(DEMO_TEST_ID, controlVariant.id);
-                    if (Math.random() < 0.02) framework.recordConversion(DEMO_TEST_ID, controlVariant.id); // 2% baseline
-
-                    framework.recordImpression(DEMO_TEST_ID, testVariant.id);
-                    if (Math.random() < 0.035) framework.recordConversion(DEMO_TEST_ID, testVariant.id); // 3.5% test
-                }
+                        framework.startTest(DEMO_TEST_ID);
+                        setIsInitialized(true);
+                    } catch (err) {
+                        console.error("Error adding variants:", err);
+                        setTestError("Failed to initialize test variants");
+                    }
+                }, 100);
+            } else {
+                setIsInitialized(true);
             }
+        } catch (err) {
+            console.error("Error initializing test:", err);
+            setTestError("Failed to initialize A/B test");
         }
-        setIsInitialized(true);
     }, []);
 
     const { test, isLoading, recordImpression, recordConversion } = useABTest(DEMO_TEST_ID);

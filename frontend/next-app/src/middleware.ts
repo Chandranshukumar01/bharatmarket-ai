@@ -22,12 +22,9 @@ export default clerkMiddleware(async (auth, request) => {
 
 export const config = {
   matcher: [
-    // Skip Next.js internals
-    '/((?!_next/).*)',
-    // Explicitly include manifest and service worker
-    '/manifest.json',
-    '/sw.js',
-    // Run on API routes
+    // Skip all static files, Next.js internals
+    '/((?!_next|.*\\.).*)',
+    // Run on API routes  
     '/(api|trpc)(.*)',
   ],
 };

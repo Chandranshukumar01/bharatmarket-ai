@@ -181,19 +181,19 @@ export default function EvaluationPage() {
                                             Cultural Integrity Audit
                                         </CardTitle>
                                         <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">
-                                            {results.cultural_safety.score * 100}% Safe
+                                            {(results.cultural_safety?.score || 0) * 100}% Safe
                                         </Badge>
                                     </div>
                                 </CardHeader>
                                 <CardContent>
                                     <div className="space-y-4">
-                                        <Progress value={results.cultural_safety.score * 100} className="h-2" />
+                                        <Progress value={(results.cultural_safety?.score || 0) * 100} className="h-2" />
 
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                                             <div className="space-y-2">
                                                 <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Analysis Results</h4>
                                                 <ul className="space-y-1.5">
-                                                    {results.cultural_safety.insights.map((insight: string, i: number) => (
+                                                    {(results.cultural_safety?.insights || []).map((insight: string, i: number) => (
                                                         <li key={i} className="text-sm flex items-start gap-2">
                                                             <CheckCircle2 className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
                                                             <span>{insight}</span>
@@ -203,9 +203,9 @@ export default function EvaluationPage() {
                                             </div>
                                             <div className="space-y-2">
                                                 <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Risk Assessment</h4>
-                                                {results.cultural_safety.flags.length > 0 ? (
+                                                {results.cultural_safety?.flags?.length > 0 ? (
                                                     <ul className="space-y-1.5">
-                                                        {results.cultural_safety.flags.map((flag: string, i: number) => (
+                                                        {results.cultural_safety?.flags?.map((flag: string, i: number) => (
                                                             <li key={i} className="text-sm flex items-start gap-2 text-amber-600">
                                                                 <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
                                                                 <span>{flag}</span>
@@ -235,12 +235,12 @@ export default function EvaluationPage() {
                                             {prediction?.predicted_roi || "0.0"}x
                                         </div>
                                         <p className="text-xs text-muted-foreground mt-1">
-                                            Estimated range: {prediction?.roi_range[0]}x - {prediction?.roi_range[1]}x
+                                            Estimated range: {prediction?.roi_range?.[0] || 0}x - {prediction?.roi_range?.[1] || 0}x
                                         </p>
                                         <div className="mt-4 flex items-center gap-2">
                                             <div className="text-xs font-medium">Confidence</div>
                                             <Progress value={(prediction?.confidence || 0) * 100} className="h-1.5 flex-1" />
-                                            <div className="text-xs font-bold">{(prediction?.confidence * 100).toFixed(0)}%</div>
+                                            <div className="text-xs font-bold">{((prediction?.confidence || 0) * 100).toFixed(0)}%</div>
                                         </div>
                                     </CardContent>
                                 </Card>
@@ -256,15 +256,15 @@ export default function EvaluationPage() {
                                         <div className="space-y-3">
                                             <div className="flex justify-between items-center">
                                                 <span className="text-sm text-muted-foreground">Expert Similarity</span>
-                                                <span className="text-sm font-bold">{(results.similarity_score * 100).toFixed(1)}%</span>
+                                                <span className="text-sm font-bold">{((results?.similarity_score || 0) * 100).toFixed(1)}%</span>
                                             </div>
                                             <div className="flex justify-between items-center">
                                                 <span className="text-sm text-muted-foreground">Expected Open Rate</span>
-                                                <span className="text-sm font-bold">{(prediction?.open_rate * 100).toFixed(1)}%</span>
+                                                <span className="text-sm font-bold">{((prediction?.open_rate || 0) * 100).toFixed(1)}%</span>
                                             </div>
                                             <div className="flex justify-between items-center">
                                                 <span className="text-sm text-muted-foreground">Conv. Rate</span>
-                                                <span className="text-sm font-bold">{(prediction?.conversion_rate * 100).toFixed(1)}%</span>
+                                                <span className="text-sm font-bold">{((prediction?.conversion_rate || 0) * 100).toFixed(1)}%</span>
                                             </div>
                                         </div>
                                     </CardContent>
@@ -280,26 +280,26 @@ export default function EvaluationPage() {
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                         <div className="p-3 bg-muted rounded-lg">
                                             <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Optimal Send Time</p>
-                                            <p className="text-sm font-semibold">{prediction?.recommendations.send_time}</p>
+                                            <p className="text-sm font-semibold">{prediction?.recommendations?.send_time || "N/A"}</p>
                                         </div>
                                         <div className="p-3 bg-muted rounded-lg">
                                             <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Lead Time</p>
-                                            <p className="text-sm font-semibold">{prediction?.recommendations.days_before} days before festival</p>
+                                            <p className="text-sm font-semibold">{prediction?.recommendations?.days_before || "N/A"} days before festival</p>
                                         </div>
                                         <div className="p-3 bg-muted rounded-lg">
                                             <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Strategy</p>
-                                            <p className="text-sm font-semibold">{prediction?.recommendations.action}</p>
+                                            <p className="text-sm font-semibold">{prediction?.recommendations?.action || "N/A"}</p>
                                         </div>
                                     </div>
 
-                                    {results.warnings.length > 0 && (
+                                    {results?.warnings?.length > 0 && (
                                         <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
                                             <p className="text-xs font-semibold text-amber-800 flex items-center gap-1">
                                                 <AlertTriangle className="h-3 w-3" />
                                                 Suggestions for Improvement
                                             </p>
                                             <ul className="mt-1 list-disc list-inside text-[11px] text-amber-700">
-                                                {results.warnings.map((warning: string, i: number) => (
+                                                {results?.warnings?.map((warning: string, i: number) => (
                                                     <li key={i}>{warning}</li>
                                                 ))}
                                             </ul>
