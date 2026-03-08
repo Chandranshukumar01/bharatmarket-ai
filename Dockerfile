@@ -44,7 +44,6 @@ ENV PATH=/home/appuser/.local/bin:$PATH \
 COPY --chown=appuser:appuser backend/ ./backend/
 COPY --chown=appuser:appuser config/ ./config/
 COPY --chown=appuser:appuser scripts/ ./scripts/
-COPY --chown=appuser:appuser cache/ ./cache/
 
 # Cleanup bytecode and switch user
 RUN find /app -name "*.pyc" -delete && \
