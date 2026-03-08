@@ -175,6 +175,46 @@ class UnifiedEmbeddingService:
 
         return self.fallback.embed_query(text)
 
+    def embed_documents_sync(self, texts: List[str]) -> List[List[float]]:
+        """Synchronously generate embeddings using Gemini or fallback."""
+        if self._use_gemini:
+            try:
+                import google.generativeai as genai
+                all_embeddings = []
+                for i in range(0, len(texts), self.gemini.batch_size):
+                    batch = texts[i : i + self.gemini.batch_size]
+                    result = genai.embed_content(
+                        model=self.gemini.model,
+                        content=batch,
+                        task_type="retrieval_document",
+                    )
+                    all_embeddings.extend(result["embedding"])
+                if all_embeddings:
+                    return all_embeddings
+            except Exception as e:
+                logger.warning(f"Gemini sync embedding failed, using fallback: {e}")
+
+        # Fallback to sentence-transformers
+        return self.fallback.embed_documents(texts)
+
+    def embed_query_sync(self, text: str) -> List[float]:
+        """Synchronously generate query embedding using Gemini or fallback."""
+        if self._use_gemini:
+            try:
+                import google.generativeai as genai
+                result = genai.embed_content(
+                    model=self.gemini.model,
+                    content=text,
+                    task_type="retrieval_query",
+                )
+                embedding = result["embedding"]
+                if embedding:
+                    return embedding if isinstance(embedding, list) else [embedding]
+            except Exception as e:
+                logger.warning(f"Gemini sync query embedding failed, using fallback: {e}")
+
+        return self.fallback.embed_query(text)
+
     @property
     def is_available(self) -> bool:
         """Check if any embedding service is available."""

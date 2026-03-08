@@ -21,7 +21,7 @@ class MemoryVectorStore(VectorStore):
     def add_documents(self, documents: List[VectorDocument]) -> int:
         service = get_embedding_service()
         texts = [doc.text for doc in documents]
-        new_embeddings = service.embed_documents(texts)
+        new_embeddings = service.embed_documents_sync(texts)
 
         if not new_embeddings:
             logger.warning(
@@ -57,7 +57,7 @@ class MemoryVectorStore(VectorStore):
             return []
 
         service = get_embedding_service()
-        query_vec = service.embed_query(query_text)
+        query_vec = service.embed_query_sync(query_text)
 
         if not query_vec:
             return []

@@ -124,7 +124,7 @@ class CampaignState(TypedDict):
 @observe(name="festival_analyzer_agent")
 def festival_analyzer(state: CampaignState) -> CampaignState:
     """Query festival sales patterns from YAML and optional GraphRAG + Vector DB."""
-    logger.info(f"🔍 Analyzing festival: {state['festival']} in {state['city']}")
+    logger.info(f"Analyzing festival: {state['festival']} in {state['city']}")
 
     festivals = load_festivals()
     festival_key = (state.get("festival") or "").lower()
@@ -242,7 +242,7 @@ def cultural_adapter(state: CampaignState) -> CampaignState:
     """Retrieve cultural nuances from CNL (Cultural Nuance Lexicon)
     using YAML configuration.
     """
-    logger.info(f"🌍 Adapting for culture: {state['city']} - {state['language']}")
+    logger.info(f"Adapting for culture: {state['city']} - {state['language']}")
 
     cities = load_cities()
     city_key = (state.get("city") or "").lower()
@@ -382,7 +382,7 @@ def _generate_with_llm(llm, state, prompt_optimizer=None, variant_name=None):
             festival_expectations=f"Special {festival} offers and festive atmosphere",
         )
 
-        logger.info(f"📝 Using prompt variant: {variant.name} (v{variant.version})")
+        logger.info(f"Using prompt variant: {variant.name} (v{variant.version})")
 
         structured_llm = llm.with_structured_output(CampaignDraft, method="json_schema")
         response = structured_llm.invoke(prompt)
@@ -396,7 +396,7 @@ def _generate_with_llm(llm, state, prompt_optimizer=None, variant_name=None):
 @observe(name="campaign_generator_agent")
 def campaign_generator(state: CampaignState) -> CampaignState:
     """Generate campaign using Gemini (optional) with structured output."""
-    logger.info(f"✨ Generating campaign for {state['business_type']}")
+    logger.info(f"Generating campaign for {state['business_type']}")
 
     campaign_draft = None
     settings = get_settings()
@@ -407,7 +407,7 @@ def campaign_generator(state: CampaignState) -> CampaignState:
         "gemini_api"
     ):
         logger.warning(
-            "🚨 Demo Mode active or Free tier budget reached. Forcing Mock Gen."
+            "Demo Mode active or Free tier budget reached. Forcing Mock Gen."
         )
         state["is_demo_mode"] = True
         campaign_draft = None
@@ -421,18 +421,18 @@ def campaign_generator(state: CampaignState) -> CampaignState:
                 google_api_key=settings.google_api_key,
                 temperature=0.7,
             )
-            logger.info("🤖 Using Primary Model: Gemini")
+            logger.info("Using Primary Model: Gemini")
             campaign_draft = _generate_with_llm(primary_llm, state)
             if campaign_draft:
                 state["is_demo_mode"] = False  # Real AI response
         except Exception as e:
-            logger.warning(f"⚠️ Primary Model Failed: {e}")
+            logger.warning(f"Primary Model Failed: {e}")
             campaign_draft = None
 
     # 2. Fallback Model (GPT-4o / OpenAI)
     if not campaign_draft:
         try:
-            logger.info("🔄 Switching to Fallback Model: GPT-4o-mini")
+            logger.info("Switching to Fallback Model: GPT-4o-mini")
             from langchain_openai import ChatOpenAI
 
             fallback_llm = ChatOpenAI(
@@ -444,13 +444,13 @@ def campaign_generator(state: CampaignState) -> CampaignState:
             if campaign_draft:
                 state["is_demo_mode"] = False  # Real AI response
         except Exception as e:
-            logger.error(f"❌ Fallback Model Failed: {e}")
+            logger.error(f"Fallback Model Failed: {e}")
             campaign_draft = None
 
     # 3. Emergency Demo Mock (Rate Limit / API Outage Protection)
     if campaign_draft is None:
         logger.warning(
-            "⚠️ All Models Failed (Likely Rate Limit). Engaging Demo Mock Mode."
+            "All Models Failed (Likely Rate Limit). Engaging Demo Mock Mode."
         )
         state["is_demo_mode"] = True  # Mark as demo mode for UI indicator
         city = state["city"].title()
@@ -462,32 +462,32 @@ def campaign_generator(state: CampaignState) -> CampaignState:
         if lang == "hindi":
             campaign_draft = CampaignDraft(
                 whatsapp_text=(
-                    f"🪔 {festival} महाधमाका! {biz} पर 20% छूट\n"
-                    f"✨ मेकिंग चार्ज 100% माफ\n"
-                    f"📍 {city} स्पेशल\n"
-                    f"⏰ सीमित समय के लिए\n"
-                    f"👉 अभी बुक करें: wa.me/919XXXXXXX"
+                    f"{festival} Mahadhamaka! 20% off at {biz}\n"
+                    f"Making charge 100% off\n"
+                    f"Special for {city}\n"
+                    f"Limited time only\n"
+                    f"Book now: wa.me/919XXXXXXX"
                 ),
-                sms_text=(f"{festival} स्पेशल! {city} में {biz} पर भारी छूट. आज ही आएं."),
-                offer=f"{festival} महाधमाका 20% छूट",
-                cta="अभी ऑर्डर करें",
-                disclaimer="शर्तें लागू।",
+                sms_text=(f"{festival} Special! Huge discounts on {biz} in {city}. Visit today."),
+                offer=f"{festival} Mahadhamaka 20% off",
+                cta="Order Now",
+                disclaimer="T&C Apply.",
             )
         elif lang == "tamil":
             campaign_draft = CampaignDraft(
                 whatsapp_text=(
-                    f"🪔 {festival} மெகா விற்பனை! {biz}ல் 20% தள்ளுபடி\n"
-                    f"✨ மேக்கிங் கட்டணம் இல்லை\n"
-                    f"📍 {city} சிறப்பு\n"
-                    f"⏰ குறைந்த நேரம் மட்டும்\n"
-                    f"👉 இப்போதே பதிவு செய்யுங்கள்: wa.me/919XXXXXXX"
+                    f"{festival} Mega Sale! {biz}ൽ 20% discount\n"
+                    f"No making charges\n"
+                    f"Special for {city}\n"
+                    f"Limited time only\n"
+                    f"Book now: wa.me/919XXXXXXX"
                 ),
                 sms_text=(
-                    f"{festival} சிறப்பு! {city}ல் {biz}ல் 20% தள்ளுபடி. இன்றே வாருங்கள்."
+                    f"{festival} Special! {city}-il {biz} 20% discount. Inre varungal."
                 ),
-                offer=f"{festival} சிறப்பு 20% தள்ளுபடி",
-                cta="இப்போது முன்பதிவு செய்",
-                disclaimer="விதிமுறைகள் பொருந்தும்.",
+                offer=f"{festival} Special 20% discount",
+                cta="Book Now",
+                disclaimer="T&C Apply.",
             )
         elif lang == "gujarati":
             campaign_draft = CampaignDraft(
@@ -687,8 +687,8 @@ async def generate_campaign_with_langgraph(
 
     """
     logger.info("\n" + "=" * 60)
-    logger.info("🚀 Starting LangGraph Campaign Generation Workflow")
-    logger.info("=" * 60 + "\n")
+    logger.info("Starting LangGraph Campaign Generation Workflow")
+    logger.info("" + "=" * 60 + "\n")
 
     # Build workflow
     app = build_campaign_workflow()
@@ -704,13 +704,10 @@ async def generate_campaign_with_langgraph(
         "iteration_count": 0,
     }
 
-    # Execute workflow with thread_id for checkpointer
     import uuid
 
     config = {"configurable": {"thread_id": str(uuid.uuid4())}}
-    result = await anyio.to_thread.run_sync(
-        lambda: app.invoke(initial_state, config=config)
-    )
+    result = await app.ainvoke(initial_state, config=config)
 
     logger.info("\n" + "=" * 60)
     logger.info("✅ Campaign Generation Complete!")

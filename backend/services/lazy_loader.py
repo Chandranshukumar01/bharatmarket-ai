@@ -44,9 +44,9 @@ class LazyServiceLoader:
             try:
                 self._services[name] = factory()
                 self._initialized.add(name)
-                logger.info(f"✅ {name} initialized successfully")
+                logger.info(f"{name} initialized successfully")
             except Exception as e:
-                logger.error(f"❌ {name} initialization failed: {e}")
+                logger.error(f"{name} initialization failed: {e}")
                 self._services[name] = None  # Mark as unavailable
                 self._initialized.add(name)
 

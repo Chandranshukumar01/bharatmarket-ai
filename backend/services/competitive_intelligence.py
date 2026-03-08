@@ -191,7 +191,7 @@ class CompetitiveMonitor:
 
         self.running = True
         self._task = asyncio.create_task(self._monitoring_loop())
-        logger.info("📊 Competitive Monitor started")
+        logger.info("Competitive Monitor started")
 
     async def stop(self):
         """Stop the competitive monitor."""
@@ -202,7 +202,7 @@ class CompetitiveMonitor:
                 await self._task
             except asyncio.CancelledError:
                 pass
-        logger.info("📊 Competitive Monitor stopped")
+        logger.info("Competitive Monitor stopped")
 
     async def _monitoring_loop(self):
         """Main monitoring loop."""
@@ -424,7 +424,7 @@ class CompetitiveMonitor:
                 # Alert on significant changes
                 if abs(change_pct) > 0.30:  # 30%+ change
                     await self._send_alert(
-                        f"🚨 {competitor_name} changed prices by {change_pct:.0%}!"
+                        f"ALERT: {competitor_name} changed prices by {change_pct:.0%}!"
                     )
 
     async def _send_alert(self, message: str):

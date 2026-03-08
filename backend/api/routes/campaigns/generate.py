@@ -66,7 +66,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
                 )
                 return {"language": lang, "result": res}
             except Exception as e:
-                logger.error(f"Generation failed for {lang}: {e}")
+                logger.exception(f"Generation failed for {lang}: {e}")
                 return {"language": lang, "result": None, "error": str(e)}
 
         async with asyncio.TaskGroup() as tg:

@@ -35,7 +35,7 @@ async def init_attribution_schema():
         session.run("CREATE INDEX IF NOT EXISTS FOR (c:Customer) ON (c.email)")
         session.run("CREATE INDEX IF NOT EXISTS FOR (ca:Campaign) ON (ca.name)")
 
-    logger.info("✅ Neo4j Attribution Schema initialized")
+    logger.info("Neo4j Attribution Schema initialized")
 
 
 async def record_saw_campaign(

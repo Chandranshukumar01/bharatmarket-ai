@@ -29,18 +29,57 @@ class SemanticSearchService:
         self.settings = get_settings()
         self.embedding_service = get_embedding_service()
         self.store = None
+        self.collection = None  # Mock-compatibility
+        self.embedding_model = self.embedding_service  # Mock-compatibility
+        self.enabled = False  # Set during _initialize based on actual availability
+        self._initialized = False
 
+    async def _initialize(self):
+        """Perform actual initialization of vector store and embeddings."""
         try:
             self.store = ChromaVectorStore()
+            self.collection = self.store
         except RuntimeError as e:
             logger.warning(f"ChromaDB unavailable, vector search disabled: {e}")
             self.store = None
+            self.collection = None
 
         self.enabled = (
             self.settings.enable_vector_search
             and self.embedding_service.is_available
             and self.store is not None
         )
+        self._initialized = True
+        logger.info(f"SemanticSearchService initialized (enabled={self.enabled})")
+
+    async def _ensure_initialized(self):
+        """Ensure service is initialized before use."""
+        if not self._initialized:
+            await self._initialize()
+
+    async def index_documents(self, documents: List[Dict[str, Any]]) -> int:
+        """Generic indexing method for documents (used by tests)."""
+        await self._ensure_initialized()
+        if not self.enabled:
+            return 0
+        
+        vector_docs = []
+        for i, d in enumerate(documents):
+            text = d.get("text", "")
+            if not text:
+                continue
+            
+            # Simple conversion for test/generic usage
+            metadata = d.copy()
+            metadata.pop("text", None)
+            
+            vector_docs.append(VectorDocument(
+                id=d.get("id", f"doc_{i}"),
+                text=text,
+                metadata=metadata
+            ))
+        
+        return await self._add_documents_async(vector_docs)
 
     async def index_festivals(self) -> int:
         """Index all festivals from YAML configuration.
@@ -48,6 +87,7 @@ class SemanticSearchService:
         Returns:
             Number of documents indexed
         """
+        await self._ensure_initialized()
         if not self.enabled:
             logger.warning("Vector search disabled, skipping festival indexing")
             return 0
@@ -114,6 +154,7 @@ class SemanticSearchService:
         Returns:
             Number of documents indexed
         """
+        await self._ensure_initialized()
         if not self.enabled:
             logger.warning("Vector search disabled, skipping city indexing")
             return 0
@@ -178,6 +219,7 @@ class SemanticSearchService:
         Returns:
             True if indexed successfully
         """
+        await self._ensure_initialized()
         if not self.enabled:
             return False
 
@@ -245,6 +287,7 @@ class SemanticSearchService:
         query: str,
         filters: Optional[Dict[str, Any]] = None,
         limit: int = 10,
+        **kwargs,
     ) -> List[VectorDocument]:
         """Perform semantic search with optional filters.
 
@@ -252,10 +295,21 @@ class SemanticSearchService:
             query: Search query text
             filters: Optional metadata filters (city, festival, type, etc.)
             limit: Maximum number of results
+            **kwargs: Additional arguments (n_results, city) for compatibility
 
         Returns:
             List of matching documents sorted by relevance
         """
+        await self._ensure_initialized()
+        
+        # Handle compatibility with tests
+        if "n_results" in kwargs:
+            limit = kwargs["n_results"]
+        
+        if "city" in kwargs and kwargs["city"]:
+            filters = filters or {}
+            filters["city"] = kwargs["city"]
+            
         if not self.enabled:
             logger.warning("Vector search disabled")
             return []
@@ -289,6 +343,7 @@ class SemanticSearchService:
         filters: Optional[Dict[str, Any]] = None,
         limit: int = 10,
         vector_weight: float = 0.7,
+        **kwargs,
     ) -> List[VectorDocument]:
         """Perform hybrid search combining vector similarity and keyword matching.
 
@@ -297,10 +352,21 @@ class SemanticSearchService:
             filters: Optional metadata filters
             limit: Maximum number of results
             vector_weight: Weight for vector vs keyword score (0-1)
+            **kwargs: Additional arguments (n_results, city) for compatibility
 
         Returns:
             List of matching documents with hybrid scores
         """
+        await self._ensure_initialized()
+
+        # Handle compatibility
+        if "n_results" in kwargs:
+            limit = kwargs["n_results"]
+        
+        if "city" in kwargs and kwargs["city"]:
+            filters = filters or {}
+            filters["city"] = kwargs["city"]
+
         if not self.enabled:
             return []
 

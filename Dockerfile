@@ -2,7 +2,7 @@
 # Multi-stage build for optimized image size (~180MB vs 1.66GB)
 
 # Stage 1: Builder (compile dependencies)
-FROM python:3.11-slim as builder
+FROM python:3.12-slim as builder
 
 WORKDIR /app
 
@@ -17,7 +17,7 @@ COPY requirements/base.txt .
 RUN pip install --user --no-cache-dir -r base.txt
 
 # Stage 2: Production (runtime only)
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 # Install runtime dependencies (libpq for postgres, wget for healthcheck)
 RUN apt-get update && apt-get install -y --no-install-recommends \

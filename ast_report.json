@@ -1,0 +1,1239 @@
+{
+  "locustfile.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 5
+  },
+  "tmp_ast_analyzer.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 2
+  },
+  "backend\\gunicorn.conf.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 0
+  },
+  "backend\\__init__.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 0
+  },
+  "backend\\api\\admin.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 5
+  },
+  "backend\\api\\clerk_auth.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 3,
+    "total_functions": 5
+  },
+  "backend\\api\\competitive.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 6
+  },
+  "backend\\api\\dependencies.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 2
+  },
+  "backend\\api\\developer.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 4
+  },
+  "backend\\api\\main.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 6,
+    "total_functions": 9
+  },
+  "backend\\api\\middleware.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 7,
+    "total_functions": 7
+  },
+  "backend\\api\\prompt_analytics.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 4
+  },
+  "backend\\api\\security_middleware.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 1
+  },
+  "backend\\api\\versioning.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 3
+  },
+  "backend\\api\\__init__.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 0
+  },
+  "backend\\api\\routes\\analytics.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 8
+  },
+  "backend\\api\\routes\\attribution.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 3
+  },
+  "backend\\api\\routes\\budget.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 1
+  },
+  "backend\\api\\routes\\campaign_stream.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 5
+  },
+  "backend\\api\\routes\\emails.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 3
+  },
+  "backend\\api\\routes\\evaluation.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 3
+  },
+  "backend\\api\\routes\\forecasting.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 7
+  },
+  "backend\\api\\routes\\history.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [
+      "campaign_history (hardcoded dict)",
+      "prediction_history (hardcoded dict)"
+    ],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 2
+  },
+  "backend\\api\\routes\\optimization.py": {
+    "silent_failures": [
+      83
+    ],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 9
+  },
+  "backend\\api\\routes\\pdf.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 3
+  },
+  "backend\\api\\routes\\predictions.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 3
+  },
+  "backend\\api\\routes\\search.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 3
+  },
+  "backend\\api\\routes\\segments.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 6
+  },
+  "backend\\api\\routes\\validators.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 7,
+    "total_functions": 7
+  },
+  "backend\\api\\routes\\webhooks.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 7
+  },
+  "backend\\api\\routes\\__init__.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 0
+  },
+  "backend\\api\\routes\\campaigns\\analytics.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 5
+  },
+  "backend\\api\\routes\\campaigns\\generate.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 3,
+    "total_functions": 5
+  },
+  "backend\\api\\routes\\campaigns\\models.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 0
+  },
+  "backend\\api\\routes\\campaigns\\templates.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 1
+  },
+  "backend\\api\\routes\\campaigns\\validate.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 1
+  },
+  "backend\\api\\routes\\campaigns\\__init__.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 2
+  },
+  "backend\\db\\session_v2.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 3
+  },
+  "backend\\middleware\\audit_logging.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 8
+  },
+  "backend\\middleware\\usage_tracker.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 8
+  },
+  "backend\\models\\langgraph_workflow.py": {
+    "silent_failures": [
+      730
+    ],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 6,
+    "total_functions": 14
+  },
+  "backend\\models\\schemas.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 0
+  },
+  "backend\\models\\segmentation.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 0
+  },
+  "backend\\models\\__init__.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 0
+  },
+  "backend\\services\\analytics_store.py": {
+    "silent_failures": [
+      145,
+      185,
+      241,
+      287,
+      314
+    ],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 7,
+    "total_functions": 14
+  },
+  "backend\\services\\attribution_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 5
+  },
+  "backend\\services\\auto_optimizer.py": {
+    "silent_failures": [
+      192
+    ],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 25
+  },
+  "backend\\services\\budget_manager.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 7
+  },
+  "backend\\services\\cache_manager.py": {
+    "silent_failures": [
+      102
+    ],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 3,
+    "total_functions": 15
+  },
+  "backend\\services\\campaign_conversion_tracker.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 5
+  },
+  "backend\\services\\clients.py": {
+    "silent_failures": [
+      16
+    ],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 7,
+    "total_functions": 7
+  },
+  "backend\\services\\competitive_intelligence.py": {
+    "silent_failures": [
+      203
+    ],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 34
+  },
+  "backend\\services\\config_loader.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 3,
+    "total_functions": 3
+  },
+  "backend\\services\\db.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 3,
+    "total_functions": 4
+  },
+  "backend\\services\\db_models.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 3,
+    "total_functions": 3
+  },
+  "backend\\services\\email_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 4
+  },
+  "backend\\services\\evaluation.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 7,
+    "total_functions": 7
+  },
+  "backend\\services\\forecast_accuracy_tracker.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 9
+  },
+  "backend\\services\\graphrag.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 2
+  },
+  "backend\\services\\graphrag_vector.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 3,
+    "total_functions": 3
+  },
+  "backend\\services\\graph_attribution.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 4
+  },
+  "backend\\services\\indian_market_calibration.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 11
+  },
+  "backend\\services\\intelligence_engine.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 4,
+    "total_functions": 8
+  },
+  "backend\\services\\lazy_loader.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 17
+  },
+  "backend\\services\\pdf_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 5
+  },
+  "backend\\services\\persistence.py": {
+    "silent_failures": [
+      158
+    ],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 8,
+    "total_functions": 10
+  },
+  "backend\\services\\prediction_cache.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 4,
+    "total_functions": 12
+  },
+  "backend\\services\\prediction_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 3,
+    "total_functions": 4
+  },
+  "backend\\services\\prompt_optimizer.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 9
+  },
+  "backend\\services\\rag_chroma.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 2
+  },
+  "backend\\services\\search_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 9
+  },
+  "backend\\services\\segmentation_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 10
+  },
+  "backend\\services\\self_healing.py": {
+    "silent_failures": [
+      64
+    ],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 14
+  },
+  "backend\\services\\timegpt_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 14
+  },
+  "backend\\services\\validation.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 3,
+    "total_functions": 4
+  },
+  "backend\\services\\webhook_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 6
+  },
+  "backend\\services\\whatsapp_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 4
+  },
+  "backend\\services\\__init__.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 0
+  },
+  "backend\\services\\optimization\\ab_testing.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 9
+  },
+  "backend\\services\\optimization\\churn_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 3
+  },
+  "backend\\services\\optimization\\ltv_service.py": {
+    "silent_failures": [
+      50,
+      72
+    ],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 5,
+    "total_functions": 7
+  },
+  "backend\\services\\optimization\\pricing_engine.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [
+      "_get_fallback_offer (hardcoded dict)"
+    ],
+    "todos": [],
+    "functions_missing_docstrings": 5,
+    "total_functions": 7
+  },
+  "backend\\services\\optimization\\send_time_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 4
+  },
+  "backend\\services\\vector_store\\base.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 3
+  },
+  "backend\\services\\vector_store\\chroma_store.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [
+      "persist (pass)"
+    ],
+    "todos": [],
+    "functions_missing_docstrings": 5,
+    "total_functions": 5
+  },
+  "backend\\services\\vector_store\\embeddings.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 5,
+    "total_functions": 15
+  },
+  "backend\\services\\vector_store\\factory.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 1
+  },
+  "backend\\services\\vector_store\\memory_store.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 5,
+    "total_functions": 5
+  },
+  "backend\\tests\\conftest.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 2
+  },
+  "backend\\tests\\test_cache_tiers.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 5
+  },
+  "backend\\tests\\test_competitive_intelligence.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 5
+  },
+  "backend\\tests\\test_health.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 3
+  },
+  "config\\logging_config.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 2
+  },
+  "config\\settings.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 2
+  },
+  "config\\__init__.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 0
+  },
+  "frontend\\streamlit_app\\app.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 5,
+    "total_functions": 5
+  },
+  "migrations\\env.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 2
+  },
+  "migrations\\versions\\c840d22bdf96_initial_schema.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 2
+  },
+  "scripts\\backup.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 6
+  },
+  "scripts\\debug_data.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 2
+  },
+  "scripts\\generate_test_data.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 3
+  },
+  "scripts\\health_check.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 19
+  },
+  "scripts\\index_campaigns_to_chroma.py": {
+    "silent_failures": [
+      13
+    ],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 3,
+    "total_functions": 3
+  },
+  "scripts\\index_vectors.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 2
+  },
+  "scripts\\init_db.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 5
+  },
+  "scripts\\init_neo4j_from_yaml.py": {
+    "silent_failures": [
+      134
+    ],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 3,
+    "total_functions": 4
+  },
+  "scripts\\insert_test_data_direct.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 3
+  },
+  "scripts\\integration_test.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 24
+  },
+  "scripts\\log_change.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 2
+  },
+  "scripts\\run_evaluation.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 4,
+    "total_functions": 4
+  },
+  "scripts\\scrape_mca21.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 1
+  },
+  "scripts\\scrape_newspapers.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 1
+  },
+  "scripts\\simulate_attribution_data.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 1
+  },
+  "scripts\\simulate_optimization_data.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 1
+  },
+  "scripts\\smoke_test.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 5
+  },
+  "scripts\\test_db_connection.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 1
+  },
+  "scripts\\validate_yaml.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 6,
+    "total_functions": 6
+  },
+  "scripts\\__init__.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 0
+  },
+  "tests\\conftest.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 1,
+    "total_functions": 1
+  },
+  "tests\\locustfile.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 10
+  },
+  "tests\\test_analytics_store.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 19
+  },
+  "tests\\test_api_routes_extended.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 11
+  },
+  "tests\\test_async_services.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 3,
+    "total_functions": 17
+  },
+  "tests\\test_attribution.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [
+      "mock_journey (hardcoded dict)"
+    ],
+    "todos": [],
+    "functions_missing_docstrings": 4,
+    "total_functions": 4
+  },
+  "tests\\test_auth_middleware.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [
+      "protected_route (hardcoded dict)",
+      "public_route (hardcoded dict)"
+    ],
+    "todos": [],
+    "functions_missing_docstrings": 7,
+    "total_functions": 7
+  },
+  "tests\\test_budget_manager.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 9
+  },
+  "tests\\test_cache_manager.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 11
+  },
+  "tests\\test_config_loader.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 6
+  },
+  "tests\\test_email_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 8
+  },
+  "tests\\test_evaluation.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 3,
+    "total_functions": 3
+  },
+  "tests\\test_fuzz_prediction.py": {
+    "silent_failures": [
+      44
+    ],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 1
+  },
+  "tests\\test_graphrag.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 6
+  },
+  "tests\\test_guards.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 3,
+    "total_functions": 3
+  },
+  "tests\\test_integration_campaigns.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 1
+  },
+  "tests\\test_middleware.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 14
+  },
+  "tests\\test_optimization.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 4,
+    "total_functions": 5
+  },
+  "tests\\test_pdf_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 10
+  },
+  "tests\\test_prediction_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 5
+  },
+  "tests\\test_regression_suite.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 8
+  },
+  "tests\\test_schemas.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 4
+  },
+  "tests\\test_search_extended.py": {
+    "silent_failures": [
+      220
+    ],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 11
+  },
+  "tests\\test_search_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 16
+  },
+  "tests\\test_segmentation.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 5
+  },
+  "tests\\test_smoke.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 4,
+    "total_functions": 4
+  },
+  "tests\\test_timegpt_extended.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 12
+  },
+  "tests\\test_timegpt_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 15
+  },
+  "tests\\test_versioning.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 8
+  },
+  "tests\\test_webhook_service.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 2,
+    "total_functions": 13
+  },
+  "tests\\__init__.py": {
+    "silent_failures": [],
+    "unawaited_coroutines": [],
+    "fake_implementations": [],
+    "todos": [],
+    "functions_missing_docstrings": 0,
+    "total_functions": 0
+  }
+}

@@ -122,7 +122,7 @@ class ForecastAccuracyTracker:
                 await session.refresh(prediction)
 
                 logger.info(
-                    f"📊 Recorded forecast for {city} {business_type}: "
+                    f"Recorded forecast for {city} {business_type}: "
                     f"{len(forecast_values)} days, ID={prediction.id}"
                 )
 
@@ -168,7 +168,7 @@ class ForecastAccuracyTracker:
                 await session.commit()
 
                 logger.info(
-                    f"✅ Recorded actual for prediction {prediction_id}: "
+                    f"Recorded actual for prediction {prediction_id}: "
                     f"{date.date()} = {actual_value}"
                 )
 

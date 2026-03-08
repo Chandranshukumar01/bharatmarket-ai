@@ -6,12 +6,12 @@ import numpy as np
 
 try:
     from backend.services.search_service import SemanticSearchService
-    from backend.services.vector_store.embeddings import get_embedding_model
+    from backend.services.vector_store.embeddings import get_embedding_service
     HAS_SEARCH = True
 except ImportError as e:
     print(f"Warning: Cannot import search service: {e}")
     SemanticSearchService = None
-    get_embedding_model = None
+    get_embedding_service = None
     HAS_SEARCH = False
 
 
@@ -87,13 +87,13 @@ class TestEmbeddingModelExtended:
 
     def test_embedding_model_with_long_text(self):
         """Test embedding generation with long text."""
-        model = get_embedding_model()
+        model = get_embedding_service()
 
         # Text longer than typical token limit
         long_text = "Diwali " * 1000
 
         try:
-            embedding = model.encode(long_text)
+            embedding = model.embed_query_sync(long_text)
             assert embedding is not None
             assert len(embedding) > 0
         except Exception as e:
@@ -102,10 +102,10 @@ class TestEmbeddingModelExtended:
 
     def test_embedding_model_with_empty_text(self):
         """Test embedding generation with empty text."""
-        model = get_embedding_model()
+        model = get_embedding_service()
 
         try:
-            embedding = model.encode("")
+            embedding = model.embed_query_sync("")
             assert embedding is not None
         except Exception as e:
             pytest.skip(f"Embedding model not available: {e}")

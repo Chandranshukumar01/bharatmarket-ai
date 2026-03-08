@@ -85,7 +85,7 @@ class BudgetManager:
         current = self._get_usage(service)
         limit = int(self.LIMITS[service]["limit"])  # type: ignore
         if current >= limit:
-            logger.warning(f"🚨 Free tier limit reached for {service}")
+            logger.warning(f"Free tier limit reached for {service}")
             return False
 
         self._increment_usage(service)

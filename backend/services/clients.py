@@ -45,8 +45,11 @@ def get_redis_client():
         return None
 
     try:
-        return redis.Redis.from_url(settings.redis_url)
-    except Exception:
+        client = redis.Redis.from_url(settings.redis_url)
+        client.ping()
+        return client
+    except Exception as e:
+        logger.warning(f"Redis unavailable, falling back to memory: {e}")
         return None
 
 
@@ -80,32 +83,32 @@ def get_chroma_client(persist_directory: Optional[str] = None):
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", category=UserWarning, module="pydantic")
             import chromadb  # type: ignore
-        logger.info("✅ chromadb imported successfully")
+        logger.info("chromadb imported successfully")
     except Exception as e:
         # If it's the specific Pydantic V2 "non-annotated attribute" error,
         # we still try to proceed or log it as a known environment conflict.
         err_msg = str(e)
         if "non-annotated attribute" in err_msg:
             logger.warning(
-                f"⚠️ chromadb import Warning (Pydantic V2 Conflict): {err_msg}"
+                f"chromadb import Warning (Pydantic V2 Conflict): {err_msg}"
             )
             # Note: The import might have actually partially succeeded or failed.
             # We return None to trigger MemoryVectorStore fallback.
         else:
-            logger.error(f"❌ chromadb import failed: {e}")
+            logger.error(f"chromadb import failed: {e}")
         return None
 
     persist_dir = persist_directory or settings.chroma_persist_directory
-    logger.info(f"📂 Chroma Persist Dir: {persist_dir}")
+    logger.info(f"Chroma Persist Dir: {persist_dir}")
     try:
         # Graceful degradation for Environment incompatibilities (e.g. Python <-> Chroma)
         try:
             return chromadb.PersistentClient(path=persist_dir)
         except Exception as e:
-            logger.error(f"❌ Chroma client creation failed (Environment Issue): {e}")
+            logger.error(f"Chroma client creation failed (Environment Issue): {e}")
             return None
     except Exception as e:
-        logger.error(f"❌ Chroma client creation failed: {e}")
+        logger.error(f"Chroma client creation failed: {e}")
         return None
 
 

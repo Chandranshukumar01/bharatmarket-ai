@@ -101,15 +101,19 @@ class TestDatabaseHealthCheck:
     @pytest.mark.asyncio
     async def test_health_returns_200_when_postgres_up(self):
         """Verify health check returns 200 when PostgreSQL is healthy."""
-        with patch("backend.api.main._check_postgres") as mock_check:
-            mock_check.return_value = "ok"
-            
-            from backend.api.main import health_check
-            
-            result = await health_check()
-            
-            assert result["status"] == "healthy"
-            assert result["dependencies"]["postgres"] == "ok"
+        with patch("backend.api.main._check_postgres") as mock_pg:
+            with patch("backend.api.main._check_redis") as mock_redis:
+                with patch("backend.api.main._check_neo4j") as mock_neo4j:
+                    mock_pg.return_value = "ok"
+                    mock_redis.return_value = "ok"
+                    mock_neo4j.return_value = "ok"
+                    
+                    from backend.api.main import health_check
+                    
+                    result = await health_check()
+                    
+                    assert result["status"] == "healthy"
+                    assert result["dependencies"]["postgres"] == "ok"
 
 
 class TestFStringFix:

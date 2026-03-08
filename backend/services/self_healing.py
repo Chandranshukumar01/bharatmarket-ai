@@ -51,7 +51,7 @@ class SelfHealingManager:
         self._running = True
         self._task = asyncio.create_task(self._monitor_loop())
         logger.info(
-            "🩺 Self-healing monitor started (interval: %ds)", self.check_interval
+            "Self-healing monitor started (interval: %ds)", self.check_interval
         )
 
     async def stop(self):
@@ -63,7 +63,7 @@ class SelfHealingManager:
                 await self._task
             except asyncio.CancelledError:
                 pass
-        logger.info("🛑 Self-healing monitor stopped")
+        logger.info("Self-healing monitor stopped")
 
     async def _monitor_loop(self):
         """Main monitoring loop."""
@@ -151,15 +151,15 @@ class SelfHealingManager:
 
         # Only heal after threshold reached
         if count >= self.failure_threshold:
-            logger.info(f"🔧 Self-healing {service}...")
+            logger.info(f"Self-healing {service}...")
             self.last_heal[service] = now
 
             try:
                 await heal_action()
                 self.failure_counts[service] = 0
-                logger.info(f"✅ {service} healed successfully")
+                logger.info(f"{service} healed successfully")
             except Exception as e:
-                logger.error(f"❌ {service} healing failed: {e}")
+                logger.error(f"{service} healing failed: {e}")
 
     def _clear_failure(self, service: str):
         """Clear failure count for healthy service."""
@@ -173,7 +173,7 @@ class SelfHealingManager:
 
             if engine:
                 await engine.dispose()
-                logger.info("✅ Database connection pool refreshed")
+                logger.info("Database connection pool refreshed")
         except Exception as e:
             logger.error(f"Database healing failed: {e}")
             raise
@@ -188,7 +188,7 @@ class SelfHealingManager:
             if redis:
                 # Clear all cache (aggressive but effective)
                 redis.flushdb()
-                logger.info("✅ Redis cache cleared")
+                logger.info("Redis cache cleared")
 
                 # Reinitialize Redis client
                 global _redis_client
@@ -201,7 +201,7 @@ class SelfHealingManager:
     async def _heal_service(self, service_name: str):
         """Heal a lazy-loaded service by forcing reinit."""
         loader.reset(service_name)
-        logger.info(f"✅ Service {service_name} marked for re-initialization")
+        logger.info(f"Service {service_name} marked for re-initialization")
 
     def get_status(self) -> Dict:
         """Get self-healing status report."""

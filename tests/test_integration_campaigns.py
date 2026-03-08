@@ -27,12 +27,20 @@ async def test_generate_campaign_flow():
         "budget_allocation": {"whatsapp": 500}
     }
 
-    # Extend patch scope to cover the request
+    # Extend patch scope to mock the internal LLM generation step specifically,
+    # leaving the rest of the LangGraph workflow intact.
     with patch(
-        "backend.api.routes.campaigns.generate.generate_campaign_with_langgraph",
-        new_callable=AsyncMock
-    ) as mock_agent:
-        mock_agent.return_value = mock_result
+        "backend.models.langgraph_workflow._generate_with_llm"
+    ) as mock_generate_llm:
+        
+        from backend.models.schemas import CampaignDraft
+        mock_generate_llm.return_value = CampaignDraft(
+            whatsapp_text="Special Diwali Offer for Jaipur Jewelry!",
+            sms_text="Diwali Sale is live!",
+            offer="20% Off",
+            cta="Buy Now",
+            disclaimer="T&C Apply"
+        )
         
         # Ensure TEST_MODE is respected
         transport = ASGITransport(app=app)
@@ -47,13 +55,22 @@ async def test_generate_campaign_flow():
                 "channels": ["whatsapp"]
             }
             
-            # Enable Test Mode Bypass
+            # Disable DEMO_MODE so it hits the real (mocked) LLM path rather than the hardcoded fallback
+            os.environ["DEMO_MODE"] = "false"
             os.environ["TEST_MODE"] = "true"
+            os.environ["GOOGLE_API_KEY"] = "fake_google_key"
+            os.environ["OPENAI_API_KEY"] = "fake_openai_key"
             try:
                 response = await client.post("/api/v1/campaigns/generate", json=payload)
             finally:
                 if "TEST_MODE" in os.environ:
                     del os.environ["TEST_MODE"]
+                if "DEMO_MODE" in os.environ:
+                    del os.environ["DEMO_MODE"]
+                if "GOOGLE_API_KEY" in os.environ:
+                    del os.environ["GOOGLE_API_KEY"]
+                if "OPENAI_API_KEY" in os.environ:
+                    del os.environ["OPENAI_API_KEY"]
             
             # Assertions
             if response.status_code == 401:
@@ -68,4 +85,4 @@ async def test_generate_campaign_flow():
             assert data["cultural_validation"]["score"] == 0.95
             
             # Verify Mock was called
-            mock_agent.assert_called_once()
+            mock_generate_llm.assert_called_once()

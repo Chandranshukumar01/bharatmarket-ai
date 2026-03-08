@@ -77,7 +77,7 @@ BUSINESS CONTEXT:
 - Type: {business_type} operating in Indian market
 - Location: {city} (Tier-{city_tier} city)
 - Target Festival: {festival} (commercial importance: {festival_importance}/10)
-- Budget: ₹{budget} for campaign execution
+- Budget: INR{budget} for campaign execution
 
 AUDIENCE PSYCHOLOGY:
 - Primary language: {language}

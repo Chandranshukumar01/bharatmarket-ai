@@ -441,7 +441,7 @@ class TimeGPTClient:
         )
 
         logger.info(
-            f"📊 Calibrated forecast for {city} {business_type}: "
+            f"Calibrated forecast for {city} {business_type}: "
             f"{uplift_percent:+.1f}% vs base (confidence: {confidence:.2f})"
         )
 

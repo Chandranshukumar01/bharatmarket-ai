@@ -79,21 +79,21 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan manager."""
-    logger.info("🚀 Starting BharatMarket AI...")
+    logger.info("Starting BharatMarket AI...")
 
     # Init Cache
     redis = get_redis_client()
     if redis:
         FastAPICache.init(RedisBackend(redis), prefix="bharatmarket-cache")
-        logger.info("✅ Redis Cache initialized")
+        logger.info("Redis Cache initialized")
     else:
-        logger.warning("⚠️ Redis not available, caching disabled")
+        logger.warning("Redis not available, caching disabled")
 
     # Register lazy-loaded services (reduces startup time by 50%+)
     from backend.services.lazy_loader import register_all_services
 
     register_all_services()
-    logger.info("✅ Lazy service loader registered (services load on-demand)")
+    logger.info("Lazy service loader registered (services load on-demand)")
 
     # Start self-healing monitor if enabled
     if settings.enable_self_healing:
@@ -113,10 +113,10 @@ async def lifespan(app: FastAPI):
     from backend.services.competitive_intelligence import start_competitive_intelligence
 
     await start_auto_optimizer()
-    logger.info("🤖 Auto-Optimizer started (self-optimizing campaigns)")
+    logger.info("Auto-Optimizer started (self-optimizing campaigns)")
 
     await start_competitive_intelligence()
-    logger.info("📊 Competitive Intelligence started (market monitoring)")
+    logger.info("Competitive Intelligence started (market monitoring)")
 
     yield
 
@@ -136,7 +136,7 @@ async def lifespan(app: FastAPI):
     close_checkpointer()
     close_neo4j_driver()
     close_redis_client()
-    logger.info("👋 Shutting down BharatMarket AI...")
+    logger.info("Shutting down BharatMarket AI...")
 
 
 # Create FastAPI app
@@ -190,7 +190,7 @@ app.add_middleware(
     BodySizeLimitMiddleware, max_body_bytes=settings.max_request_body_bytes
 )
 
-app.add_middleware(TimeoutMiddleware, timeout_seconds=8.0)
+app.add_middleware(TimeoutMiddleware, timeout_seconds=60.0)
 
 app.add_middleware(UsageTracker)
 
@@ -288,8 +288,13 @@ async def root():
 
 @app.api_route("/health", methods=["GET", "HEAD"])
 @app.api_route("/api/v1/health", methods=["GET", "HEAD"])
-async def health_check():
-    """Detailed health check."""
+async def health_check(fail_on_degraded: bool = False):
+    """Detailed health check.
+    
+    Args:
+        fail_on_degraded: If True, return 503 when Postgres is down.
+                         If False (default), return 200 with degraded status.
+    """
     redis_status = await anyio.to_thread.run_sync(_check_redis)
     neo4j_status = await anyio.to_thread.run_sync(_check_neo4j)
     postgres_status = await _check_postgres()
@@ -309,7 +314,7 @@ async def health_check():
     status = "healthy" if all_healthy else "degraded"
     simulation_mode = neo4j_status != "ok"
 
-    return {
+    result = {
         "status": status,
         "simulation_mode": simulation_mode,
         "dependencies": {
@@ -320,6 +325,15 @@ async def health_check():
         "lazy_services": lazy_services,
         "models": "loaded",
     }
+
+    if postgres_status != "ok" and fail_on_degraded:
+        # Return 503 for infrastructure health checks that need proper signaling
+        raise HTTPException(
+            status_code=503,
+            detail=result
+        )
+
+    return result
 
 
 # Include routers

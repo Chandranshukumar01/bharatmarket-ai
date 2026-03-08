@@ -171,7 +171,7 @@ class AutoOptimizer:
         self.running = False
         self._task: Optional[asyncio.Task] = None
 
-        logger.info("🤖 Auto-Optimizer initialized")
+        logger.info("Auto-Optimizer initialized")
 
     async def start(self):
         """Start the auto-optimizer background loop."""
@@ -180,7 +180,7 @@ class AutoOptimizer:
 
         self.running = True
         self._task = asyncio.create_task(self._optimization_loop())
-        logger.info("🤖 Auto-Optimizer started")
+        logger.info("Auto-Optimizer started")
 
     async def stop(self):
         """Stop the auto-optimizer."""
@@ -191,7 +191,7 @@ class AutoOptimizer:
                 await self._task
             except asyncio.CancelledError:
                 pass
-        logger.info("🤖 Auto-Optimizer stopped")
+        logger.info("Auto-Optimizer stopped")
 
     async def _optimization_loop(self):
         """Main optimization loop running every interval."""
@@ -219,7 +219,7 @@ class AutoOptimizer:
 
                 if result.status == "auto_optimized":
                     logger.info(
-                        f"✅ Campaign {campaign_id} auto-optimized "
+                        f"Campaign {campaign_id} auto-optimized "
                         f"({len(result.changes_applied)} changes)"
                     )
 
@@ -348,7 +348,7 @@ class AutoOptimizer:
                 OptimizationRecommendation(
                     type="bidding",
                     action="reduce_bid_15_percent",
-                    reason=f"CPA high at ₹{latest.cost_per_acquisition:.0f}",
+                    reason=f"CPA high at {latest.cost_per_acquisition:.0f}",
                     priority=4,
                     expected_impact=0.10,
                 )
@@ -695,7 +695,7 @@ class AutoOptimizer:
                 ex=86400,
             )
 
-            logger.info(f"🎯 Default prompt variant set to: {variant_name}")
+            logger.info(f"Default prompt variant set to: {variant_name}")
 
         except Exception as e:
             logger.warning(f"Failed to set default variant in Redis: {e}")

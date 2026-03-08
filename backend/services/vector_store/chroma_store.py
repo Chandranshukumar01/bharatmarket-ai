@@ -21,7 +21,7 @@ class ChromaVectorStore(VectorStore):
         # Bridge to Chroma's expected embedding function interface
         class ChromaEmbeddingWrapper:
             def __call__(self, input: List[str]) -> List[List[float]]:
-                return embedding_service.embed_documents(input)
+                return embedding_service.embed_documents_sync(input)
 
         self.collection = self.client.get_or_create_collection(
             name=settings.chroma_collection_name,

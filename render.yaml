@@ -5,13 +5,13 @@ services:
     repo: https://github.com/Chandranshukumar01/bharatmarket-ai
     plan: free
     region: singapore
-    buildCommand: pip install -r requirements/base.txt
+    buildCommand: pip install -r requirements/prod.txt
     startCommand: uvicorn backend.api.main:app --host 0.0.0.0 --port $PORT --workers 1 --loop uvloop
     healthCheckPath: /health
     healthCheckTimeoutSeconds: 10
     envVars:
       - key: PYTHON_VERSION
-        value: 3.12.7
+        value: 3.12.10
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL

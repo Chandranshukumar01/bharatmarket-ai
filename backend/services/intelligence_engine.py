@@ -23,46 +23,6 @@ logger = logging.getLogger(__name__)
 class IntelligenceEngine:
     """Predicts campaign performance and evaluates results using a 5-layer intelligence stack."""
 
-    # Layer 2: Cultural Pattern Recognition (Hardcoded for Free Tier)
-    FESTIVAL_PATTERNS = {
-        "diwali": {
-            "mumbai": {
-                "retail": {"optimal_days_before": 7, "optimal_hour": 18, "uplift": 3.5}
-            },
-            "jaipur": {
-                "jewelry": {
-                    "optimal_days_before": 10,
-                    "optimal_hour": 11,
-                    "uplift": 4.2,
-                }
-            },
-            "surat": {
-                "textiles": {
-                    "optimal_days_before": 5,
-                    "optimal_hour": 17,
-                    "uplift": 3.8,
-                }
-            },
-        },
-        "navratri": {
-            "mumbai": {
-                "fashion": {"optimal_days_before": 3, "optimal_hour": 19, "uplift": 2.9}
-            },
-            "surat": {
-                "textiles": {
-                    "optimal_days_before": 7,
-                    "optimal_hour": 12,
-                    "uplift": 3.2,
-                }
-            },
-        },
-        "dhanteras": {
-            "jaipur": {
-                "jewelry": {"optimal_days_before": 1, "optimal_hour": 10, "uplift": 5.0}
-            }
-        },
-    }
-
     def __init__(self):
         self.settings = get_settings()
         self.redis = get_redis_client()
@@ -101,7 +61,7 @@ class IntelligenceEngine:
             )
             await session.merge(cache_row)
             await session.commit()
-            logger.info("✅ Intelligence Engine: Layer 1 Performance Matrix refreshed.")
+            logger.info("Intelligence Engine: Layer 1 Performance Matrix refreshed.")
 
     async def get_historical_benchmark(
         self, city: str, festival: str, business_type: str
@@ -118,27 +78,39 @@ class IntelligenceEngine:
 
     # --- Layer 2: Cultural Pattern Recognition ---
 
-    def get_cultural_recommendation(
+    async def get_cultural_recommendation(
         self, city: str, festival: str, business_type: str
     ) -> Dict[str, Any]:
-        festival_data = self.FESTIVAL_PATTERNS.get(festival.lower(), {})
-        city_data = festival_data.get(city.lower(), {})
-        category_data = city_data.get(business_type.lower(), {})
+        """Layer 2: Load cultural patterns from dynamic cache instead of hardcoded dict."""
+        async with get_async_session() as session:
+            if session is None:
+                return self._get_fallback_recommendation()
+            
+            cache = await session.get(IntelligenceCache, "cultural_patterns")
+            if not cache:
+                return self._get_fallback_recommendation()
 
-        if not category_data:
-            # Market average fallback
+            festival_data = cache.data.get(festival.lower(), {})
+            city_data = festival_data.get(city.lower(), {})
+            category_data = city_data.get(business_type.lower(), {})
+
+            if not category_data:
+                return self._get_fallback_recommendation()
+
             return {
-                "optimal_days_before": 3,
-                "optimal_hour": 18,
-                "uplift_multiplier": 1.5,
-                "is_fallback": True,
+                "optimal_days_before": category_data.get("optimal_days_before", 3),
+                "optimal_hour": category_data.get("optimal_hour", 18),
+                "uplift_multiplier": category_data.get("uplift", 1.5),
+                "is_fallback": False,
             }
 
+    def _get_fallback_recommendation(self) -> Dict[str, Any]:
+        """Market average fallback for cultural intelligence."""
         return {
-            "optimal_days_before": category_data["optimal_days_before"],
-            "optimal_hour": category_data["optimal_hour"],
-            "uplift_multiplier": category_data["uplift"],
-            "is_fallback": False,
+            "optimal_days_before": 3,
+            "optimal_hour": 18,
+            "uplift_multiplier": 1.5,
+            "is_fallback": True,
         }
 
     # --- Layer 3: Competitive Intelligence (Simulated Benchmark) ---
@@ -182,7 +154,7 @@ class IntelligenceEngine:
         hist_score = hist["avg_roi"] if hist else 1.0
 
         # 2. Cultural Patterns (30% weight)
-        cult = self.get_cultural_recommendation(city, festival, biz_type)
+        cult = await self.get_cultural_recommendation(city, festival, biz_type)
         cult_score = cult["uplift_multiplier"]
 
         # 3. Market Benchmarks (20% weight)
@@ -218,7 +190,7 @@ class IntelligenceEngine:
             "recommendations": {
                 "send_time": f"{cult['optimal_hour']}:00 (IST)",
                 "days_before": cult["optimal_days_before"],
-                "action": "✅ Proceed" if predicted_roi > 1.8 else "⚠️ Optimize Tone",
+                "action": "Proceed" if predicted_roi > 1.8 else "Optimize Tone",
             },
         }
 
@@ -244,7 +216,7 @@ class IntelligenceEngine:
 
             await session.commit()
             logger.info(
-                f"🔄 Feedback loop: Recorded {actual_roi}x ROI for campaign {campaign_id}"
+                f"Feedback loop: Recorded {actual_roi}x ROI for campaign {campaign_id}"
             )
 
 
