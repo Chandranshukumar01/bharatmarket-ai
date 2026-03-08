@@ -142,9 +142,8 @@ def record_prediction(
             )
             pipe.execute()
             return
-        except Exception:
-            # Graceful degradation to memory store
-            pass
+        except Exception as e:
+            logger.warning(f"Redis record_prediction failed, falling back to memory: {e}")
 
     _STORE.total_predictions += 1
     _STORE.cumulative_prediction_confidence += float(confidence)
@@ -182,8 +181,8 @@ def get_overview_metrics() -> Dict[str, float]:
                 "avg_prediction_accuracy": round(avg_prediction_confidence, 3),
                 "active_users": 0,
             }
-        except Exception:
-            pass  # Continue to memory fallback
+        except Exception as e:
+            logger.warning(f"Redis get_overview_metrics failed, falling back to memory: {e}")
 
     avg_cultural = (
         _STORE.cumulative_cultural_score / _STORE.total_campaigns
@@ -238,8 +237,8 @@ def get_model_performance() -> Dict[str, Dict[str, float]]:
                     "confidence": float(round(avg_prediction_confidence, 3)),
                 },
             }
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(f"Redis get_model_performance failed, falling back to memory: {e}")
 
     avg_prediction_confidence = (
         _STORE.cumulative_prediction_confidence / _STORE.total_predictions
@@ -284,8 +283,8 @@ def get_city_analytics(city: str) -> Dict[str, float]:
                 "avg_roi": round(avg_roi, 3),
                 "top_performing_festivals": [],
             }
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(f"Redis get_city_analytics failed, falling back to memory: {e}")
 
     total = _STORE.city_campaign_counts.get(city_key, 0)
     avg_roi = _STORE.city_roi_sum.get(city_key, 0.0) / total if total else 0.0
@@ -311,8 +310,8 @@ def get_business_analytics(business_type: str) -> Dict[str, float]:
                 "total_campaigns": total,
                 "avg_roi": round(avg_roi, 3),
             }
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(f"Redis get_business_analytics failed, falling back to memory: {e}")
 
     total = _STORE.business_campaign_counts.get(business_key, 0)
     avg_roi = _STORE.business_roi_sum.get(business_key, 0.0) / total if total else 0.0

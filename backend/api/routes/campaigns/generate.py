@@ -31,6 +31,16 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 
+def fire_and_forget(coro) -> None:
+    """Schedule a background coroutine with error logging. Prevents silent failures."""
+    async def _wrapper():
+        try:
+            await coro
+        except Exception as e:
+            logger.error(f"Background task failed silently: {e}")
+    asyncio.create_task(_wrapper())
+
+
 @router.post("/generate", response_model=CampaignGenerationResponse)
 async def generate_campaign(request: CampaignGenerationRequest):
     """Generate culturally-appropriate marketing campaign (Parallel Execution)."""
@@ -106,7 +116,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
             )
 
             # Record in Neo4j Graph for attribution
-            asyncio.create_task(
+            fire_and_forget(
                 record_campaign_node(
                     campaign_id=f"{city_key}_{request.festival}_{business_key}_{lang}",
                     campaign_data={
@@ -156,7 +166,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
             webhook_service = get_webhook_service()
 
             # Send email notification (fire-and-forget)
-            asyncio.create_task(
+            fire_and_forget(
                 email_service.send_campaign_generated(
                     to_email="user@example.com",
                     user_name="User",
@@ -171,7 +181,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
             )
 
             # Send WhatsApp notification (fire-and-forget)
-            asyncio.create_task(
+            fire_and_forget(
                 whatsapp_service.send_template_message(
                     to_phone="+919876543210",  # Demo phone
                     template_name="campaign_ready",
@@ -186,7 +196,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
             )
 
             # Trigger webhooks (fire-and-forget)
-            asyncio.create_task(
+            fire_and_forget(
                 webhook_service.notify_campaign_created(
                     webhook_urls=[],
                     campaign_data={
@@ -213,7 +223,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
         # Index campaign for semantic search (fire-and-forget)
         try:
             search_service = get_search_service()
-            asyncio.create_task(
+            fire_and_forget(
                 search_service.index_campaign(
                     {
                         "id": f"{city_key}_{request.festival}_{business_key}_{best_language}",

@@ -94,9 +94,9 @@ class Settings(BaseSettings):
     # ============================================
     enable_timegpt: bool = Field(default=True, env="ENABLE_TIMEGPT")
     enable_vector_search: bool = Field(default=True, env="ENABLE_VECTOR_SEARCH")
-    enable_email_notifications: bool = Field(default=False, env="ENABLE_EMAIL_NOTIFICATIONS")
+    enable_email_notifications: bool = Field(default=True, env="ENABLE_EMAIL_NOTIFICATIONS")
     enable_webhooks: bool = Field(default=False, env="ENABLE_WEBHOOKS")
-    enable_pdf_export: bool = Field(default=False, env="ENABLE_PDF_EXPORT")
+    enable_pdf_export: bool = Field(default=True, env="ENABLE_PDF_EXPORT")
     enable_ab_testing: bool = Field(default=True, env="ENABLE_AB_TESTING")
     enable_self_healing: bool = Field(default=False, env="ENABLE_SELF_HEALING")
 

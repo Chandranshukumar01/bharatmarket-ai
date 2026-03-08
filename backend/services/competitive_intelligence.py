@@ -120,13 +120,13 @@ class CompetitiveMonitor:
         return False
 
     def _load_default_competitors(self):
-        """Load BharatMarket AI competitor list (real competitors)."""
+        """Load BharatMarket AI competitor list (sample/demo data for illustration)."""
         self.competitors = [
             {
-                "name": "HikeMyTraffic",
-                "url": "https://hikemytraffic.com/pricing",
+                "name": "CompetitorA",
+                "url": "https://example-competitor-a.com/pricing",
                 "services": ["seo", "ppc", "social_media"],
-                "monitor_pricing": True,
+                "monitor_pricing": False,
                 "threat_level": "HIGH",
                 "differentiator": "We have TimeGPT forecasting, they don't",
                 "weaknesses": [
@@ -134,17 +134,17 @@ class CompetitiveMonitor:
                     "No forecasting",
                     "No cultural targeting",
                 ],
-                "active": True,
+                "active": False,
             },
             {
-                "name": "GrowthHackersDigital",
-                "url": "https://growthhackersdigital.com",
+                "name": "CompetitorB",
+                "url": "https://example-competitor-b.com",
                 "services": ["growth_automation", "startups"],
-                "monitor_pricing": True,
+                "monitor_pricing": False,
                 "threat_level": "HIGH",
                 "differentiator": "We have predictive LTV/Churn, they don't",
                 "weaknesses": ["No predictive analytics", "No campaign generation API"],
-                "active": True,
+                "active": False,
             },
             {
                 "name": "ObeliskInfotech",
@@ -230,6 +230,16 @@ class CompetitiveMonitor:
 
     async def _scrape_competitor(self, competitor: Dict[str, Any]) -> Dict[str, Any]:
         """Scrape competitor website for pricing and service info."""
+        if BeautifulSoup is None:
+            logger.info("Competitive intelligence disabled - BeautifulSoup not installed")
+            return {
+                "timestamp": datetime.now(),
+                "html_hash": 0,
+                "pricing": [],
+                "services": [],
+                "promotions": [],
+            }
+
         async with httpx.AsyncClient(timeout=10.0) as client:
             response = await client.get(
                 competitor["url"],
@@ -528,8 +538,8 @@ class CompetitiveMonitor:
                 if c.get("threat_level") in ["HIGH", "MEDIUM"]
             ],
             "key_insights": [
-                "HikeMyTraffic lacks forecasting and cultural targeting",
-                "Growth Hackers lacks predictive analytics and LTV prediction",
+                "CompetitorA lacks forecasting and cultural targeting",
+                "CompetitorB lacks predictive analytics and LTV prediction",
                 "HubSpot is 40x more expensive and not India-specific",
                 "Jasper only does copywriting, not full campaign generation",
                 "None combine TimeGPT + Gemini + Indian festivals",

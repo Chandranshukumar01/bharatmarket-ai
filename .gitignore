@@ -271,3 +271,13 @@ index_log.txt
 
 # Archive directory (consolidated documentation)
 archive/
+
+# Test output logs
+pytest_*.log
+pytest_*.txt
+ast_report.json
+installed_packages.txt
+bandit_report.*
+safety_report.*
+*.report.html
+*.report.json

@@ -66,3 +66,11 @@ svix>=1.0.0
 
 # Performance Testing
 locust>=2.20.0
+
+# Web Scraping (competitive intelligence)
+beautifulsoup4>=4.12.3
+
+# ML Stack (forecasting)
+prophet>=1.1.5
+torch>=2.2.0
+transformers>=4.37.0

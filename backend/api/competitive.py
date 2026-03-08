@@ -69,11 +69,9 @@ async def list_competitors(
     """
     List all tracked competitors with their threat levels and weaknesses.
 
-    **Real Competitors:**
-    - HikeMyTraffic (HIGH): SEO/PPC but no forecasting
-    - Growth Hackers (HIGH): Growth automation but no predictive analytics
-    - HubSpot India (MEDIUM): Expensive, generic
-    - Jasper (LOW): Only copywriting
+    **Demo Data Notice:**
+    Competitor data shown below is illustrative/sample data for demonstration purposes.
+    Real competitive intelligence would integrate with actual market data APIs.
     """
     monitor = get_competitive_monitor()
 
@@ -114,56 +112,56 @@ async def get_competitive_comparison_table():
             {
                 "feature": "Campaign Generation",
                 "bharatmarket": "✅ AI + Cultural targeting",
-                "hikemytraffic": "❌ Not available",
-                "growthhackers": "❌ Not available",
+                "competitor_a": "❌ Not available",
+                "competitor_b": "❌ Not available",
                 "hubspot": "⚠️ Generic templates",
                 "jasper": "❌ Only copywriting",
             },
             {
                 "feature": "Sales Forecasting",
                 "bharatmarket": "✅ TimeGPT-powered",
-                "hikemytraffic": "❌ Not available",
-                "growthhackers": "❌ Not available",
+                "competitor_a": "❌ Not available",
+                "competitor_b": "❌ Not available",
                 "hubspot": "⚠️ Basic reports",
                 "jasper": "❌ Not available",
             },
             {
                 "feature": "Cultural Intelligence",
                 "bharatmarket": "✅ Diwali, Holi, Eid targeting",
-                "hikemytraffic": "❌ Generic only",
-                "growthhackers": "❌ Generic only",
+                "competitor_a": "❌ Generic only",
+                "competitor_b": "❌ Generic only",
                 "hubspot": "❌ Western focus",
                 "jasper": "❌ No cultural data",
             },
             {
                 "feature": "LTV Prediction",
                 "bharatmarket": "✅ Gemini AI powered",
-                "hikemytraffic": "❌ Not available",
-                "growthhackers": "❌ Not available",
+                "competitor_a": "❌ Not available",
+                "competitor_b": "❌ Not available",
                 "hubspot": "⚠️ Manual only",
                 "jasper": "❌ Not available",
             },
             {
                 "feature": "Churn Prevention",
                 "bharatmarket": "✅ Proactive scoring",
-                "hikemytraffic": "❌ Reactive only",
-                "growthhackers": "❌ Reactive only",
+                "competitor_a": "❌ Reactive only",
+                "competitor_b": "❌ Reactive only",
                 "hubspot": "⚠️ Basic alerts",
                 "jasper": "❌ Not available",
             },
             {
                 "feature": "API Access",
                 "bharatmarket": "✅ Full REST API",
-                "hikemytraffic": "⚠️ Limited",
-                "growthhackers": "⚠️ Limited",
+                "competitor_a": "⚠️ Limited",
+                "competitor_b": "⚠️ Limited",
                 "hubspot": "✅ Available",
                 "jasper": "✅ Available",
             },
             {
                 "feature": "Price (monthly)",
                 "bharatmarket": "✅ ₹500-2,000",
-                "hikemytraffic": "❌ ₹5,000+",
-                "growthhackers": "❌ ₹10,000+",
+                "competitor_a": "❌ ₹5,000+",
+                "competitor_b": "❌ ₹10,000+",
                 "hubspot": "❌ ₹66,000",
                 "jasper": "❌ ₹3,300",
             },
@@ -278,14 +276,14 @@ async def identify_market_gaps():
         ],
         "strategic_recommendations": [
             "Double down on cultural targeting - our moat",
-            "Build case studies vs HikeMyTraffic and Growth Hackers",
+            "Build case studies vs established marketing platforms",
             "Price anchor against HubSpot (40x cheaper message)",
             "Develop partner ecosystem via Developer Portal",
             "Create 'competitive win' case studies for sales",
         ],
         "competitor_vulnerabilities": {
-            "HikeMyTraffic": "No forecasting, no cultural targeting - pitch prediction",
-            "GrowthHackers": "No predictive analytics - pitch LTV/churn",
+            "CompetitorA": "No forecasting, no cultural targeting - pitch prediction",
+            "CompetitorB": "No predictive analytics - pitch LTV/churn",
             "HubSpot": "Too expensive - emphasize 40x price advantage",
             "Jasper": "Only copywriting - pitch full campaign orchestration",
         },
@@ -317,12 +315,12 @@ async def get_current_threat_assessment():
         ),
         "immediate_concerns": [
             {
-                "competitor": "HikeMyTraffic",
+                "competitor": "CompetitorA",
                 "concern": "Strong in SEO/PPC - could add campaigns",
                 "mitigation": "Emphasize forecasting and cultural targeting moats",
             },
             {
-                "competitor": "GrowthHackersDigital",
+                "competitor": "CompetitorB",
                 "concern": "Strong with startups - could add AI features",
                 "mitigation": "Speed to market with LTV/churn features",
             },
