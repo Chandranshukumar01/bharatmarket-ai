@@ -25,6 +25,12 @@ services:
         sync: false
       - key: CLERK_PUBLISHABLE_KEY
         sync: false
+      - key: NEO4J_URI
+        sync: false
+      - key: NEO4J_USER
+        sync: false
+      - key: NEO4J_PASSWORD
+        sync: false
       - key: CORS_ORIGINS
         value: '["https://bharatmarket-ai.vercel.app", "http://localhost:3000"]'
       - key: ENABLE_TIMEGPT
