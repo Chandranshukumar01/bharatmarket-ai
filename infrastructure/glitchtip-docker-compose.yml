@@ -1,0 +1,62 @@
+# GlitchTip Deployment on Render
+# This runs GlitchTip alongside your BharatMarket AI backend
+
+services:
+  glitchtip:
+    image: glitchtip/glitchtip:latest
+    ports:
+      - "8000:8000"
+    environment:
+      # Database (use Render PostgreSQL or internal PostgreSQL)
+      DATABASE_URL: ${GLITCHTIP_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/glitchtip}
+      
+      # Redis (use Render Redis or internal Redis)  
+      REDIS_URL: ${GLITCHTIP_REDIS_URL:-redis://redis:6379/0}
+      
+      # Security
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-your-secret-key-here-change-in-production}
+      
+      # Email (for alerts)
+      DEFAULT_FROM_EMAIL: ${GLITCHTIP_FROM_EMAIL:-noreply@bharatmarket.ai}
+      EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-smtp://localhost:25}
+      
+      # Performance
+      WEB_CONCURRENCY: ${GLITCHTIP_WORKERS:-2}
+      
+    depends_on:
+      - postgres
+      - redis
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/_health/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: glitchtip
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+  redis_data:

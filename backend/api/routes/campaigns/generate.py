@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
+import uuid
 from typing import Dict, List
 
 from fastapi import APIRouter, HTTPException
@@ -44,12 +46,39 @@ def fire_and_forget(coro) -> None:
 @router.post("/generate", response_model=CampaignGenerationResponse)
 async def generate_campaign(request: CampaignGenerationRequest):
     """Generate culturally-appropriate marketing campaign (Parallel Execution)."""
+    request_id = str(uuid.uuid4())[:8]
+    pipeline_start = time.time()
+    
+    logger.info(
+        f"[REQ-{request_id}] Campaign generation started",
+        extra={
+            "request_id": request_id,
+            "payload": request.model_dump(),
+            "endpoint": "/api/v1/campaigns/generate"
+        }
+    )
+    
     try:
+        # Step 1: Validate inputs
+        validation_start = time.time()
         city_key = validate_city(request.city)
         validate_festival(request.festival)
         business_key = validate_business_type(request.business_type)
         languages = validate_languages(request.languages)
         channels = validate_channels(request.channels)
+        
+        logger.info(
+            f"[REQ-{request_id}] Input validation completed",
+            extra={
+                "request_id": request_id,
+                "city": city_key,
+                "festival": request.festival,
+                "business_type": business_key,
+                "languages": languages,
+                "channels": channels,
+                "validation_duration_ms": round((time.time() - validation_start) * 1000, 2)
+            }
+        )
 
         if request.budget <= 0:
             raise HTTPException(status_code=400, detail="Budget must be positive.")
@@ -62,10 +91,17 @@ async def generate_campaign(request: CampaignGenerationRequest):
         validations_by_lang: Dict[str, dict] = {}
         results: List[Dict] = []
 
-        # Parallel Execution using TaskGroup
-
+        # Step 2: Parallel Execution using TaskGroup
+        generation_start = time.time()
+        
         async def _generate_single_language(lang: str) -> Dict:
+            lang_start = time.time()
             try:
+                logger.info(
+                    f"[REQ-{request_id}] Starting generation for language: {lang}",
+                    extra={"request_id": request_id, "language": lang}
+                )
+                
                 res = await generate_campaign_with_langgraph(
                     city=city_key,
                     festival=request.festival,
@@ -74,9 +110,25 @@ async def generate_campaign(request: CampaignGenerationRequest):
                     language=lang,
                     tone=request.tone,
                 )
+                
+                duration = time.time() - lang_start
+                logger.info(
+                    f"[REQ-{request_id}] Language {lang} generation completed",
+                    extra={
+                        "request_id": request_id,
+                        "language": lang,
+                        "duration_seconds": round(duration, 2),
+                        "cultural_score": res.get("cultural_score", 0),
+                        "has_content": bool(res.get("content") or res.get("message"))
+                    }
+                )
                 return {"language": lang, "result": res}
             except Exception as e:
-                logger.exception(f"Generation failed for {lang}: {e}")
+                duration = time.time() - lang_start
+                logger.exception(
+                    f"[REQ-{request_id}] Generation failed for {lang} after {duration:.2f}s: {e}",
+                    extra={"request_id": request_id, "language": lang, "error": str(e)}
+                )
                 return {"language": lang, "result": None, "error": str(e)}
 
         async with asyncio.TaskGroup() as tg:
@@ -285,6 +337,15 @@ async def generate_campaign_stream(request: CampaignGenerationRequest):
     """Stream campaign generation results as Server-Sent Events (SSE)
     Best for React/Next.js frontends to show progress in real-time.
     """
+    request_id = str(uuid.uuid4())[:8]
+    logger.info(
+        f"[REQ-{request_id}] Campaign generation started",
+        extra={
+            "payload": request.dict(),
+            "request_id": request_id,
+            "endpoint": "/api/v1/campaigns/generate"
+        }
+    )
     try:
         city_key = validate_city(request.city)
         validate_festival(request.festival)

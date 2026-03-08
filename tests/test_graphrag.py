@@ -1,7 +1,11 @@
 """Unit tests for GraphRAG service - Neo4j integration with fallback logic."""
+import os
 import pytest
 from unittest.mock import patch, MagicMock
 from backend.services.graphrag import get_festival_graph_context, _fetch_from_neo4j
+
+# Skip all tests in this module if Neo4j is not configured
+NEO4J_CONFIGURED = bool(os.getenv('NEO4J_URI'))
 
 
 class TestGraphRAGFallback:
@@ -21,6 +25,7 @@ class TestGraphRAGFallback:
             assert "festival" in result
             assert "avg_uplift_percent" in result
 
+    @pytest.mark.skipif(not NEO4J_CONFIGURED, reason="Neo4j not configured")
     def test_returns_real_data_when_neo4j_available(self):
         """Should return real data when Neo4j query succeeds."""
         mock_driver = MagicMock()
@@ -48,6 +53,7 @@ class TestGraphRAGFallback:
             
             # If Neo4j succeeds, is_simulated should be False
             # Note: This test may need adjustment based on actual Neo4j response handling
+            assert result["is_simulated"] is False
             assert "city" in result
 
     def test_fallback_on_neo4j_exception(self):

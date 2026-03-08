@@ -7,6 +7,14 @@ import os
 import time
 from contextlib import asynccontextmanager
 
+# Startup timing instrumentation
+_STARTUP_START = time.time()
+
+# Sentry error tracking (initialize early to catch startup errors)
+import sentry_sdk
+from sentry_sdk.integrations.fastapi import FastApiIntegration
+from sentry_sdk.integrations.starlette import StarletteIntegration
+
 import anyio
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -46,6 +54,7 @@ from backend.api.admin import router as admin_router
 from backend.api.competitive import router as competitive_router
 from backend.api.developer import router as developer_router
 from backend.api.prompt_analytics import router as prompt_analytics_router
+from backend.api.demo import router as demo_router
 from backend.middleware.usage_tracker import UsageTracker
 from backend.middleware.audit_logging import AuditLogMiddleware
 from backend.models.langgraph_workflow import close_checkpointer, setup_checkpointer
@@ -73,7 +82,27 @@ from config.logging_config import configure_logging
 configure_logging()
 logger = structlog.get_logger(__name__)
 
+# Log module import time
+_IMPORT_TIME = time.time() - _STARTUP_START
+logger.info(f"Module imports completed in {_IMPORT_TIME:.2f}s")
+
 settings = get_settings()
+
+# Initialize error tracking (GlitchTip or Sentry)
+from backend.services.glitchtip_config import init_glitchtip
+sentry_sdk = init_glitchtip()
+if sentry_sdk:
+    logger.info("Error tracking initialized (GlitchTip/Sentry)")
+else:
+    logger.info("Error tracking not configured (set GLITCHTIP_DSN or SENTRY_DSN)")
+
+# Create FastAPI app
+app = FastAPI(
+    title=settings.app_name,
+    description="Hyperlocal Marketing Intelligence Engine for Tier 2/3 Indian SMEs",
+    version="0.1.0",
+    default_response_class=DEFAULT_RESPONSE_CLASS,  # Fast JSON serialization
+)
 
 
 @asynccontextmanager
@@ -117,6 +146,9 @@ async def lifespan(app: FastAPI):
 
     await start_competitive_intelligence()
     logger.info("Competitive Intelligence started (market monitoring)")
+
+    _STARTUP_TOTAL = time.time() - _STARTUP_START
+    logger.info(f"Startup completed in {_STARTUP_TOTAL:.2f}s (imports: {_IMPORT_TIME:.2f}s)")
 
     yield
 
@@ -286,6 +318,12 @@ async def root():
     }
 
 
+@app.get("/ping", include_in_schema=False)
+async def ping():
+    """Lightweight ping endpoint for keepalive checks."""
+    return {"status": "ok", "ts": time.time()}
+
+
 @app.api_route("/health", methods=["GET", "HEAD"])
 @app.api_route("/api/v1/health", methods=["GET", "HEAD"])
 async def health_check(fail_on_degraded: bool = False):
@@ -344,6 +382,10 @@ app.include_router(
 app.include_router(developer_router, prefix="/developer", tags=["Developer"])
 app.include_router(
     prompt_analytics_router, prefix="/prompt-analytics", tags=["Prompt Optimization"]
+)
+
+app.include_router(
+    demo_router, prefix="/api/v1/demo", tags=["Demo"]
 )
 
 app.include_router(

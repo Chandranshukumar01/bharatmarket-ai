@@ -16,6 +16,13 @@ class Settings(BaseSettings):
     app_env: str = "development"
     debug: bool = False
     log_level: str = "INFO"
+    version: str = "0.1.0"
+    
+    # ============================================
+    # Monitoring & Error Tracking
+    # ============================================
+    sentry_dsn: str = Field(default="", env="SENTRY_DSN")
+    enable_observability: bool = False
     
     # ============================================
     # API Keys
@@ -164,6 +171,29 @@ class Settings(BaseSettings):
             return val
         except (ValueError, TypeError):
             return None  # Let default handle it
+
+    @field_validator("google_api_key", mode="after")
+    @classmethod
+    def validate_google_api_key(cls, v):
+        """Validate that Google API key is set in production."""
+        import os
+        env = os.getenv("APP_ENV", "development")
+        if env == "production" and (not v or v == "your-key-here" or v == "YOUR_KEY_HERE"):
+            raise ValueError("GOOGLE_API_KEY is required in production environment")
+        return v
+
+    @field_validator("database_url", mode="after")
+    @classmethod
+    def validate_database_url(cls, v):
+        """Validate that database URL is properly configured."""
+        import os
+        env = os.getenv("APP_ENV", "development")
+        if env == "production":
+            if not v or v == "sqlite:///./data/bharatmarket.db":
+                raise ValueError("DATABASE_URL must be set to a PostgreSQL URL in production (SQLite not suitable for production)")
+            if not v.startswith(("postgres", "postgresql")):
+                raise ValueError("DATABASE_URL must be a PostgreSQL connection string in production")
+        return v
     
     class Config:
         env_file = ".env"

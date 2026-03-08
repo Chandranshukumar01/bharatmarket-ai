@@ -92,11 +92,12 @@ class TestDatabaseHealthCheck:
             from backend.api.main import health_check
             from fastapi import HTTPException
             
+            # Must pass fail_on_degraded=True to trigger 503
             with pytest.raises(HTTPException) as exc_info:
-                await health_check()
+                await health_check(fail_on_degraded=True)
             
             assert exc_info.value.status_code == 503
-            assert "unhealthy" in str(exc_info.value.detail)
+            assert "degraded" in str(exc_info.value.detail)
 
     @pytest.mark.asyncio
     async def test_health_returns_200_when_postgres_up(self):

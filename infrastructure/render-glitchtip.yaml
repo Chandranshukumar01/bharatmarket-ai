@@ -1,0 +1,88 @@
+# GlitchTip Deployment Blueprint for Render
+# This creates a GlitchTip instance alongside your main app
+
+services:
+  # GlitchTip Web Service
+  - type: web
+    name: bharatmarket-glitchtip
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./infrastructure/glitchtip-render.dockerfile
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: glitchtip-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: glitchtip-redis
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEFAULT_FROM_EMAIL
+        value: noreply@bharatmarket.ai
+      - key: EMAIL_URL
+        value: smtp://localhost:25
+      - key: WEB_CONCURRENCY
+        value: "2"
+    healthCheckPath: /_health/
+    autoDeploy: false
+
+  # GlitchTip Background Worker
+  - type: worker
+    name: bharatmarket-glitchtip-worker
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./infrastructure/glitchtip-worker-render.dockerfile
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: glitchtip-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: glitchtip-redis
+          property: connectionString
+      - key: SECRET_KEY
+        fromService:
+          type: web
+          name: bharatmarket-glitchtip
+          property: SECRET_KEY
+    autoDeploy: false
+
+  # GlitchTip Upcoming Tasks (Uptime Monitoring)
+  - type: cron
+    name: glitchtip-upcoming-tasks
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./infrastructure/glitchtip-worker-render.dockerfile
+    schedule: "*/5 * * * *"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: glitchtip-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: glitchtip-redis
+          property: connectionString
+      - key: SECRET_KEY
+        fromService:
+          type: web
+          name: bharatmarket-glitchtip
+          property: SECRET_KEY
+    autoDeploy: false
+
+databases:
+  - name: glitchtip-postgres
+    plan: starter
+    ipAllowList: []
+
+redis:
+  - name: glitchtip-redis
+    plan: starter
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru
