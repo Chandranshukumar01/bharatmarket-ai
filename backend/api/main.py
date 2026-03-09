@@ -3,29 +3,21 @@ Agentic AI system for hyperlocal marketing intelligence.
 """
 
 import asyncio
-import os
 import time
 from contextlib import asynccontextmanager
-
-# Startup timing instrumentation
-_STARTUP_START = time.time()
-
-# Sentry error tracking (initialize early to catch startup errors)
-import sentry_sdk
-from sentry_sdk.integrations.fastapi import FastApiIntegration
-from sentry_sdk.integrations.starlette import StarletteIntegration
-
-import anyio
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 
 try:
     from fastapi.responses import ORJSONResponse
 
     DEFAULT_RESPONSE_CLASS = ORJSONResponse
 except ImportError:
-    DEFAULT_RESPONSE_CLASS = JSONResponse
+    DEFAULT_RESPONSE_CLASS = None
+
+import anyio
+import structlog
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi_cache import FastAPICache
 from fastapi_cache.backends.redis import RedisBackend
 from prometheus_fastapi_instrumentator import Instrumentator
@@ -66,6 +58,8 @@ from backend.services.clients import (
 )
 from backend.services.graph_attribution import init_attribution_schema
 from backend.services.persistence import init_db_schema
+from backend.services.glitchtip_config import init_glitchtip
+from config.logging_config import configure_logging
 from config.settings import get_settings
 
 try:
@@ -73,10 +67,11 @@ try:
 except Exception:
     FastAPIInstrumentor = None
 
-# Configure logging
-import structlog
+if DEFAULT_RESPONSE_CLASS is None:
+    DEFAULT_RESPONSE_CLASS = JSONResponse
 
-from config.logging_config import configure_logging
+# Startup timing instrumentation
+_STARTUP_START = time.time()
 
 # Configure structured logging
 configure_logging()
@@ -89,7 +84,6 @@ logger.info(f"Module imports completed in {_IMPORT_TIME:.2f}s")
 settings = get_settings()
 
 # Initialize error tracking (GlitchTip or Sentry)
-from backend.services.glitchtip_config import init_glitchtip
 sentry_sdk = init_glitchtip()
 if sentry_sdk:
     logger.info("Error tracking initialized (GlitchTip/Sentry)")

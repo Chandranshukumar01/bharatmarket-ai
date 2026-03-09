@@ -38,3 +38,6 @@ pytest-postgresql>=5.0.0
 # Coverage reporting
 coverage>=7.3.0
 coveralls>=3.3.0
+
+# Monitoring - required for test collection (sentry_sdk imported in app startup)
+sentry-sdk==2.10.0

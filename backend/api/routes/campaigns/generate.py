@@ -47,7 +47,6 @@ def fire_and_forget(coro) -> None:
 async def generate_campaign(request: CampaignGenerationRequest):
     """Generate culturally-appropriate marketing campaign (Parallel Execution)."""
     request_id = str(uuid.uuid4())[:8]
-    pipeline_start = time.time()
     
     logger.info(
         f"[REQ-{request_id}] Campaign generation started",
@@ -92,7 +91,6 @@ async def generate_campaign(request: CampaignGenerationRequest):
         results: List[Dict] = []
 
         # Step 2: Parallel Execution using TaskGroup
-        generation_start = time.time()
         
         async def _generate_single_language(lang: str) -> Dict:
             lang_start = time.time()

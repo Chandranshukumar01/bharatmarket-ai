@@ -8,7 +8,7 @@ These endpoints provide:
 WARNING: These endpoints should be disabled in production or protected.
 """
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException
 from typing import Dict, Any, List
 import os
 
