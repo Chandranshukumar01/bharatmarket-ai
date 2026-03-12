@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { accessibilityManager } from "src/lib/accessibility-manager";
 import { layoutManager } from "src/lib/layout-manager";
 import { dataCleanupManager } from "src/lib/data-cleanup-manager";
@@ -13,12 +14,17 @@ import { dataCleanupManager } from "src/lib/data-cleanup-manager";
  * - Automated data cleanup
  */
 export function EnhancementLoader() {
+    const router = useRouter();
+
     useEffect(() => {
         if (typeof window !== "undefined") {
-            // Initialize singletons (they self-initialize in constructor, but accessing them ensures they are created)
+            // Initialize singletons
             const a11y = accessibilityManager;
             const layout = layoutManager;
             const cleanup = dataCleanupManager;
+
+            // Inject router for SPA navigation
+            a11y.setRouter(router);
 
             console.log("Professional enhancements initialized:", {
                 a11y: "Keyboard navigation ready (Ctrl+1-4)",

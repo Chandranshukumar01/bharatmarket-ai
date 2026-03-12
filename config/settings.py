@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     
     # Webhook Service
     webhook_secret: str = Field(default="", env="WEBHOOK_SECRET")
+
+    # WhatsApp Service
+    whatsapp_api_key: str = Field(default="", env="WHATSAPP_API_KEY")
+    whatsapp_phone_number_id: str = Field(default="", env="WHATSAPP_PHONE_NUMBER_ID")
     
     # ============================================
     # Database Configuration
@@ -128,6 +132,7 @@ class Settings(BaseSettings):
     # Security & Rate Limiting
     # ============================================
     api_key: str = Field(default="", env="API_KEY")
+    admin_api_key: str = Field(default="", env="ADMIN_API_KEY")
     rate_limit_requests: int = Field(default=100, env="RATE_LIMIT_REQUESTS")
     rate_limit_window: int = Field(default=60, env="RATE_LIMIT_WINDOW")
 

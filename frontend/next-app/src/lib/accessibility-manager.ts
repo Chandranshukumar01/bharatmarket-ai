@@ -83,6 +83,15 @@ class AccessibilityManager {
     }
   }
 
+  private router: { push: (url: string) => void } | null = null;
+
+  /**
+   * Set the router instance for SPA-friendly navigation
+   */
+  setRouter(router: { push: (url: string) => void }): void {
+    this.router = router;
+  }
+
   /**
    * Navigate to specific sections
    */
@@ -96,7 +105,11 @@ class AccessibilityManager {
 
     const url = links[section as keyof typeof links];
     if (url) {
-      window.location.href = url;
+      if (this.router && typeof this.router.push === 'function') {
+        this.router.push(url);
+      } else {
+        window.location.href = url;
+      }
     }
   }
 
@@ -251,7 +264,7 @@ class AccessibilityManager {
         const element = el as HTMLElement;
         return element.offsetWidth > 0 &&
           element.offsetHeight > 0 &&
-          !(element as any).disabled;
+          !(element as HTMLButtonElement | HTMLInputElement).disabled;
       }) as HTMLElement[];
   }
 

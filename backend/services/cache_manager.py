@@ -87,20 +87,12 @@ class IntelligentCache:
 
             if row:
                 try:
-                    # Try JSON first (new format)
+                    # Use JSON exclusively for L3 persistence
                     return json.loads(row[0].decode("utf-8"))
                 except (json.JSONDecodeError, UnicodeDecodeError):
-                    # Fallback to pickle (legacy format) - migrate to JSON
-                    try:
-                        import pickle
-
-                        value = pickle.loads(row[0])  # nosec B301 - legacy migration only
-                        # Re-save as JSON for next time (fire-and-forget)
-                        self._l3_set(key, value, 3600)
-                        logger.info(f"Migrated L3 cache key {key} from pickle to JSON")
-                        return value
-                    except Exception:
-                        pass
+                    # Legacy data or malformed JSON: Invalidate and return None
+                    logger.debug(f"Detected legacy or malformed L3 cache for key {key}. Invalidating.")
+                    return None
         except Exception as e:
             logger.debug(f"L3 get failed: {e}")
         return None

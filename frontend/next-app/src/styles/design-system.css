@@ -1,0 +1,95 @@
+/* 
+  BharatMarket AI - Premium Design System (2026)
+  Focus: Glassmorphism, Vibrance, and Flow
+*/
+
+@layer base {
+  :root {
+    --glass-background: rgba(255, 255, 255, 0.7);
+    --glass-border: rgba(255, 255, 255, 0.2);
+    --glass-blur: 12px;
+    
+    --premium-gradient: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+    --glow-saffron: 0 0 20px rgba(255, 153, 51, 0.3);
+    --glow-green: 0 0 20px rgba(19, 136, 8, 0.2);
+  }
+
+  .dark {
+    --glass-background: rgba(23, 23, 23, 0.6);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --premium-gradient: linear-gradient(135deg, #CC7A29 0%, #1A1A1A 50%, #0F6B06 100%);
+  }
+}
+
+@layer components {
+  .glass {
+    background: var(--glass-background);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+  }
+
+  .premium-card {
+    @apply glass rounded-2xl p-6 transition-all duration-300;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .premium-card:hover {
+    @apply -translate-y-1 shadow-2xl;
+    border-color: rgba(255, 153, 51, 0.4);
+    box-shadow: var(--glow-saffron);
+  }
+
+  .btn-premium {
+    @apply relative overflow-hidden rounded-lg px-6 py-2 font-medium transition-all duration-300;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.1);
+  }
+
+  .btn-premium::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full transition-transform duration-500;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  }
+
+  .btn-premium:hover::after {
+    @apply translate-x-full;
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .animate-subtle-pulse {
+    animation: subtle-pulse 4s ease-in-out infinite;
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes subtle-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.95; transform: scale(1.01); }
+}
+
+/* Scrollbar Customization */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-muted-foreground/20 transition-colors;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-muted-foreground/40;
+}

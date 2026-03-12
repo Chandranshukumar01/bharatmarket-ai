@@ -4,20 +4,35 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Header
 from typing import Optional
+import hmac
 
 from backend.middleware.usage_tracker import usage_tracker
 from backend.services.lazy_loader import loader
+from config.settings import get_settings
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
 def verify_admin(x_api_key: Optional[str] = Header(None)) -> bool:
-    """Verify admin API key."""
-    # In production, compare against secure admin key
-    # For now, simple placeholder
+    """Verify admin API key securely."""
+    settings = get_settings()
+    
     if not x_api_key:
         raise HTTPException(status_code=401, detail="Admin API key required")
-    # TODO: Compare with settings.ADMIN_API_KEY
+        
+    admin_key = settings.admin_api_key
+    if not admin_key:
+        # Security failsafe: if no key is configured, reject all access
+        raise HTTPException(status_code=403, detail="Admin access disabled (API key not configured)")
+        
+    auth_success = hmac.compare_digest(
+        x_api_key.encode("utf-8"), 
+        admin_key.encode("utf-8")
+    )
+    
+    if not auth_success:
+        raise HTTPException(status_code=403, detail="Invalid Admin API key")
+        
     return True
 
 

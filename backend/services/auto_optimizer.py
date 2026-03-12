@@ -368,7 +368,10 @@ class AutoOptimizer:
 
         # Anomalies detected? Alert and pause
         if anomalies:
-            severity = max(a["severity"] for a in anomalies)
+            severity = max(
+                anomalies, 
+                key=lambda a: {"low": 1, "medium": 2, "high": 3}.get(a["severity"], 0)
+            )["severity"]
             if severity == "high":
                 recommendations.append(
                     OptimizationRecommendation(

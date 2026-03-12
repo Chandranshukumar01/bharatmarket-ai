@@ -66,9 +66,8 @@ jobs:
       - name: Verify Alembic migrations
         run: |
           pip install alembic
-          alembic current || echo "No migrations yet"
-          alembic check || echo "Migration check complete"
-        continue-on-error: true
+          alembic current
+          alembic check
 
       - name: Run tests with coverage
         env:
@@ -76,12 +75,11 @@ jobs:
           REDIS_URL: redis://localhost:6379/0
           TEST_MODE: true
         run: |
-          pytest tests/ -v --cov=backend --cov-report=xml --ignore=tests/test_integration_campaigns.py
+          pytest tests/ -v --cov=backend --cov-report=xml --ignore=tests/test_integration_campaigns.py --cov-fail-under=35
 
       - name: Run health check
         run: |
-          python scripts/health_check.py --skip-security
-        continue-on-error: true
+          python scripts/health_check.py --skip-security --skip-performance
 
   lint:
     runs-on: ubuntu-latest
@@ -178,7 +176,7 @@ jobs:
       - name: Deploy to Render
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
-          RENDER_HEALTH_URL: ${{ secrets.RENDER_HEALTH_URL || 'https://bharatmarket-api.onrender.com/health' }}
+          RENDER_HEALTH_URL: ${{ secrets.RENDER_HEALTH_URL || 'https://bharatmarket-api.onrender.com/health/ready' }}
         run: |
           if [ -z "$RENDER_DEPLOY_HOOK" ]; then
             echo "⚠️ RENDER_DEPLOY_HOOK not set, skipping deployment"

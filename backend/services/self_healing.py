@@ -169,7 +169,7 @@ class SelfHealingManager:
     async def _heal_database(self):
         """Heal database by refreshing connection pool."""
         try:
-            from backend.services.db import engine
+            from backend.db.session_v2 import engine
 
             if engine:
                 await engine.dispose()

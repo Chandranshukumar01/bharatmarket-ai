@@ -70,7 +70,7 @@ class HealthChecker:
         start = time.time()
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
-                response = await client.get(f"{self.api_url}/health")
+                response = await client.get(f"{self.api_url}/health/ready")
                 elapsed = (time.time() - start) * 1000
 
                 if response.status_code == 200:
@@ -498,7 +498,7 @@ class HealthChecker:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 for _ in range(10):
                     start = time.time()
-                    await client.get(f"{self.api_url}/health")
+                    await client.get(f"{self.api_url}/health/live")
                     elapsed = (time.time() - start) * 1000
                     times.append(elapsed)
                     await asyncio.sleep(0.1)  # Small delay between requests
@@ -622,8 +622,9 @@ class HealthChecker:
             overall_status = "healthy"
             exit_code = 0
 
+        from datetime import timezone
         report = HealthReport(
-            timestamp=datetime.utcnow().isoformat() + "Z",
+            timestamp=datetime.now(timezone.utc).isoformat(),
             overall_status=overall_status,
             exit_code=exit_code,
             checks={

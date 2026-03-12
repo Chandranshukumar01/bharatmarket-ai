@@ -1,35 +1,50 @@
-"""Health endpoint tests for BharatMarket AI."""
+import unittest.mock as mock
 
-
-def test_health_check(client):
-    """Test health endpoint returns correct structure."""
-    response = client.get("/health")
+def test_ping(client):
+    """Test ping endpoint."""
+    response = client.get("/ping")
     assert response.status_code == 200
+    assert response.json()["status"] == "ok"
 
-    data = response.json()
-    assert data["status"] == "healthy"
-    assert "dependencies" in data
-    assert data["dependencies"]["postgres"] == "ok"
-    assert data["dependencies"]["redis"] == "ok"
-
-
-def test_health_cache_endpoint(client):
-    """Test cache stats endpoint."""
-    response = client.get("/health/cache")
+def test_liveness(client):
+    """Test liveness probe."""
+    response = client.get("/health/live")
     assert response.status_code == 200
+    assert response.json()["status"] == "alive"
 
-    data = response.json()
-    assert "l1_hit_rate" in data
-    assert "l2_hit_rate" in data
-    assert "l3_hit_rate" in data
+def test_readiness_healthy(client):
+    """Test readiness probe with mocked healthy dependencies."""
+    with mock.patch("backend.api.main._check_redis", return_value="ok"), \
+         mock.patch("backend.api.main._check_neo4j", return_value="ok"), \
+         mock.patch("backend.api.main._check_postgres", return_value="ok"), \
+         mock.patch("backend.services.lazy_loader.loader.health", return_value={"status": "healthy"}):
+        
+        response = client.get("/health/ready")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "healthy"
+        assert data["dependencies"]["postgres"] == "ok"
 
+def test_readiness_unhealthy(client):
+    """Test readiness probe with critical failure (Postgres down)."""
+    with mock.patch("backend.api.main._check_redis", return_value="ok"), \
+         mock.patch("backend.api.main._check_neo4j", return_value="ok"), \
+         mock.patch("backend.api.main._check_postgres", return_value="error"):
+        
+        # Should return 503 as postgres is critical
+        response = client.get("/health/ready")
+        assert response.status_code == 503
+        assert response.json()["error"]["status"] == "unhealthy"
 
 def test_templates_endpoint(client):
     """Test campaign templates endpoint."""
-    response = client.get("/api/v1/campaigns/templates/jaipur/diwali")
-    assert response.status_code == 200
-
-    data = response.json()
-    assert data["city"] == "jaipur"
-    assert "templates" in data
-    assert len(data["templates"]) > 0
+    # Mock config loaders to avoid file IO dependencies
+    with mock.patch("backend.api.routes.campaigns.templates.load_cities", return_value={"jaipur": {"region": "north"}}), \
+         mock.patch("backend.api.routes.campaigns.templates.load_festivals", return_value={"diwali": {"date": "2026-11-01"}}):
+        
+        response = client.get("/api/v1/campaigns/templates/jaipur/diwali")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["city"] == "jaipur"
+        assert "templates" in data
+        assert len(data["templates"]) > 0

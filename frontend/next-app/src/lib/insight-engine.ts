@@ -198,8 +198,8 @@ class InsightEngine {
     // City opportunity detection
     const cityPerformance = this.groupBy(campaigns, 'city');
     Object.entries(cityPerformance).forEach(([city, cityCampaigns]) => {
-      const avgROI = this.average(cityCampaigns.map((c: any) => c.expected_roi));
-      const avgCultural = this.average(cityCampaigns.map((c: any) => c.cultural_score));
+      const avgROI = this.average(cityCampaigns.map((c) => c.expected_roi));
+      const avgCultural = this.average(cityCampaigns.map((c) => c.cultural_score));
 
       if (avgROI > 2.5 && avgCultural > 0.85) {
         insights.push({
@@ -220,7 +220,7 @@ class InsightEngine {
     const festivalPerformance = this.groupBy(campaigns, 'festival');
     Object.entries(festivalPerformance).forEach(([festival, festCampaigns]) => {
       const conversionRates = festCampaigns
-        .map((c: any) => c.conversion_rate || 0)
+        .map((c: CampaignPerformance) => c.conversion_rate || 0)
         .filter((rate: number) => rate > 0);
 
       if (conversionRates.length > 5) {
@@ -282,8 +282,8 @@ class InsightEngine {
     const languagePerformance = Object.entries(languageGroups).map(([lang, langCampaigns]) => ({
       language: lang,
       count: langCampaigns.length,
-      avgROI: this.average(langCampaigns.map((c: any) => c.expected_roi)),
-      avgCultural: this.average(langCampaigns.map((c: any) => c.cultural_score))
+      avgROI: this.average(langCampaigns.map((c: CampaignPerformance) => c.expected_roi)),
+      avgCultural: this.average(langCampaigns.map((c: CampaignPerformance) => c.cultural_score))
     }));
 
     const bestLanguage = languagePerformance
@@ -436,16 +436,20 @@ export function useInsights(filter?: { type?: Insight['type']; severity?: Insigh
     const engine = insightEngine;
 
     // Initial load
-    const allInsights = engine.getInsights();
-    const filtered = filter
-      ? allInsights.filter(insight =>
-        (!filter.type || insight.type === filter.type) &&
-        (!filter.severity || insight.severity === filter.severity)
-      )
-      : allInsights;
+    const loadInsights = () => {
+      const allInsights = engine.getInsights();
+      const filtered = filter
+        ? allInsights.filter(insight =>
+          (!filter.type || insight.type === filter.type) &&
+          (!filter.severity || insight.severity === filter.severity)
+        )
+        : allInsights;
 
-    setInsights(filtered);
-    setIsLoading(false);
+      setInsights(filtered);
+      setIsLoading(false);
+    };
+
+    loadInsights();
 
     // Subscribe to updates
     const unsubscribe = engine.subscribe(newInsights => {
@@ -469,7 +473,7 @@ export function useInsights(filter?: { type?: Insight['type']; severity?: Insigh
     });
 
     return unsubscribe;
-  }, [filter?.type, filter?.severity]);
+  }, [filter]); // Added 'filter' to dependency array as it's used inside
 
   const refresh = useCallback(() => {
     setIsLoading(true);

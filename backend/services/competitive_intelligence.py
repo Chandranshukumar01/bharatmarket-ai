@@ -240,19 +240,62 @@ class CompetitiveMonitor:
                 "promotions": [],
             }
 
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.get(
-                competitor["url"],
-                headers={
-                    "User-Agent": "BharatMarket-Research-Bot/1.0 (Research purposes)"
-                },
-            )
+        # SSRF Protection: Validate URL and Host IP before connecting
+        import urllib.parse
+        import socket
+        import ipaddress
 
-            soup = BeautifulSoup(response.text, "html.parser")
+        try:
+            parsed_url = urllib.parse.urlparse(competitor["url"])
+            if parsed_url.scheme not in ("http", "https"):
+                raise ValueError(f"Invalid scheme: {parsed_url.scheme}")
+            
+            # Note: A real-world production app needs continuous DNS pinning, but IP restriction prevents basic SSRF
+            try:
+                ip_addr = socket.gethostbyname(parsed_url.hostname)
+                ip = ipaddress.ip_address(ip_addr)
+                if ip.is_private or ip.is_loopback or ip.is_link_local:
+                    logger.warning(f"SSRF Attempt blocked: {competitor['url']} resolved to {ip_addr}")
+                    return {"error": "Invalid URL destination"}
+            except socket.gaierror:
+                pass # Unresolvable, client will fail safely below
+        except Exception as e:
+            logger.warning(f"Invalid competitor URL {competitor.get('url')}: {e}")
+            return {"error": "Invalid URL"}
+
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            max_bytes = 2 * 1024 * 1024  # 2 MB limit to prevent Parser DoS
+            text_content = ""
+            
+            try:
+                async with client.stream(
+                    "GET",
+                    competitor["url"],
+                    headers={"User-Agent": "BharatMarket-Research-Bot/1.0 (Research purposes)"},
+                ) as response:
+                    # Guard Content-Length header
+                    content_length = response.headers.get("Content-Length")
+                    if content_length and int(content_length) > max_bytes:
+                        logger.warning(f"Target payload size exceeds limit: {competitor['url']}")
+                        return {"error": "Payload too large"}
+                        
+                    async for chunk in response.aiter_text():
+                        text_content += chunk
+                        if len(text_content.encode("utf-8")) > max_bytes:
+                            logger.warning(f"Truncated large response from {competitor['url']}")
+                            break
+            except Exception as e:
+                logger.warning(f"Failed to scrape {competitor['url']}: {e}")
+                return {"error": str(e)}
+
+            soup = BeautifulSoup(text_content, "html.parser")
+
+            import hashlib
+            html_hash = hashlib.md5(text_content.encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
 
             return {
                 "timestamp": datetime.now(),
-                "html_hash": hash(response.text) % 10000,  # Detect changes
+                "html_hash": html_hash,  # Deterministic hash to detect changes
                 "pricing": self._extract_pricing(soup),
                 "services": self._extract_services(soup),
                 "promotions": self._extract_promotions(soup),

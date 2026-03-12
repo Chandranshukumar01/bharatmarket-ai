@@ -370,16 +370,16 @@ def get_cultural_safety_trend(days: int = 7) -> List[Dict[str, Any]]:
             return []
 
     # Fallback: generate synthetic data for demo (High quality benchmarks)
-    import random  # nosec B311 - Used only for demo data generation, not cryptography
+    import secrets
 
     # Historical trend for Indian SME marketing safety
     base_scores = [92.4, 88.7, 91.2, 94.5, 93.1, 95.8, 94.2]
     for i in range(days):
         date = (datetime.now() - timedelta(days=days - i - 1)).strftime("%Y-%m-%d")
-        score = base_scores[i % len(base_scores)] + random.uniform(-1, 1)  # nosec B311
+        score = base_scores[i % len(base_scores)] + (secrets.randbelow(200) - 100) / 100.0
         trend_data.append(
-            {"date": date, "score": round(score, 1), "count": random.randint(12, 28)}
-        )  # nosec B311
+            {"date": date, "score": round(score, 1), "count": 12 + secrets.randbelow(16)}
+        )
 
     return trend_data
 
@@ -411,7 +411,7 @@ def get_daily_campaign_counts(days: int = 7) -> List[Dict[str, Any]]:
             return []
 
     # Fallback: generate synthetic data (Representative of Tier 2/3 SME activity)
-    import random  # nosec B311 - Used only for demo data generation, not cryptography
+    import secrets
 
     # Typical weekly cycle: higher activity closer to weekends/festivals
     for i in range(days):
@@ -419,7 +419,7 @@ def get_daily_campaign_counts(days: int = 7) -> List[Dict[str, Any]]:
         weekday = (datetime.now() - timedelta(days=days - i - 1)).weekday()
         # Monday-Thursday lower, Friday-Sunday higher
         base_count = 15 if weekday < 4 else 35
-        count = base_count + random.randint(-5, 10)  # nosec B311
+        count = base_count + secrets.randbelow(15) - 5
         daily_data.append({"date": date, "count": count, "name": f"Day {i + 1}"})
 
     return daily_data

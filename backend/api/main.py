@@ -15,13 +15,13 @@ except ImportError:
 
 import anyio
 import structlog
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi_cache import FastAPICache
 from fastapi_cache.backends.redis import RedisBackend
 from prometheus_fastapi_instrumentator import Instrumentator
-from starlette.middleware.base import BaseHTTPMiddleware
+# from starlette.middleware.base import BaseHTTPMiddleware (Removed for Phase 2 bypass)
 
 from backend.api.clerk_auth import ClerkAuthMiddleware
 from backend.api.middleware import BodySizeLimitMiddleware, RateLimitMiddleware
@@ -44,7 +44,8 @@ from backend.api.routes.campaigns import router as campaigns_router
 from backend.api.routes.forecasting import router as forecasting_router
 from backend.api.admin import router as admin_router
 from backend.api.competitive import router as competitive_router
-from backend.api.developer import router as developer_router
+# from backend.api import admin (Removed for Phase 2 bypass)
+from backend.api.routes.developer import router as developer_router
 from backend.api.prompt_analytics import router as prompt_analytics_router
 from backend.api.demo import router as demo_router
 from backend.middleware.usage_tracker import UsageTracker
@@ -175,31 +176,32 @@ app = FastAPI(
 )
 
 
-class TimeoutMiddleware(BaseHTTPMiddleware):
+class TimeoutMiddleware:
     """
-    Global timeout middleware - kills requests that take too long.
-    Prevents 15s hangs from ever reaching users.
+    Global timeout middleware implementation in pure ASGI.
+    Prevents resource leaks that occur when using BaseHTTPMiddleware with wait_for.
     """
 
-    def __init__(self, app, timeout_seconds: float = 8.0):
-        super().__init__(app)
+    def __init__(self, app, timeout_seconds: float = 60.0):
+        self.app = app
         self.timeout = timeout_seconds
 
-    async def dispatch(self, request: Request, call_next):
-        # Skip timeout for health checks (they have their own)
-        if request.url.path == "/health" or request.url.path == "/api/v1/health":
-            return await call_next(request)
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        # Skip timeout for health checks
+        if scope["path"] in ("/health", "/api/v1/health"):
+            return await self.app(scope, receive, send)
 
         start_time = time.time()
         try:
-            # Apply timeout to all other requests
-            response = await asyncio.wait_for(call_next(request), timeout=self.timeout)
-            return response
-
-        except asyncio.TimeoutError:
+            with anyio.fail_after(self.timeout):
+                await self.app(scope, receive, send)
+        except TimeoutError:
             process_time = time.time() - start_time
-            logger.error(f"Request timeout after {process_time:.2f}s: {request.url}")
-            return JSONResponse(
+            logger.error(f"Request timeout after {process_time:.2f}s: {scope['path']}")
+            response = JSONResponse(
                 status_code=503,
                 content={
                     "detail": "Request timeout",
@@ -208,6 +210,10 @@ class TimeoutMiddleware(BaseHTTPMiddleware):
                 },
                 headers={"Retry-After": "5"},
             )
+            try:
+                await response(scope, receive, send)
+            except RuntimeError:
+                pass
 
 
 app.add_middleware(SecurityHeadersMiddleware)
@@ -318,32 +324,48 @@ async def ping():
     return {"status": "ok", "ts": time.time()}
 
 
-@app.api_route("/health", methods=["GET", "HEAD"])
-@app.api_route("/api/v1/health", methods=["GET", "HEAD"])
-async def health_check(fail_on_degraded: bool = False):
-    """Detailed health check.
+@app.api_route("/health/live", methods=["GET", "HEAD"], tags=["Health"])
+async def liveness_probe():
+    """
+    Liveness probe for Kubernetes / Load Balancers.
+    Returns 200 OK as long as the FastAPI event loop is running.
+    Does NOT check external dependencies (DB, Redis) to prevent cascading restart loops.
+    """
+    return {
+        "status": "alive",
+        "timestamp": time.time()
+    }
+
+
+@app.api_route("/health/ready", methods=["GET", "HEAD"], tags=["Health"])
+@app.api_route("/health", methods=["GET", "HEAD"], tags=["Health"], include_in_schema=False)  # Legacy support
+async def readiness_probe(fail_on_degraded: bool = True):
+    """
+    Readiness probe for Kubernetes / Load Balancers.
+    Checks external dependencies to determine if the pod can accept traffic.
+    Returns 503 Service Unavailable if critical dependencies (Postgres/Redis) are down.
     
     Args:
-        fail_on_degraded: If True, return 503 when Postgres is down.
-                         If False (default), return 200 with degraded status.
+        fail_on_degraded: If True (default), return 503 when critical services are down.
+                          If False, return 200 with degraded status (legacy behavior).
     """
-    redis_status = await anyio.to_thread.run_sync(_check_redis)
-    neo4j_status = await anyio.to_thread.run_sync(_check_neo4j)
-    postgres_status = await _check_postgres()
+    # Run infrastructure checks concurrently for speed
+    redis_task = anyio.to_thread.run_sync(_check_redis)
+    neo4j_task = anyio.to_thread.run_sync(_check_neo4j)
+    
+    redis_status, neo4j_status, postgres_status = await asyncio.gather(
+        redis_task, neo4j_task, _check_postgres()
+    )
 
     # Check lazy-loaded services
     from backend.services.lazy_loader import loader
-
     lazy_services = loader.health()
 
-    # Determine overall status
-    all_healthy = all([
-        postgres_status == "ok",
-        redis_status == "ok",
-        neo4j_status == "ok"
-    ])
+    # Determine overall status - Postgres and Redis are critical, Neo4j is optional
+    critical_healthy = postgres_status == "ok" and redis_status == "ok"
+    all_healthy = critical_healthy and neo4j_status in ("ok", "not_configured")
 
-    status = "healthy" if all_healthy else "degraded"
+    status = "healthy" if all_healthy else ("degraded" if critical_healthy else "unhealthy")
     simulation_mode = neo4j_status != "ok"
 
     result = {
@@ -358,8 +380,8 @@ async def health_check(fail_on_degraded: bool = False):
         "models": "loaded",
     }
 
-    if postgres_status != "ok" and fail_on_degraded:
-        # Return 503 for infrastructure health checks that need proper signaling
+    if not critical_healthy and fail_on_degraded:
+        # Return 503 so Kubernetes removes this pod from the service endpoint list
         raise HTTPException(
             status_code=503,
             detail=result

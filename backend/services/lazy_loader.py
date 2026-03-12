@@ -23,9 +23,11 @@ class LazyServiceLoader:
     """
 
     def __init__(self):
+        import threading
         self._services: dict[str, Any] = {}
         self._initialized: set[str] = set()
         self._factories: dict[str, Callable[[], Any]] = {}
+        self._lock = threading.RLock()
 
     def register(self, name: str, factory: Callable[[], T]) -> None:
         """Register a service factory without initializing it."""
@@ -34,23 +36,24 @@ class LazyServiceLoader:
 
     def get(self, name: str) -> Optional[Any]:
         """Get service, initializing on first use."""
-        if name not in self._initialized:
-            logger.info(f"Lazy initializing: {name}")
-            factory = self._factories.get(name)
-            if not factory:
-                logger.error(f"No factory registered for: {name}")
-                return None
+        with self._lock:
+            if name not in self._initialized:
+                logger.info(f"Lazy initializing: {name}")
+                factory = self._factories.get(name)
+                if not factory:
+                    logger.error(f"No factory registered for: {name}")
+                    return None
 
-            try:
-                self._services[name] = factory()
-                self._initialized.add(name)
-                logger.info(f"{name} initialized successfully")
-            except Exception as e:
-                logger.error(f"{name} initialization failed: {e}")
-                self._services[name] = None  # Mark as unavailable
-                self._initialized.add(name)
+                try:
+                    self._services[name] = factory()
+                    self._initialized.add(name)
+                    logger.info(f"{name} initialized successfully")
+                except Exception as e:
+                    logger.error(f"{name} initialization failed: {e}")
+                    self._services[name] = None  # Mark as unavailable
+                    self._initialized.add(name)
 
-        return self._services.get(name)
+            return self._services.get(name)
 
     def is_available(self, name: str) -> bool:
         """Check if service is initialized and available."""
@@ -66,11 +69,12 @@ class LazyServiceLoader:
 
     def reset(self, name: str) -> None:
         """Force re-initialization of a service on next access."""
-        if name in self._initialized:
-            self._initialized.discard(name)
-            if name in self._services:
-                del self._services[name]
-            logger.info(f"Service {name} marked for re-initialization")
+        with self._lock:
+            if name in self._initialized:
+                self._initialized.discard(name)
+                if name in self._services:
+                    del self._services[name]
+                logger.info(f"Service {name} marked for re-initialization")
 
 
 # Global loader instance
