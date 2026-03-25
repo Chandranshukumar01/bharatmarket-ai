@@ -31,7 +31,7 @@ openai==1.66.3
 
 # Utilities
 pyyaml==6.0.2
-prometheus-client==0.21.1
+prometheus-client==0.24.1
 tenacity==9.0.0
 loguru==0.7.3
 rich==14.3.3
