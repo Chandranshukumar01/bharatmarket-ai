@@ -10,6 +10,7 @@ Coverage Goals:
 - All queue cleanup paths tested
 """
 
+import gc
 import pytest
 import pytest_asyncio
 import asyncio
@@ -36,10 +37,40 @@ from backend.api.routes.campaign_stream import (
 
 @pytest.fixture(autouse=True)
 def clear_campaign_generators():
-    """Clear campaign generators before each test."""
-    campaign_generators.clear()
+    """
+    Clear BOTH module-level dicts before and after every test.
+    Cancel stale background cleanup task from previous event loop.
+    Drain queues to unblock waiting coroutines.
+    """
+    from backend.api.routes.campaign_stream import (
+        _campaign_generators,
+        _campaign_last_access,
+        _cleanup_task,
+    )
+    
+    # Cancel stale task from a dead event loop before clearing state
+    if _cleanup_task is not None and not _cleanup_task.done():
+        _cleanup_task.cancel()
+    
+    # Pre-test: start clean regardless of previous test's state
+    _campaign_generators.clear()
+    _campaign_last_access.clear()
+    
     yield
-    campaign_generators.clear()
+    
+    # Post-test: drain any queues still registered to unblock waiting coroutines
+    for campaign_id in list(_campaign_last_access.keys()):
+        q = _campaign_generators.get(campaign_id)
+        if q is not None:
+            while not q.empty():
+                try:
+                    q.get_nowait()
+                except asyncio.QueueEmpty:
+                    break
+    
+    _campaign_generators.clear()
+    _campaign_last_access.clear()
+    gc.collect()  # Break reference cycles that prevent WeakValueDict eviction
 
 
 @pytest_asyncio.fixture

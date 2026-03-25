@@ -134,9 +134,10 @@ async def update_campaign_status(
 
 
 async def campaign_status_generator(campaign_id: str) -> AsyncGenerator[str, None]:
-    """Generate SSE events for campaign status.
-
+    """Generate SSE events for campaign status with guaranteed cleanup.
+    
     Yields formatted SSE messages with campaign status updates.
+    Cleanup is guaranteed via finally block regardless of exit path.
     """
     queue = get_campaign_queue(campaign_id)
 
@@ -160,16 +161,16 @@ async def campaign_status_generator(campaign_id: str) -> AsyncGenerator[str, Non
 
             # End stream if campaign completed or failed
             if update.status in ("completed", "failed"):
-                # Cleanup
-                _campaign_generators.pop(campaign_id, None)
-                _campaign_last_access.pop(campaign_id, None)
                 break
 
     except asyncio.CancelledError:
-        # Client disconnected
+        # Client disconnected - re-raise after cleanup in finally
+        raise
+    finally:
+        # GUARANTEED CLEANUP: Runs on normal completion, CancelledError,
+        # GeneratorExit (early break), or any other exception
         _campaign_generators.pop(campaign_id, None)
         _campaign_last_access.pop(campaign_id, None)
-        raise
 
 
 @router.get("/stream")
