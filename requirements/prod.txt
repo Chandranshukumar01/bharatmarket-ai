@@ -41,7 +41,7 @@ python-dateutil==2.9.0.post0
 orjson==3.10.16
 
 # Persistence (Postgres + Neo4j)
-sqlalchemy==2.0.39
+sqlalchemy==2.0.48
 asyncpg==0.30.0
 psycopg[binary]==3.2.6
 aiosqlite==0.21.0
