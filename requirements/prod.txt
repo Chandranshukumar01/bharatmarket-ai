@@ -36,7 +36,7 @@ tenacity==9.0.0
 loguru==0.7.3
 rich==14.3.3
 typer==0.15.1
-tqdm==4.67.1
+tqdm==4.67.3
 python-dateutil==2.9.0.post0
 orjson==3.10.16
 
