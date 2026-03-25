@@ -16,7 +16,8 @@ import {
     Moon,
     Sun,
     Activity,
-    Rocket
+    Rocket,
+    Users
 } from "lucide-react";
 import { Button } from "src/components/ui/button";
 import { ScrollArea } from "src/components/ui/scroll-area";
@@ -49,7 +50,12 @@ const routes = [
         href: "/dashboard/ab-testing",
         color: "text-indigo-400",
     },
-
+    {
+        label: "Segmentation",
+        icon: Users,
+        href: "/dashboard/segmentation",
+        color: "text-teal-500",
+    },
     {
         label: "Insights",
         icon: Lightbulb,

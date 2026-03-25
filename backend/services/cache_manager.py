@@ -33,7 +33,7 @@ class IntelligentCache:
     - L3: SQLite disk (persistent, 1hr+ TTL default)
     """
 
-    def __init__(self, l3_path: Optional[str] = None):
+    def __init__(self, l3_path: Optional[str] = None, lazy_init: bool = True):
         self.l1_cache: dict[str, Any] = {}  # In-memory (fastest)
         self.l1_ttl: dict[str, datetime] = {}
         self.l1_hits = 0
@@ -42,6 +42,7 @@ class IntelligentCache:
         self.redis_misses = 0
         self.l3_hits = 0
         self.l3_misses = 0
+        self._l3_initialized = False
 
         # L3: SQLite disk cache
         if l3_path is None:
@@ -52,10 +53,15 @@ class IntelligentCache:
             l3_path = str(cache_dir / "l3_cache.db")
 
         self.l3_path = l3_path
-        self._init_l3()
+        if not lazy_init:
+            self._init_l3()
+        else:
+            logger.debug("L3 cache lazy initialization - will connect on first use")
 
     def _init_l3(self):
         """Initialize SQLite L3 cache table."""
+        if self._l3_initialized:
+            return
         try:
             conn = sqlite3.connect(self.l3_path)
             conn.execute("""
@@ -70,12 +76,15 @@ class IntelligentCache:
             conn.execute("CREATE INDEX IF NOT EXISTS idx_key ON cache(key)")
             conn.commit()
             conn.close()
+            self._l3_initialized = True
             logger.info(f"L3 cache initialized: {self.l3_path}")
         except Exception as e:
             logger.warning(f"L3 cache initialization failed: {e}")
 
     def _l3_get(self, key: str) -> Optional[Any]:
         """Get from L3 SQLite cache."""
+        if not self._l3_initialized:
+            self._init_l3()
         try:
             conn = sqlite3.connect(self.l3_path)
             cursor = conn.execute(
@@ -99,6 +108,8 @@ class IntelligentCache:
 
     def _l3_set(self, key: str, value: Any, ttl_seconds: int):
         """Set in L3 SQLite cache."""
+        if not self._l3_initialized:
+            self._init_l3()
         try:
             conn = sqlite3.connect(self.l3_path)
             expires = int(time.time()) + ttl_seconds

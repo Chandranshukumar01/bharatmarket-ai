@@ -75,6 +75,7 @@ def cultural_safety_score(
 
 def load_expert_campaigns() -> List[Dict[str, Any]]:
     if not DATA_PATH.exists():
+        logger.warning(f"Expert campaigns data file not found: {DATA_PATH}")
         return []
     campaigns: List[Dict[str, Any]] = []
     for line in DATA_PATH.read_text(encoding="utf-8").splitlines():
@@ -83,10 +84,12 @@ def load_expert_campaigns() -> List[Dict[str, Any]]:
             continue
         try:
             record = json.loads(payload)
-        except json.JSONDecodeError:
+        except json.JSONDecodeError as e:
+            logger.debug(f"Skipping invalid JSON line: {e}")
             continue
         if isinstance(record, dict):
             campaigns.append(record)
+    logger.info(f"Loaded {len(campaigns)} expert campaigns from {DATA_PATH}")
     return campaigns
 
 

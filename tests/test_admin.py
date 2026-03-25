@@ -4,9 +4,9 @@ import pytest
 from fastapi.testclient import TestClient
 from fastapi import FastAPI
 from unittest.mock import patch
+from types import SimpleNamespace
 
 from backend.api.admin import router
-from config.settings import get_settings
 
 # Setup a test app including the router
 app = FastAPI()
@@ -15,24 +15,18 @@ app.include_router(router)
 client = TestClient(app)
 
 @pytest.fixture
-def mock_settings():
+def mock_settings(monkeypatch):
     """Mock the settings to provide a deterministic admin API key."""
-    settings = get_settings()
-    original_key = settings.admin_api_key
-    settings.admin_api_key = "test_super_secret_admin_key_123!"
+    settings = SimpleNamespace(admin_api_key="test_super_secret_admin_key_123!")
+    monkeypatch.setattr("backend.api.admin.get_settings", lambda: settings)
     yield settings
-    # Restore original key
-    settings.admin_api_key = original_key
 
 @pytest.fixture
-def mock_settings_no_key():
+def mock_settings_no_key(monkeypatch):
     """Mock the settings with no admin key configured."""
-    settings = get_settings()
-    original_key = settings.admin_api_key
-    settings.admin_api_key = ""
+    settings = SimpleNamespace(admin_api_key="")
+    monkeypatch.setattr("backend.api.admin.get_settings", lambda: settings)
     yield settings
-    # Restore original key
-    settings.admin_api_key = original_key
 
 class TestAdminSecurity:
     """Tests corresponding to the admin.py security fixes."""

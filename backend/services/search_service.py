@@ -6,6 +6,9 @@ Provides indexing and search capabilities for:
 - Campaign templates and generated content
 
 Uses ChromaDB for vector storage and Gemini for embeddings.
+
+Phase 5: Refactored for dependency injection.
+Uses: @deep-thinker, @senior-backend-dev
 """
 
 from __future__ import annotations
@@ -17,40 +20,79 @@ from backend.services.config_loader import load_festivals
 from backend.services.vector_store.chroma_store import ChromaVectorStore
 from backend.services.vector_store.embeddings import get_embedding_service
 from backend.services.vector_store.base import VectorDocument
-from config.settings import get_settings
+from config.settings import get_settings, CITY_CONFIG
 
 logger = logging.getLogger(__name__)
 
 
 class SemanticSearchService:
-    """Semantic search service with indexing and hybrid search capabilities."""
+    """Semantic search service with indexing and hybrid search capabilities.
+    
+    Phase 5: Refactored for dependency injection.
+    Dependencies are now injected via constructor for testability.
+    """
 
-    def __init__(self):
+    def __init__(
+        self,
+        vector_store: Optional[ChromaVectorStore] = None,
+        embedding_service=None
+    ):
+        """Initialize search service with optional dependencies.
+        
+        Args:
+            vector_store: ChromaDB vector store instance. If None, creates new.
+            embedding_service: Embedding service instance. If None, uses default.
+        """
         self.settings = get_settings()
-        self.embedding_service = get_embedding_service()
-        self.store = None
+        self._vector_store = vector_store
+        self._embedding_service = embedding_service
+        self._store = None
         self.collection = None  # Mock-compatibility
-        self.embedding_model = self.embedding_service  # Mock-compatibility
+        self.embedding_model = self._embedding_service  # Mock-compatibility
         self.enabled = False  # Set during _initialize based on actual availability
         self._initialized = False
+    
+    @property
+    def store(self):
+        """Lazy-loaded store property."""
+        if self._store is None and self._vector_store is not None:
+            self._store = self._vector_store
+        return self._store
+    
+    @store.setter
+    def store(self, value):
+        """Allow setting the store (for testing/DI)."""
+        self._store = value
+    
+    @property
+    def embedding_service(self):
+        """Lazy-loaded embedding service property."""
+        if self._embedding_service is None:
+            self._embedding_service = get_embedding_service()
+        return self._embedding_service
 
     async def _initialize(self):
         """Perform actual initialization of vector store and embeddings."""
         try:
-            self.store = ChromaVectorStore()
-            self.collection = self.store
+            # Use injected vector store or create new
+            if self._vector_store is None:
+                self._vector_store = ChromaVectorStore()
+            self._store = self._vector_store
+            self.collection = self._store
         except RuntimeError as e:
             logger.warning(f"ChromaDB unavailable, vector search disabled: {e}")
-            self.store = None
+            self._store = None
+            self._vector_store = None
             self.collection = None
 
         self.enabled = (
             self.settings.enable_vector_search
             and self.embedding_service.is_available
-            and self.store is not None
+            and self._store is not None
         )
+        
         self._initialized = True
-        logger.info(f"SemanticSearchService initialized (enabled={self.enabled})")
+        logger.info(f"SemanticSearchService initialized: enabled={self.enabled}")
 
     async def _ensure_initialized(self):
         """Ensure service is initialized before use."""
@@ -158,8 +200,6 @@ class SemanticSearchService:
         if not self.enabled:
             logger.warning("Vector search disabled, skipping city indexing")
             return 0
-
-        from config.settings import CITY_CONFIG
 
         documents = []
         for city_key, city_data in CITY_CONFIG.items():

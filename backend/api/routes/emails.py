@@ -2,12 +2,15 @@
 Endpoints for sending email notifications.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from pydantic import BaseModel, EmailStr
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 from backend.services.email_service import EmailService, get_email_service
 
 router = APIRouter(prefix="/emails", tags=["Emails"])
+limiter = Limiter(key_func=get_remote_address)
 
 
 class SendCampaignEmailRequest(BaseModel):
@@ -28,15 +31,17 @@ class EmailResponse(BaseModel):
 
 
 @router.post("/campaign-generated", response_model=EmailResponse)
+@limiter.limit("10/minute")
 async def send_campaign_generated_email(
-    request: SendCampaignEmailRequest,
+    request: Request,
+    email_request: SendCampaignEmailRequest,
     email_service: EmailService = Depends(get_email_service),
 ):
     """Send campaign generation confirmation email."""
     result = await email_service.send_campaign_generated(
-        to_email=request.to_email,
-        user_name=request.user_name,
-        campaign_data=request.campaign_data,
+        to_email=email_request.to_email,
+        user_name=email_request.user_name,
+        campaign_data=email_request.campaign_data,
     )
 
     if result:
@@ -49,13 +54,15 @@ async def send_campaign_generated_email(
 
 
 @router.post("/weekly-report", response_model=EmailResponse)
+@limiter.limit("5/minute")
 async def send_weekly_report_email(
-    request: SendWeeklyReportRequest,
+    request: Request,
+    email_request: SendWeeklyReportRequest,
     email_service: EmailService = Depends(get_email_service),
 ):
     """Send weekly campaign performance report."""
     result = await email_service.send_weekly_report(
-        to_email=request.to_email, user_name=request.user_name, stats=request.stats
+        to_email=email_request.to_email, user_name=email_request.user_name, stats=email_request.stats
     )
 
     if result:

@@ -14,7 +14,19 @@ from sqlalchemy import pool
 from alembic import context
 
 # Import our models for autogenerate support
-from backend.services.db_models import Base
+try:
+    from backend.services.db_models import Base
+except Exception as e:
+    import_reason = str(e)
+    if os.getenv("ALEMBIC_SKIP_MODELS"):
+        Base = None
+        # Use print since logging may not be configured yet
+        print(f"[alembic] WARNING: Base import failed, running in schema-less mode: {import_reason}")
+    else:
+        raise RuntimeError(
+            f"Failed to import SQLAlchemy Base: {import_reason}. "
+            "Set ALEMBIC_SKIP_MODELS=1 to skip model import for raw SQL migrations."
+        ) from e
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -24,8 +36,11 @@ config = context.config
 database_url = os.getenv("DATABASE_URL")
 if database_url:
     # Handle Heroku/Render postgres:// vs postgresql:// issue
-    if database_url.startswith("postgres://"):
-        database_url = database_url.replace("postgres://", "postgresql://", 1)
+    if database_url.startswith(("postgres://", "pgsql://")):
+        if database_url.startswith("postgres://"):
+            database_url = database_url.replace("postgres://", "postgresql://", 1)
+        else:
+            database_url = database_url.replace("pgsql://", "postgresql://", 1)
     config.set_main_option("sqlalchemy.url", database_url)
 
 # Interpret the config file for Python logging.

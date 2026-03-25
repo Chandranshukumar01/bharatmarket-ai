@@ -3,18 +3,203 @@
 Monitors services every 30 seconds and automatically heals common failures
 without human intervention. Implements circuit breaker pattern and
 exponential backoff for healing attempts.
+
+2026 AIOps Enhancement: Hierarchical fallback and confidence monitoring.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+import psutil
+import os
+import time
+import gc
+import pickle
+import json
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Dict, Optional
+from typing import Dict, Optional, Any, List, Callable, Union, TypeVar, cast
+from enum import Enum
+from opentelemetry import trace
 
+from backend.services.drift_monitor import drift_monitor
+from backend.services.red_team_agent import red_team
 from backend.services.lazy_loader import loader
+from backend.services.db import get_async_session, get_async_engine
+from backend.services.clients import get_redis_client, clear_redis_cache_global
+from backend.services.db_models import HealIncident
+from sqlalchemy import text
 
+tracer = trace.get_tracer("aiops.self_healing")
 logger = logging.getLogger(__name__)
+
+@dataclass
+class RemediationPolicy:
+    """Policy defining how to handle specific service failures."""
+    service_name: str
+    failure_threshold: int = 3
+    cooldown_seconds: int = 300
+    action: Optional[Callable[[], Any]] = None
+    max_retries: int = 5
+    critical: bool = False
+
+
+# 2026 AIOps Confidence Thresholds
+CONFIDENCE_HIGH = 0.90
+CONFIDENCE_MEDIUM = 0.70
+CONFIDENCE_LOW = 0.50
+
+
+class CircuitBreakerState(Enum):
+    """Circuit breaker states for hierarchical fallback."""
+    CLOSED = "closed"      # Normal operation
+    OPEN = "open"          # Failure threshold exceeded, fallback active
+    HALF_OPEN = "half_open"  # Testing recovery
+
+
+class ConfidenceMonitor:
+    """Monitor LLM output confidence and detect degradation patterns.
+    
+    2026 AIOps Standard: Track confidence scores over time and trigger
+    alerts when confidence drops below operational thresholds.
+    """
+    
+    def __init__(self, window_size: int = 100):
+        self.scores: List[float] = []
+        self.window_size = window_size
+        self.degradation_threshold = 0.15  # 15% drop triggers alert
+    
+    def add_score(self, score: float):
+        """Add confidence score and maintain window."""
+        self.scores.append(score)
+        if len(self.scores) > self.window_size:
+            self.scores.pop(0)
+    
+    def get_average(self) -> float:
+        """Get average confidence over window."""
+        if not self.scores:
+            return 1.0
+        return sum(self.scores) / len(self.scores)
+    
+    def is_degrading(self) -> bool:
+        """Detect confidence degradation pattern."""
+        if len(self.scores) < 10:
+            return False
+        
+        # Compare first half vs second half
+        mid = len(self.scores) // 2
+        first_half = sum(self.scores[:mid]) / mid
+        second_half = sum(self.scores[mid:]) / (len(self.scores) - mid)
+        
+        return (first_half - second_half) > self.degradation_threshold
+    
+    def get_classification(self, score: float) -> str:
+        """Classify confidence level."""
+        if score >= CONFIDENCE_HIGH:
+            return "high"
+        elif score >= CONFIDENCE_MEDIUM:
+            return "medium"
+        elif score >= CONFIDENCE_LOW:
+            return "low"
+        return "critical"
+
+
+class HierarchicalFallbackManager:
+    """Manage hierarchical fallback: Primary -> Secondary -> Rule-based.
+    
+    2026 AIOps Standard: Circuit breaker pattern with automatic fallback
+    when primary service confidence falls below threshold.
+    """
+    
+    # Fallback chain: Gemini Pro -> Flash -> Rule Engine
+    FALLBACK_CHAIN = [
+        {"name": "primary", "model": "gemini-2.5-pro", "provider": "google"},
+        {"name": "secondary", "model": "gemini-2.5-flash", "provider": "google"},
+        {"name": "tertiary", "model": "rule-based", "provider": "internal"},
+    ]
+    
+    def __init__(self):
+        self.current_level = 0
+        self.circuit_states: Dict[str, CircuitBreakerState] = {
+            level["name"]: CircuitBreakerState.CLOSED 
+            for level in self.FALLBACK_CHAIN
+        }
+        self.failure_counts: Dict[str, int] = {}
+        self.failure_threshold = 3
+        self.recovery_timeout = timedelta(minutes=5)
+        self.last_failure: Dict[str, datetime] = {}
+    
+    def get_current_provider(self) -> Dict:
+        """Get current service provider in fallback chain."""
+        return self.FALLBACK_CHAIN[self.current_level]
+    
+    def report_success(self, level: str):
+        """Report success from a service level."""
+        if level in self.failure_counts:
+            self.failure_counts[level] = max(0, self.failure_counts[level] - 1)
+        
+        # If in HALF_OPEN and success, close the circuit
+        if self.circuit_states.get(level) == CircuitBreakerState.HALF_OPEN:
+            self.circuit_states[level] = CircuitBreakerState.CLOSED
+            logger.info(f"Circuit breaker CLOSED for {level}")
+    
+    def report_failure(self, level: str) -> bool:
+        """Report failure from a service level. Returns True if should fallback."""
+        now = datetime.now()
+        self.last_failure[level] = now
+        self.failure_counts[level] = self.failure_counts.get(level, 0) + 1
+        
+        count = self.failure_counts[level]
+        
+        # Check if we should open the circuit
+        if count >= self.failure_threshold:
+            self.circuit_states[level] = CircuitBreakerState.OPEN
+            logger.warning(f"Circuit breaker OPEN for {level} ({count} failures)")
+            return True
+        
+        return False
+    
+    def should_fallback(self, confidence: float) -> bool:
+        """Determine if fallback should be triggered based on confidence."""
+        if confidence < CONFIDENCE_LOW:
+            return True
+        
+        current = self.get_current_provider()["name"]
+        if self.circuit_states.get(current) == CircuitBreakerState.OPEN:
+            return True
+        
+        return False
+    
+    def fallback(self) -> Optional[Dict]:
+        """Execute fallback to next level in chain."""
+        if self.current_level < len(self.FALLBACK_CHAIN) - 1:
+            old_level = self.FALLBACK_CHAIN[self.current_level]["name"]
+            self.current_level += 1
+            new_level = self.FALLBACK_CHAIN[self.current_level]["name"]
+            
+            logger.info(f"FALLBACK: {old_level} -> {new_level}")
+            return self.get_current_provider()
+        
+        logger.error("No more fallback levels available!")
+        return None
+    
+    def reset_circuit(self, level: str):
+        """Manually reset circuit breaker for a level."""
+        self.circuit_states[level] = CircuitBreakerState.CLOSED
+        self.failure_counts[level] = 0
+        if level == self.FALLBACK_CHAIN[0]["name"]:
+            self.current_level = 0
+        logger.info(f"Circuit breaker manually reset for {level}")
+    
+    def get_status(self) -> Dict:
+        """Get full fallback status."""
+        return {
+            "current_level": self.current_level,
+            "current_provider": self.get_current_provider(),
+            "circuit_states": {k: v.value for k, v in self.circuit_states.items()},
+            "failure_counts": self.failure_counts.copy(),
+        }
 
 
 class SelfHealingManager:
@@ -26,11 +211,13 @@ class SelfHealingManager:
     - Redis cache corruption
     - ChromaDB initialization failures
     - Memory pressure
+    - LLM confidence degradation (2026)
 
     Healing Actions:
     - Clear Redis cache
     - Refresh DB connection pool
     - Reinitialize lazy services
+    - Hierarchical fallback (2026)
     - Log incidents for review
     """
 
@@ -42,12 +229,50 @@ class SelfHealingManager:
         self.failure_threshold = 3
         self._running = False
         self._task: Optional[asyncio.Task] = None
+        
+        # 2026 AIOps components
+        self.confidence_monitor = ConfidenceMonitor()
+        self.fallback_manager = HierarchicalFallbackManager()
+        self.drift_monitor = drift_monitor
+        self.red_team = red_team
+        self.last_audit = datetime.now()
+        
+        # 2026 Industrial Enhancements
+        self.policies: Dict[str, RemediationPolicy] = {}
+        self.memory_limit_percent = 85.0
+        self.rca_window = timedelta(minutes=10)
+        self._setup_default_policies()
+
+    def _setup_default_policies(self):
+        """Register default industrial remediation policies."""
+        self.register_policy(RemediationPolicy(
+            service_name="database",
+            action=self._heal_database,
+            critical=True
+        ))
+        self.register_policy(RemediationPolicy(
+            service_name="redis",
+            action=self._heal_redis,
+            critical=True
+        ))
+        self.register_policy(RemediationPolicy(
+            service_name="memory",
+            failure_threshold=1,
+            action=self._heal_memory,
+            critical=True
+        ))
+
+    def register_policy(self, policy: RemediationPolicy):
+        """Register a new remediation policy."""
+        self.policies[policy.service_name] = policy
+        logger.info(f"Registered remediation policy for {policy.service_name}")
 
     async def start(self):
         """Start self-healing monitor."""
         if self._running:
             return
 
+        # Start monitoring loop
         self._running = True
         self._task = asyncio.create_task(self._monitor_loop())
         logger.info(
@@ -57,12 +282,13 @@ class SelfHealingManager:
     async def stop(self):
         """Stop self-healing monitor."""
         self._running = False
-        if self._task:
+        if self._task is not None:
             self._task.cancel()
             try:
                 await self._task
             except asyncio.CancelledError:
                 pass
+            self._task = None
         logger.info("Self-healing monitor stopped")
 
     async def _monitor_loop(self):
@@ -84,16 +310,30 @@ class SelfHealingManager:
 
         # Check Redis health
         await self._check_redis()
+        
+        # Check Memory health (2026 AIOps)
+        await self._check_memory()
 
         # Check lazy-loaded services
         await self._check_lazy_services()
 
+        # 2026 AIOps: Periodic Security Audit (Red-Teaming)
+        if datetime.now() - self.last_audit > timedelta(hours=1):
+            await self._run_security_audit()
+            
+        # 2026 AIOps: Automated RCA analysis
+        await self._analyze_root_causes()
+
     async def _check_database(self):
         """Check and heal database connection issues."""
         try:
-            from backend.db.session_v2 import check_database_health
-
-            is_healthy = await check_database_health()
+            is_healthy = False
+            try:
+                async with get_async_session() as session:
+                    await session.execute(text("SELECT 1"))
+                    is_healthy = True
+            except Exception:
+                pass
 
             if not is_healthy:
                 await self._handle_failure("database", self._heal_database)
@@ -107,27 +347,32 @@ class SelfHealingManager:
     async def _check_redis(self):
         """Check and heal Redis issues."""
         try:
-            from backend.services.clients import get_redis_client
-
-            redis = get_redis_client()
-
-            if redis:
+            redis_client = get_redis_client()
+            if redis_client:
                 try:
-                    redis.ping()
+                    # Use await for 2026 async redis
+                    await redis_client.ping()
                     self._clear_failure("redis")
                 except Exception:
                     await self._handle_failure("redis", self._heal_redis)
         except Exception as e:
             logger.warning(f"Redis health check failed: {e}")
 
+    async def _check_memory(self):
+        """Monitor memory pressure and trigger aggressive clearing if needed."""
+        mem = psutil.virtual_memory()
+        if mem.percent > self.memory_limit_percent:
+            logger.warning(f"HIGH_MEMORY_PRESSURE: {mem.percent}% used. Triggering OOM Guard.")
+            await self._handle_failure("memory", self._heal_memory)
+        else:
+            self._clear_failure("memory")
+
     async def _check_lazy_services(self):
         """Check and heal lazy-loaded services."""
         for service_name in loader._factories.keys():
-            # Only check services that have been initialized
             if service_name in loader._initialized:
                 service = loader._services.get(service_name)
                 if service is None:
-                    # Service was initialized but is None (failed)
                     await self._handle_failure(
                         f"service:{service_name}",
                         lambda: self._heal_service(service_name),
@@ -147,19 +392,51 @@ class SelfHealingManager:
         self.failure_counts[service] = self.failure_counts.get(service, 0) + 1
         count = self.failure_counts[service]
 
-        logger.warning(f"{service} failure {count}/{self.failure_threshold}")
+        # Get threshold from policy or use default
+        policy = self.policies.get(service)
+        threshold = policy.failure_threshold if policy else self.failure_threshold
+
+        logger.warning(f"{service} failure {count}/{threshold}")
 
         # Only heal after threshold reached
-        if count >= self.failure_threshold:
-            logger.info(f"Self-healing {service}...")
-            self.last_heal[service] = now
+        if count >= threshold:
+            with tracer.start_as_current_span("self_healing_action") as span:
+                span.set_attribute("service.name", service)
+                span.set_attribute("failure.count", count)
+                
+                logger.info(f"Self-healing {service}...")
+                self.last_heal[service] = now
 
-            try:
-                await heal_action()
-                self.failure_counts[service] = 0
-                logger.info(f"{service} healed successfully")
-            except Exception as e:
-                logger.error(f"{service} healing failed: {e}")
+                try:
+                    await heal_action()
+                    self.failure_counts[service] = 0
+                    logger.info(f"{service} healed successfully")
+                    await self._persist_incident(service, "heal", True)
+                    span.set_attribute("healing.success", True)
+                except Exception as e:
+                    span.record_exception(e)
+                    span.set_attribute("healing.success", False)
+                    logger.error(f"{service} healing failed: {e}")
+                    await self._persist_incident(service, "heal", False, str(e))
+
+    async def _persist_incident(self, service_name: str, action_taken: str, success: bool, error_message: Optional[str] = None, fallback_level: Optional[str] = None):
+        """Persist self-healing action to database for AIOps audits."""
+        try:
+            from backend.services.db import get_async_session
+            from backend.services.db_models import HealIncident
+            async with get_async_session() as session:
+                incident = HealIncident(
+                    service_name=service_name,
+                    failure_count=self.failure_counts.get(service_name, self.failure_threshold),
+                    action_taken=action_taken,
+                    success=success,
+                    error_message=error_message,
+                    fallback_level=fallback_level
+                )
+                session.add(incident)
+                await session.commit()
+        except Exception as e:
+            logger.error(f"Failed to persist heal incident: {e}")
 
     def _clear_failure(self, service: str):
         """Clear failure count for healthy service."""
@@ -169,8 +446,9 @@ class SelfHealingManager:
     async def _heal_database(self):
         """Heal database by refreshing connection pool."""
         try:
-            from backend.db.session_v2 import engine
+            from backend.services.db import get_async_engine
 
+            engine = get_async_engine()
             if engine:
                 await engine.dispose()
                 logger.info("Database connection pool refreshed")
@@ -181,27 +459,118 @@ class SelfHealingManager:
     async def _heal_redis(self):
         """Heal Redis by clearing cache."""
         try:
-            from backend.services.clients import get_redis_client
+            from backend.services.clients import get_redis_client, clear_redis_cache_global
 
-            redis = get_redis_client()
+            redis_client = get_redis_client()
 
-            if redis:
+            if redis_client:
                 # Clear all cache (aggressive but effective)
-                redis.flushdb()
-                logger.info("Redis cache cleared")
-
-                # Reinitialize Redis client
-                global _redis_client
-                _redis_client = None  # Force reinit on next access
+                await clear_redis_cache_global()
+                logger.info("Redis cache cleared via global handler")
 
         except Exception as e:
             logger.error(f"Redis healing failed: {e}")
             raise
 
     async def _heal_service(self, service_name: str):
-        """Heal a lazy-loaded service by forcing reinit."""
-        loader.reset(service_name)
-        logger.info(f"Service {service_name} marked for re-initialization")
+        """Heal a specific lazy-loaded service."""
+        try:
+            loader.reset(service_name)
+            logger.info(f"Service {service_name} reset for healing")
+        except Exception as e:
+            logger.error(f"Failed to heal service {service_name}: {e}")
+            raise
+
+    async def _heal_memory(self):
+        """Aggressive memory clearing policy."""
+        logger.info("HYPER-INDUSTRIAL_AIOPS: Running Memory Guard...")
+        # 1. Clear Redis cache
+        await self._heal_redis()
+        # 2. Reset lazy services that aren't critical
+        for service in list(loader._initialized):
+            loader.reset(service)
+        # 3. Request GC
+        import gc
+        gc.collect()
+        logger.info("Memory Guard completed. Caches cleared and non-critical services reset.")
+
+    async def _analyze_root_causes(self):
+        """Correlate recent incidents to find root causes (2026 RCA)."""
+        # Logic to correlate incidents within self.rca_window
+        # For now, we'll log summary patterns
+        recent_failures = [s for s, c in self.failure_counts.items() if c > 0]
+        if len(recent_failures) > 1:
+            logger.warning(
+                f"POTENTIAL_CASCADING_FAILURE: Multiple services failing: {recent_failures}. "
+                "Initiating automated RCA correlation..."
+            )
+            # 2026: In a real system, this would query Prometheus/Elastic for cross-service correlation
+            pass
+
+    async def heal_with_fallback(self, service: str, confidence: float) -> bool:
+        """Attempt healing using hierarchical fallback strategy.
+        
+        2026 AIOps: If primary fails, fall back to secondary, then rule-based.
+        
+        Args:
+            service: Service name
+            confidence: Current confidence score
+            
+        Returns:
+            True if healing successful, False otherwise
+        """
+        if self.fallback_manager.should_fallback(confidence):
+            fallback_provider = self.fallback_manager.fallback()
+            if fallback_provider:
+                level = fallback_provider['name']
+                logger.info(
+                    f"Fallback activated for {service}: "
+                    f"using {fallback_provider['model']}"
+                )
+                await self._persist_incident(service, "fallback", True, fallback_level=level)
+                return True
+            else:
+                logger.error(f"No fallback available for {service}")
+                await self._persist_incident(service, "fallback", False, "No fallback available")
+                return False
+        return True
+    
+    def record_confidence(self, score: float):
+        """Record LLM confidence score for monitoring.
+        
+        2026 AIOps: Track confidence over time to detect degradation.
+        """
+        self.confidence_monitor.add_score(score)
+        
+        if self.confidence_monitor.is_degrading():
+            logger.warning("Confidence degradation detected - may trigger fallback")
+    
+    def get_aiops_status(self) -> Dict:
+        """Get 2026 AIOps monitoring status."""
+        return {
+            "confidence": {
+                "average": self.confidence_monitor.get_average(),
+                "current_window": len(self.confidence_monitor.scores),
+                "is_degrading": self.confidence_monitor.is_degrading(),
+            },
+            "fallback": self.fallback_manager.get_status(),
+            "thresholds": {
+                "high": CONFIDENCE_HIGH,
+                "medium": CONFIDENCE_MEDIUM,
+                "low": CONFIDENCE_LOW,
+            },
+        }
+    
+    def reset_circuit_breaker(self, level: str = "primary"):
+        """Manually reset circuit breaker for a service level.
+        
+        2026 AIOps: Allow manual recovery from fallback state.
+        
+        Args:
+            level: Service level to reset (primary, secondary, tertiary)
+        """
+        self.fallback_manager.reset_circuit(level)
+        logger.info(f"Circuit breaker manually reset for {level}")
 
     def get_status(self) -> Dict:
         """Get self-healing status report."""
@@ -215,5 +584,45 @@ class SelfHealingManager:
         }
 
 
+    async def _run_security_audit(self):
+        """Invoke RedTeamAgent to fuzz the system's defenses."""
+        with tracer.start_as_current_span("security_audit") as span:
+            logger.info("HYPER-INDUSTRIAL_AIOPS: Running scheduled security audit...")
+            result = await self.red_team.run_audit_cycle()
+            self.last_audit = datetime.now()
+            
+            span.set_attribute("audit.status", result["status"])
+            span.set_attribute("audit.bypass_rate", result["bypass_rate"])
+            
+            if result["status"] == "vulnerable":
+                span.set_status(trace.Status(trace.StatusCode.ERROR, "Security vulnerability detected"))
+                logger.error(
+                    f"CRITICAL_SECURITY_AUDIT_FAILURE: Bypass Rate={result['bypass_rate']:.2%}. "
+                    "Immediate defensive hardening required!"
+                )
+
+    async def report_prediction_feedback(self, predicted: float, actual: float):
+        """Update drift monitor with real-world feedback."""
+        self.drift_monitor.add_feedback(predicted, actual)
+        drift = self.drift_monitor.detect_drift()
+        
+        if drift["drift_detected"]:
+            logger.warning(
+                f"HYPER-INDUSTRIAL_AIOPS: Drift detected! MAE={drift['mae']}. "
+                "Triggering proactive model review."
+            )
+            # 2026 Standard: Automatic fallback on drift
+            if drift["mae"] > 0.5:
+                logger.error("CRITICAL_DRIFT: Forcing fallback to secondary model.")
+                self.fallback_manager.fallback()
+
 # Global instance
 self_healing_manager = SelfHealingManager()
+
+_self_healing: Optional[SelfHealingManager] = None
+
+def get_self_healing() -> SelfHealingManager:
+    global _self_healing
+    if _self_healing is None:
+        _self_healing = SelfHealingManager()
+    return _self_healing

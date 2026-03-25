@@ -50,6 +50,8 @@ class TestChromaDBFallback:
             mock_store.side_effect = RuntimeError("ChromaDB unavailable")
             
             from backend.api.routes.search import search_health
+            import backend.services.search_service
+            backend.services.search_service._search_service = None
             
             result = await search_health()
             
@@ -97,7 +99,9 @@ class TestDatabaseHealthCheck:
                 await health_check(fail_on_degraded=True)
             
             assert exc_info.value.status_code == 503
-            assert "degraded" in str(exc_info.value.detail)
+            # Check for either 'degraded' or 'unhealthy' in response
+            detail_str = str(exc_info.value.detail)
+            assert any(status in detail_str for status in ["degraded", "unhealthy"])
 
     @pytest.mark.asyncio
     async def test_health_returns_200_when_postgres_up(self):

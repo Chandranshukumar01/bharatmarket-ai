@@ -1,0 +1,42 @@
+name: Smoke Tests
+
+# Quick smoke tests to verify basic functionality
+# Runs on every push for rapid feedback
+# Uses: @test-runner-validator, @micro-bug-hunter
+
+on:
+  push:
+    branches: [main, develop, 'feature/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      
+      - name: Run smoke tests
+        run: |
+          pytest -m smoke -v --tb=short
+        env:
+          TEST_MODE: true
+          TEST_AUTH_TOKEN: test-token-smoke
+      
+      - name: Test Summary
+        run: |
+          echo "Smoke tests completed"
+          echo "Basic functionality verified"

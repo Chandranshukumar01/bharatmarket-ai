@@ -274,7 +274,30 @@ Data Lake: ClickHouse (analytics)
 | **Retry with Backoff** | External API fails → 3 retries | Exponential backoff |
 | **Graceful Degradation** | AI model down → Template fallback | Static templates |
 | **Health Checks** | `/health` monitors all deps | Auto-restart on fail |
+| **Hardened Singleflight** | Generation-aware coalescing | Anti-stampede (5ms window) |
+| **Batch Worker Groups** | AnyIO TaskGroups + Semaphores | Concurrency control (max_workers) |
+| **Semantic Deduplication**| Regex-based canonicalization | Paraphrase coalescing |
 | **Database Failover** | Primary down → Read replica promoted | 30s RTO |
+
+---
+
+## 🧩 Concurrency Design Patterns (2026)
+
+### 1. AsyncSingleflight (Anti-Stampede)
+Prevents "Thundering Herd" problems by ensuring only one execution of a slow function (e.g., AI prediction) happens for a given key in a short window.
+- **Generation-Aware**: New requests within a 5ms "burst window" are coalesced even if they arrive slightly after the first one started.
+- **AnyIO Native**: Uses `anyio.Lock` and `anyio.Event` for high-performance, cross-backend synchronization.
+
+### 2. BatchProcessor (Concurrent Workers)
+High-throughput processing of independent tasks using AnyIO Task Groups.
+- **Semaphore Control**: Limits the number of concurrent active workers to prevent resource exhaustion.
+- **Thread Offloading**: Automatically offloads synchronous functions to worker threads using `anyio.to_thread`.
+- **Exponential Backoff**: Industrial-grade retry logic for transient failures (e.g., API 429s).
+
+### 3. Semantic Prediction Cache
+Combines L1/L2 caching with fuzzy matching for paraphrased queries.
+- **Deep Canonicalization**: Strips filler words ("in", "the") and non-alphanumeric chars to merge "Diwali Jaipur" and "Diwali in Jaipur" into a single cache key.
+- **Redis Decoupling**: Maintains an in-memory semantic index that works even during L2 (Redis) outages.
 
 ---
 

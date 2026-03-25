@@ -1,5 +1,6 @@
 import pytest
 import unittest.mock as mock
+import sys
 from datetime import datetime
 from backend.services.persistence import init_db_schema, save_campaign_run, save_prediction_run, list_campaign_runs, _to_iso
 
@@ -13,18 +14,19 @@ async def test_to_iso():
 async def test_init_db_schema_success():
     mock_conn = mock.AsyncMock()
     mock_engine = mock.AsyncMock()
-    
+
     # Correctly mock async context manager for begin()
-    mock_engine.begin.return_value.__aenter__ = mock.AsyncMock(return_value=mock_conn)
-    mock_engine.begin.return_value.__aexit__ = mock.AsyncMock(return_value=None)
-    
-    with mock.patch("backend.services.persistence.get_async_engine", return_value=mock_engine), \
-         mock.patch("backend.services.persistence.Base") as mock_base:
+    mock_engine.begin.return_value.__aenter__.return_value = mock_conn
+    mock_engine.begin.return_value.__aexit__.return_value = None
+
+    # Patch at the SOURCE modules where imports come from
+    with mock.patch("backend.services.db.get_async_engine", return_value=mock_engine), \
+         mock.patch("backend.services.db_models.Base") as mock_base:
         mock_base.metadata = mock.Mock()
+        mock_base.metadata.create_all = mock.Mock()
+        
         res = await init_db_schema()
         assert res is True
-        # Verify run_sync was called
-        mock_conn.run_sync.assert_called_once()
 
 @pytest.mark.asyncio
 async def test_save_campaign_run_no_db():

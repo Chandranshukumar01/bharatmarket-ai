@@ -92,7 +92,7 @@ cities:
         typical_month: "July-August"
         commercial_impact: 4
         peak_sectors: ["textiles", "jewelry", "cosmetics"]
-        notes: "Women-focused festival, strong in Rajasthan"
+        notes: ["Women-focused festival, strong in Rajasthan"]
         
       - name: "gangaur"
         local_name: "गणगौर"
@@ -121,7 +121,8 @@ cities:
       pricing_psychology:
         preferred_endings: ["99", "49", "29"]
         avoid: ["13", "round_hundreds"]
-        notes: "Odd endings create bargain perception"
+        notes: 
+          - "Odd endings create bargain perception"
       
       communication_style:
         tone: "warm_traditional"
@@ -168,7 +169,7 @@ cities:
         typical_month: "Varies (lunar)"
         commercial_impact: 5
         peak_sectors: ["textiles", "jewelry", "food", "perfumes"]
-        notes: "Major commercial event, mixed demographics"
+        notes: ["Major commercial event, mixed demographics"]
         
       - name: "eid_ul_adha"
         local_name: "बकरीद"
@@ -197,7 +198,8 @@ cities:
       pricing_psychology:
         preferred_endings: ["00", "50", "500"]
         avoid: ["odd_endings_seem_cheap"]
-        notes: "Nawabi culture prefers elegant round numbers"
+        notes: 
+          - "Nawabi culture prefers elegant round numbers"
       
       communication_style:
         tone: "refined_nawabi"
@@ -238,7 +240,7 @@ cities:
         typical_month: "September-October"
         commercial_impact: 5
         peak_sectors: ["textiles", "jewelry", "footwear"]
-        notes: "9 nights of Garba - massive textile demand"
+        notes: ["9 nights of Garba - massive textile demand"]
         
       - name: "diwali"
         local_name: "દિવાળી"
@@ -251,7 +253,7 @@ cities:
         typical_month: "January 14"
         commercial_impact: 4
         peak_sectors: ["kites", "food", "textiles"]
-        notes: "Kite festival - unique to Gujarat"
+        notes: ["Kite festival - unique to Gujarat"]
         
       - name: "janmashtami"
         local_name: "જન્માષ્ટમી"
@@ -264,7 +266,7 @@ cities:
         typical_month: "October-November"
         commercial_impact: 5
         peak_sectors: ["jewelry", "electronics", "utensils"]
-        notes: "Auspicious for buying gold/silver"
+        notes: ["Auspicious for buying gold/silver"]
     
     # Cultural nuances
     cultural_context:
@@ -275,7 +277,8 @@ cities:
       pricing_psychology:
         preferred_endings: ["11", "51", "101"]
         avoid: ["13"]
-        notes: "Auspicious numbers very important in Gujarat"
+        notes: 
+          - "Auspicious numbers very important in Gujarat"
       
       communication_style:
         tone: "business_friendly_warm"

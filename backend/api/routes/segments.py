@@ -4,6 +4,7 @@ Provides endpoints for segment management and customer grouping.
 
 from typing import List
 from uuid import UUID
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -21,6 +22,7 @@ from backend.services.segmentation_service import (
 )
 
 router = APIRouter(prefix="/segments", tags=["Customer Segmentation"])
+logger = logging.getLogger(__name__)
 
 
 @router.post("/auto", response_model=List[CustomerSegmentResponse])
@@ -44,9 +46,7 @@ async def auto_segment_customers(
         )
         return list(segments)
     except Exception as e:
-        import logging
-
-        logging.getLogger(__name__).exception("Segmentation failed")
+        logger.exception("Segmentation failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Segmentation failed: {str(e)}",

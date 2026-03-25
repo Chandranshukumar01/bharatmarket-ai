@@ -263,12 +263,12 @@ ERRORS_COUNT=$(echo "$TEST_OUT" | grep -oP '\d+ error' | grep -oP '\d+' || echo 
 
 echo "    📊 Results: $PASSED passed | $FAILED failed | $ERRORS_COUNT errors | Coverage: $COVERAGE"
 
-if [ "${COVERAGE_NUM:-0}" -ge 35 ]; then
-  pass "Coverage: $COVERAGE (≥35% threshold)"
-elif [ "${COVERAGE_NUM:-0}" -ge 30 ]; then
-  warn "Coverage: $COVERAGE (above 30% local threshold but below 35% CI threshold)"
+if [ "${COVERAGE_NUM:-0}" -ge 90 ]; then
+  pass "Coverage: $COVERAGE (≥90% threshold)"
+elif [ "${COVERAGE_NUM:-0}" -ge 85 ]; then
+  warn "Coverage: $COVERAGE (above 85% local threshold but below 90% CI threshold)"
 else
-  fail "Coverage: $COVERAGE — BELOW 35% threshold. CI will FAIL."
+  fail "Coverage: $COVERAGE — BELOW 90% threshold. CI will FAIL."
 fi
 
 if [ "${FAILED:-0}" -gt 0 ] || [ "${ERRORS_COUNT:-0}" -gt 0 ]; then

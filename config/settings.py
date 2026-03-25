@@ -22,7 +22,6 @@ class Settings(BaseSettings):
     # Monitoring & Error Tracking
     # ============================================
     sentry_dsn: str = Field(default="", env="SENTRY_DSN")
-    enable_observability: bool = False
     
     # ============================================
     # API Keys
@@ -62,7 +61,7 @@ class Settings(BaseSettings):
     neo4j_user: str = Field(default="neo4j", env="NEO4J_USER")
     neo4j_password: str = Field(default="", env="NEO4J_PASSWORD")
     neo4j_vector_index: str = Field(default="festival_embeddings", env="NEO4J_VECTOR_INDEX")
-    neo4j_vector_dimensions: int = Field(default=64, env="NEO4J_VECTOR_DIMENSIONS")
+    neo4j_vector_dimensions: int = Field(default=768, env="NEO4J_VECTOR_DIMENSIONS")
     neo4j_vector_similarity: str = Field(default="cosine", env="NEO4J_VECTOR_SIMILARITY")
     
     # ============================================
@@ -129,6 +128,14 @@ class Settings(BaseSettings):
     vector_search_hybrid_weight: float = Field(default=0.7, env="VECTOR_SEARCH_HYBRID_WEIGHT")
 
     # ============================================
+    # JWT & Session Security
+    # ============================================
+    jwt_secret_key: str = Field(default="", env="JWT_SECRET_KEY")
+    jwt_algorithm: str = Field(default="HS256", env="JWT_ALGORITHM")
+    jwt_access_token_expire_minutes: int = Field(default=15, env="JWT_ACCESS_TOKEN_EXPIRE_MINUTES")
+    jwt_refresh_token_expire_days: int = Field(default=7, env="JWT_REFRESH_TOKEN_EXPIRE_DAYS")
+
+    # ============================================
     # Security & Rate Limiting
     # ============================================
     api_key: str = Field(default="", env="API_KEY")
@@ -146,12 +153,12 @@ class Settings(BaseSettings):
             "http://localhost:3000",
             "https://localhost:3000",
             "https://bharatmarket-l0tbuanfw-chandranshu-kumars-projects.vercel.app",
-            "https://*.vercel.app",
         ],
         env="CORS_ORIGINS",
     )
     cors_origin_regex: str = Field(
-        default=r"https?://.*",
+        # Keep regex narrowly scoped; explicit hosted origins belong in cors_origins.
+        default=r"^https?://localhost:\d+$",
         env="CORS_ORIGIN_REGEX",
     )
     cors_allow_methods: List[str] = Field(
@@ -168,14 +175,14 @@ class Settings(BaseSettings):
     @classmethod
     def validate_positive_int(cls, v):
         if v is None:
-            return v
+            raise ValueError("Value is required and must be greater than zero")
         try:
             val = int(v)
-            if val < 0:
-                raise ValueError("Value must be positive")
+            if val <= 0:
+                raise ValueError("Value must be greater than zero")
             return val
         except (ValueError, TypeError):
-            return None  # Let default handle it
+            raise ValueError("Invalid positive integer configuration value")
 
     @field_validator("google_api_key", mode="after")
     @classmethod
@@ -298,6 +305,38 @@ BUSINESS_CONFIG = {
         "peak_festivals": ["diwali", "new_year", "independence_day", "republic_day"],
         "marketing_channels": ["whatsapp", "sms", "google_ads", "youtube"],
         "key_emotions": ["upgrade", "gifting", "deals", "aspiration"]
+    },
+    "retail": {
+        "avg_ticket_size": "medium",
+        "purchase_frequency": "high",
+        "festival_sensitivity": "high",
+        "peak_festivals": ["diwali", "holi", "eid", "navratri", "new_year"],
+        "marketing_channels": ["whatsapp", "sms", "instagram", "facebook"],
+        "key_emotions": ["value", "convenience", "family", "savings"],
+    },
+    "food": {
+        "avg_ticket_size": "low",
+        "purchase_frequency": "high",
+        "festival_sensitivity": "high",
+        "peak_festivals": ["diwali", "eid", "navratri", "pongal", "onam"],
+        "marketing_channels": ["whatsapp", "instagram", "google_ads", "sms"],
+        "key_emotions": ["taste", "sharing", "celebration", "freshness"],
+    },
+    "fashion": {
+        "avg_ticket_size": "medium",
+        "purchase_frequency": "medium",
+        "festival_sensitivity": "high",
+        "peak_festivals": ["diwali", "eid", "navratri", "wedding_season"],
+        "marketing_channels": ["instagram", "whatsapp", "facebook", "youtube"],
+        "key_emotions": ["style", "confidence", "identity", "trend"],
+    },
+    "decor": {
+        "avg_ticket_size": "medium",
+        "purchase_frequency": "low",
+        "festival_sensitivity": "very_high",
+        "peak_festivals": ["diwali", "navratri", "wedding_season", "new_year"],
+        "marketing_channels": ["instagram", "whatsapp", "pinterest", "facebook"],
+        "key_emotions": ["beauty", "warmth", "tradition", "occasion"],
     }
 }
 
@@ -329,7 +368,7 @@ LANGUAGE_CONFIG = {
     "tamil": {
         "code": "ta",
         "script": "Tamil",
-        "coverage": [],  # Future expansion
+        "coverage": ["mumbai"],
         "indicbert_support": True,
         "marketing_tone": {
             "formal": "நீங்கள் (neengal)",

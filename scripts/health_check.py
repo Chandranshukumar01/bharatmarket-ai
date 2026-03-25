@@ -20,6 +20,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -69,7 +70,7 @@ class HealthChecker:
         """Check API health endpoint."""
         start = time.time()
         try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(5.0, connect=2.0)) as client:
                 response = await client.get(f"{self.api_url}/health/ready")
                 elapsed = (time.time() - start) * 1000
 
@@ -168,12 +169,19 @@ class HealthChecker:
                     details={"reason": "Redis not configured"},
                 )
 
-            client.ping()
+            # Run sync ping with timeout so health check can't hang indefinitely.
+            await asyncio.wait_for(asyncio.to_thread(client.ping), timeout=3.0)
             elapsed = (time.time() - start) * 1000
             return CheckResult(
                 name="redis",
                 status="pass",
                 response_time_ms=round(elapsed, 2),
+            )
+        except asyncio.TimeoutError:
+            return CheckResult(
+                name="redis",
+                status="fail",
+                error="Redis ping timeout (>3s)",
             )
         except Exception as e:
             return CheckResult(
@@ -195,14 +203,22 @@ class HealthChecker:
                     details={"reason": "Neo4j not configured"},
                 )
 
-            with driver.session() as session:
-                session.run("RETURN 1").single()
+            def _neo4j_probe() -> None:
+                with driver.session() as session:
+                    session.run("RETURN 1").single()
+            await asyncio.wait_for(asyncio.to_thread(_neo4j_probe), timeout=3.0)
 
             elapsed = (time.time() - start) * 1000
             return CheckResult(
                 name="neo4j",
                 status="pass",
                 response_time_ms=round(elapsed, 2),
+            )
+        except asyncio.TimeoutError:
+            return CheckResult(
+                name="neo4j",
+                status="skip",
+                details={"reason": "Connection timeout (>3s)"},
             )
         except Exception as e:
             return CheckResult(
@@ -320,7 +336,7 @@ class HealthChecker:
             settings = get_settings()
             cors_origins = settings.cors_origins
 
-            async with httpx.AsyncClient(timeout=5.0) as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(5.0, connect=2.0)) as client:
                 # Test preflight
                 response = await client.options(
                     f"{self.api_url}/api/v1/health",
@@ -470,7 +486,6 @@ class HealthChecker:
                 r"token\s*=\s*['\"][\w-]+",
             ]
 
-            import re
             leaks = 0
             log_content = log_file.read_text()
 
@@ -495,7 +510,7 @@ class HealthChecker:
         """Check API response time (p95 over 10 requests)."""
         times = []
         try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(5.0, connect=2.0)) as client:
                 for _ in range(10):
                     start = time.time()
                     await client.get(f"{self.api_url}/health/live")

@@ -52,7 +52,7 @@ jobs:
         id: mypy
         continue-on-error: true
         run: |
-          mypy backend/ --ignore-missing-imports --json > mypy-hybrid.json || true
+          mypy backend/ --ignore-missing-imports --json > mypy-hybrid.json
           echo "mypy_exit=$?" >> $GITHUB_OUTPUT
 
       - name: Upload Tool Reports

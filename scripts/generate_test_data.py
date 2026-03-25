@@ -8,7 +8,7 @@ Day 3: Statistical Significance & Portfolio Case Study
 
 import asyncio
 import httpx
-import random
+import secrets
 from datetime import datetime
 
 API_URL = "http://localhost:8000/api/v1"
@@ -21,11 +21,11 @@ BUDGETS = [25000, 50000, 75000, 100000, 150000, 200000]
 async def generate_campaign(client: httpx.AsyncClient, index: int) -> dict:
     """Generate one campaign with random parameters."""
     
-    # Random selection
-    city = random.choice(CITIES)
-    business = random.choice(BUSINESS_TYPES)
-    festival = random.choice(FESTIVALS)
-    budget = random.choice(BUDGETS)
+    # Random selection using cryptographically secure random
+    city = secrets.choice(CITIES)
+    business = secrets.choice(BUSINESS_TYPES)
+    festival = secrets.choice(FESTIVALS)
+    budget = secrets.choice(BUDGETS)
     
     # Generate campaign
     response = await client.post(
@@ -66,21 +66,25 @@ async def simulate_outcome(client: httpx.AsyncClient, campaign: dict, index: int
     variant = campaign["variant"]
     
     # Simulate different performance by variant (to create spread)
+    # Use secrets for seeding to maintain security even in test data
+    import random
+    rng = random.Random(secrets.randbits(128))  # Securely seeded
+    
     base_roas = {
-        "basic": random.uniform(1.0, 1.8),           # Lower performance
-        "cultural_deep": random.uniform(1.8, 3.0),   # Higher performance (winner)
-        "competitive_urgency": random.uniform(1.5, 2.5)  # Medium
+        "basic": rng.uniform(1.0, 1.8),           # Lower performance
+        "cultural_deep": rng.uniform(1.8, 3.0),   # Higher performance (winner)
+        "competitive_urgency": rng.uniform(1.5, 2.5)  # Medium
     }.get(variant, 1.5)
     
-    # Add noise
-    roas = base_roas * random.uniform(0.8, 1.2)
-    spend = campaign["budget"] * random.uniform(0.8, 1.0)  # 80-100% of budget spent
+    # Add noise using securely seeded RNG
+    roas = base_roas * rng.uniform(0.8, 1.2)
+    spend = campaign["budget"] * rng.uniform(0.8, 1.0)  # 80-100% of budget spent
     revenue = spend * roas
-    conversions = int(revenue / random.uniform(2000, 5000))  # ₹2K-5K per conversion
+    conversions = int(revenue / rng.uniform(2000, 5000))  # ₹2K-5K per conversion
     
     # Impressions/clicks based on spend
     impressions = int(spend / 5)  # ₹5 per impression
-    clicks = int(impressions * random.uniform(0.015, 0.035))  # 1.5-3.5% CTR
+    clicks = int(impressions * rng.uniform(0.015, 0.035))  # 1.5-3.5% CTR
     
     outcome = {
         "impressions": impressions,
@@ -88,7 +92,7 @@ async def simulate_outcome(client: httpx.AsyncClient, campaign: dict, index: int
         "conversions": max(conversions, 1),
         "revenue": round(revenue, 2),
         "spend": round(spend, 2),
-        "channel": random.choice(["whatsapp", "sms", "email"]),
+        "channel": secrets.choice(["whatsapp", "sms", "email"]),
         "city": campaign["city"]
     }
     

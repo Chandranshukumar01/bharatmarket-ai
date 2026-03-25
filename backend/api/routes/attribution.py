@@ -1,6 +1,6 @@
 """Revenue Attribution API Routes."""
 
-from typing import Any
+from typing import Any, Dict, List
 from fastapi import APIRouter, Depends, HTTPException
 
 from backend.services.attribution_service import (
@@ -48,8 +48,8 @@ async def get_journey_sankey(
     if not journey:
         raise HTTPException(status_code=404, detail="Customer journey not found")
 
-    nodes: list[dict[str, Any]] = []
-    links: list[dict[str, Any]] = []
+    nodes: List[Dict[str, Any]] = []
+    links: List[Dict[str, Any]] = []
 
     # Process touchpoints
     for i, t in enumerate(journey["touchpoints"]):

@@ -73,3 +73,30 @@ class BharatMarketUser(HttpUser):
                 response.success()  # Rate limit is expected behavior
             else:
                 response.failure(f"Campaign generation failed: {response.status_code}")
+
+    @task(3)
+    def list_segments(self):
+        """List segments (medium frequency)."""
+        with self.client.get(
+            "/api/v1/segments/",
+            catch_response=True
+        ) as response:
+            if response.status_code in (200, 401):
+                response.success()
+            else:
+                response.failure(f"List segments failed: {response.status_code}")
+
+    @task(1)
+    def auto_segment(self):
+        """Heavy endpoint: Trigger auto-segmentation."""
+        with self.client.post(
+            "/api/v1/segments/auto",
+            json={"force_recalculation": False},
+            catch_response=True
+        ) as response:
+            if response.status_code in (200, 401, 500):
+                # We accept 401 (auth) and 500 (demo DB constraints) during load test
+                # but want to measure latency.
+                response.success()
+            else:
+                response.failure(f"Auto-segment failed: {response.status_code}")

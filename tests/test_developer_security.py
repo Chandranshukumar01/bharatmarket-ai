@@ -1,9 +1,13 @@
 """Unit tests for developer.py SDK generation security."""
 
 import pytest
+
+# Mark all tests in this file as unit tests
+pytestmark = [pytest.mark.unit, pytest.mark.security]
+
 from fastapi.testclient import TestClient
 from fastapi import FastAPI
-from backend.api.developer import router
+from backend.api.routes.developer import router
 
 app = FastAPI()
 app.include_router(router)

@@ -15,7 +15,8 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
-
+import os
+import yaml
 
 logger = logging.getLogger(__name__)
 
@@ -93,42 +94,82 @@ class IndianMarketCalendar:
         ),  # 120% boost
     }
 
+    @classmethod
+    def _load_cities_from_config(cls) -> Dict[str, CityData]:
+        """Load cities from external YAML config file if available."""
+        config_path = os.environ.get("CITIES_CONFIG_PATH", "config/cities.yaml")
+        
+        if os.path.exists(config_path):
+            try:
+                with open(config_path, 'r', encoding='utf-8') as f:
+                    config = yaml.safe_load(f)
+                
+                cities = {}
+                for key, data in config.get("cities", {}).items():
+                    cities[key] = CityData(
+                        name=data["name"],
+                        tier=data["tier"],
+                        multiplier=data["multiplier"],
+                        festivals=data["festivals"],
+                    )
+                
+                if cities:
+                    logger.info(f"Loaded {len(cities)} cities from {config_path}")
+                    return cities
+            except Exception as e:
+                logger.warning(f"Failed to load cities from config: {e}, using defaults")
+        
+        return cls._get_default_cities()
+    
+    @classmethod
+    def _get_default_cities(cls) -> Dict[str, CityData]:
+        """Return default hardcoded cities as fallback."""
+        return {
+            "mumbai": CityData(
+                name="Mumbai",
+                tier=1,
+                multiplier=1.3,
+                festivals=["diwali", "holi", "eid", "christmas"],
+            ),
+            "delhi": CityData(
+                name="Delhi", tier=1, multiplier=1.2, festivals=["diwali", "holi", "eid"]
+            ),
+            "bangalore": CityData(
+                name="Bangalore",
+                tier=1,
+                multiplier=1.25,
+                festivals=["diwali", "holi", "pongal", "christmas"],
+            ),
+            "chennai": CityData(
+                name="Chennai", tier=2, multiplier=1.0, festivals=["diwali", "pongal"]
+            ),
+            "hyderabad": CityData(
+                name="Hyderabad",
+                tier=2,
+                multiplier=1.1,
+                festivals=["diwali", "holi", "eid"],
+            ),
+            "pune": CityData(
+                name="Pune", tier=2, multiplier=1.05, festivals=["diwali", "holi"]
+            ),
+            "kolkata": CityData(
+                name="Kolkata", tier=2, multiplier=0.95, festivals=["diwali", "durga_puja"]
+            ),
+            "ahmedabad": CityData(
+                name="Ahmedabad", tier=3, multiplier=0.9, festivals=["diwali", "holi"]
+            ),
+        }
+    
+    @classmethod
+    def get_cities(cls) -> Dict[str, CityData]:
+        """Get cities, loading from config if available."""
+        if not hasattr(cls, '_cities_cache'):
+            cls._cities_cache = cls._load_cities_from_config()
+        return cls._cities_cache
+
     # Regional multipliers (city tier + cultural factors)
-    CITIES: Dict[str, CityData] = {
-        "mumbai": CityData(
-            name="Mumbai",
-            tier=1,
-            multiplier=1.3,
-            festivals=["diwali", "holi", "eid", "christmas"],
-        ),
-        "delhi": CityData(
-            name="Delhi", tier=1, multiplier=1.2, festivals=["diwali", "holi", "eid"]
-        ),
-        "bangalore": CityData(
-            name="Bangalore",
-            tier=1,
-            multiplier=1.25,
-            festivals=["diwali", "holi", "pongal", "christmas"],
-        ),
-        "chennai": CityData(
-            name="Chennai", tier=2, multiplier=1.0, festivals=["diwali", "pongal"]
-        ),
-        "hyderabad": CityData(
-            name="Hyderabad",
-            tier=2,
-            multiplier=1.1,
-            festivals=["diwali", "holi", "eid"],
-        ),
-        "pune": CityData(
-            name="Pune", tier=2, multiplier=1.05, festivals=["diwali", "holi"]
-        ),
-        "kolkata": CityData(
-            name="Kolkata", tier=2, multiplier=0.95, festivals=["diwali", "durga_puja"]
-        ),
-        "ahmedabad": CityData(
-            name="Ahmedabad", tier=3, multiplier=0.9, festivals=["diwali", "holi"]
-        ),
-    }
+    # Now loaded dynamically via get_cities() method
+    CITIES: Dict[str, CityData] = property(get_cities)  # type: ignore
 
     # Business type seasonality multipliers
     BUSINESS_SEASONALITY: Dict[str, Dict[str, float]] = {

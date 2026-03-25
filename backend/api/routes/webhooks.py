@@ -2,16 +2,52 @@
 Endpoints for managing webhooks and testing webhook delivery.
 """
 
+import hashlib
+import hmac
+import json
+import logging
+import time
+import uuid
 from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, HttpUrl
 
+from backend.services.db import get_async_session
 from backend.services.webhook_service import WebhookService, get_webhook_service
+from backend.services.order_service import OrderService, get_order_service
+from backend.api.dependencies import get_current_user
 from config.settings import get_settings
 
 router = APIRouter(tags=["Webhooks"])
 settings = get_settings()
+logger = logging.getLogger(__name__)
+_REPLAY_WINDOW_SECONDS = 300
+_MAX_REPLAY_KEYS = 10000
+_webhook_replay_cache: Dict[str, float] = {}
+
+
+def _prune_replay_cache(now_ts: float) -> None:
+    """Bound replay cache memory and drop expired keys."""
+    expired = [k for k, expiry in _webhook_replay_cache.items() if expiry <= now_ts]
+    for key in expired:
+        _webhook_replay_cache.pop(key, None)
+    if len(_webhook_replay_cache) > _MAX_REPLAY_KEYS:
+        # Drop oldest-expiring keys first to keep memory bounded.
+        overflow = len(_webhook_replay_cache) - _MAX_REPLAY_KEYS
+        for key, _ in sorted(_webhook_replay_cache.items(), key=lambda item: item[1])[:overflow]:
+            _webhook_replay_cache.pop(key, None)
+
+
+def _check_and_store_replay_key(replay_key: str) -> bool:
+    """Return True if replay detected, else store key and return False."""
+    now_ts = time.time()
+    _prune_replay_cache(now_ts)
+    expiry = _webhook_replay_cache.get(replay_key)
+    if expiry and expiry > now_ts:
+        return True
+    _webhook_replay_cache[replay_key] = now_ts + _REPLAY_WINDOW_SECONDS
+    return False
 
 
 class WebhookRequest(BaseModel):
@@ -119,9 +155,6 @@ async def get_webhook_service_status(
 @router.post("/test")
 async def test_webhook_endpoint(payload: Dict[str, Any], event: str = "webhook.test"):
     """Test endpoint that logs received webhooks."""
-    import logging
-
-    logger = logging.getLogger(__name__)
     logger.info(f"Test webhook received - Event: {event}, Payload: {payload}")
     return {"received": True, "event": event, "timestamp": payload.get("timestamp")}
 
@@ -130,7 +163,6 @@ async def test_webhook_endpoint(payload: Dict[str, Any], event: str = "webhook.t
 async def receive_webhook(
     integration: str,
     request: Request,
-    payload: Dict[str, Any],
     event: str = "webhook.received",
 ):
     """Receive incoming webhooks from external integrations.
@@ -140,9 +172,48 @@ async def receive_webhook(
     - zapier: Zapier webhooks
     - make: Make.com webhooks
     """
-    import logging
+    raw_body = await request.body()
+    try:
+        payload = json.loads(raw_body.decode("utf-8")) if raw_body else {}
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload") from exc
 
-    logger = logging.getLogger(__name__)
+    # Security: Verify Standard Webhooks (Zapier, Make) with HMAC-SHA256 (2026 Spec)
+    if integration != "resend":
+        if not settings.webhook_secret:
+            logger.error("Webhook secret is not configured in environment")
+            raise HTTPException(status_code=503, detail="Webhook authentication not configured")
+
+        sig_header = request.headers.get("x-webhook-signature")
+        ts_header = request.headers.get("x-webhook-timestamp")
+        delivery_id = request.headers.get("x-webhook-id")
+        
+        if not sig_header or not ts_header:
+            logger.warning(f"Unsigned webhook received for {integration} integration")
+            raise HTTPException(status_code=401, detail="Missing signature headers (StandardWebhooks format expected)")
+        else:
+            try:
+                ts = int(ts_header)
+                if abs(time.time() - ts) > 300: # 5 minute replay window
+                    raise HTTPException(status_code=401, detail="Webhook timestamp out of bounds (Replay Attack Prevention)")
+            except ValueError:
+                raise HTTPException(status_code=401, detail="Invalid timestamp format")
+            webhook_service = get_webhook_service()
+            raw_payload = raw_body.decode("utf-8", errors="ignore")
+            expected_sig = hmac.new(
+                settings.webhook_secret.encode(),
+                raw_payload.encode(),
+                hashlib.sha256,
+            ).hexdigest()
+            if not (
+                webhook_service.verify_webhook_signature(raw_payload, sig_header)
+                or hmac.compare_digest(expected_sig, sig_header.strip())
+            ):
+                raise HTTPException(status_code=401, detail="Invalid webhook signature")
+            replay_material = delivery_id or hashlib.sha256(f"{integration}:{ts_header}:{sig_header}".encode()).hexdigest()
+            replay_key = f"{integration}:{replay_material}"
+            if _check_and_store_replay_key(replay_key):
+                raise HTTPException(status_code=409, detail="Duplicate webhook delivery detected")
 
     # Security: Verify Resend Signature using official Svix library
     if integration == "resend" and settings.resend_signing_secret:
@@ -161,12 +232,9 @@ async def receive_webhook(
                 # Create webhook verifier with Resend signing secret
                 wh = Webhook(settings.resend_signing_secret)
 
-                # Get raw body bytes
-                body = await request.body()
-
                 # Verify signature
                 wh.verify(
-                    body,
+                    raw_body,
                     {
                         "svix-id": svix_id or "",
                         "svix-timestamp": svix_timestamp or "",
@@ -182,8 +250,14 @@ async def receive_webhook(
                     now = int(time.time())
                     if abs(now - timestamp) > 300:  # 5 minutes
                         raise HTTPException(status_code=401, detail="Timestamp too old")
+                replay_material = svix_id or hashlib.sha256(
+                    f"{integration}:{svix_timestamp or ''}:{svix_signature}".encode()
+                ).hexdigest()
+                replay_key = f"{integration}:{replay_material}"
+                if _check_and_store_replay_key(replay_key):
+                    raise HTTPException(status_code=409, detail="Duplicate webhook delivery detected")
 
-                logger.info("Resend webhook signature verified", svix_id=svix_id)
+                logger.info("Resend webhook signature verified", extra={"svix_id": svix_id})
 
             except Exception as e:
                 logger.error(f"Webhook signature verification failed: {e}")
@@ -196,12 +270,28 @@ async def receive_webhook(
         # Handle Resend/Svix payload format
         email_id = payload.get("data", {}).get("email_id")
         created_at = payload.get("created_at")
-        logger.info(f"Resend Email Event: {event}", email_id=email_id, time=created_at)
+        logger.info(f"Resend Email Event: {event}", extra={"email_id": email_id, "time": created_at})
 
     elif integration == "zapier":
         pass
     elif integration == "make":
         pass
+    elif integration == "order":
+        # Handle order ingestion
+        customer_id = payload.get("customer_id")
+        business_id = payload.get("business_id")
+        amount = payload.get("amount")
+        
+        if customer_id and business_id and amount:
+            async with get_async_session() as db:
+                order_service = OrderService(db)
+                await order_service.record_order(
+                    business_id=uuid.UUID(str(business_id)),
+                    customer_id=uuid.UUID(str(customer_id)),
+                    amount=float(amount),
+                    discount_amount=float(payload.get("discount_amount", 0.0))
+                )
+            logger.info(f"Order ingested via webhook for customer {customer_id}")
 
     return {
         "received": True,
@@ -210,12 +300,38 @@ async def receive_webhook(
         "processed": True,
     }
 
+@router.post("/order")
+async def ingest_order_direct(
+    payload: Dict[str, Any],
+    user_id: str = Depends(get_current_user),
+    order_service: OrderService = Depends(get_order_service),
+):
+    """Direct order ingestion endpoint for external systems."""
+    customer_id = payload.get("customer_id")
+    business_id = payload.get("business_id")
+    amount = payload.get("amount")
+
+    if not all([customer_id, business_id, amount]):
+        raise HTTPException(status_code=400, detail="Missing customer_id, business_id, or amount")
+
+    import uuid
+    order = await order_service.record_order(
+        business_id=uuid.UUID(str(business_id)),
+        customer_id=uuid.UUID(str(customer_id)),
+        amount=float(amount),
+        discount_amount=float(payload.get("discount_amount", 0.0))
+    )
+
+    if not order:
+        raise HTTPException(status_code=500, detail="Failed to record order")
+
+    return {"success": True, "order_id": str(order.id)}
+
 
 # Alias for /receive/resend for backward compatibility with tests
 @router.post("/resend")
 async def resend_webhook(
     request: Request,
-    payload: Dict[str, Any],
 ):
     """Receive Resend webhooks (alias for /receive/resend).
     
@@ -224,6 +340,5 @@ async def resend_webhook(
     return await receive_webhook(
         integration="resend",
         request=request,
-        payload=payload,
-        event=payload.get("event", "email.delivered")
+        event="email.delivered",
     )

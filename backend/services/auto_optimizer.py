@@ -4,15 +4,23 @@ Automatically analyzes campaign performance and applies optimizations
 based on trend analysis and machine learning insights.
 
 Day 15: Competitive Moat - Self-optimizing campaigns that improve over time.
+
+Industrial-grade implementation with Transactional Outbox pattern for
+distributed consistency between database and external systems.
 """
 
 from __future__ import annotations
 
 import asyncio
+import json
+from sqlalchemy import func, select  # type: ignore
 import logging
+import random
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional
+from backend.services.db import get_async_session
 
 import numpy as np
 
@@ -173,6 +181,12 @@ class AutoOptimizer:
 
         logger.info("Auto-Optimizer initialized")
 
+    def reset_state(self):
+        """Resets optimization history and status for industrial test isolation."""
+        self.optimization_history.clear()
+        self.running = False
+        logger.info("AUTO_OPTIMIZER_RESET: State and history cleared.")
+
     async def start(self):
         """Start the auto-optimizer background loop."""
         if self.running:
@@ -205,28 +219,225 @@ class AutoOptimizer:
                 logger.error(f"Auto-optimizer cycle error: {e}")
                 await asyncio.sleep(300)  # 5 min retry
 
+    async def _apply_optimization_change(
+        self,
+        campaign_id: int,
+        target_roas: float,
+        budget: float,
+        reason: str,
+        session=None
+    ) -> bool:
+        """Apply and persist optimization change with Transactional Outbox pattern.
+        
+        Industrial-grade implementation (P0-003 FIX):
+        - Uses Transactional Outbox for atomic consistency
+        - Database transaction includes both update and outbox write
+        - Async relay process guarantees eventual consistency with Redis/persistence
+        - No orphaned records on DB failure
+        
+        Args:
+            campaign_id: Campaign to optimize
+            target_roas: Target ROAS value
+            budget: New budget value
+            reason: Optimization reason for audit trail
+            session: Optional existing DB session (for transaction sharing)
+            
+        Returns:
+            bool: True if successfully recorded, False otherwise
+        """
+        from backend.services.db import get_async_session
+        from backend.services.db_models import CampaignRun, OptimizationOutbox
+        from sqlalchemy import select, update
+        
+        # Use provided session or create new one
+        if session is not None:
+            return await self._execute_optimization_transaction(
+                campaign_id, target_roas, budget, reason, session
+            )
+        
+        # Create new session for standalone transaction
+        try:
+            async with get_async_session() as session:
+                if not session:
+                    logger.error("Database session unavailable for optimization")
+                    return False
+                
+                return await self._execute_optimization_transaction(
+                    campaign_id, target_roas, budget, reason, session
+                )
+        except Exception as e:
+            logger.error(f"Optimization transaction failed for {campaign_id}: {e}")
+            return False
+    
+    async def _execute_optimization_transaction(
+        self,
+        campaign_id: int,
+        target_roas: float,
+        budget: float,
+        reason: str,
+        session
+    ) -> bool:
+        """Execute optimization within existing database transaction."""
+        from backend.services.db_models import CampaignRun, OptimizationOutbox
+        from sqlalchemy import select, update
+        
+        try:
+            # 1. Fetch current values for delta check
+            stmt = select(CampaignRun).where(CampaignRun.id == campaign_id)
+            res = await session.execute(stmt)
+            current = res.scalar()
+            
+            if not current: 
+                logger.warning(f"Campaign {campaign_id} not found for optimization.")
+                return False
+            
+            old_roas = current.expected_roi
+            old_budget = current.budget
+            
+            # 2. Circuit Breaker: Safety rail for >20% budget increase
+            risk_score = 0.1
+            needs_manual = False
+            if budget > old_budget * 1.2:
+                risk_score = 0.9
+                needs_manual = True
+                logger.warning(f"HIGH_RISK_OPTIMIZATION: Budget increase {budget/old_budget:.2f}x for campaign {campaign_id}")
+            
+            # 3. Update campaign in SAME transaction as outbox (atomic)
+            stmt_upd = update(CampaignRun).where(
+                CampaignRun.id == campaign_id
+            ).values(expected_roi=target_roas, budget=budget)
+            await session.execute(stmt_upd)
+            
+            # 4. Write to Transactional Outbox (same transaction = atomic)
+            outbox_entry = OptimizationOutbox(
+                campaign_id=campaign_id,
+                action_type="optimization_applied" if not needs_manual else "optimization_pending",
+                payload={
+                    "old_budget": old_budget,
+                    "new_budget": budget,
+                    "old_roas": old_roas,
+                    "new_roas": target_roas,
+                    "reason": reason,
+                    "risk_score": risk_score,
+                    "needs_manual_review": needs_manual,
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+            )
+            session.add(outbox_entry)
+            
+            # 5. Single atomic commit - both operations succeed or both fail
+            await session.commit()
+            
+            logger.info(
+                f"OPTIMIZATION_RECORDED: campaign={campaign_id}, "
+                f"action={outbox_entry.action_type}, risk={risk_score:.2f}"
+            )
+            return not needs_manual
+            
+        except Exception as e:
+            await session.rollback()
+            logger.error(f"OPTIMIZATION_FAILED: campaign={campaign_id}, error={e}")
+            return False
+    
+    async def relay_optimization_outbox(self, limit: int = 100) -> int:
+        """Relay pending outbox entries to external systems.
+        
+        Background task for Transactional Outbox pattern.
+        Guarantees eventual consistency between DB and Redis/persistence.
+        
+        Args:
+            limit: Maximum entries to process per run
+            
+        Returns:
+            int: Number of entries successfully relayed
+        """
+        from backend.services.db import get_async_session
+        from backend.services.db_models import OptimizationOutbox
+        from sqlalchemy import select, update
+        from backend.services.persistence import save_optimization_action
+        
+        relayed_count = 0
+        
+        try:
+            async with get_async_session() as session:
+                if not session:
+                    logger.error("Cannot relay outbox: no database session")
+                    return 0
+                
+                # Fetch unprocessed entries with retry limit
+                stmt = select(OptimizationOutbox).where(
+                    OptimizationOutbox.processed_at.is_(None),
+                    OptimizationOutbox.retry_count < 3
+                ).limit(limit)
+                
+                result = await session.execute(stmt)
+                entries = result.scalars().all()
+                
+                for entry in entries:
+                    try:
+                        # Publish to external persistence layer
+                        await save_optimization_action(
+                            campaign_id=entry.campaign_id,
+                            attribute="budget_and_roas",
+                            old_val=entry.payload.get("old_budget"),
+                            new_val=entry.payload.get("new_budget"),
+                            reason=entry.payload.get("reason"),
+                            risk_score=entry.payload.get("risk_score", 0.0)
+                        )
+                        
+                        # Mark as processed
+                        entry.processed_at = datetime.utcnow()
+                        relayed_count += 1
+                        logger.debug(f"OUTBOX_RELAYED: entry={entry.id}")
+                        
+                    except Exception as e:
+                        entry.retry_count += 1
+                        logger.error(f"OUTBOX_RELAY_FAILED: entry={entry.id}, retry={entry.retry_count}, error={e}")
+                
+                # Commit status updates
+                await session.commit()
+                
+        except Exception as e:
+            logger.error(f"OUTBOX_RELAY_BATCH_FAILED: {e}")
+        
+        if relayed_count > 0:
+            logger.info(f"OUTBOX_RELAY_COMPLETE: {relayed_count} entries relayed")
+        
+        return relayed_count
+
     async def _run_optimization_cycle(self):
-        """Run one optimization cycle across all active campaigns."""
+        """Run one optimization cycle across all active campaigns using 3.12 TaskGroups."""
         logger.debug("Running optimization cycle")
 
         active_campaigns = await self._get_active_campaigns()
+        if not active_campaigns:
+            return
 
+        # 2026 Performance Standard: Parallelize analysis using asyncio.TaskGroup
         results = []
-        for campaign_id in active_campaigns:
-            try:
-                result = await self.analyze_and_optimize(campaign_id)
-                results.append(result)
+        try:
+            async with asyncio.TaskGroup() as tg:
+                tasks = [tg.create_task(self.analyze_and_optimize(cid)) for cid in active_campaigns]
+            
+            # After TaskGroup finishes, collect results
+            for t in tasks:
+                try:
+                    result = t.result()
+                    results.append(result)
+                    if result.status == "auto_optimized":
+                        logger.info(
+                            f"Campaign {result.campaign_id} auto-optimized "
+                            f"({len(result.changes_applied)} changes)"
+                        )
+                except Exception as e:
+                    logger.error(f"Failed in optimization task: {e}")
+        except* Exception as eg:
+            # Modern 3.12 Structured Concurrency: Handle multiple task failures
+            for e in eg.exceptions:
+                logger.error(f"Structured task failure in group: {e}")
+            logger.error("Some optimization tasks failed in the current cycle")
 
-                if result.status == "auto_optimized":
-                    logger.info(
-                        f"Campaign {campaign_id} auto-optimized "
-                        f"({len(result.changes_applied)} changes)"
-                    )
-
-            except Exception as e:
-                logger.error(f"Failed to optimize campaign {campaign_id}: {e}")
-
-        logger.info(f"Optimization cycle complete: {len(results)} campaigns analyzed")
+        logger.info(f"Optimization cycle complete: {len(results)} campaigns analyzed concurrently")
 
     async def analyze_and_optimize(self, campaign_id: int) -> OptimizationResult:
         """
@@ -440,8 +651,26 @@ class AutoOptimizer:
             f"{recommendation.type} - {recommendation.action}"
         )
 
-        # In production, this would update the campaign in the database
-        # For now, we log the intended change
+        # Fetch current budget to apply relative adjustment
+        from backend.services.db_models import CampaignRun
+        async with get_async_session() as session:
+            stmt = select(CampaignRun.budget).where(CampaignRun.id == campaign_id)
+            res = await session.execute(stmt)
+            current_budget = res.scalar() or 0.0
+
+        budget_adj = 1.0
+        if recommendation.type == "bidding":
+            budget_adj = 0.85  # reduce bid 15%
+        
+        new_budget = current_budget * budget_adj
+
+        success = await self._apply_optimization_change(
+            campaign_id=campaign_id,
+            target_roas=recommendation.expected_impact + 1.0,
+            budget=new_budget,
+            reason=recommendation.reason
+        )
+        
         change_record = {
             "campaign_id": campaign_id,
             "type": recommendation.type,
@@ -449,17 +678,15 @@ class AutoOptimizer:
             "applied_at": datetime.now().isoformat(),
             "reason": recommendation.reason,
             "expected_impact": recommendation.expected_impact,
+            "status": "applied" if success else "failed_or_high_risk"
         }
-
-        # TODO: Actually update campaign settings in DB
-        # await update_campaign_settings(campaign_id, recommendation)
 
         return change_record
 
     async def _get_active_campaigns(self) -> List[int]:
         """Fetch list of active campaign IDs from database."""
         from backend.services.db_models import CampaignRun
-        from backend.db.session_v2 import get_async_session
+        from backend.services.db import get_async_session
 
         if CampaignRun is None:
             return []
@@ -468,8 +695,6 @@ class AutoOptimizer:
             async with get_async_session() as session:
                 if session is None:
                     return []
-
-                from sqlalchemy import select  # type: ignore
 
                 stmt = select(CampaignRun.id).where(CampaignRun.expected_roi > 0)
                 result = await session.execute(stmt)
@@ -482,7 +707,7 @@ class AutoOptimizer:
     async def _fetch_performance(self, campaign_id: int) -> List[CampaignPerformance]:
         """Fetch historical performance data for a campaign from database."""
         from backend.services.db_models import CampaignOutcome, CampaignRun
-        from backend.db.session_v2 import get_async_session
+        from backend.services.db import get_async_session
 
         if CampaignOutcome is None or CampaignRun is None:
             return []
@@ -491,8 +716,6 @@ class AutoOptimizer:
             async with get_async_session() as session:
                 if session is None:
                     return []
-
-                from sqlalchemy import select  # type: ignore
 
                 # Get campaign info for metadata
                 campaign_stmt = select(CampaignRun).where(CampaignRun.id == campaign_id)
@@ -572,11 +795,12 @@ class AutoOptimizer:
         # Get current winner from A/B test data
         winner = await prompt_tester.get_variant_performance(test_id, min_samples=10)
 
+        current_data = winner.get("variants", {}) if winner else {}
         if not winner or not winner.get("winner"):
             return {
                 "status": "insufficient_data",
                 "message": "Need 10+ samples per variant for statistical significance",
-                "current_data": winner.get("variants", {}),
+                "current_data": current_data,
             }
 
         winner_name = winner["winner"]["name"]
@@ -606,18 +830,7 @@ class AutoOptimizer:
     async def _get_variant_stats(self, variant_name: str) -> Dict[str, Any]:
         """Get detailed performance stats for a prompt variant."""
         from backend.services.db_models import PromptTestResult
-        from backend.db.session_v2 import get_async_session
-        from sqlalchemy import func, select  # type: ignore
-
-        if PromptTestResult is None:
-            return {
-                "avg_roas": 0,
-                "std_roas": 0,
-                "sample_size": 0,
-                "avg_conversion_rate": 0,
-                "confidence": 0,
-            }
-
+        from backend.services.db import get_async_session
         try:
             async with get_async_session() as session:
                 if session is None:
@@ -682,24 +895,22 @@ class AutoOptimizer:
         cv = std / max(n, 1)
         return max(0.7, min(0.99, 1.0 - cv))
 
-    async def _set_default_variant(self, test_id: str, variant_name: str):
-        """Update configuration to use winning variant (stored in Redis)."""
+    async def _set_default_variant(self, test_id: str, variant_name: str) -> None:
+        """Set the default variant for a test in Redis."""
         try:
-            from backend.services.redis_service import redis_client
-
+            from backend.services.clients import get_redis_client
+            redis_client = get_redis_client()
+            if redis_client is None:
+                return
+            
             await redis_client.set(
-                f"prompt_variant_default:{test_id}", variant_name, ex=86400
-            )  # 24 hour cache
-
-            # Also store timestamp
-            await redis_client.set(
-                f"prompt_variant_updated:{test_id}",
-                datetime.utcnow().isoformat(),
+                f"prompt_variant_default:{test_id}",
+                variant_name,
                 ex=86400,
             )
-
+            
             logger.info(f"Default prompt variant set to: {variant_name}")
-
+            
         except Exception as e:
             logger.warning(f"Failed to set default variant in Redis: {e}")
             # Continue without Redis - not critical
@@ -709,34 +920,59 @@ class AutoOptimizer:
     ) -> str:
         """Get the current default variant from Redis or return 'basic'."""
         try:
-            from backend.services.redis_service import redis_client
-
+            from backend.services.clients import get_redis_client
+            redis_client = get_redis_client()
+            if redis_client is None:
+                return "basic"
+            
             variant = await redis_client.get(f"prompt_variant_default:{test_id}")
             return variant or "basic"
-
+            
         except Exception:
             return "basic"
 
     async def get_all_variant_stats(self) -> Dict[str, Any]:
         """Get performance stats for all prompt variants."""
         from backend.services.prompt_optimizer import get_prompt_optimizer
-
+        
         prompt_tester = get_prompt_optimizer()
+        
         variants = prompt_tester.get_all_variants("campaign_generation")
-
+        
         stats = {}
         for variant in variants:
             stats[variant.name] = await self._get_variant_stats(variant.name)
-
+        
         return stats
 
+    def close(self) -> None:
+        """Cleanup method for container-managed lifecycle.
+        
+        Called by container.reset() to ensure clean state between tests.
+        """
+        self.running = False
+        self.optimization_history.clear()
+        logger.debug("AutoOptimizer cleaned up")
 
-# Global optimizer instance
+
+# Global optimizer instance - DEPRECATED: Use container.get("auto_optimizer")
 _auto_optimizer: Optional[AutoOptimizer] = None
 
-
-def get_auto_optimizer() -> AutoOptimizer:
-    """Get or create the global auto-optimizer instance."""
+def get_auto_optimizer(container=None) -> AutoOptimizer:
+    """Get or create the auto-optimizer instance.
+    
+    Args:
+        container: Optional container for test isolation.
+                If None, uses global container.
+    
+    Returns:
+        AutoOptimizer instance (fresh if container provided, singleton otherwise)
+    """
+    if container is not None:
+        # Test mode: fresh instance from test container
+        return container.get("auto_optimizer")
+    
+    # Production mode: maintain backward compatibility
     global _auto_optimizer
     if _auto_optimizer is None:
         _auto_optimizer = AutoOptimizer()
@@ -744,12 +980,12 @@ def get_auto_optimizer() -> AutoOptimizer:
 
 
 async def start_auto_optimizer():
-    """Start the global auto-optimizer (called from lifespan)."""
+    """Start the auto-optimizer (called from lifespan)."""
     optimizer = get_auto_optimizer()
     await optimizer.start()
 
 
 async def stop_auto_optimizer():
-    """Stop the global auto-optimizer (called from lifespan)."""
+    """Stop the auto-optimizer (called from lifespan)."""
     optimizer = get_auto_optimizer()
     await optimizer.stop()

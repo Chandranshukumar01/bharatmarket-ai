@@ -88,10 +88,28 @@ async def predict_campaign_performance(request: PredictionRequest):
         return await engine.predict_campaign_performance(request.model_dump())
     except Exception as e:
         # Return fallback prediction when engine fails
+        # Use request params to contextualize fallback values
+        base_roi = 2.0
+        base_confidence = 0.6
+        
+        # Adjust based on budget tier
+        budget = getattr(request, 'budget', 0) or 0
+        if budget > 50000:
+            base_roi = 2.5
+            base_confidence = 0.55
+        elif budget < 10000:
+            base_roi = 1.8
+            base_confidence = 0.65
+            
+        # Adjust based on business type
+        business = getattr(request, 'business_type', '') or ''
+        if business in ['jewelry', 'electronics']:
+            base_roi += 0.3
+            
         return {
-            "predicted_roi": 2.0,
-            "roi_range": [1.5, 2.5],
-            "confidence": 0.6,
+            "predicted_roi": round(base_roi, 1),
+            "roi_range": [round(base_roi * 0.75, 1), round(base_roi * 1.25, 1)],
+            "confidence": base_confidence,
             "open_rate": 0.22,
             "conversion_rate": 0.035,
             "recommendations": {
@@ -100,7 +118,7 @@ async def predict_campaign_performance(request: PredictionRequest):
                 "action": "✅ Proceed with campaign",
             },
             "fallback": True,
-            "error": str(e) if request.budget > 0 else None,
+            "error": str(e) if budget > 0 else None,
         }
 
 

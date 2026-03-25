@@ -4,6 +4,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useAuth } from "@clerk/nextjs";
+import { createParser } from "eventsource-parser";
 import * as z from "zod";
 import {
     Loader2,
@@ -17,6 +18,8 @@ import { ScrollArea } from "../../components/ui/scroll-area";
 import { Card, CardContent } from "../../components/ui/card";
 import { CampaignResultCard } from "./campaign-result-card";
 import { CampaignParameterCard } from "./campaign-parameter-card";
+import { useCampaignStore } from "../../stores/campaign-store";
+import { useApiClient, API_ENDPOINTS } from "../../lib/api-client";
 
 const formSchema = z.object({
     city: z.string().min(2, { message: "City is required" }),
@@ -75,6 +78,8 @@ export function GeneratorForm() {
     const [results, setResults] = useState<any[]>([]);
     const [error, setError] = useState<string | null>(null);
     const { getToken } = useAuth();
+    const { addCampaign, setCurrentGeneration, setIsGenerating, setGenerationProgress } = useCampaignStore();
+    const api = useApiClient();
 
     const form = useForm({
         resolver: zodResolver(formSchema),
@@ -93,50 +98,73 @@ export function GeneratorForm() {
         setLoading(true);
         setResults([]);
         setError(null);
+        setIsGenerating(true);
+        setGenerationProgress(0);
+
+        // Create campaign in store
+        const campaignId = crypto.randomUUID();
+        const campaign = {
+            id: campaignId,
+            ...values,
+            results: [],
+            status: 'generating' as const,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+        };
+        
+        addCampaign(campaign);
+        setCurrentGeneration(campaign);
 
         try {
-            const token = await getToken();
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/campaigns/generate/stream`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`
-                },
-                body: JSON.stringify(values),
-            });
+            const response = await api.stream(
+                API_ENDPOINTS.campaigns.generateStream,
+                values
+            );
 
             if (!response.ok) throw new Error("Failed to start generation");
 
             const reader = response.body?.getReader();
             const decoder = new TextDecoder();
+            let progress = 0;
 
             if (!reader) return;
+
+            const parser = createParser({
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                onEvent: (event: any) => {
+                if (event.type === 'event' || event.type === 'message') {
+                    try {
+                        const data = JSON.parse(event.data);
+                        // Only add if there's actual content (filter out empty "done" events)
+                        if (data.language) {
+                            setResults((prev) => [...prev, data]);
+                            progress += 1;
+                            setGenerationProgress(progress);
+                        }
+                    } catch (e) {
+                        console.error("Error parsing stream chunk", e);
+                    }
+                }
+                }
+            });
 
             while (true) {
                 const { done, value } = await reader.read();
                 if (done) break;
 
-                const chunk = decoder.decode(value, { stream: true });
-                const lines = chunk.split("\n");
-
-                for (const line of lines) {
-                    if (line.startsWith("data: ")) {
-                        try {
-                            const data = JSON.parse(line.slice(6));
-                            // Only add if there's actual content (filter out empty "done" events)
-                            if (data.language) {
-                                setResults((prev) => [...prev, data]);
-                            }
-                        } catch (e) {
-                            console.error("Error parsing stream chunk", e);
-                        }
-                    }
-                }
+                // Feed the chunk directly to the parser
+                parser.feed(decoder.decode(value, { stream: true }));
             }
+
+            // Update campaign as completed
+            setCurrentGeneration({ ...campaign, status: 'completed' });
         } catch (err: any) {
-            setError(err.message || "An unexpected error occurred");
+            const errorMessage = err.message || "An unexpected error occurred";
+            setError(errorMessage);
+            setCurrentGeneration({ ...campaign, status: 'failed', error: errorMessage });
         } finally {
             setLoading(false);
+            setIsGenerating(false);
         }
     }
 

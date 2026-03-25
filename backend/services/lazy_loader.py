@@ -76,9 +76,64 @@ class LazyServiceLoader:
                     del self._services[name]
                 logger.info(f"Service {name} marked for re-initialization")
 
+    def reset_all(self) -> None:
+        """Reset all services for test isolation.
+        
+        This is useful in tests to ensure fresh service instances.
+        """
+        with self._lock:
+            self._services.clear()
+            self._initialized.clear()
+            logger.info("All lazy services reset")
 
-# Global loader instance
-loader = LazyServiceLoader()
+
+class _IsolatedContext:
+    """Context manager for isolated service loading in tests."""
+    
+    def __init__(self, loader: LazyServiceLoader):
+        self.loader = loader
+        self._saved_state: dict = {}
+    
+    def __enter__(self):
+        # Save current state
+        self._saved_state = {
+            'services': dict(self.loader._services),
+            'initialized': set(self.loader._initialized),
+            'factories': dict(self.loader._factories)
+        }
+        # Clear for fresh start
+        self.loader._services.clear()
+        self.loader._initialized.clear()
+        return self.loader
+    
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        # Restore previous state
+        self.loader._services = self._saved_state['services']
+        self.loader._initialized = self._saved_state['initialized']
+        self.loader._factories = self._saved_state['factories']
+        return False
+
+
+_loader: Optional[LazyServiceLoader] = None
+
+
+def get_loader() -> LazyServiceLoader:
+    """Get singleton loader instance lazily to avoid import-time side effects."""
+    global _loader
+    if _loader is None:
+        _loader = LazyServiceLoader()
+    return _loader
+
+
+class _LoaderProxy:
+    """Backward-compatible proxy for modules importing `loader`."""
+
+    def __getattr__(self, name: str):
+        return getattr(get_loader(), name)
+
+
+# Backward-compatible alias
+loader = _LoaderProxy()
 
 
 # Service factory functions
@@ -124,35 +179,59 @@ def _create_whatsapp_service():
 # Register all heavy services
 def register_all_services():
     """Register all lazy-loaded services."""
-    loader.register("chroma", _create_chroma_service)
-    loader.register("gemini", _create_gemini_service)
-    loader.register("timegpt", _create_timegpt_service)
-    loader.register("email", _create_email_service)
-    loader.register("whatsapp", _create_whatsapp_service)
+    current_loader = get_loader()
+    current_loader.register("chroma", _create_chroma_service)
+    current_loader.register("gemini", _create_gemini_service)
+    current_loader.register("timegpt", _create_timegpt_service)
+    current_loader.register("email", _create_email_service)
+    current_loader.register("whatsapp", _create_whatsapp_service)
     logger.info("All lazy services registered")
 
 
-# Convenience accessors
+# Convenience accessors for global loader
 def get_search_service_lazy() -> Optional[Any]:
     """Get search service (lazy loaded)."""
-    return loader.get("chroma")
+    return get_loader().get("chroma")
 
 
 def get_gemini_service_lazy() -> Optional[Any]:
     """Get Gemini service (lazy loaded)."""
-    return loader.get("gemini")
+    return get_loader().get("gemini")
 
 
 def get_timegpt_service_lazy() -> Optional[Any]:
     """Get TimeGPT service (lazy loaded)."""
-    return loader.get("timegpt")
+    return get_loader().get("timegpt")
 
 
 def get_email_service_lazy() -> Optional[Any]:
     """Get email service (lazy loaded)."""
-    return loader.get("email")
+    return get_loader().get("email")
 
 
 def get_whatsapp_service_lazy() -> Optional[Any]:
     """Get WhatsApp service (lazy loaded)."""
-    return loader.get("whatsapp")
+    return get_loader().get("whatsapp")
+
+
+def reset_all_services() -> None:
+    """Reset all lazy-loaded services.
+    
+    Useful for test isolation - clears all cached service instances.
+    """
+    get_loader().reset_all()
+
+
+def isolated():
+    """Context manager for isolated service loading in tests.
+    
+    Usage:
+        from backend.services.lazy_loader import isolated
+        
+        with isolated():
+            # All services are fresh in this block
+            service = get_gemini_service_lazy()
+    
+    Automatically restores previous state on exit.
+    """
+    return _IsolatedContext(get_loader())

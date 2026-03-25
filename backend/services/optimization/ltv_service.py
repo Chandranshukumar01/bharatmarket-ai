@@ -3,6 +3,8 @@ Uses Gemini to predict 90-day customer spend based on RFM data.
 Includes caching and batching support.
 """
 
+from __future__ import annotations
+
 import json
 import logging
 import os

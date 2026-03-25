@@ -4,7 +4,7 @@ from datetime import datetime
 import pandas as pd
 from backend.services.prediction_service import predict_festival_sales
 
-@settings(suppress_health_check=[HealthCheck.filter_too_much, HealthCheck.too_slow], max_examples=10)
+@settings(deadline=5000, suppress_health_check=[HealthCheck.too_slow])
 @given(
     target_date=st.dates(min_value=datetime(2020, 1, 1).date(), max_value=datetime(2030, 12, 31).date()),
     category=st.text(min_size=1, max_size=50),

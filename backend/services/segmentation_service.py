@@ -135,10 +135,61 @@ class SegmentationService:
         for segment in segments:
             await self._calculate_segment_memberships(business_id, segment)
 
-        logger.info(
-            f"Auto-segmentation complete for {business_id}: {len(segments)} segments"
-        )
+        logger.info( f"Auto-segmentation complete for {business_id}: {len(segments)} segments" )
         return segments
+
+    async def recalculate_customer_rfm(self, customer_id: UUID):
+        """Recalculate RFM statistics for a single customer based on their orders."""
+        from backend.services.db_models import Order
+        
+        logger.debug(f"Recalculating RFM for customer {customer_id}")
+        
+        # Aggregate order data
+        stats_query = (
+            select(
+                func.count(Order.id).label("total_orders"),
+                func.sum(Order.amount).label("total_revenue"),
+                func.avg(Order.amount).label("avg_order_value"),
+                func.max(Order.created_at).label("last_order_at"),
+                func.min(Order.created_at).label("first_order_at"),
+                func.sum(Order.discount_amount).label("total_discount")
+            )
+            .where(Order.customer_id == customer_id)
+        )
+        result = await self.db.execute(stats_query)
+        stats = result.one()
+        
+        if not stats.total_orders:
+            return
+            
+        # Update customer record
+        customer = await self.db.get(Customer, customer_id)
+        if customer:
+            customer.total_orders = stats.total_orders
+            customer.total_revenue = float(stats.total_revenue or 0)
+            customer.avg_order_value = float(stats.avg_order_value or 0)
+            customer.last_order_at = stats.last_order_at
+            customer.first_order_at = stats.first_order_at
+            
+            # Calculate discount rates
+            if customer.total_revenue > 0:
+                customer.discount_usage_rate = float((stats.total_discount or 0) / customer.total_revenue)
+                
+            await self.db.commit()
+            logger.info(f"RFM updated for customer {customer_id}: {customer.total_orders} orders")
+
+    async def recalculate_business_rfm(self, business_id: UUID):
+        """Batch recalculate RFM for all customers of a business."""
+        from backend.services.db_models import Customer
+        
+        query = select(Customer.id).where(Customer.business_id == business_id)
+        result = await self.db.execute(query)
+        customer_ids = [row[0] for row in result.all()]
+        
+        for cid in customer_ids:
+            # We use a separate transaction per customer to avoid large lock hold times
+            # In a production system, this could be a Celery/background task
+            await self.recalculate_customer_rfm(cid)
 
     async def get_segment_customers(
         self, segment_id: UUID, limit: int = 100, offset: int = 0
@@ -314,38 +365,55 @@ class SegmentationService:
                 Customer.discount_usage_rate >= criteria["discount_usage_rate_min"]
             )
 
+        # Geographic (City Tier)
+        if "city_tier" in criteria and criteria["city_tier"]:
+            conditions.append(Customer.city_tier.in_(criteria["city_tier"]))
+
+        # Linguistic (Languages)
+        if "languages" in criteria and criteria["languages"]:
+            conditions.append(Customer.preferred_language.in_(criteria["languages"]))
+
         # Execute query
         query = select(Customer.id).where(and_(*conditions))
         result = await self.db.execute(query)
-        customer_ids = [row[0] for row in result.all()]
+        new_customer_ids = {row[0] for row in result.all()}
 
-        # Clear old memberships
-        await self.db.execute(
-            delete(CustomerSegmentMembership).where(
-                CustomerSegmentMembership.segment_id == segment.segment_id
-            )
+        # Get current memberships
+        current_query = select(CustomerSegmentMembership.customer_id).where(
+            CustomerSegmentMembership.segment_id == segment.segment_id
         )
+        current_result = await self.db.execute(current_query)
+        current_customer_ids = {row[0] for row in current_result.all()}
 
-        # Create new memberships
-        memberships = []
-        for customer_id in customer_ids:
-            membership = CustomerSegmentMembership(
-                customer_id=customer_id,
-                segment_id=segment.segment_id,
-                match_score=1.0,  # Could calculate partial matches
-                match_reasons=list(criteria.keys()),
+        # Diff and Update
+        to_add = new_customer_ids - current_customer_ids
+        to_remove = current_customer_ids - new_customer_ids
+
+        if to_remove:
+            await self.db.execute(
+                delete(CustomerSegmentMembership)
+                .where(CustomerSegmentMembership.segment_id == segment.segment_id)
+                .where(CustomerSegmentMembership.customer_id.in_(list(to_remove)))
             )
-            memberships.append(membership)
 
-        if memberships:
+        if to_add:
+            memberships = [
+                CustomerSegmentMembership(
+                    customer_id=cid,
+                    segment_id=segment.segment_id,
+                    match_score=1.0,
+                    match_reasons=list(criteria.keys()),
+                )
+                for cid in to_add
+            ]
             self.db.add_all(memberships)
 
         # Update segment stats
-        segment.customer_count = len(customer_ids)
+        segment.customer_count = len(new_customer_ids)
         segment.last_calculated_at = now
         await self.db.commit()
 
-        return len(customer_ids)
+        return len(new_customer_ids)
 
 
 async def get_segmentation_service() -> SegmentationService:

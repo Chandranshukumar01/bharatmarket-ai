@@ -8,6 +8,7 @@ Features:
 
 import hashlib
 import logging
+import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -18,6 +19,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.services.db_models import ABTest, ABTestVariant, ABTestEvent
 
 logger = logging.getLogger(__name__)
+
+
+def _ensure_uuid(value: str | uuid.UUID) -> uuid.UUID:
+    """Ensure value is a UUID object."""
+    if isinstance(value, uuid.UUID):
+        return value
+    return uuid.UUID(value)
 
 
 class ConsistentHash:
@@ -50,9 +58,12 @@ class CampaignABTest:
         Returns:
             Variant assignment with metadata
         """
+        # Convert test_id to UUID if needed
+        test_uuid = _ensure_uuid(test_id)
+        
         # Get test and variants
         result = await self.session.execute(
-            select(ABTest).where(ABTest.id == test_id, ABTest.status == "active")
+            select(ABTest).where(ABTest.id == test_uuid, ABTest.status == "active")
         )
         test = result.scalar_one_or_none()
 
@@ -65,7 +76,7 @@ class CampaignABTest:
             winner = await self.session.get(ABTestVariant, test.winner_variant_id)
             if winner:
                 return {
-                    "variant_id": winner.id,
+                    "variant_id": str(winner.id),
                     "test_id": test_id,
                     "is_winner": True,
                     "variant_name": winner.name,
@@ -73,7 +84,7 @@ class CampaignABTest:
 
         # Get all variants
         variants_result = await self.session.execute(
-            select(ABTestVariant).where(ABTestVariant.test_id == test_id)
+            select(ABTestVariant).where(ABTestVariant.test_id == test_uuid)
         )
         variants = list(variants_result.scalars().all())
 
@@ -85,14 +96,14 @@ class CampaignABTest:
         if user_id:
             existing_event = await self.session.execute(
                 select(ABTestEvent)
-                .where(ABTestEvent.test_id == test_id, ABTestEvent.user_id == user_id)
+                .where(ABTestEvent.test_id == test_uuid, ABTestEvent.user_id == user_id)
                 .order_by(ABTestEvent.created_at.desc())
             )
             existing = existing_event.scalar_one_or_none()
             if existing:
                 variant = await self.session.get(ABTestVariant, existing.variant_id)
                 return {
-                    "variant_id": existing.variant_id,
+                    "variant_id": str(existing.variant_id),
                     "test_id": test_id,
                     "variant_name": variant.name if variant else None,
                     "is_sticky": True,
@@ -105,7 +116,8 @@ class CampaignABTest:
 
         # Log assignment event
         event = ABTestEvent(
-            test_id=test_id,
+            id=uuid.uuid4(),
+            test_id=test_uuid,
             variant_id=selected_variant.id,
             user_id=user_id,
             event_type="assignment",
@@ -118,7 +130,7 @@ class CampaignABTest:
         await self.session.commit()
 
         return {
-            "variant_id": selected_variant.id,
+            "variant_id": str(selected_variant.id),
             "test_id": test_id,
             "variant_name": selected_variant.name,
             "bucket": bucket,
@@ -144,10 +156,15 @@ class CampaignABTest:
             True if recorded successfully
         """
         try:
+            # Convert to UUID objects
+            test_uuid = _ensure_uuid(test_id)
+            variant_uuid = _ensure_uuid(variant_id)
+            
             # Log conversion event
             event = ABTestEvent(
-                test_id=test_id,
-                variant_id=variant_id,
+                id=uuid.uuid4(),
+                test_id=test_uuid,
+                variant_id=variant_uuid,
                 user_id=user_id,
                 event_type="conversion",
                 value=conversion_value,
@@ -155,7 +172,7 @@ class CampaignABTest:
             self.session.add(event)
 
             # Update variant conversions
-            variant = await self.session.get(ABTestVariant, variant_id)
+            variant = await self.session.get(ABTestVariant, variant_uuid)
             if variant:
                 variant.conversions += 1
                 variant.total_conversion_value += conversion_value
@@ -177,6 +194,8 @@ class CampaignABTest:
         Returns:
             Dictionary with statistics for each variant
         """
+        test_uuid = _ensure_uuid(test_id)
+        
         result = await self.session.execute(
             select(
                 ABTestVariant.id,
@@ -184,7 +203,7 @@ class CampaignABTest:
                 ABTestVariant.impressions,
                 ABTestVariant.conversions,
                 ABTestVariant.total_conversion_value,
-            ).where(ABTestVariant.test_id == test_id)
+            ).where(ABTestVariant.test_id == test_uuid)
         )
 
         variants = []
@@ -218,12 +237,14 @@ class CampaignABTest:
 
     async def _calculate_chi_square(self, test_id: str) -> Optional[Dict[str, Any]]:
         """Calculate chi-square test for statistical significance."""
+        test_uuid = _ensure_uuid(test_id)
+        
         result = await self.session.execute(
             select(
                 ABTestVariant.id,
                 ABTestVariant.impressions,
                 ABTestVariant.conversions,
-            ).where(ABTestVariant.test_id == test_id)
+            ).where(ABTestVariant.test_id == test_uuid)
         )
 
         rows = result.all()
@@ -303,11 +324,14 @@ class CampaignABTest:
             True if winner selected successfully
         """
         try:
-            test = await self.session.get(ABTest, test_id)
+            test_uuid = _ensure_uuid(test_id)
+            variant_uuid = _ensure_uuid(variant_id)
+            
+            test = await self.session.get(ABTest, test_uuid)
             if not test:
                 return False
 
-            test.winner_variant_id = variant_id
+            test.winner_variant_id = variant_uuid
             test.status = "completed"
             test.completed_at = datetime.utcnow()
 
@@ -332,9 +356,12 @@ class CampaignABTest:
         Returns:
             Test ID
         """
+        business_uuid = _ensure_uuid(business_id)
+        
         test = ABTest(
+            id=uuid.uuid4(),
             name=name,
-            business_id=business_id,
+            business_id=business_uuid,
             status="active",
         )
         self.session.add(test)
@@ -342,6 +369,7 @@ class CampaignABTest:
 
         for variant_config in variants:
             variant = ABTestVariant(
+                id=uuid.uuid4(),
                 test_id=test.id,
                 name=variant_config["name"],
                 description=variant_config.get("description", ""),

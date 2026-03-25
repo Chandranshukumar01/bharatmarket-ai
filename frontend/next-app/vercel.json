@@ -1,6 +1,15 @@
 {
     "framework": "nextjs",
-    "regions": [
-        "sin1"
+    "regions": ["sin1"],
+    "functions": {
+        "src/app/**/*": {
+            "maxDuration": 60
+        }
+    },
+    "rewrites": [
+        {
+            "source": "/api/v1/:path*",
+            "destination": "https://bharatmarket-ai.onrender.com/api/v1/:path*"
+        }
     ]
 }

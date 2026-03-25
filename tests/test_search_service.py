@@ -59,7 +59,7 @@ class TestSemanticSearchService:
 
         service = SemanticSearchService()
         service.enabled = True
-        service.store = mock_chroma_store
+        service._store = mock_chroma_store
         
         # Mock load_festivals
         mock_festivals = {
@@ -97,7 +97,7 @@ class TestSemanticSearchService:
 
         service = SemanticSearchService()
         service.enabled = True
-        service.store = mock_chroma_store
+        service._store = mock_chroma_store
         
         # Mock CITY_CONFIG
         mock_city_config = {
@@ -131,7 +131,7 @@ class TestSemanticSearchService:
 
         service = SemanticSearchService()
         service.enabled = True
-        service.store = mock_chroma_store
+        service._store = mock_chroma_store
         
         campaign_data = {
             "id": "jaipur_diwali_jewelry_hindi",
@@ -166,7 +166,7 @@ class TestSemanticSearchService:
 
         service = SemanticSearchService()
         service.enabled = True
-        service.store = mock_chroma_store
+        service._store = mock_chroma_store
         
         # Mock query results
         mock_docs = [
@@ -204,7 +204,7 @@ class TestSemanticSearchService:
 
         service = SemanticSearchService()
         service.enabled = True
-        service.store = mock_chroma_store
+        service._store = mock_chroma_store
         
         # Mock query results
         mock_docs = [
@@ -251,10 +251,16 @@ class TestSemanticSearchService:
 
         service = SemanticSearchService()
         service.enabled = True
-        service.store = mock_chroma_store
+        service._store = mock_chroma_store
         
         # Mock empty festivals and cities
-        with patch("backend.services.search_service.load_festivals", return_value={}):
+        with patch("backend.services.search_service.load_festivals", return_value={}), \
+             patch("backend.services.search_service.SemanticSearchService.index_cities", new_callable=AsyncMock) as mock_cities, \
+             patch("backend.services.search_service.SemanticSearchService.index_festivals", new_callable=AsyncMock) as mock_festivals:
+            
+            mock_cities.return_value = 0
+            mock_festivals.return_value = 0
+            
             results = await service.initialize_index()
             
             assert "festivals" in results
@@ -295,6 +301,7 @@ except (ImportError, AttributeError):
     _has_search_route = False
 
 
+
 @pytest.mark.skipif(not _has_search_route, reason="Search route module has import issues")
 class TestSearchEndpoint:
     """Test the search API endpoint."""
@@ -310,7 +317,7 @@ class TestSearchEndpoint:
             yield settings
 
     @pytest.mark.asyncio
-    async def test_search_endpoint_success(self, mock_settings):
+    async def test_search_endpoint_success(self):
         """Test successful search via API endpoint."""
         from backend.api.routes.search import search
         from backend.services.vector_store.base import VectorDocument
@@ -367,7 +374,7 @@ class TestSearchEndpoint:
         assert exc_info.value.status_code == 404
 
     @pytest.mark.asyncio
-    async def test_search_health_check(self, mock_settings):
+    async def test_search_health_check(self):
         """Test search health check endpoint."""
         from backend.api.routes.search import search_health
 
@@ -382,3 +389,188 @@ class TestSearchEndpoint:
             assert response["enabled"] is True
             assert response["available"] is True
             assert response["embedding_service_available"] is True
+
+class TestSemanticSearchServiceEdgeCases:
+    @pytest.mark.asyncio
+    async def test_index_documents(self):
+        from backend.services.search_service import SemanticSearchService
+        from backend.services.vector_store.base import VectorDocument
+        from unittest.mock import patch, MagicMock, AsyncMock, PropertyMock
+        service = SemanticSearchService()
+        service._initialized = True
+        service.enabled = True
+        mock_store = MagicMock()
+        mock_store.add_documents = MagicMock(return_value=1)
+        service._store = mock_store
+        # Mock embedding
+        with patch("backend.services.search_service.SemanticSearchService.embedding_service", new_callable=PropertyMock) as mock_es:
+            mock_es.return_value.embed_documents = AsyncMock(return_value=[[0.1]])
+            docs = [{"id": "doc_1", "text": "sample text", "meta": "data"}, {"id": "doc_2", "no_text": True}]
+            count = await service.index_documents(docs)
+            assert count == 1
+
+    @pytest.mark.asyncio
+    async def test_index_documents_disabled(self):
+        from backend.services.search_service import SemanticSearchService
+        service = SemanticSearchService()
+        service._initialized = True
+        service.enabled = False
+        count = await service.index_documents([{"text": "test"}])
+        assert count == 0
+
+    @pytest.mark.asyncio
+    async def test_initialize_runtime_error(self):
+        from backend.services.search_service import SemanticSearchService
+        from unittest.mock import patch
+        with patch("backend.services.search_service.ChromaVectorStore", side_effect=RuntimeError("Chroma failed")):
+            service = SemanticSearchService()
+            await service._initialize()
+            assert service.enabled is False
+            assert service._store is None
+
+    @pytest.mark.asyncio
+    async def test_index_festivals_empty(self):
+        from backend.services.search_service import SemanticSearchService
+        from unittest.mock import patch, MagicMock
+        service = SemanticSearchService()
+        service._initialized = True
+        service.enabled = True
+        mock_store = MagicMock()
+        service._store = mock_store
+        with patch("backend.services.search_service.load_festivals", return_value={}):
+            count = await service.index_festivals()
+            assert count == 0
+
+    @pytest.mark.asyncio
+    async def test_index_festivals_disabled(self):
+        from backend.services.search_service import SemanticSearchService
+        service = SemanticSearchService()
+        service._initialized = True
+        service.enabled = False
+        count = await service.index_festivals()
+        assert count == 0
+
+    @pytest.mark.asyncio
+    async def test_index_cities_disabled(self):
+        from backend.services.search_service import SemanticSearchService
+        service = SemanticSearchService()
+        service._initialized = True
+        service.enabled = False
+        count = await service.index_cities()
+        assert count == 0
+
+    @pytest.mark.asyncio
+    async def test_index_campaign_disabled(self):
+        from backend.services.search_service import SemanticSearchService
+        service = SemanticSearchService()
+        service._initialized = True
+        service.enabled = False
+        res = await service.index_campaign({"text": "test"})
+        assert res is False
+
+    @pytest.mark.asyncio
+    async def test_index_campaign_exception(self):
+        from backend.services.search_service import SemanticSearchService
+        from unittest.mock import patch
+        service = SemanticSearchService()
+        service._initialized = True
+        service.enabled = True
+        with patch.object(service, "_add_documents_async", side_effect=Exception("Failed")):
+            res = await service.index_campaign({"id": "1", "content": {"headlines": "test"}})
+            assert res is False
+
+    @pytest.mark.asyncio
+    async def test_search_exception(self):
+        from backend.services.search_service import SemanticSearchService
+        from unittest.mock import patch, MagicMock, AsyncMock, PropertyMock
+        service = SemanticSearchService()
+        service._initialized = True
+        service.enabled = True
+        mock_store = MagicMock()
+        service._store = mock_store
+        
+        with patch("backend.services.search_service.SemanticSearchService.embedding_service", new_callable=PropertyMock) as mock_es:
+            mock_es.return_value.embed_query = AsyncMock(side_effect=Exception("Embed fail"))
+            res = await service.search("query")
+            assert res == []
+
+    @pytest.mark.asyncio
+    async def test_hybrid_search_disabled(self):
+        from backend.services.search_service import SemanticSearchService
+        service = SemanticSearchService()
+        service._initialized = True
+        service.enabled = False
+        res = await service.hybrid_search("query", city="jaipur")
+        assert res == []
+
+    @pytest.mark.asyncio
+    async def test_hybrid_search_no_vector_results(self):
+        from backend.services.search_service import SemanticSearchService
+        from unittest.mock import patch, AsyncMock
+        service = SemanticSearchService()
+        service._initialized = True
+        service.enabled = True
+        with patch.object(service, "search", new_callable=AsyncMock, return_value=[]):
+            res = await service.hybrid_search("query")
+            assert res == []
+
+    @pytest.mark.asyncio
+    async def test_add_documents_async_empty(self):
+        from backend.services.search_service import SemanticSearchService
+        service = SemanticSearchService()
+        count = await service._add_documents_async([])
+        assert count == 0
+
+    @pytest.mark.asyncio
+    async def test_add_documents_async_embedding_mismatch(self):
+        from backend.services.search_service import SemanticSearchService
+        from backend.services.vector_store.base import VectorDocument
+        from unittest.mock import patch, AsyncMock, PropertyMock
+        service = SemanticSearchService()
+        service.enabled = True
+        
+        with patch("backend.services.search_service.SemanticSearchService.embedding_service", new_callable=PropertyMock) as mock_es:
+            mock_es.return_value.embed_documents = AsyncMock(return_value=[]) 
+            count = await service._add_documents_async([VectorDocument(id="1", text="a", metadata={})])
+            assert count == 0
+
+    @pytest.mark.asyncio
+    async def test_add_documents_async_exception(self):
+        from backend.services.search_service import SemanticSearchService
+        from backend.services.vector_store.base import VectorDocument
+        from unittest.mock import patch, AsyncMock, PropertyMock
+        service = SemanticSearchService()
+        service.enabled = True
+        
+        with patch("backend.services.search_service.SemanticSearchService.embedding_service", new_callable=PropertyMock) as mock_es:
+            mock_es.return_value.embed_documents = AsyncMock(side_effect=Exception("Fail"))
+            count = await service._add_documents_async([VectorDocument(id="1", text="a", metadata={})])
+            assert count == 0
+
+    @pytest.mark.asyncio
+    async def test_initialize_index_disabled(self):
+        from backend.services.search_service import SemanticSearchService
+        service = SemanticSearchService()
+        service.enabled = False
+        res = await service.initialize_index()
+        assert res == {}
+
+    @pytest.mark.asyncio
+    async def test_initialize_index_exceptions(self):
+        from backend.services.search_service import SemanticSearchService
+        from unittest.mock import patch, AsyncMock
+        service = SemanticSearchService()
+        service.enabled = True
+        with patch.object(service, "index_festivals", new_callable=AsyncMock, side_effect=Exception("e")), \
+             patch.object(service, "index_cities", new_callable=AsyncMock, side_effect=Exception("e")):
+            res = await service.initialize_index()
+            assert res["festivals"] == 0
+            assert res["cities"] == 0
+
+def test_get_search_service():
+    from backend.services.search_service import get_search_service
+    import backend.services.search_service as mod
+    mod._search_service = None
+    service1 = get_search_service()
+    service2 = get_search_service()
+    assert service1 is service2

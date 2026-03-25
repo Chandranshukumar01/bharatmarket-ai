@@ -125,18 +125,18 @@ pytest tests/ -v \
 
 **The threshold mismatch (YOUR CONFIRMED BUG):**
 ```
-pytest.ini:     --cov-fail-under=30   ← what runs locally
-ci-cd.yml:79:   --cov-fail-under=35   ← what CI overrides with
+pytest.ini:     --cov-fail-under=90   ← what runs locally
+ci-cd.yml:78:   --cov-fail-under=90   ← what CI overrides with
 Result: passes on your machine, FAILS in GitHub Actions
 ```
 
 **Fix:**
 ```ini
 # pytest.ini — change line 3:
---cov-fail-under=35  # Match CI
+--cov-fail-under=90  # Match CI
 
-# ci-cd.yml line 79 — REMOVE the flag:
-# WRONG: pytest tests/ -v --cov=backend --cov-report=xml --cov-fail-under=35
+# ci-cd.yml line 78 — REMOVE the flag:
+# WRONG: pytest tests/ -v --cov=backend --cov-report=xml --cov-fail-under=90
 # RIGHT: pytest tests/ -v --cov=backend --cov-report=xml
 ```
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import time
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Optional
 
 from fastapi import Request
@@ -43,20 +43,28 @@ class UsageTracker(BaseHTTPMiddleware):
         }
         self.costs = {
             "gemini_pro": 0.0005,  # $0.0005 per 1K tokens
-            "timegpt": 0.01,  # $0.01 per prediction
+            "timegpt": 0.01,       # $0.01 per prediction
             "openai_gpt4": 0.03,
         }
-        self._reset_daily_stats()
+        # BUG-084 FIX: store the date stats were last reset so per-request
+        # comparisons are meaningful.  The old code compared now.date() with
+        # midnight.date() — both derived from the same datetime.now() call —
+        # which was always equal, so the reset branch never executed.
+        self._last_reset_date: date = datetime.now().date()
 
     def _reset_daily_stats(self):
-        """Reset stats at midnight UTC."""
-        now = datetime.now()
-        midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
-        if now.date() != midnight.date():
+        """Reset stats when the calendar date has advanced past the last reset."""
+        today = datetime.now().date()
+        if today != self._last_reset_date:
             self.daily_stats.clear()
-            logger.info("Daily usage stats reset")
+            self._last_reset_date = today
+            logger.info("Daily usage stats reset for %s", today.isoformat())
 
     async def dispatch(self, request: Request, call_next):
+        # BUG-084 FIX: check for day rollover on every request, not just at
+        # __init__ time (a long-lived process would otherwise never reset).
+        self._reset_daily_stats()
+
         path = request.url.path
         start_time = time.time()
 
@@ -109,8 +117,6 @@ class UsageTracker(BaseHTTPMiddleware):
     def _calculate_cost(self, path: str, request: Request, response: Any) -> float:
         """Estimate API call cost."""
         if "generate" in path:
-            # Estimate based on typical request/response sizes
-            # For actual implementation, parse body size
             return 0.005  # Conservative estimate: $0.005 per generation
         if "forecast" in path:
             return self.costs["timegpt"]
@@ -124,9 +130,8 @@ class UsageTracker(BaseHTTPMiddleware):
         if error:
             self.daily_stats[path]["errors"] += 1
 
-        # Log high-cost calls
         if cost > 0.01:
-            logger.info(f"💰 High-cost call: {path} = ${cost:.4f}")
+            logger.info(f"High-cost call: {path} = ${cost:.4f}")
 
     def get_report(self) -> dict:
         """Generate daily usage report."""
@@ -136,23 +141,22 @@ class UsageTracker(BaseHTTPMiddleware):
             if len(latencies) > 100:
                 self.daily_stats[path]["latency_ms"] = latencies[-100:]
 
-        # Generate recommendations
         recommendations = []
         for path, stats in self.daily_stats.items():
             if path in ["gemini", "timegpt", "openai"]:
-                continue  # Skip service entries
+                continue
 
             latencies = stats["latency_ms"]
             if latencies:
                 avg_latency = sum(latencies) / len(latencies)
                 if avg_latency > 1000:
                     recommendations.append(
-                        f"🐌 {path}: Slow ({avg_latency:.0f}ms) - consider caching"
+                        f"{path}: Slow ({avg_latency:.0f}ms) - consider caching"
                     )
 
             if stats["calls"] > 0 and stats["errors"] / stats["calls"] > 0.01:
                 recommendations.append(
-                    f"⚠️ {path}: High error rate ({stats['errors']}/{stats['calls']})"
+                    f"{path}: High error rate ({stats['errors']}/{stats['calls']})"
                 )
 
         total_cost = sum(s["cost_usd"] for s in self.daily_stats.values())

@@ -7,11 +7,13 @@
 // Check if service workers are supported
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    registerServiceWorker();
+    // PWA disabled to fix missing sw.js/manifest.json routing issues
+    // registerServiceWorker();
   });
 }
 
 async function registerServiceWorker(): Promise<void> {
+  // ... functionality retained for future configuration
   try {
     const registration = await navigator.serviceWorker.register('/sw.js', {
       scope: '/',
@@ -130,13 +132,15 @@ const manifest = {
   ]
 };
 
-// Add manifest link if not already present
+// Disabled manifest link injection to fix routing issues
+/*
 if (!document.querySelector('link[rel="manifest"]')) {
   const manifestLink = document.createElement('link');
   manifestLink.rel = 'manifest';
   manifestLink.href = '/manifest.json';  // Use static manifest for CSP compatibility
   document.head.appendChild(manifestLink);
 }
+*/
 
 // Add meta tags for mobile
 const viewportMeta = document.createElement('meta');

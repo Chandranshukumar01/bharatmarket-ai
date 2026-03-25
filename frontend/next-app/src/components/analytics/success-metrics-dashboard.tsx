@@ -47,6 +47,7 @@ export function SuccessMetricsDashboard() {
     const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [isDegraded, setDegraded] = useState(false);
 
     useEffect(() => {
         fetchMetrics();
@@ -57,13 +58,21 @@ export function SuccessMetricsDashboard() {
 
     const fetchMetrics = async () => {
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/metrics`);
+            // Remove any trailing /api/v1 from the base URL if configured that way, 
+            // then append /api/v1/metrics explicitly. This prevents duplicate paths.
+            const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/v1\/?$/, "");
+            const response = await fetch(`${baseUrl}/api/v1/metrics`);
             if (!response.ok) throw new Error("Failed to fetch metrics");
             const data = await response.json();
             setMetrics(data);
+            setDegraded(false);
+            setError(null);
         } catch (err) {
-            // Use mock data if API fails
-            setMetrics(getMockMetrics());
+            // 2026 Resilient Pattern: Explicit Degraded State instead of optimistic mock
+            console.warn("Metrics API failure. Entering degraded state.", err);
+            setDegraded(true);
+            setError("Metrics API degraded. Showing last known state.");
+            setMetrics(prev => prev || getMockMetrics()); // Fallback only if no prev state exists
         } finally {
             setLoading(false);
         }
@@ -112,14 +121,22 @@ export function SuccessMetricsDashboard() {
     ];
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5" />
-                    Success Metrics Dashboard
+        <Card className={isDegraded ? "border-amber-300 dark:border-amber-700/50" : ""}>
+            <CardHeader className="pb-2">
+                <CardTitle className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <TrendingUp className="h-5 w-5" />
+                        Success Metrics Dashboard
+                    </div>
                 </CardTitle>
             </CardHeader>
             <CardContent>
+                {isDegraded && (
+                    <div className="mb-4 bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-900/20 dark:text-amber-200 dark:border-amber-800 flex items-center gap-2 px-3 py-2 text-sm rounded-md border">
+                        <AlertCircle className="h-4 w-4" />
+                        {error}
+                    </div>
+                )}
                 <div className="space-y-4">
                     {metricCards.map(({ key, icon: Icon, label, color }) => {
                         const metric = metrics[key as keyof DashboardMetrics];

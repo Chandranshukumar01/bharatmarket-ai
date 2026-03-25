@@ -136,7 +136,7 @@ async def search_health() -> Dict[str, Any]:
 
     return {
         "enabled": settings.enable_vector_search,
-        "available": search_service.enabled,
+        "available": search_service.enabled if search_service._initialized else False,
         "embedding_service_available": search_service.embedding_service.is_available,
     }
 

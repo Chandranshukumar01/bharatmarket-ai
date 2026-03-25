@@ -24,6 +24,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 # from starlette.middleware.base import BaseHTTPMiddleware (Removed for Phase 2 bypass)
 
 from backend.api.clerk_auth import ClerkAuthMiddleware
+from backend.api.dependencies import reset_singletons
 from backend.api.middleware import BodySizeLimitMiddleware, RateLimitMiddleware
 from backend.api.security_middleware import SecurityHeadersMiddleware
 from backend.api.routes import (
@@ -91,18 +92,12 @@ if sentry_sdk:
 else:
     logger.info("Error tracking not configured (set GLITCHTIP_DSN or SENTRY_DSN)")
 
-# Create FastAPI app
-app = FastAPI(
-    title=settings.app_name,
-    description="Hyperlocal Marketing Intelligence Engine for Tier 2/3 Indian SMEs",
-    version="0.1.0",
-    default_response_class=DEFAULT_RESPONSE_CLASS,  # Fast JSON serialization
-)
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan manager."""
+    # Ensure clean singleton state on process startup (especially under reload/tests).
+    reset_singletons()
     logger.info("Starting BharatMarket AI...")
 
     # Init Cache
@@ -147,23 +142,85 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    # Stop auto-optimizer on shutdown
-    from backend.services.auto_optimizer import stop_auto_optimizer
-    from backend.services.competitive_intelligence import stop_competitive_intelligence
+    # SHUTDOWN PHASE - Fault isolation with structured concurrency
+    # Each cleanup operation has individual error handling to prevent
+    # one failure from blocking other cleanups (Kubernetes SIGTERM resilience)
+    logger.info("Initiating graceful shutdown...")
+    shutdown_errors = []
 
-    await stop_auto_optimizer()
-    await stop_competitive_intelligence()
+    # Stop auto-optimizer on shutdown (5s timeout)
+    try:
+        from backend.services.auto_optimizer import stop_auto_optimizer
+        with anyio.move_on_after(5):
+            await stop_auto_optimizer()
+            logger.info("Auto-optimizer stopped")
+    except Exception as e:
+        shutdown_errors.append(f"auto_optimizer: {e}")
+        logger.error(f"Failed to stop auto-optimizer: {e}")
 
-    # Stop self-healing on shutdown
+    # Stop competitive intelligence on shutdown (5s timeout)
+    try:
+        from backend.services.competitive_intelligence import stop_competitive_intelligence
+        with anyio.move_on_after(5):
+            await stop_competitive_intelligence()
+            logger.info("Competitive intelligence stopped")
+    except Exception as e:
+        shutdown_errors.append(f"competitive_intelligence: {e}")
+        logger.error(f"Failed to stop competitive intelligence: {e}")
+
+    # Stop self-healing on shutdown (3s timeout)
     if settings.enable_self_healing:
-        from backend.services.self_healing import self_healing_manager
+        try:
+            from backend.services.self_healing import self_healing_manager
+            with anyio.move_on_after(3):
+                await self_healing_manager.stop()
+                logger.info("Self-healing manager stopped")
+        except Exception as e:
+            shutdown_errors.append(f"self_healing: {e}")
+            logger.error(f"Failed to stop self-healing: {e}")
 
-        await self_healing_manager.stop()
+    # Close checkpointer (2s timeout)
+    try:
+        with anyio.move_on_after(2):
+            close_checkpointer()
+            logger.info("Checkpointer closed")
+    except Exception as e:
+        shutdown_errors.append(f"checkpointer: {e}")
+        logger.error(f"Failed to close checkpointer: {e}")
 
-    close_checkpointer()
-    close_neo4j_driver()
-    close_redis_client()
-    logger.info("Shutting down BharatMarket AI...")
+    # Close Neo4j driver (3s timeout) - try async first, then sync
+    try:
+        from backend.services.clients import close_async_neo4j_driver, close_neo4j_driver
+        with anyio.move_on_after(3):
+            await close_async_neo4j_driver()
+            close_neo4j_driver()
+            logger.info("Neo4j driver closed")
+    except Exception as e:
+        shutdown_errors.append(f"neo4j: {e}")
+        logger.error(f"Failed to close Neo4j driver: {e}")
+
+    # Close Redis client (2s timeout)
+    try:
+        with anyio.move_on_after(2):
+            close_redis_client()
+            logger.info("Redis client closed")
+    except Exception as e:
+        shutdown_errors.append(f"redis: {e}")
+        logger.error(f"Failed to close Redis client: {e}")
+
+    # Reset singletons last (1s timeout)
+    try:
+        with anyio.move_on_after(1):
+            reset_singletons()
+            logger.info("Singletons reset")
+    except Exception as e:
+        shutdown_errors.append(f"singletons: {e}")
+        logger.error(f"Failed to reset singletons: {e}")
+
+    if shutdown_errors:
+        logger.warning(f"Shutdown completed with {len(shutdown_errors)} errors: {shutdown_errors}")
+    else:
+        logger.info("Shutdown completed successfully")
 
 
 # Create FastAPI app
@@ -222,6 +279,10 @@ app.add_middleware(
     BodySizeLimitMiddleware, max_body_bytes=settings.max_request_body_bytes
 )
 
+from backend.api.security_middleware import AdversarialShieldMiddleware, SemanticFirewallMiddleware
+app.add_middleware(AdversarialShieldMiddleware)
+app.add_middleware(SemanticFirewallMiddleware)
+
 app.add_middleware(TimeoutMiddleware, timeout_seconds=60.0)
 
 app.add_middleware(UsageTracker)
@@ -252,10 +313,20 @@ if "*" in settings.cors_origins and settings.cors_allow_credentials:
 else:
     cors_origins = settings.cors_origins
 
+# Additional hardening: when credentials are enabled, do not allow broad hosted
+# regex patterns; rely on explicit allow_origins instead.
+cors_origin_regex = settings.cors_origin_regex
+if settings.cors_allow_credentials and "vercel\\.app" in (cors_origin_regex or ""):
+    logger.warning(
+        "CORS hosted wildcard regex with credentials=True is unsafe. "
+        "Disabling allow_origin_regex and using explicit allow_origins."
+    )
+    cors_origin_regex = None
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
-    allow_origin_regex=settings.cors_origin_regex,
+    allow_origin_regex=cors_origin_regex,
     allow_credentials=settings.cors_allow_credentials,
     allow_methods=settings.cors_allow_methods,
     allow_headers=["*"],
@@ -390,6 +461,10 @@ async def readiness_probe(fail_on_degraded: bool = True):
     return result
 
 
+# Alias for test compatibility
+health_check = readiness_probe
+
+
 # Include routers
 app.include_router(admin_router, prefix="/admin", tags=["Admin"])
 app.include_router(
@@ -442,6 +517,10 @@ app.include_router(optimization.router, prefix="/api/v1", tags=["Revenue Optimiz
 app.include_router(attribution.router, prefix="/api/v1", tags=["Revenue Attribution"])
 
 app.include_router(search.router, prefix="/api/v1", tags=["Semantic Search"])
+
+# DPDPA Privacy Rights (Real Production Routes)
+from backend.api.routes.privacy import router as privacy_router
+app.include_router(privacy_router)
 
 
 # Global exception handlers

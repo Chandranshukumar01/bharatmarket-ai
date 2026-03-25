@@ -34,14 +34,27 @@ class PDFExportService:
         self.enabled = self.settings.enable_pdf_export
 
     def _create_styles(self):
-        """Create PDF styles."""
+        """Create PDF styles with Unicode font support for Indian languages."""
         styles = getSampleStyleSheet()
+        
+        # Use Unicode-capable font for Indian language support
+        # Try to use DejaVuSans if available, fallback to Helvetica
+        try:
+            from reportlab.pdfbase import pdfmetrics
+            from reportlab.pdfbase.ttfonts import TTFont
+            # Register a Unicode font if available
+            pdfmetrics.registerFont(TTFont('DejaVuSans', 'DejaVuSans.ttf'))
+            base_font = 'DejaVuSans'
+        except:
+            base_font = 'Helvetica'  # Fallback
+        
         title_style = ParagraphStyle(
             "CustomTitle",
             parent=styles["Heading1"],
             fontSize=24,
             spaceAfter=30,
             textColor=colors.HexColor("#6366f1"),
+            fontName=base_font,
         )
         heading_style = ParagraphStyle(
             "CustomHeading",
@@ -49,7 +62,16 @@ class PDFExportService:
             fontSize=14,
             spaceAfter=12,
             textColor=colors.HexColor("#374151"),
+            fontName=base_font,
         )
+        # Update normal style for Unicode support
+        normal_style = ParagraphStyle(
+            "UnicodeNormal",
+            parent=styles["Normal"],
+            fontName=base_font,
+        )
+        styles["Normal"] = normal_style
+        
         return styles, title_style, heading_style
 
     async def generate_campaign_report(

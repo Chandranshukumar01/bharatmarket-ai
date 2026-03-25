@@ -50,6 +50,13 @@ async def test_readiness_probe_unhealthy():
             # Since postgres/redis are critical, it should return 503 (Unhealthy)
             assert response.status_code == 503
             data = response.json()
-            assert data["detail"]["status"] == "unhealthy"
-            assert data["detail"]["dependencies"]["postgres"] == "error"
-            assert data["detail"]["dependencies"]["redis"] == "error"
+            # HTTPException response format: {"error": <detail dict>}
+            if "error" in data:
+                detail = data["error"]
+            elif "detail" in data:
+                detail = data["detail"]
+            else:
+                detail = data
+            assert detail["status"] == "unhealthy"
+            assert detail["dependencies"]["postgres"] == "error"
+            assert detail["dependencies"]["redis"] == "error"

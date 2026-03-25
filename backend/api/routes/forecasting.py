@@ -147,6 +147,8 @@ async def record_actual_outcome(request: RecordActualRequest):
 @router.get("/pending", response_model=List[Dict[str, Any]])
 async def get_pending_predictions(
     days_old: int = Query(30, description="How many days back to check"),
+    limit: int = Query(100, ge=1, le=1000, description="Maximum results to return"),
+    offset: int = Query(0, ge=0, description="Number of results to skip"),
 ):
     """
     Get forecasts that are waiting for actual values.
@@ -157,8 +159,17 @@ async def get_pending_predictions(
         tracker = get_forecast_tracker()
 
         pending = await tracker.get_pending_predictions(days_old=days_old)
-
-        return pending
+        
+        # Apply pagination
+        total = len(pending)
+        paginated = pending[offset:offset + limit]
+        
+        return {
+            "items": paginated,
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+        }
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

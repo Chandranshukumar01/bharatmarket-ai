@@ -3,7 +3,9 @@ Simulates sending WhatsApp messages via Meta Cloud API.
 Includes template support and cultural localization.
 """
 
+import asyncio
 import logging
+import random  # nosec B311 - Used only for demo simulation, not cryptography
 from typing import Any, Dict, List, Optional
 from datetime import datetime
 
@@ -52,8 +54,6 @@ class WhatsAppService:
         # }
 
         # Simulate network latency
-        import asyncio
-
         await asyncio.sleep(0.5)
 
         return {
@@ -74,8 +74,6 @@ class WhatsAppService:
 
         for phone in recipients:
             # Randomly simulate delivery success
-            import random  # nosec B311 - Used only for demo simulation, not cryptography
-
             success = random.random() > 0.05  # nosec B311
             if success:
                 success_count += 1

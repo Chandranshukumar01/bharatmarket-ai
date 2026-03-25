@@ -12,6 +12,9 @@ from typing import AsyncGenerator, Optional
 
 import google.generativeai as genai
 from google.generativeai.types import GenerationConfig
+from opentelemetry import trace
+
+from backend.services.ai_cache import cache_ai_call, ai_cache_manager
 
 logger = logging.getLogger(__name__)
 
@@ -39,14 +42,17 @@ class GeminiService:
             self._model = genai.GenerativeModel(self.model_name)
         return self._model
 
+    @cache_ai_call(prefix="gemini", l2_ttl=3600, l3_ttl=21600)
     async def generate_content(
         self,
         prompt: str,
         temperature: float = 0.4,
         max_tokens: int = 2048,
         **kwargs
-    ) -> str:
-        """Generate content from a prompt.
+    ) -> dict:
+        """Generate content from a prompt with caching.
+
+        Cached for 6 hours to reduce API costs on repeated similar prompts.
 
         Args:
             prompt: The input prompt for generation.
@@ -55,7 +61,7 @@ class GeminiService:
             **kwargs: Additional generation parameters.
 
         Returns:
-            Generated text content.
+            Dictionary containing generated 'text' and 'metadata'.
 
         Raises:
             RuntimeError: If generation fails after retries.
@@ -72,17 +78,35 @@ class GeminiService:
         max_retries = 3
         for attempt in range(max_retries):
             try:
-                response = await asyncio.to_thread(
-                    model.generate_content,
-                    prompt,
-                    generation_config=config
-                )
-
-                if response.text:
-                    return response.text
-                else:
-                    logger.warning("Gemini returned empty response")
-                    return ""
+                # Initialize OTel trace inside retry loop
+                span_name = "gen_ai.generate"
+                with trace.get_tracer("bharatmarket.genai").start_as_current_span(span_name) as span:
+                    span.set_attributes({
+                        "gen_ai.system": "google",
+                        "gen_ai.request.model": self.model_name
+                    })
+                    
+                    response = await asyncio.to_thread(
+                        model.generate_content,
+                        prompt,
+                        generation_config=config
+                    )
+    
+                    if response.text:
+                        metadata = {
+                            "ai_generated": True, 
+                            "model": self.model_name, 
+                            "labeled_per": "IN-IT-Rules-2026"
+                        }
+                        
+                        # Add token usage to OTel span (estimated)
+                        output_tokens = len(response.text.split()) * 1.3
+                        span.set_attribute("gen_ai.usage.output_tokens", int(output_tokens))
+                        
+                        return {"text": response.text, "metadata": metadata}
+                    else:
+                        logger.warning("Gemini returned empty response")
+                        return {"text": "", "metadata": {}}
 
             except Exception as e:
                 logger.warning(f"Gemini generation attempt {attempt + 1} failed: {e}")
@@ -93,7 +117,7 @@ class GeminiService:
                     logger.error(f"Gemini generation failed after {max_retries} attempts: {e}")
                     raise RuntimeError(f"Failed to generate content: {e}") from e
 
-        return ""  # Should never reach here
+        return {"text": "", "metadata": {}}  # Should never reach here
 
     async def stream_content(
         self,
@@ -164,11 +188,12 @@ Please respond with valid JSON matching this schema:
 
 Return ONLY the JSON object, no markdown formatting, no explanation."""
 
-        response_text = await self.generate_content(
+        response = await self.generate_content(
             structured_prompt,
             temperature=temperature,
             **kwargs
         )
+        response_text = response.get("text", "")
 
         # Clean up common formatting issues
         text = response_text.strip()

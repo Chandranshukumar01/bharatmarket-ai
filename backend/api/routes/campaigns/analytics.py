@@ -6,11 +6,13 @@ retrieving performance analytics (ROAS, CTR, channel effectiveness).
 
 from __future__ import annotations
 
+import uuid
 from typing import Any, Dict, List
 
-from fastapi import APIRouter, HTTPException, Path
+from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import BaseModel, Field
 
+from backend.api.dependencies import get_current_business, get_current_user
 from backend.services.campaign_conversion_tracker import get_conversion_tracker
 
 router = APIRouter(prefix="/analytics", tags=["Campaign Analytics"])
@@ -64,29 +66,11 @@ class ChannelPerformance(BaseModel):
 async def report_campaign_outcome(
     outcome: CampaignOutcomeReport,
     campaign_run_id: int = Path(..., description="Campaign run ID"),
+    user_id: str = Depends(get_current_user),
+    business_id: uuid.UUID = Depends(get_current_business),
 ):
     """
     Report campaign outcome/metrics for a campaign run.
-
-    This enables:
-    - ROAS calculation (Return on Ad Spend)
-    - Auto-optimizer data for improvement recommendations
-    - Campaign effectiveness tracking
-
-    **Example:**
-    ```json
-    {
-        "impressions": 10000,
-        "clicks": 200,
-        "conversions": 50,
-        "revenue": 5000.0,
-        "spend": 2500.0,
-        "engagement_score": 0.85,
-        "channel": "whatsapp"
-    }
-    ```
-
-    Returns the outcome record ID and calculated ROAS.
     """
     tracker = get_conversion_tracker()
 
@@ -115,15 +99,11 @@ async def report_campaign_outcome(
 )
 async def get_campaign_performance(
     campaign_run_id: int = Path(..., description="Campaign run ID"),
+    user_id: str = Depends(get_current_user),
+    business_id: uuid.UUID = Depends(get_current_business),
 ):
     """
     Get aggregated performance metrics for a campaign.
-
-    Returns key metrics including:
-    - ROAS (Return on Ad Spend)
-    - CTR (Click-Through Rate)
-    - Conversion rate
-    - Cost per acquisition (CPA)
     """
     tracker = get_conversion_tracker()
 
@@ -141,11 +121,11 @@ async def get_campaign_performance(
 @router.get("/{campaign_run_id}/channels", response_model=List[ChannelPerformance])
 async def get_channel_analytics(
     campaign_run_id: int = Path(..., description="Campaign run ID"),
+    user_id: str = Depends(get_current_user),
+    business_id: uuid.UUID = Depends(get_current_business),
 ):
     """
     Get performance breakdown by channel (WhatsApp, SMS, Email).
-
-    Returns which channel performed best for this campaign.
     """
     tracker = get_conversion_tracker()
 
@@ -161,12 +141,12 @@ async def get_channel_analytics(
 
 
 @router.get("/city-comparison")
-async def get_city_performance_comparison():
+async def get_city_performance_comparison(
+    user_id: str = Depends(get_current_user),
+    business_id: uuid.UUID = Depends(get_current_business),
+):
     """
     Compare campaign performance across all cities.
-
-    Returns aggregated metrics by city, sorted by ROAS.
-    Useful for identifying which cities are most profitable.
     """
     tracker = get_conversion_tracker()
 
@@ -186,11 +166,13 @@ async def get_city_performance_comparison():
 
 
 @router.get("/roas-leaderboard")
-async def get_roas_leaderboard(limit: int = 10):
+async def get_roas_leaderboard(
+    limit: int = 10,
+    user_id: str = Depends(get_current_user),
+    business_id: uuid.UUID = Depends(get_current_business),
+):
     """
     Get top performing campaigns by ROAS.
-
-    Returns the campaigns with highest Return on Ad Spend.
     """
     # This would query across all campaigns and order by ROAS
     # For now, return a placeholder structure

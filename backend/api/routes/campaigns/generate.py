@@ -1,4 +1,4 @@
-"""Campaign generation endpoints."""
+﻿"""Campaign generation endpoints."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from backend.api.routes.validators import (
     validate_languages,
 )
 from backend.models.langgraph_workflow import generate_campaign_with_langgraph
-from backend.services.analytics_store import record_campaign
+from backend.services.analytics_store import record_campaign, DEFAULT_TENANT_ID
 from backend.services.email_service import get_email_service
 from backend.services.graph_attribution import record_campaign_node
 from backend.services.persistence import save_campaign_run
@@ -159,6 +159,7 @@ async def generate_campaign(request: CampaignGenerationRequest):
 
             # Fire-and-forget persistence
             record_campaign(
+                tenant_id=DEFAULT_TENANT_ID,
                 city=city_key,
                 business_type=business_key,
                 cultural_score=cultural_scores[lang],
@@ -365,6 +366,7 @@ async def generate_campaign_stream(request: CampaignGenerationRequest):
                     # Record metrics for analytics (in-memory/Redis)
                     try:
                         record_campaign(
+                            tenant_id=DEFAULT_TENANT_ID,
                             city=city_key,
                             business_type=business_key,
                             cultural_score=float(res.get("cultural_score", 0.0)),

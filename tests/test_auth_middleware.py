@@ -67,11 +67,13 @@ async def test_auth_token_decode_failure(auth_client):
 async def test_auth_bypass_test_mode(auth_client):
     async with auth_client as client:
         
-        # Test TEST_MODE
+        # Test TEST_MODE - requires both TEST_MODE=true AND valid x-test-token
         import os
         os.environ["TEST_MODE"] = "true"
+        # Get the test token from conftest.py fixture
+        from tests.conftest import TEST_AUTH_TOKEN
         try:
-            response = await client.get("/api/protected")
+            response = await client.get("/api/protected", headers={"x-test-token": TEST_AUTH_TOKEN})
             assert response.status_code == 200
             assert response.json()["message"] == "Access Granted"
         finally:

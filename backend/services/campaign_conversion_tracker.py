@@ -13,7 +13,9 @@ import logging
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from backend.db.session_v2 import get_async_session
+from sqlalchemy import func, select  # type: ignore
+
+from backend.services.db import get_async_session
 from backend.services.db_models import CampaignOutcome, CampaignRun
 
 logger = logging.getLogger(__name__)
@@ -105,8 +107,6 @@ class CampaignConversionTracker:
                 if session is None:
                     return None
 
-                from sqlalchemy import func, select  # type: ignore
-
                 stmt = select(
                     func.sum(CampaignOutcome.impressions).label("total_impressions"),
                     func.sum(CampaignOutcome.clicks).label("total_clicks"),
@@ -165,8 +165,6 @@ class CampaignConversionTracker:
                 if session is None:
                     return []
 
-                from sqlalchemy import func, select  # type: ignore
-
                 stmt = (
                     select(
                         CampaignOutcome.channel,
@@ -217,8 +215,6 @@ class CampaignConversionTracker:
             async with get_async_session() as session:
                 if session is None:
                     return []
-
-                from sqlalchemy import func, select  # type: ignore
 
                 stmt = select(
                     CampaignOutcome.city,

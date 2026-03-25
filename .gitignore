@@ -275,9 +275,32 @@ archive/
 # Test output logs
 pytest_*.log
 pytest_*.txt
+test_*.txt
+test_output*.txt
 ast_report.json
 installed_packages.txt
-bandit_report.*
-safety_report.*
-*.report.html
-*.report.json
+final_fail.txt
+search_cov*.txt
+tmp_diag.py
+coverage.json
+pytest-report.html
+junit.xml
+test-results.xml
+
+# Debug/test dump files
+*_debug.txt
+*_debug_utf8.txt
+*_output.txt
+*_output_utf8.txt
+deep_test_*.db
+deep_scan_results.txt
+*_findstr.txt
+*_failures.txt
+*_results.txt
+collect_out*.txt
+po_fast*.txt
+dpr_test_output*.txt
+
+# Tmp folder with test artifacts
+tmp/
+

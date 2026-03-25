@@ -1,5 +1,9 @@
 name: Keepalive Ping
 
+# SLA Strategy: Intentional Free-Tier Cost Optimization
+# This workflow is critical for maintaining backend warmth on Render's free tier.
+# It prevents the 15-minute inactivity scale-to-zero penalty and keeps the 
+# Supabase connection pool active. For full operational posture, see docs/SLA.md.
 on:
   schedule:
     # Run every 10 minutes to prevent Render free tier spin-down

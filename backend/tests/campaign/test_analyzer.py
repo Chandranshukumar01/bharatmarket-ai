@@ -36,12 +36,16 @@ def test_festival_analyzer_basic(base_state):
         }
         with mock.patch("backend.models.campaign.nodes.analyzer.get_festival_graph_context") as mock_graph:
             mock_graph.return_value = {"avg_uplift_percent": 50}
-            
-            result = festival_analyzer(base_state)
-            
-            assert result["festival_data"]["avg_uplift_percent"] == 45
-            assert result["festival_data"]["festival_key"] == "diwali"
-            assert result["graph_context"]["avg_uplift_percent"] == 50
+            with mock.patch("backend.models.campaign.nodes.analyzer.query_similar_campaigns") as mock_query, \
+                 mock.patch("backend.models.campaign.nodes.analyzer.query_festival_embeddings") as mock_vector:
+                mock_query.return_value = []
+                mock_vector.return_value = []
+                
+                result = festival_analyzer(base_state)
+                
+                assert result["festival_data"]["avg_uplift_percent"] == 45
+                assert result["festival_data"]["festival_key"] == "diwali"
+                assert result["graph_context"]["avg_uplift_percent"] == 50
 
 def test_festival_analyzer_fallback(base_state):
     # Test fallback ROI
@@ -49,7 +53,12 @@ def test_festival_analyzer_fallback(base_state):
     
     with mock.patch("backend.models.campaign.nodes.analyzer.load_festivals") as mock_load:
         mock_load.return_value = {}
-        result = festival_analyzer(base_state)
-        
-        # Historical ROI fallback for unknown should be around 0.75 (1.5 / 2.0)
-        assert result["festival_data"]["historical_roi"] == 0.75
+        with mock.patch("backend.models.campaign.nodes.analyzer.query_similar_campaigns") as mock_query, \
+             mock.patch("backend.models.campaign.nodes.analyzer.query_festival_embeddings") as mock_vector:
+            mock_query.return_value = []
+            mock_vector.return_value = []
+            
+            result = festival_analyzer(base_state)
+            
+            # Historical ROI fallback for unknown should be around 0.75 (1.5 / 2.0)
+            assert result["festival_data"]["historical_roi"] == 0.75

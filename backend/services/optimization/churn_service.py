@@ -86,14 +86,24 @@ class ChurnService:
             # Simulate high-risk request to pricing engine
             offer = await pricing.get_recommended_offer("at_risk", customer.business_id)
 
-            # 2. Use LangGraph to generate the "We Miss You" copy
-            # We wrap the existing campaign generator with a specialized prompt
+            # 2. Use customer-aware context instead of fixed hardcoded values.
+            city = (
+                getattr(customer, "city", None)
+                or getattr(customer, "location", None)
+                or "india"
+            )
+            business_type = (
+                getattr(customer, "business_type", None)
+                or "general"
+            )
+            language = customer.preferred_language or "hindi"
+
             campaign = await generate_campaign_with_langgraph(
-                city="jaipur",  # Mock city if not on customer
-                festival="Retention_Special",
-                business_type="Retail",
+                city=str(city),
+                festival="retention_special",
+                business_type=str(business_type),
                 budget=0,  # Not spend based
-                language=customer.preferred_language or "hindi",
+                language=language,
             )
 
             # Customize for churn prevention

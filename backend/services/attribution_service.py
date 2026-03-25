@@ -3,6 +3,7 @@ Implements Linear, Time-decay, Position-based, and Data-driven attribution model
 """
 
 import logging
+import asyncio
 from datetime import datetime
 from typing import Any, Dict, List
 
@@ -37,14 +38,17 @@ class AttributionService:
         RETURN touchpoints, purchases
         """
 
-        with self.driver.session() as session:
-            result = session.run(query, customer_id=str(customer_id)).single()
-            if not result:
-                return {}
-            return {
-                "touchpoints": result["touchpoints"],
-                "purchases": result["purchases"],
-            }
+        def _run_journey_query() -> Dict[str, Any]:
+            with self.driver.session() as session:
+                result = session.run(query, customer_id=str(customer_id)).single()
+                if not result:
+                    return {}
+                return {
+                    "touchpoints": result["touchpoints"],
+                    "purchases": result["purchases"],
+                }
+
+        return await asyncio.to_thread(_run_journey_query)
 
     async def calculate_attribution(
         self, customer_id: str, model: str = "linear"
@@ -172,9 +176,12 @@ class AttributionService:
         MATCH (ca:Campaign {id: $campaign_id})<-[r:SAW]-(c:Customer)-[:MADE]->(pu:Purchase)
         RETURN SUM(pu.amount) as total_potential_revenue
         """
-        with self.driver.session() as session:
-            result = session.run(query, campaign_id=str(campaign_id)).single()
-            potential = result["total_potential_revenue"] or 0.0
+        def _run_impact_query() -> float:
+            with self.driver.session() as session:
+                result = session.run(query, campaign_id=str(campaign_id)).single()
+                return result["total_potential_revenue"] or 0.0
+
+        potential = await asyncio.to_thread(_run_impact_query)
 
         # Simulation of model variance
         return {

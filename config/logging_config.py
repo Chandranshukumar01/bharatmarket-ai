@@ -2,7 +2,6 @@ import logging
 import sys
 import os
 import structlog
-from typing import Any, Dict
 
 def configure_logging() -> None:
     """

@@ -31,7 +31,11 @@
   }
 
   .premium-card {
-    @apply glass rounded-2xl p-6 transition-all duration-300;
+    background: var(--glass-background);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+    @apply rounded-2xl p-6 transition-all duration-300;
     border: 1px solid rgba(255, 255, 255, 0.1);
   }
 

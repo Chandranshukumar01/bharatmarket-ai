@@ -39,7 +39,6 @@ class ClerkAuthMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
         self.settings = get_settings()
         self.public_paths = public_paths or [
-            "/",
             "/health",
             "/docs",
             "/openapi.json",
@@ -96,16 +95,42 @@ class ClerkAuthMiddleware(BaseHTTPMiddleware):
         if request.method == "OPTIONS":
             return await call_next(request)
 
-        # 1. Skip public paths
-        if any(request.url.path.startswith(p) for p in self.public_paths):
+        # 1. Skip public paths (2026 Sandbox Strictness: Exact match or explicit wildcard)
+        # Note: 2026 best practice prefers router-level dependency injection over middleware path lists.
+        # As a fix, we are switching from `startswith` to exact-match to prevent auth bypass.
+        req_path = request.url.path
+        is_public = req_path in self.public_paths or any(
+            req_path.startswith(p.rstrip("*"))
+            for p in self.public_paths if p.endswith("*")
+        )
+        if is_public:
             return await call_next(request)
 
-        # 1.5 Test Bypass (ONLY allowed in non-production environments)
+        # 1.5 Test Authentication (ONLY allowed in non-production environments with valid test token)
         import os
+        import hmac
+        import secrets
 
         app_env = os.getenv("APP_ENV", "development").lower()
-        if os.getenv("TEST_MODE") == "true" and app_env != "production":
-            return await call_next(request)
+        test_token = request.headers.get("x-test-token")
+        
+        # Secure test authentication: requires TEST_MODE=true + valid signed test token
+        if os.getenv("TEST_MODE") == "true" and app_env != "production" and test_token:
+            # Verify test token using constant-time comparison
+            expected_token = os.getenv("TEST_AUTH_TOKEN", "")
+            if expected_token and len(expected_token) >= 32:
+                if hmac.compare_digest(test_token.encode(), expected_token.encode()):
+                    # Log test authentication for audit
+                    logger.info("Test authentication successful", extra={
+                        "path": request.url.path,
+                        "client": request.client.host if request.client else "unknown"
+                    })
+                    return await call_next(request)
+            # Test token invalid - fall through to normal auth
+            logger.warning("Invalid test token attempt", extra={
+                "path": request.url.path,
+                "client": request.client.host if request.client else "unknown"
+            })
 
         # 2. Extract Token
         auth_header = request.headers.get("Authorization")

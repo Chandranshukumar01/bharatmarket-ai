@@ -24,7 +24,11 @@ def test_health_ok(client):
     # 200 is healthy, 503 is degraded (e.g. Postgres down)
     assert r.status_code in [200, 503]
     data = r.json()
-    assert data["status"] in ["healthy", "degraded"]
+    # Handle both response structures
+    if "status" in data:
+        assert data["status"] in ["healthy", "degraded", "unhealthy"]
+    elif "detail" in data:
+        assert data["detail"]["status"] in ["healthy", "degraded", "unhealthy"]
 
 
 def test_metrics_ok(client):

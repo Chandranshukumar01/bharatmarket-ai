@@ -1,4 +1,8 @@
-"""Test configuration and fixtures for BharatMarket AI."""
+# Force-mock missing optional dependencies to allow collection without installation
+import sys
+from unittest.mock import MagicMock
+sys.modules["langgraph_checkpoint_postgres"] = MagicMock()
+sys.modules["langgraph.checkpoint.postgres"] = MagicMock()
 
 import pytest
 from fastapi.testclient import TestClient

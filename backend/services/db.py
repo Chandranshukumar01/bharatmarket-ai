@@ -28,6 +28,9 @@ def is_postgres_configured() -> bool:
     return url.startswith("postgres") or url.startswith("sqlite")
 
 
+from functools import lru_cache
+
+@lru_cache()
 def get_async_engine():
     settings = get_settings()
     if not is_postgres_configured():
@@ -47,13 +50,17 @@ def get_async_engine():
     if url.startswith("postgresql"):
         connect_args["command_timeout"] = 5  # 5 second query timeout
 
-    return create_async_engine(
-        url,
-        pool_pre_ping=True,
-        connect_args=connect_args,
-        pool_timeout=5,  # Wait up to 5s for a connection from pool
-        pool_recycle=300,  # Recycle connections after 5 minutes
-    )
+    kwargs = {
+        "pool_pre_ping": True,
+        "connect_args": connect_args,
+    }
+    
+    # Only use pooling arguments for non-SQLite databases
+    if not url.startswith("sqlite"):
+        kwargs["pool_timeout"] = 5
+        kwargs["pool_recycle"] = 300
+    
+    return create_async_engine(url, **kwargs)
 
 
 @asynccontextmanager

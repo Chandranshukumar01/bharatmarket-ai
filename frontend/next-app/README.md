@@ -1,4 +1,4 @@
-# BharatMarket AI - Frontend (Next.js 15)
+# BharatMarket AI - Frontend (Next.js 16)
 
 Modern React frontend for BharatMarket AI's festival marketing intelligence platform.
 
@@ -34,11 +34,12 @@ NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
 
 ## Tech Stack
 
-- **Framework**: Next.js 15 with App Router
+- **Framework**: Next.js 16 with App Router + Turbopack
+- **UI Architecture**: React 19.2 (Server Components + Client Components)
+- **State Management**: Zustand
+- **API Communication**: Axios + Fetch APIs
 - **Styling**: Tailwind CSS + Shadcn UI
 - **Authentication**: Clerk
-- **State Management**: React hooks + Context
-- **API Communication**: Fetch with error handling
 
 ## Development
 

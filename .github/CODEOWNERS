@@ -1,0 +1,65 @@
+# CODEOWNERS for BharatMarket AI
+# Defines code review ownership for different parts of the codebase
+# GitHub will automatically request reviews from these owners
+
+# Global fallback - any file without specific owner
+* @chandranshukumar01
+
+# Authentication & Security - critical area
+/backend/api/clerk_auth.py @chandranshukumar01 @bharatmarket/security-team
+/backend/api/security_middleware.py @chandranshukumar01 @bharatmarket/security-team
+/backend/services/auth_security.py @chandranshukumar01 @bharatmarket/security-team
+/backend/services/secrets_manager.py @chandranshukumar01 @bharatmarket/security-team
+
+# AI/ML Models - LangGraph workflow
+/backend/models/campaign/ @chandranshukumar01
+/backend/models/segmentation.py @chandranshukumar01
+/backend/models/langgraph_workflow.py @chandranshukumar01
+
+# Core Business Logic - Services
+/backend/services/ @chandranshukumar01 @bharatmarket/backend-team
+
+# API Routes
+/backend/api/routes/campaigns/ @chandranshukumar01 @bharatmarket/backend-team
+/backend/api/routes/predictions.py @chandranshukumar01 @bharatmarket/backend-team
+/backend/api/routes/analytics.py @chandranshukumar01 @bharatmarket/backend-team
+/backend/api/routes/optimization.py @chandranshukumar01 @bharatmarket/backend-team
+
+# Database & Persistence
+/backend/services/db_models.py @chandranshukumar01
+/backend/services/persistence.py @chandranshukumar01
+/migrations/ @chandranshukumar01
+
+# Configuration
+/config/ @chandranshukumar01
+/.env.example @chandranshukumar01
+
+# Frontend
+/frontend/next-app/src/ @chandranshukumar01 @bharatmarket/frontend-team
+/frontend/streamlit_app/ @chandranshukumar01 @bharatmarket/frontend-team
+
+# CI/CD & DevOps
+/.github/workflows/ @chandranshukumar01 @bharatmarket/infra-team
+/docker-compose.yml @chandranshukumar01 @bharatmarket/infra-team
+/Dockerfile @chandranshukumar01 @bharatmarket/infra-team
+
+# Documentation
+/docs/adr/ @chandranshukumar01
+/docs/runbooks/ @chandranshukumar01
+
+# Tests - require review for quality
+/tests/ @chandranshukumar01
+
+# Infrastructure as Code
+/infrastructure/ @chandranshukumar01
+
+# Monitoring & Observability
+/backend/middleware/audit_logging.py @chandranshukumar01
+/backend/middleware/usage_tracker.py @chandranshukumar01
+/monitoring/ @chandranshukumar01
+
+# Compliance (PDPB)
+/backend/services/consent_manager.py @chandranshukumar01
+/backend/services/data_principal_rights.py @chandranshukumar01
+/backend/services/breach_notification.py @chandranshukumar01
+/backend/services/lineage_tracker.py @chandranshukumar01

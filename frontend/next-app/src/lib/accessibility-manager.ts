@@ -10,7 +10,15 @@ class AccessibilityManager {
   private currentIndex = 0;
   private shortcutsEnabled = true;
 
+  // Bound references for teardown
+  private boundHandleKeyDown: (event: KeyboardEvent) => void;
+  private boundHandleFocusIn: (event: FocusEvent) => void;
+  private injectedStyles: HTMLStyleElement[] = [];
+
   private constructor() {
+    this.boundHandleKeyDown = this.handleKeyDown.bind(this);
+    this.boundHandleFocusIn = this.handleFocusIn.bind(this);
+
     if (typeof window !== 'undefined') {
       this.initializeKeyboardNavigation();
       this.setupSkipLinks();
@@ -30,8 +38,28 @@ class AccessibilityManager {
    */
   private initializeKeyboardNavigation(): void {
     if (typeof document === 'undefined') return;
-    document.addEventListener('keydown', this.handleKeyDown.bind(this));
-    document.addEventListener('focusin', this.handleFocusIn.bind(this));
+    document.addEventListener('keydown', this.boundHandleKeyDown);
+    document.addEventListener('focusin', this.boundHandleFocusIn);
+  }
+
+  /**
+   * Clean up and destroy singleton handlers (SPA teardown)
+   */
+  destroy(): void {
+    if (typeof document === 'undefined') return;
+    document.removeEventListener('keydown', this.boundHandleKeyDown);
+    document.removeEventListener('focusin', this.boundHandleFocusIn);
+    
+    // Remove injected style tags
+    this.injectedStyles.forEach(style => {
+      if (style.parentNode) {
+        style.parentNode.removeChild(style);
+      }
+    });
+    this.injectedStyles = [];
+    
+    // Reset instance reference to allow clean re-instantiation if needed
+    (AccessibilityManager as any).instance = undefined;
   }
 
   /**
@@ -219,6 +247,7 @@ class AccessibilityManager {
       }
     `;
     document.head.appendChild(style);
+    this.injectedStyles.push(style);
 
     document.body.insertBefore(skipLink, document.body.firstChild);
   }
@@ -242,6 +271,7 @@ class AccessibilityManager {
       }
     `;
     document.head.appendChild(style);
+    this.injectedStyles.push(style);
   }
 
   /**

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import secrets
 import time
 from typing import Optional
@@ -8,6 +9,7 @@ from typing import Optional
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+from fastapi import HTTPException
 
 from backend.services.clients import get_redis_client
 
@@ -22,6 +24,8 @@ SENSITIVE_FIELDS = {
     "authorization",
 }
 SENSITIVE_HEADERS = {"authorization", "x-api-key", "cookie"}
+
+logger = logging.getLogger(__name__)
 
 
 def _client_identifier(request: Request) -> str:
@@ -55,7 +59,7 @@ class APIKeyMiddleware(BaseHTTPMiddleware):
         if provided and provided.lower().startswith("bearer "):
             provided = provided[7:]
 
-        if not secrets.compare_digest(provided, self.api_key):
+        if not provided or not secrets.compare_digest(provided, self.api_key):
             return JSONResponse(status_code=401, content={"error": "Unauthorized"})
 
         return await call_next(request)
@@ -81,25 +85,27 @@ class BodySizeLimitMiddleware(BaseHTTPMiddleware):
                         status_code=413, content={"error": "Request body too large"}
                     )
             except Exception as e:
-                import logging
+                logger.debug(f"Content-Length parsing failed: {e}")
+        else:
+            # No Content-Length header - need to enforce limit while streaming
+            # Wrap the request body to enforce size limit during read
+            original_body = request.body
+            bytes_read = 0
 
-                logging.getLogger(__name__).debug(f"Content-Length parsing failed: {e}")
+            async def limited_body():
+                nonlocal bytes_read
+                chunks = []
+                async for chunk in request.stream():
+                    bytes_read += len(chunk)
+                    if bytes_read > self.max_body_bytes:
+                        raise HTTPException(
+                            status_code=413, detail="Request body too large"
+                        )
+                    chunks.append(chunk)
+                return b"".join(chunks)
 
-        try:
-            body = await request.body()
-        except Exception:
-            body = b""
-        if body and len(body) > self.max_body_bytes:
-            return JSONResponse(
-                status_code=413, content={"error": "Request body too large"}
-            )
-
-        try:
-            request._body = body
-        except Exception as e:
-            import logging
-
-            logging.getLogger(__name__).warning(f"Failed to restore request body: {e}")
+            # Replace body method with limited version
+            request.body = limited_body
 
         return await call_next(request)
 
@@ -145,14 +151,19 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                         content={"error": "Rate limit exceeded"},
                         headers={"Retry-After": str(self.window_seconds)},
                     )
+                # Redis check passed — request is within limit
+                return await call_next(request)
             except Exception as e:
-                import logging
-
-                logging.getLogger(__name__).debug(
-                    f"Redis rate limit check failed, falling back to memory: {e}"
+                # BUG-025 FIX: Redis failure must NOT bypass rate limiting.
+                # Fall through to in-memory fallback below instead of
+                # returning immediately (old code had `return call_next`
+                # here which silently disabled all rate limiting on outage).
+                logger.warning(
+                    f"Redis rate limit unavailable, using in-memory fallback: {e}"
                 )
-            return await call_next(request)
+                # fall through to in-memory path
 
+        # In-memory fallback — used when Redis is absent OR on Redis error
         async with self._lock:
             count, start = self._memory.get(identifier, (0, time.time()))
             now = time.time()

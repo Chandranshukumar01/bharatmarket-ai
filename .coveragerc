@@ -1,0 +1,16 @@
+[run]
+source = backend
+parallel = true
+concurrency = multiprocessing,thread
+omit =
+    */tests/*
+    */conftest*
+    */__pycache__/*
+
+[report]
+precision = 2
+skip_empty = true
+
+[paths]
+source =
+    backend/

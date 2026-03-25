@@ -8,8 +8,15 @@ from typing import Any, List, Optional
 def get_base():
     try:
         from sqlalchemy.orm import DeclarativeBase  # type: ignore
-    except Exception:
+    except ImportError:
+        # SQLAlchemy not installed - expected in some deployment modes
         return None
+    except Exception as e:
+        # Unexpected error - log and re-raise for visibility
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error(f"Unexpected error importing SQLAlchemy DeclarativeBase: {type(e).__name__}: {e}")
+        raise
 
     class Base(DeclarativeBase):
         pass
@@ -37,6 +44,8 @@ JSONType = _json_type()
 
 
 if Base is not None:
+    if JSONType is None:
+        raise RuntimeError("SQLAlchemy JSON type unavailable while ORM base is active")
     try:
         from sqlalchemy import (
             Boolean,
@@ -278,10 +287,38 @@ if Base is not None:
             test_id: Mapped[uuid.UUID] = mapped_column(
                 ForeignKey("ab_tests.id", ondelete="CASCADE"), index=True
             )
-            offer_details: Mapped[dict] = mapped_column(JSONType)
+            name: Mapped[str] = mapped_column(String(100), default="")
+            description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+            offer_details: Mapped[Optional[dict]] = mapped_column(JSONType, nullable=True)
+            traffic_weight: Mapped[float] = mapped_column(Float, default=1.0)
+            traffic_percentage: Mapped[float] = mapped_column(Float, default=100.0)
+            # Alias fields for compatibility
+            impressions: Mapped[int] = mapped_column(Integer, default=0)
+            conversions: Mapped[int] = mapped_column(Integer, default=0)
+            total_conversion_value: Mapped[float] = mapped_column(Float, default=0.0)
+            # Legacy field aliases
             send_count: Mapped[int] = mapped_column(Integer, default=0)
             conversion_count: Mapped[int] = mapped_column(Integer, default=0)
             revenue_sum: Mapped[float] = mapped_column(Float, default=0.0)
+
+        class ABTestEvent(Base):
+            __tablename__ = "ab_test_events"
+
+            id: Mapped[uuid.UUID] = mapped_column(
+                Uuid, primary_key=True, default=uuid.uuid4
+            )
+            test_id: Mapped[uuid.UUID] = mapped_column(
+                ForeignKey("ab_tests.id", ondelete="CASCADE"), index=True
+            )
+            variant_id: Mapped[uuid.UUID] = mapped_column(
+                ForeignKey("ab_test_variants.id", ondelete="CASCADE"), index=True
+            )
+            user_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)
+            event_type: Mapped[str] = mapped_column(String(50), default="assignment")  # assignment, conversion
+            value: Mapped[float] = mapped_column(Float, default=0.0)
+            created_at: Mapped[datetime] = mapped_column(
+                DateTime(timezone=True), default=_utcnow
+            )
 
         class ScheduledCampaign(Base):
             __tablename__ = "scheduled_campaigns"
@@ -324,7 +361,12 @@ if Base is not None:
             message: Mapped[str] = mapped_column(Text)
             cultural_score: Mapped[float] = mapped_column(Float)
             expected_roi: Mapped[float] = mapped_column(Float)
-
+ 
+            business_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+                ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+            )
+            is_erased: Mapped[bool] = mapped_column(Boolean, default=False)
+ 
             draft_json: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)  # type: ignore[arg-type]
             validation_json: Mapped[Optional[Any]] = mapped_column(
                 JSONType, nullable=True
@@ -497,7 +539,118 @@ if Base is not None:
             prediction: Mapped["ForecastPrediction"] = relationship(
                 "ForecastPrediction", back_populates="actuals"
             )
+ 
+        class ConsentAudit(Base):
+            """Cryptographic evidence of consent per DPDP Section 6."""
+ 
+            __tablename__ = "consent_audits"
+ 
+            id: Mapped[uuid.UUID] = mapped_column(
+                Uuid, primary_key=True, default=uuid.uuid4
+            )
+            user_id: Mapped[str] = mapped_column(String(255), index=True)
+            purpose: Mapped[str] = mapped_column(String(64), index=True)
+            status: Mapped[str] = mapped_column(String(20), index=True)  # granted, withdrawn
+            granted_at: Mapped[Optional[datetime]] = mapped_column(
+                DateTime(timezone=True), nullable=True
+            )
+            expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+            ip_address: Mapped[Optional[str]] = mapped_column(String(45))
+            audit_hash: Mapped[str] = mapped_column(String(64))
+ 
+        class GrievanceTicket(Base):
+            """Automated ticket lifecycle for DPDP Section 12(4)."""
+ 
+            __tablename__ = "grievance_tickets"
+ 
+            id: Mapped[str] = mapped_column(String(32), primary_key=True)  # GRV-YYYYMMDD-XXXX
+            user_id: Mapped[str] = mapped_column(String(255), index=True)
+            category: Mapped[str] = mapped_column(String(64))
+            status: Mapped[str] = mapped_column(
+                String(20), default="OPEN", index=True
+            )  # OPEN, RESOLVED, ESCALATED
+            sla_deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+            description: Mapped[str] = mapped_column(Text)
+            resolution_note: Mapped[Optional[str]] = mapped_column(Text)
+            created_at: Mapped[datetime] = mapped_column(
+                DateTime(timezone=True), default=_utcnow
+            )
+ 
+        class OptimizationAction(Base):
+            """Full transparency trace for AI control loops (2026 standard)."""
+ 
+            __tablename__ = "optimization_actions"
+ 
+            id: Mapped[uuid.UUID] = mapped_column(
+                Uuid, primary_key=True, default=uuid.uuid4
+            )
+            campaign_id: Mapped[int] = mapped_column(
+                ForeignKey("campaign_runs.id", ondelete="CASCADE"), index=True
+            )
+            attribute: Mapped[str] = mapped_column(String(64))  # budget, roas
+            old_value: Mapped[float] = mapped_column(Float)
+            new_value: Mapped[float] = mapped_column(Float)
+            reason: Mapped[str] = mapped_column(Text)
+            risk_score: Mapped[float] = mapped_column(Float, default=0.0)
+            applied_at: Mapped[datetime] = mapped_column(
+                DateTime(timezone=True), default=_utcnow
+            )
 
+        class OptimizationOutbox(Base):
+            """Transactional Outbox for distributed optimization events.
+            
+            Implements the Transactional Outbox pattern for atomic consistency
+            between database and external systems (Redis, persistence layer).
+            """
+
+            __tablename__ = "optimization_outbox"
+
+            id: Mapped[int] = mapped_column(
+                Integer, primary_key=True, autoincrement=True
+            )
+            campaign_id: Mapped[int] = mapped_column(
+                Integer, nullable=False, index=True
+            )
+            action_type: Mapped[str] = mapped_column(
+                String(50), nullable=False
+            )  # optimization_applied, optimization_pending
+            payload: Mapped[dict] = mapped_column(
+                JSONType, nullable=False
+            )  # Event payload
+            created_at: Mapped[datetime] = mapped_column(
+                DateTime(timezone=True), default=_utcnow
+            )
+            processed_at: Mapped[Optional[datetime]] = mapped_column(
+                DateTime(timezone=True), nullable=True
+            )
+            retry_count: Mapped[int] = mapped_column(
+                Integer, default=0
+            )
+
+        class DriftRecord(Base):
+            """Persisted drift monitoring data for long-term trend analysis."""
+            __tablename__ = "drift_records"
+            id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+            predicted: Mapped[float] = mapped_column(Float)
+            actual: Mapped[float] = mapped_column(Float)
+            mae_at_time: Mapped[float] = mapped_column(Float)
+            drift_ratio: Mapped[float] = mapped_column(Float, default=0.0)
+            drift_detected: Mapped[bool] = mapped_column(Boolean, default=False)
+            window_size: Mapped[int] = mapped_column(Integer, default=50)
+            created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+        class HealIncident(Base):
+            """Persisted self-healing incident for reliability audits."""
+            __tablename__ = "heal_incidents"
+            id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+            service_name: Mapped[str] = mapped_column(String(100), index=True)
+            failure_count: Mapped[int] = mapped_column(Integer)
+            action_taken: Mapped[str] = mapped_column(String(50))  # heal, fallback, skip
+            success: Mapped[bool] = mapped_column(Boolean)
+            error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+            fallback_level: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+            created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+ 
     except Exception:
         CampaignRun = None  # type: ignore
         CampaignOutcome = None  # type: ignore
@@ -505,6 +658,7 @@ if Base is not None:
         PredictionRun = None  # type: ignore
         ForecastPrediction = None  # type: ignore
         ForecastActual = None  # type: ignore
+        ABTestEvent = None  # type: ignore
 else:
     CampaignRun = None  # type: ignore
     CampaignOutcome = None  # type: ignore
@@ -512,3 +666,4 @@ else:
     PredictionRun = None  # type: ignore
     ForecastPrediction = None  # type: ignore
     ForecastActual = None  # type: ignore
+    ABTestEvent = None  # type: ignore

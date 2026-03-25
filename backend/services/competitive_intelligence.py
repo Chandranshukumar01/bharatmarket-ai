@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional, Set
 from urllib.parse import urlparse
 
 import httpx
+from config.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -484,7 +485,36 @@ class CompetitiveMonitor:
         """Send alert via Slack or other channels."""
         logger.warning(f"COMPETITIVE ALERT: {message}")
 
-        # TODO: Integrate with Slack webhook
+    async def _send_compliance_alert(self, message: str, level: str = "INFO"):
+        """Internal helper to send Slack alerts to the DPO/GRO."""
+        import aiohttp
+        
+        webhook_url = get_settings().slack_webhook_url
+        if not webhook_url or webhook_url == "https://hooks.slack.com/services/STUB":
+            logger.debug(f"Slack stub: [{level}] {message}")
+            return
+            
+        try:
+            payload = {
+                "text": f"*[{level}] DPDP Compliance Alert*",
+                "attachments": [{"text": message, "color": "danger" if level == "CRITICAL" else "warning"}]
+            }
+            async with aiohttp.ClientSession() as session:
+                async with session.post(webhook_url, json=payload) as resp:
+                    if resp.status != 200:
+                        logger.error(f"Slack webhook failed: {resp.status}")
+        except Exception as e:
+            logger.error(f"Failed to send Slack alert: {e}")
+
+    async def alert_dpo_high_risk(self, campaign_id: int, reason: str, risk_score: float):
+        """Standard alert for high-risk AI optimizations."""
+        msg = f"High-risk AI optimization detected for campaign {campaign_id}.\nReason: {reason}\nRisk Score: {risk_score}"
+        await self._send_compliance_alert(msg, level="CRITICAL" if risk_score > 0.8 else "WARNING")
+
+    async def alert_gro_grievance(self, ticket_id: str, category: str):
+        """Standard alert for new regulatory grievances."""
+        msg = f"New Data Principal Grievance [{category}] received.\nTicket ID: {ticket_id}\nSLA: 7 Working Days"
+        await self._send_compliance_alert(msg, level="CRITICAL")
         # slack_webhook = os.getenv("SLACK_WEBHOOK_URL")
         # if slack_webhook:
         #     async with httpx.AsyncClient() as client:

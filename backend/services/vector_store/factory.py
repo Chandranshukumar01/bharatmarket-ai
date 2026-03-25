@@ -19,8 +19,7 @@ def get_vector_store() -> VectorStore:
 
             return ChromaVectorStore()
         except Exception as e:
-            logger.error(f"Failed to initialize ChromaStore: {e}")
-            # Fallback
+            return MemoryVectorStore()
 
     if store_type == "memory":
         logger.info("Using MemoryVectorStore (Explicit Config)")

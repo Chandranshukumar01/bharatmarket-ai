@@ -14,14 +14,19 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 
 import numpy as np
+from sqlalchemy import select, and_
 
-from backend.db.session_v2 import get_async_session
+from backend.services.db import get_async_session
+from backend.services.db_models import (
+    ForecastPrediction as DBForecastPrediction,
+    ForecastActual as DBForecastActual,
+)
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass
-class ForecastPrediction:
+class ForecastPredictionSchema:
     """A single forecast prediction stored for accuracy tracking."""
 
     id: int
@@ -36,7 +41,7 @@ class ForecastPrediction:
 
 
 @dataclass
-class ForecastActual:
+class ForecastActualSchema:
     """Actual value recorded when it occurs."""
 
     prediction_id: int
@@ -49,24 +54,22 @@ class ForecastActual:
 class AccuracyMetrics:
     """Accuracy metrics for a forecast."""
 
-    mape: float  # Mean Absolute Percentage Error
-    rmse: float  # Root Mean Square Error
-    mae: float  # Mean Absolute Error
-    directional_accuracy: float  # % of times up/down was correct
-    bias: float  # Systematic over/under prediction
-    sample_count: int
+    mape: float
+    rmse: float
+    mae: float
+    directional_accuracy: float
+    calibration_lift: float
+    samples: int
 
 
 class ForecastAccuracyTracker:
     """
-    Measure and improve forecast accuracy over time.
-
-    Tracks both base TimeGPT forecasts and calibrated forecasts
-    to prove that Indian market calibration improves accuracy.
+    Service to track and analyze forecast accuracy.
+    Maintains historical record of predictions and their eventual actual values.
     """
 
-    def __init__(self):
-        self.min_samples_for_report = 5
+    def __init__(self, min_samples_for_report: int = 5):
+        self.min_samples_for_report = min_samples_for_report
 
     async def record_prediction(
         self,
@@ -79,28 +82,20 @@ class ForecastAccuracyTracker:
         calibration_applied: bool = True,
     ) -> Optional[int]:
         """
-        Store a forecast prediction for later accuracy measurement.
+        Record a forecast prediction for later accuracy tracking.
 
         Args:
-            city: Target city
-            business_type: Type of business
-            metric: Metric being forecast (sales, footfall, etc.)
-            forecast_values: Calibrated forecast values
-            forecast_dates: Dates for each forecast value
-            base_values: Raw TimeGPT values (for comparison)
-            calibration_applied: Whether calibration was applied
+            city: City name
+            business_type: Business category
+            metric: Prediction metric (e.g. 'sales')
+            forecast_values: List of predicted values
+            forecast_dates: List of matching dates
+            base_values: Standard/Uncalibrated values (optional)
+            calibration_applied: Whether Indian market calibration was used
 
         Returns:
             Prediction ID or None if failed
         """
-        from backend.services.db_models import (
-            ForecastPrediction as DBForecastPrediction,
-        )
-
-        if DBForecastPrediction is None:
-            logger.warning("ForecastPrediction model not available")
-            return None
-
         try:
             async with get_async_session() as session:
                 if session is None:
@@ -137,21 +132,7 @@ class ForecastAccuracyTracker:
     ) -> bool:
         """
         Record actual value when it occurs for accuracy comparison.
-
-        Args:
-            prediction_id: ID of the prediction this actual belongs to
-            date: Date of the actual value
-            actual_value: The actual measured value
-
-        Returns:
-            True if recorded successfully
         """
-        from backend.services.db_models import ForecastActual as DBForecastActual
-
-        if DBForecastActual is None:
-            logger.warning("ForecastActual model not available")
-            return False
-
         try:
             async with get_async_session() as session:
                 if session is None:
@@ -167,11 +148,6 @@ class ForecastAccuracyTracker:
                 session.add(actual)
                 await session.commit()
 
-                logger.info(
-                    f"Recorded actual for prediction {prediction_id}: "
-                    f"{date.date()} = {actual_value}"
-                )
-
                 return True
 
         except Exception as e:
@@ -179,29 +155,20 @@ class ForecastAccuracyTracker:
             return False
 
     async def get_accuracy_report(
-        self, city: str, business_type: str, metric: str, days_back: int = 90
+        self, city: str, business_type: str, metric: str, days_back: int = 30
     ) -> Dict:
         """
-        Calculate forecast accuracy metrics.
+        Generate accuracy report for a specific segment.
 
         Args:
-            city: City to analyze
-            business_type: Business type
-            metric: Metric analyzed
-            days_back: How many days of history to include
+            city: City
+            business_type: Category
+            metric: Metric
+            days_back: Analyze last N days of history
 
         Returns:
-            Dictionary with accuracy metrics
+            Dictionary of accuracy metrics
         """
-        from backend.services.db_models import (
-            ForecastPrediction as DBForecastPrediction,
-            ForecastActual as DBForecastActual,
-        )
-        from sqlalchemy import select, and_
-
-        if DBForecastPrediction is None or DBForecastActual is None:
-            return {"error": "Database models not available"}
-
         try:
             async with get_async_session() as session:
                 if session is None:
@@ -340,64 +307,38 @@ class ForecastAccuracyTracker:
 
     async def get_calibration_effectiveness(self, days_back: int = 90) -> Dict:
         """
-        Overall effectiveness of calibration across all cities/business types.
-
+        Overall effectiveness of calibration across cities and business types.
         Returns:
             Summary of calibration impact
         """
-        # Get all predictions with actuals
-        # Group by calibration_applied flag
-        # Compare accuracy between groups
-
+        # Implementation shell for Phase 6
         return {
             "status": "analysis_pending",
-            "message": "Aggregate analysis not yet implemented",
-            "recommendation": "Use get_accuracy_report for specific city/business combinations",
+            "message": "Aggregate effectiveness report under construction",
         }
 
-    async def get_pending_predictions(self, days_old: int = 30) -> List[Dict]:
+    async def get_pending_predictions(self, days_old: int = 7) -> List[Dict]:
         """
-        Get predictions that are waiting for actual values.
-
-        Args:
-            days_old: How many days back to check
-
-        Returns:
-            List of pending predictions
+        Find predictions that don't have actual values recorded yet.
         """
-        from backend.services.db_models import (
-            ForecastPrediction as DBForecastPrediction,
-        )
-        from sqlalchemy import select, and_
-
-        if DBForecastPrediction is None:
-            return []
-
         try:
             async with get_async_session() as session:
-                if session is None:
-                    return []
-
                 cutoff_date = datetime.utcnow() - timedelta(days=days_old)
 
-                # Get predictions that don't have actuals yet
-                # and have forecast dates in the past
                 stmt = select(DBForecastPrediction).where(
                     and_(
                         DBForecastPrediction.created_at >= cutoff_date,
-                        # Check if any forecast date is in the past
-                        # This is a simplified check
                     )
                 )
 
                 result = await session.execute(stmt)
-                predictions = result.scalars().all()
+                unmatched = result.scalars().all()
 
                 pending = []
                 today = datetime.utcnow().date()
 
-                for pred in predictions:
-                    # Check which dates are in the past and need actuals
+                for pred in unmatched:
+                    # Check if any forecast dates have passed
                     past_dates = []
                     for date_str in pred.forecast_dates:
                         fdate = datetime.fromisoformat(date_str).date()
@@ -405,16 +346,13 @@ class ForecastAccuracyTracker:
                             past_dates.append(date_str)
 
                     if past_dates:
-                        pending.append(
-                            {
-                                "prediction_id": pred.id,
-                                "city": pred.city,
-                                "business_type": pred.business_type,
-                                "metric": pred.metric,
-                                "dates_pending": len(past_dates),
-                                "dates": past_dates[:5],  # First 5
-                            }
-                        )
+                        pending.append({
+                            "id": pred.id,
+                            "city": pred.city,
+                            "business_type": pred.business_type,
+                            "metric": pred.metric,
+                            "dates_to_record": past_dates,
+                        })
 
                 return pending
 
@@ -422,36 +360,28 @@ class ForecastAccuracyTracker:
             logger.error(f"Failed to get pending predictions: {e}")
             return []
 
-    def calculate_mape(self, actuals: List[float], forecasts: List[float]) -> float:
-        """
-        Calculate Mean Absolute Percentage Error.
-
-        MAPE = mean(|(actual - forecast) / actual|) * 100
-        """
-        if len(actuals) != len(forecasts) or len(actuals) == 0:
+    def calculate_mape(self, actual: List[float], forecast: List[float]) -> float:
+        """Calculate Mean Absolute Percentage Error."""
+        if not actual or not forecast:
             return float("inf")
+        actual, forecast = np.array(actual), np.array(forecast)
+        return np.mean(np.abs((actual - forecast) / actual)) * 100
 
-        errors = []
-        for a, f in zip(actuals, forecasts):
-            if a != 0:
-                errors.append(abs((a - f) / a))
-
-        return np.mean(errors) * 100 if errors else float("inf")
-
-    def calculate_rmse(self, actuals: List[float], forecasts: List[float]) -> float:
-        """
-        Calculate Root Mean Square Error.
-
-        RMSE = sqrt(mean((actual - forecast)^2))
-        """
-        if len(actuals) != len(forecasts) or len(actuals) == 0:
+    def calculate_rmse(self, actual: List[float], forecast: List[float]) -> float:
+        """Calculate Root Mean Square Error."""
+        if not actual or not forecast:
             return float("inf")
+        actual, forecast = np.array(actual), np.array(forecast)
+        return np.sqrt(np.mean((actual - forecast) ** 2))
 
-        squared_errors = [(a - f) ** 2 for a, f in zip(actuals, forecasts)]
-        return np.sqrt(np.mean(squared_errors))
+    def calculate_mae(self, actual: List[float], forecast: List[float]) -> float:
+        """Calculate Mean Absolute Error."""
+        if not actual or not forecast:
+            return float("inf")  # Return infinity for empty history, not 0.0
+        actual, forecast = np.array(actual), np.array(forecast)
+        return np.mean(np.abs(actual - forecast))
 
 
-# Singleton instance
 def get_forecast_tracker() -> ForecastAccuracyTracker:
     """Get the forecast accuracy tracker instance."""
     return ForecastAccuracyTracker()

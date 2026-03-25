@@ -8,31 +8,10 @@ from .nodes.adapter import cultural_adapter
 from .nodes.generator import campaign_generator
 from .nodes.validator import cultural_validator, should_regenerate
 from .nodes.finalizer import finalizer
-from config.settings import get_settings
+from backend.services.checkpointer import get_checkpointer_from_settings
 
 logger = logging.getLogger(__name__)
 
-def get_checkpointer():
-    """Service to provide LangGraph checkpointer."""
-    settings = get_settings()
-    mode = (settings.langgraph_checkpointer or "memory").lower()
-
-    if mode == "memory":
-        from langgraph.checkpoint.memory import InMemorySaver
-        return InMemorySaver()
-    
-    if mode == "postgres":
-        if not settings.langgraph_postgres_url:
-            return None
-        try:
-            from langgraph.checkpoint.postgres import PostgresSaver
-            # Note: In a production modular app, this connection would be managed 
-            # by a lifecycle manager. Keeping it simple for this structural shift.
-            return PostgresSaver.from_conn_string(settings.langgraph_postgres_url)
-        except Exception as e:
-            logger.error(f"Postgres checkpointer failure: {e}")
-            return None
-    return None
 
 @lru_cache(maxsize=1)
 def build_campaign_workflow():
@@ -58,9 +37,9 @@ def build_campaign_workflow():
 
     workflow.add_edge("finalizer", END)
 
-    checkpointer = get_checkpointer()
-    if checkpointer:
-        return workflow.compile(checkpointer=checkpointer)
+    checkpointer = get_checkpointer_from_settings()
+    if checkpointer and checkpointer.is_available():
+        return workflow.compile(checkpointer=checkpointer.get_saver())
     return workflow.compile()
 
 async def generate_campaign_with_langgraph(

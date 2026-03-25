@@ -20,19 +20,21 @@ class TestTimeGPTClientExtended:
             horizon_days=7,
         )
         cached_result = {
-            "mean_forecast": 1428.57,
+            "forecast_mean": 1428.57,
             "lower_bound": 1200.0,
             "upper_bound": 1657.14,
             "confidence": 0.85,
         }
         client._cache_result(cache_key, cached_result)
 
-        result = await client.forecast(
-            historical_avg_daily_sales=1000.0,
-            horizon_days=7,
-        )
+        with patch("backend.services.cache_manager.intelligent_cache.get", new_callable=AsyncMock) as mock_icache:
+            mock_icache.return_value = None
+            result = await client.forecast(
+                historical_avg_daily_sales=1000.0,
+                horizon_days=7,
+            )
         assert result is not None
-        assert result["mean_forecast"] == 1428.57
+        assert result["forecast_mean"] == 1428.57
         assert result.get("cached") is True
 
     @pytest.mark.asyncio
@@ -45,7 +47,7 @@ class TestTimeGPTClientExtended:
         assert client._check_rate_limit() is True
 
         # Simulate hitting the limit
-        client._calls_this_month = client.rate_limit_calls
+        client.calls_this_month = client.rate_limit_calls
         assert client._check_rate_limit() is False
 
     @pytest.mark.asyncio
@@ -83,11 +85,13 @@ class TestTimeGPTClientExtended:
                 "forecast_mean": 1500.0,
             }
 
-            result = await client.forecast(
-                historical_avg_daily_sales=1000.0,
-                horizon_days=7,
-                historical_series=historical,
-            )
+            with patch("backend.services.timegpt_service.Prophet", MagicMock()), \
+                 patch("backend.services.timegpt_service.pd", MagicMock()):
+                result = await client.forecast(
+                    historical_avg_daily_sales=1000.0,
+                    horizon_days=7,
+                    historical_series=historical,
+                )
 
             assert result is not None
 
@@ -101,12 +105,15 @@ class TestTimeGPTFallbackChains:
         from backend.services.timegpt_service import TimeGPTClient
 
         client = TimeGPTClient()
+        client.fallback_enabled = True
 
-        # Call _fallback_forecast directly (Prophet likely not installed in CI)
-        result = await client._fallback_forecast(
-            historical_avg_daily_sales=1000.0,
-            horizon_days=7,
-        )
+        # Call _fallback_forecast directly (Prophet mocked to avoid None return)
+        with patch("backend.services.timegpt_service.Prophet", MagicMock()), \
+             patch("backend.services.timegpt_service.pd", MagicMock()):
+            result = await client._fallback_forecast(
+                historical_avg_daily_sales=1000.0,
+                horizon_days=7,
+            )
 
         assert result is not None
         assert "expected_uplift_percent" in result
@@ -121,11 +128,15 @@ class TestTimeGPTFallbackChains:
 
         client = TimeGPTClient()
         # TimeGPT is disabled by default (no API key in test env)
+        client.fallback_enabled = True
 
-        result = await client.forecast(
-            historical_avg_daily_sales=1000.0,
-            horizon_days=7,
-        )
+        with patch("backend.services.timegpt_service.intelligent_cache.get", new_callable=AsyncMock, return_value=None), \
+             patch("backend.services.timegpt_service.Prophet", MagicMock()), \
+             patch("backend.services.timegpt_service.pd", MagicMock()):
+            result = await client.forecast(
+                historical_avg_daily_sales=1000.0,
+                horizon_days=7,
+            )
 
         # Should return a fallback result
         assert result is not None
@@ -170,9 +181,9 @@ class TestTimeGPTEdgeCases:
         from backend.services.timegpt_service import TimeGPTClient
 
         client = TimeGPTClient()
-        initial = client._calls_this_month
+        initial = client.calls_this_month
         client._increment_call_count()
-        assert client._calls_this_month == initial + 1
+        assert client.calls_this_month == initial + 1
 
 
 class TestTimeGPTUtilityFunctions:
@@ -206,6 +217,6 @@ class TestTimeGPTUtilityFunctions:
         client = TimeGPTClient()
         series = client._build_synthetic_series(avg_daily_sales=1000.0, days=10)
 
-        if series:  # pandas might not be available
+        if series is not None:  # pandas might not be available
             assert len(series) == 10
-            assert all("ds" in s and "y" in s for s in series)
+            assert "ds" in series.columns and "y" in series.columns
