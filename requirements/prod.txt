@@ -56,7 +56,7 @@ structlog==24.4.0
 slowapi==0.1.9
 
 # Authentication
-PyJWT==2.10.1
+PyJWT==2.12.1
 
 # Email & PDF Services
 resend==2.6.0
