@@ -44,7 +44,7 @@ orjson==3.10.16
 sqlalchemy==2.0.39
 asyncpg==0.30.0
 psycopg[binary]==3.2.6
-aiosqlite==0.21.0
+aiosqlite==0.22.1
 neo4j==5.28.1
 
 # Data handling
