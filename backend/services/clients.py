@@ -2,72 +2,111 @@ from __future__ import annotations
 
 import logging
 import asyncio
-from functools import lru_cache
 from typing import Optional
 
 from config.settings import get_settings
 
+# 2026 FIX: Delegate to infrastructure layer instead of using DI container directly
+# This breaks the DI God Object pattern by using explicit factories
+from backend.infrastructure.redis_client import (
+    RedisClientFactory,
+    get_redis_client as _get_redis_infra,
+    close_redis_client as _close_redis_infra,
+)
+from backend.infrastructure.db_client import (
+    PostgresPoolFactory,
+    get_postgres_pool as _get_postgres_infra,
+    close_postgres_pool as _close_postgres_infra,
+)
+from backend.infrastructure.neo4j_client import (
+    Neo4jDriverFactory,
+    get_neo4j_driver as _get_neo4j_infra,
+    get_async_neo4j_driver as _get_async_neo4j_infra,
+    close_neo4j_driver as _close_neo4j_infra,
+    close_async_neo4j_driver as _close_async_neo4j_infra,
+)
+
 logger = logging.getLogger(__name__)
 
 
+# 2026: Re-export functions that delegate to infrastructure layer
+# These maintain backward compatibility while breaking DI God Object pattern
+
 def get_postgres_pool():
-    settings = get_settings()
-    try:
-        import asyncpg  # type: ignore
-    except Exception:
-        return None
-
-    if not settings.database_url or not settings.database_url.startswith("postgres"):
-        return None
-
-    async def _create_pool():
-        max_retries = 3
-        for attempt in range(1, max_retries + 1):
-            try:
-                return await asyncpg.create_pool(dsn=settings.database_url, command_timeout=10)
-            except Exception as exc:
-                if attempt >= max_retries:
-                    logger.error("Postgres pool creation failed after retries: %s", exc)
-                    raise
-                await asyncio.sleep(0.5 * (2 ** (attempt - 1)))
-
-    return _create_pool
+    """Get PostgreSQL connection pool (delegates to infrastructure)."""
+    return _get_postgres_infra()
 
 
-@lru_cache(maxsize=1)
 def get_redis_client():
-    settings = get_settings()
+    """Get Redis client (delegates to infrastructure)."""
+    return _get_redis_infra()
+
+
+def get_neo4j_driver():
+    """Get Neo4j driver (delegates to infrastructure)."""
+    return _get_neo4j_infra()
+
+
+def get_async_neo4j_driver():
+    """Get async Neo4j driver (delegates to infrastructure)."""
+    return _get_async_neo4j_infra()
+
+
+# Cleanup functions
+
+def close_redis_client() -> None:
+    """Close Redis client."""
+    _close_redis_infra()
+
+
+def close_neo4j_driver() -> None:
+    """Close Neo4j driver."""
+    _close_neo4j_infra()
+
+
+async def close_async_neo4j_driver() -> None:
+    """Close async Neo4j driver."""
+    await _close_async_neo4j_infra()
+
+
+def close_chroma_client() -> None:
+    """Close ChromaDB client (no-op, placeholder for compatibility)."""
+    pass
+
+
+# 2026: Async cleanup for all clients
+async def close_all_clients() -> None:
+    """Close all external service clients."""
+    logger.info("Closing all external service clients...")
+    
+    # Close async clients first
     try:
-        import redis  # type: ignore
-    except Exception:
-        return None
+        await close_async_neo4j_driver()
+    except Exception as e:
+        logger.error(f"Error closing async Neo4j driver: {e}")
+    
+    try:
+        await _close_postgres_infra()
+    except Exception as e:
+        logger.error(f"Error closing PostgreSQL pool: {e}")
+    
+    # Close sync clients
+    close_neo4j_driver()
+    close_redis_client()
+    close_chroma_client()
+    
+    logger.info("All external service clients closed")
 
-    if not settings.redis_url:
-        return None
 
-    max_retries = 3
-    for attempt in range(1, max_retries + 1):
-        try:
-            client = redis.Redis.from_url(settings.redis_url)
-            client.ping()
-            return client
-        except Exception as e:
-            if attempt >= max_retries:
-                logger.warning(f"Redis unavailable, falling back to memory: {e}")
-                return None
-            import time
-            time.sleep(0.2 * (2 ** (attempt - 1)))
-
+# Legacy compatibility functions
 
 async def clear_redis_cache_global():
     """Clear all Redis cache across the entire application."""
     client = get_redis_client()
     if client:
         try:
-            # Check if it has the attribute (it might be a mock or a different client type)
             if hasattr(client, "flushdb"):
                 import asyncio
-                # Support both sync and async flushdb (2026 industrial standard)
                 if asyncio.iscoroutinefunction(client.flushdb):
                     await client.flushdb()
                 else:
@@ -77,111 +116,72 @@ async def clear_redis_cache_global():
             logger.error(f"Failed to clear global Redis cache: {e}")
 
 
-@lru_cache(maxsize=1)
-def get_neo4j_driver():
-    settings = get_settings()
-    try:
-        from neo4j import GraphDatabase  # type: ignore
-    except Exception:
-        return None
-
-    if not settings.neo4j_uri or not settings.neo4j_user:
-        return None
-
-    try:
-        return GraphDatabase.driver(
-            settings.neo4j_uri,
-            auth=(settings.neo4j_user, settings.neo4j_password),
-        )
-    except Exception:
-        return None
+# Factory reset for testing
+def reset_all_factories():
+    """Reset all client factories (useful for testing)."""
+    RedisClientFactory.reset()
+    PostgresPoolFactory.reset()
+    Neo4jDriverFactory.reset()
+    logger.info("All client factories reset")
 
 
-@lru_cache(maxsize=1)
-def get_async_neo4j_driver():
-    """Get async Neo4j driver for true async I/O (Neo4j 5.x+).
-    
-    Returns None if async driver not available or not configured.
-    Prefer this over get_neo4j_driver() in async contexts for better performance.
+# Backward compatibility for cache_clear pattern
+def _make_cache_clear(key: str):
+    def _clear():
+        if key in ("redis_client",):
+            RedisClientFactory.reset()
+        elif key in ("neo4j_driver",):
+            Neo4jDriverFactory.reset()
+        elif key in ("chroma_client_default",):
+            pass  # No-op for Chroma
+    return _clear
+
+
+get_redis_client.cache_clear = _make_cache_clear("redis_client")
+get_neo4j_driver.cache_clear = _make_cache_clear("neo4j_driver")
+
+
+# 2026: Deprecation warnings for old patterns
+import warnings
+
+def get_container_client(service_name: str):
     """
+    DEPRECATED: Use explicit dependency injection instead.
+    
+    Old pattern: get_container().get("redis_client")
+    New pattern: Inject client via constructor
+    """
+    warnings.warn(
+        "get_container_client is deprecated. Use explicit dependency injection.",
+        DeprecationWarning,
+        stacklevel=2
+    )
+    if service_name == "redis_client":
+        return get_redis_client()
+    elif service_name == "neo4j_driver":
+        return get_neo4j_driver()
+    elif service_name == "async_neo4j_driver":
+        return get_async_neo4j_driver()
+    return None
+
+
+def get_chroma_client(persist_directory: Optional[str] = None):
+    """Get ChromaDB client (legacy, delegates to factory)."""
     settings = get_settings()
     try:
-        from neo4j import AsyncGraphDatabase  # type: ignore
-    except Exception:
+        import chromadb
+    except ImportError:
         return None
-
-    if not settings.neo4j_uri or not settings.neo4j_user:
+    
+    if not settings.chroma_persist_directory:
         return None
-
+    
     try:
-        return AsyncGraphDatabase.driver(
-            settings.neo4j_uri,
-            auth=(settings.neo4j_user, settings.neo4j_password),
+        return chromadb.PersistentClient(
+            path=persist_directory or settings.chroma_persist_directory
         )
     except Exception:
         return None
 
 
-@lru_cache(maxsize=1)
-def get_chroma_client(persist_directory: Optional[str] = None):
-    settings = get_settings()
-    try:
-        import chromadb  # type: ignore
-        logger.info("chromadb imported successfully")
-    except Exception as e:
-        # If it's the specific Pydantic V2 "non-annotated attribute" error,
-        # we still try to proceed or log it as a known environment conflict.
-        err_msg = str(e)
-        if "non-annotated attribute" in err_msg:
-            logger.warning(
-                f"chromadb import Warning (Pydantic V2 Conflict): {err_msg}"
-            )
-            # Note: The import might have actually partially succeeded or failed.
-            # We return None to trigger MemoryVectorStore fallback.
-        else:
-            logger.error(f"chromadb import failed: {e}")
-        return None
-
-    persist_dir = persist_directory or settings.chroma_persist_directory
-    logger.info(f"Chroma Persist Dir: {persist_dir}")
-    try:
-        # Graceful degradation for Environment incompatibilities (e.g. Python <-> Chroma)
-        try:
-            return chromadb.PersistentClient(path=persist_dir)
-        except Exception as e:
-            logger.error(f"Chroma client creation failed (Environment Issue): {e}")
-            return None
-    except Exception as e:
-        logger.error(f"Chroma client creation failed: {e}")
-        return None
-
-
-def close_neo4j_driver() -> None:
-    driver = get_neo4j_driver()
-    if driver:
-        try:
-            driver.close()
-        except Exception:
-            pass
-    get_neo4j_driver.cache_clear()
-
-
-async def close_async_neo4j_driver() -> None:
-    """Close async Neo4j driver and clear cache."""
-    driver = get_async_neo4j_driver()
-    if driver:
-        try:
-            await driver.close()
-        except Exception:
-            pass
-    get_async_neo4j_driver.cache_clear()
-
-
-def close_redis_client() -> None:
-    client = get_redis_client()
-    if client:
-        try:
-            client.close()
-        except Exception:
-            pass
-    get_redis_client.cache_clear()
+get_chroma_client.cache_clear = lambda: None  # No-op for compatibility

@@ -1,0 +1,35 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6-phase1-isolation
+  namespace: benchmark
+spec:
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app: k6-benchmark
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: k6
+        image: grafana/k6:latest
+        command: ["k6", "run", "/scripts/k6-phase1-isolation.js"]
+        env:
+        # CRITICAL: Use pure K8s DNS to hit the service directly
+        - name: BASE_URL
+          value: "http://bharatmarket-ai-api.default.svc.cluster.local"
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "512Mi"
+          limits:
+            cpu: "1"
+            memory: "1Gi"
+        volumeMounts:
+        - name: k6-script
+          mountPath: /scripts
+      volumes:
+      - name: k6-script
+        configMap:
+          name: k6-phase1-config

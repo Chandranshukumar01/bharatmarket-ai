@@ -11,6 +11,7 @@ Scenarios:
 """
 
 import pytest
+import pytest_asyncio
 import asyncio
 import time
 from typing import AsyncGenerator
@@ -309,7 +310,7 @@ class TestE2EUXDegradation:
 # Fixtures
 # =============================================================================
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def e2e_helper():
     """E2E test helper with browser setup."""
     from tests.e2e.test_e2e_flows import E2ETestHelper
@@ -322,7 +323,7 @@ async def e2e_helper():
     await helper.teardown()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def background_load():
     """
     Start background load while E2E test runs.

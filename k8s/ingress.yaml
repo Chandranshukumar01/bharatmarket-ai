@@ -1,0 +1,69 @@
+# Ingress configuration for BharatMarket AI
+# Routes external traffic to the API service
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bharatmarket-ai-ingress
+  namespace: default
+  annotations:
+    # Use the nginx ingress controller
+    kubernetes.io/ingress.class: nginx
+    
+    # Enable SSL redirect (when TLS is configured)
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    
+    # Enable CORS
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "*"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, DELETE, OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-headers: "DNT,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization"
+    
+    
+    # 2026 FIX: Removed nginx rate limiting (was capping at 100 RPS)
+    # Rate limiting is handled by application-level RateLimitMiddleware
+    # with proper per-client tracking and Redis-backed state.
+    # Previous:
+    #   nginx.ingress.kubernetes.io/limit-rps: "100"
+    #   nginx.ingress.kubernetes.io/limit-connections: "50"
+    
+    # Timeouts
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "60"
+    
+    # Body size limit
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+spec:
+  rules:
+    - host: bharatmarket-ai.local  # Change to your domain
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: bharatmarket-ai-api
+                port:
+                  number: 80
+  # TLS configuration (uncomment when you have TLS certificates)
+  # tls:
+  #   - hosts:
+  #       - bharatmarket-ai.local
+  #     secretName: bharatmarket-ai-tls
+
+---
+# Alternative: LoadBalancer Service for direct access (if not using Ingress)
+apiVersion: v1
+kind: Service
+metadata:
+  name: bharatmarket-ai-api-lb
+  namespace: default
+spec:
+  type: LoadBalancer
+  selector:
+    app: bharatmarket-ai-api
+  ports:
+    - port: 80
+      targetPort: 8000
+      protocol: TCP

@@ -6,22 +6,24 @@ from backend.services.background_tasks import ReliableBackgroundTaskManager, Tas
 @pytest.mark.asyncio
 async def test_task_lifecycle_success():
     """Verify happy path: PENDING -> RUNNING -> COMPLETED."""
+    from tests.conftest import _REAL_ASYNC_SLEEP as real_sleep
+    
     manager = ReliableBackgroundTaskManager(max_concurrent=1)
     await manager.start()
     
     task_ran = False
     async def mock_coro():
         nonlocal task_ran
-        await asyncio.sleep(0.5)
+        await real_sleep(0.1)
         task_ran = True
     
     task_id = await manager.submit("test_task", lambda: mock_coro())
     
     # Wait for completion
-    for _ in range(10):
+    for _ in range(20):
         if manager.tasks[task_id].status == TaskStatus.COMPLETED:
             break
-        await asyncio.sleep(0.5)
+        await real_sleep(0.1)
         
     assert task_ran is True
     assert manager.tasks[task_id].status == TaskStatus.COMPLETED
@@ -32,6 +34,8 @@ async def test_task_lifecycle_success():
 @pytest.mark.asyncio
 async def test_task_retry_mechanism():
     """Verify task retries upon failure until max_retries."""
+    from tests.conftest import _REAL_ASYNC_SLEEP as real_sleep
+    
     manager = ReliableBackgroundTaskManager(max_concurrent=1)
     await manager.start()
     
@@ -45,14 +49,14 @@ async def test_task_retry_mechanism():
         "failing_task", 
         lambda: failing_coro(), 
         max_retries=2, 
-        retry_delay=0.1
+        retry_delay=0.05
     )
     
     # Wait for permanent failure
-    for _ in range(20):
+    for _ in range(30):
         if manager.tasks[task_id].status == TaskStatus.FAILED:
             break
-        await asyncio.sleep(0.5)
+        await real_sleep(0.05)
         
     assert attempts == 3 # Initial attempt + 2 retries
     assert manager.tasks[task_id].status == TaskStatus.FAILED
@@ -63,13 +67,15 @@ async def test_task_retry_mechanism():
 @pytest.mark.asyncio
 async def test_priority_queueing():
     """Verify HIGH priority tasks are processed before LOW priority."""
+    from tests.conftest import _REAL_ASYNC_SLEEP as real_sleep
+    
     # Start manager with concurrency 1 to force queueing
     manager = ReliableBackgroundTaskManager(max_concurrent=1)
     
     order = []
     async def task_fn(name):
         order.append(name)
-        await asyncio.sleep(0.5)
+        await real_sleep(0.1)
 
     # Submit LOW then HIGH
     await manager.submit("low", lambda: task_fn("low"), priority=TaskPriority.LOW)
@@ -78,10 +84,10 @@ async def test_priority_queueing():
     await manager.start()
     
     # Wait for both
-    for _ in range(10):
+    for _ in range(20):
         if len(order) == 2:
             break
-        await asyncio.sleep(0.5)
+        await real_sleep(0.1)
         
     # PriorityQueue in background_tasks uses priority.value (HIGH=1, LOW=3)
     # The first task submitted might start immediately depending on timing, 

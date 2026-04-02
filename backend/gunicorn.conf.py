@@ -14,12 +14,17 @@ import tempfile
 bind = "0.0.0.0:8000"
 backlog = 2048
 
-# Worker processes - auto-detect CPU cores
-# Formula: (2 x $num_cores) + 1 = 4-9 workers on typical 4-core systems
-workers = multiprocessing.cpu_count() * 2 + 1
+# Worker processes - 2026 CORRECTED for 1000 RPS target
+# Formula: Conservative 6-8 workers (not auto-scaled)
+# Reason: Diminishing returns after 8 workers, context switching overhead
+# Pool: 8 workers × 15 connections = 120 total (safe for PostgreSQL max=150)
+workers = 6  # Start with 6, can scale to 8 if CPU allows
 worker_class = "uvicorn.workers.UvicornWorker"
 worker_connections = 1000
-timeout = 120
+
+# Timeouts - must exceed pool_timeout=30s
+timeout = 60
+graceful_timeout = 30
 keepalive = 5
 
 # Logging

@@ -19,22 +19,6 @@ except ImportError as e:
 class TestSemanticSearchExtended:
     """Extended tests for semantic search coverage."""
 
-    @pytest.mark.skip(reason="Requires complex SemanticSearchService mocking")
-    @pytest.mark.asyncio
-    async def test_search_with_metadata_filtering(self, mock_chroma_store):
-        """Test search with metadata filters applied - with mocked ChromaDB."""
-        service = SemanticSearchService()
-        
-        # Service may not have ChromaDB available, just verify it doesn't crash
-        results = await service.search(
-            query="Diwali celebrations in Mumbai",
-            city="Mumbai",
-            n_results=5
-        )
-        
-        # Verify search returns a list (empty is OK if service disabled)
-        assert isinstance(results, list)
-
     @pytest.mark.asyncio
     async def test_search_chromadb_connection_failure(self):
         """Test graceful handling of ChromaDB connection failure."""
@@ -49,25 +33,6 @@ class TestSemanticSearchExtended:
             except Exception:
                 # Exception is also acceptable behavior
                 pass
-
-    @pytest.mark.skip(reason="Requires complex SemanticSearchService mocking")
-    @pytest.mark.asyncio
-    async def test_index_batch_processing(self, mock_chroma_store):
-        """Test batch processing of documents - with mocked ChromaDB."""
-        service = SemanticSearchService()
-
-        # Create test documents
-        documents = [
-            {"text": f"Document {i}", "city": "Mumbai", "festival": "Diwali"}
-            for i in range(10)
-        ]
-        
-        # If service not enabled, should return 0
-        count = await service.index_documents(documents)
-        
-        # Verify count is a number (0 if disabled, >0 if enabled)
-        assert isinstance(count, int)
-        assert count >= 0
 
 
 @pytest.mark.skipif(not HAS_SEARCH, reason="Search service not available")
@@ -104,33 +69,6 @@ class TestEmbeddingModelExtended:
 class TestHybridSearchExtended:
     """Extended tests for hybrid search (vector + keyword)."""
 
-    @pytest.mark.skip(reason="Requires complex SemanticSearchService mocking")
-    @pytest.mark.asyncio
-    async def test_hybrid_search_ranking(self, mock_chroma_store):
-        """Test hybrid search - with mocked ChromaDB."""
-        service = SemanticSearchService()
-        
-        results = await service.hybrid_search(
-            query="Diwali Mumbai",
-            city="Mumbai",
-            n_results=5
-        )
-
-        # Results should be a list (empty if service disabled)
-        assert isinstance(results, list)
-
-    @pytest.mark.skip(reason="Requires complex SemanticSearchService mocking")
-    @pytest.mark.asyncio
-    async def test_hybrid_search_empty_vector_results(self, mock_chroma_store):
-        """Test hybrid search when vector search returns no results - with mocked ChromaDB."""
-        service = SemanticSearchService()
-        
-        results = await service.hybrid_search("rare query", city="Mumbai")
-
-        # Should handle gracefully and return empty list
-        assert isinstance(results, list)
-        assert len(results) == 0
-
 
 @pytest.mark.skipif(not HAS_SEARCH, reason="Search service not available")
 class TestSearchErrorHandling:
@@ -151,16 +89,6 @@ class TestSearchErrorHandling:
                 assert isinstance(results, list)
                 assert len(results) == 0
 
-    @pytest.mark.skip(reason="Requires complex SemanticSearchService mocking")
-    @pytest.mark.asyncio
-    async def test_search_invalid_city_filter(self, mock_chroma_store):
-        """Test search with invalid city filter - with mocked ChromaDB."""
-        service = SemanticSearchService()
-        
-        results = await service.search("Diwali", city="InvalidCity123")
-
-        # Should handle gracefully
-        assert isinstance(results, list)
 
 
 @pytest.mark.skipif(not HAS_SEARCH, reason="Search service not available")

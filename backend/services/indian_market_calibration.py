@@ -167,9 +167,8 @@ class IndianMarketCalendar:
             cls._cities_cache = cls._load_cities_from_config()
         return cls._cities_cache
 
-    # Regional multipliers (city tier + cultural factors)
-    # Now loaded dynamically via get_cities() method
-    CITIES: Dict[str, CityData] = property(get_cities)  # type: ignore
+    # NOTE: Access cities via cls.get_cities() NOT cls.CITIES
+    # The old property pattern caused issues with classmethod access
 
     # Business type seasonality multipliers
     BUSINESS_SEASONALITY: Dict[str, Dict[str, float]] = {
@@ -225,8 +224,8 @@ class IndianMarketCalendar:
         city_lower = city.lower()
         business_lower = business_type.lower()
 
-        # Get city data
-        city_data = cls.CITIES.get(city_lower)
+        # Get city data via get_cities() classmethod
+        city_data = cls.get_cities().get(city_lower)
         if not city_data:
             logger.debug(f"City {city} not found in calibration data")
             return base_multiplier
@@ -319,12 +318,13 @@ class IndianMarketCalendar:
             if city_lower in ["delhi", "jaipur", "ahmedabad"]:
                 return 0.95  # 5% dip during extreme heat
 
+        # Default: no weather impact
         return 1.0
 
     @classmethod
     def get_city_multiplier(cls, city: str) -> float:
         """Get base multiplier for a city."""
-        city_data = cls.CITIES.get(city.lower())
+        city_data = cls.get_cities().get(city.lower())
         if city_data:
             return city_data.multiplier
         return 1.0
@@ -503,7 +503,7 @@ class IndianMarketCalendar:
         Returns:
             Dictionary with city insights
         """
-        city_data = cls.CITIES.get(city.lower())
+        city_data = cls.get_cities().get(city.lower())
         if not city_data:
             return {"error": f"City {city} not found"}
 

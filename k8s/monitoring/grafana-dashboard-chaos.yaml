@@ -1,0 +1,127 @@
+---
+# Grafana Dashboard ConfigMap - Chaos Engineering Dashboard
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-chaos
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  chaos-dashboard.json: |
+    {
+      "dashboard": {
+        "id": null,
+        "title": "BharatMarket AI - Chaos Engineering",
+        "tags": ["bharatmarket", "chaos", "p999", "resilience", "testing"],
+        "timezone": "utc",
+        "schemaVersion": 36,
+        "refresh": "10s",
+        "panels": [
+          {
+            "id": 1,
+            "title": "Chaos Engineering Overview",
+            "type": "text",
+            "options": {
+              "mode": "markdown",
+              "content": "## Chaos Engineering Suite\n\n**Purpose:** Validate p999 tail latency defenses\n\n**Scenarios:**\n1. Connection Pool Exhaustion\n2. Event Loop Saturation\n3. Redis Tail Latency\n4. CPU Contention\n5. Network Jitter\n6. GC Pause Spikes\n\n**Status:** Run via `kubectl apply -k k8s/chaos/`\n\n**Golden Rule:** p999 is caused by rare queueing + contention events, NOT average behavior"
+            },
+            "gridPos": {"h": 6, "w": 24, "x": 0, "y": 0}
+          },
+          {
+            "id": 2,
+            "title": "Chaos Test Success Rate",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "(sum(chaos_test_success) / sum(chaos_test_total)) * 100",
+                "legendFormat": "Success %"
+              }
+            ],
+            "gridPos": {"h": 4, "w": 6, "x": 0, "y": 6}
+          },
+          {
+            "id": 3,
+            "title": "Active Chaos Jobs",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "count(kube_job_status_active{namespace=\"chaos-testing\"})",
+                "legendFormat": "Running"
+              }
+            ],
+            "gridPos": {"h": 4, "w": 6, "x": 6, "y": 6}
+          },
+          {
+            "id": 4,
+            "title": "Chaos Namespace CPU",
+            "type": "timeseries",
+            "targets": [
+              {
+                "expr": "rate(container_cpu_usage_seconds_total{namespace=\"chaos-testing\"}[5m])",
+                "legendFormat": "{{pod}}"
+              }
+            ],
+            "gridPos": {"h": 6, "w": 12, "x": 0, "y": 10}
+          },
+          {
+            "id": 5,
+            "title": "Chaos Namespace Memory",
+            "type": "timeseries",
+            "targets": [
+              {
+                "expr": "container_memory_usage_bytes{namespace=\"chaos-testing\"}",
+                "legendFormat": "{{pod}}"
+              }
+            ],
+            "gridPos": {"h": 6, "w": 12, "x": 12, "y": 10}
+          },
+          {
+            "id": 6,
+            "title": "Connection Pool Test Results",
+            "type": "table",
+            "targets": [
+              {
+                "expr": "chaos_test_result{scenario=\"connection_pool_exhaustion\"}",
+                "format": "table",
+                "instant": true
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16}
+          },
+          {
+            "id": 7,
+            "title": "Redis Tail Latency Test Results",
+            "type": "table",
+            "targets": [
+              {
+                "expr": "chaos_test_result{scenario=\"redis_tail_latency\"}",
+                "format": "table",
+                "instant": true
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16}
+          },
+          {
+            "id": 8,
+            "title": "Latency Under Chaos",
+            "type": "timeseries",
+            "targets": [
+              {
+                "expr": "chaos_test_p95_latency_ms",
+                "legendFormat": "p95 - {{scenario}}"
+              },
+              {
+                "expr": "chaos_test_p99_latency_ms",
+                "legendFormat": "p99 - {{scenario}}"
+              },
+              {
+                "expr": "chaos_test_p999_latency_ms",
+                "legendFormat": "p999 - {{scenario}}"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 24, "x": 0, "y": 24}
+          }
+        ]
+      }
+    }

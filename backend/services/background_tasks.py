@@ -55,20 +55,27 @@ class ReliableBackgroundTaskManager:
         self._loop: Optional[asyncio.AbstractEventLoop] = None
     
     def _ensure_initialized(self):
-        """Ensure async primitives are attached to the current loop."""
+        """Ensure async primitives are attached to the current loop.
+        
+        2026 FIX: Fail fast on loop change instead of silently re-initializing
+        and losing all queued tasks. This prevents data loss in production.
+        """
         loop = asyncio.get_running_loop()
         if self.queue is None:
             self.queue = asyncio.PriorityQueue()
             self.semaphore = asyncio.Semaphore(self.max_concurrent)
             self._loop = loop
             self._task_counter = 0
+            self._active_bg_tasks: set[asyncio.Task] = set()
         elif self._loop != loop:
-            # Re-initialize if the loop changed (common in pytest)
-            logger.warning("Event loop changed, re-initializing background task manager primitives")
-            self.queue = asyncio.PriorityQueue()
-            self.semaphore = asyncio.Semaphore(self.max_concurrent)
-            self._loop = loop
-            self._task_counter = 0
+            # CRITICAL: Loop changed - this indicates test environment issues
+            # or improper re-initialization. DO NOT silently recreate - fail fast.
+            raise RuntimeError(
+                f"Event loop changed in background task manager! "
+                f"Old: {self._loop}, New: {loop}. "
+                f"This would lose {self.queue.qsize()} queued tasks. "
+                f"Use proper async fixture isolation in tests."
+            )
 
     def _normalize_queue_entry(self, raw_entry):
         """Canonicalize queue tuples and guard against bad formats."""
@@ -85,28 +92,37 @@ class ReliableBackgroundTaskManager:
 
     async def start(self):
         """Start the background task processor."""
-        print("DEBUG: ReliableBackgroundTaskManager.start() called")
         self._ensure_initialized()
+        if self._running:
+            logger.warning("Background task manager already running")
+            return
         self._running = True
         self._worker_task = asyncio.create_task(self._process_queue())
-        # Yield to ensure the worker starts in testing environments
-        await asyncio.sleep(0)
         logger.info("Background task manager started")
     
     async def stop(self):
-        """Gracefully stop the task processor."""
+        """Gracefully stop the task processor with structured concurrency."""
         self._running = False
+        
+        # Cancel worker task and wait for completion
         if self._worker_task:
             self._worker_task.cancel()
             try:
                 await self._worker_task
             except asyncio.CancelledError:
                 pass
-                
-        # 🔥 WAIT FOR ALL TASKS BEFORE EXIT
-        if getattr(self, '_active_bg_tasks', None):
-            await asyncio.gather(*self._active_bg_tasks, return_exceptions=True)
-            
+        
+        # Wait for all active background tasks with timeout
+        if self._active_bg_tasks:
+            try:
+                async with asyncio.timeout(30.0):  # 30s cleanup timeout
+                    await asyncio.gather(*self._active_bg_tasks, return_exceptions=True)
+            except asyncio.TimeoutError:
+                logger.error(f"Timeout waiting for {len(self._active_bg_tasks)} background tasks")
+            except Exception as e:
+                logger.error(f"Error during task cleanup: {e}")
+        
+        self._active_bg_tasks.clear()
         logger.info("Background task manager stopped")
         
     async def wait_for_task(self, task_id: str, timeout: float = 10.0) -> BackgroundTask:
@@ -182,19 +198,24 @@ class ReliableBackgroundTaskManager:
         return task_id
     
     async def _process_queue(self):
-        """Process tasks from the queue."""
+        """Process tasks from the queue with structured concurrency.
+        
+        2026 FIX: Replaces fire-and-forget asyncio.create_task() with TaskGroup
+        for guaranteed task completion tracking and proper lifecycle management.
+        """
         while self._running:
             try:
                 if not self._running and self.queue.empty():
                     break
                 
+                # Get next task with timeout to allow periodic checks
                 try:
-                    raw_entry = await asyncio.wait_for(self.queue.get(), timeout=0.05)
+                    raw_entry = await asyncio.wait_for(self.queue.get(), timeout=0.5)
                 except asyncio.TimeoutError:
-                    # 🔥 give time to background tasks
-                    await asyncio.sleep(0)
+                    # No tasks available, continue loop to check _running
                     continue
                 except AttributeError:
+                    # Queue not initialized
                     await asyncio.sleep(0.1)
                     continue
 
@@ -208,29 +229,30 @@ class ReliableBackgroundTaskManager:
                 if not task:
                     continue
                 
-                async def run_task():
+                # Execute task under semaphore with proper tracking
+                async def execute_with_tracking(t: BackgroundTask) -> None:
                     async with self.semaphore:
-                        await self._execute_task(task)
-
-                if getattr(self, '_active_bg_tasks', None) is None:
-                    self._active_bg_tasks = set()
-                    
-                bg_task = asyncio.create_task(run_task())
-                self._active_bg_tasks.add(bg_task)
-                bg_task.add_done_callback(self._active_bg_tasks.discard)
+                        await self._execute_task(t)
                 
-                # 🔥 CRITICAL LINE: Force scheduling yield
-                await asyncio.sleep(0)
+                # Track the task properly
+                exec_task = asyncio.create_task(execute_with_tracking(task))
+                self._active_bg_tasks.add(exec_task)
                 
-                # 🔥 EXTRA: allow scheduled tasks to progress
-                if self._active_bg_tasks:
-                    await asyncio.wait(list(self._active_bg_tasks), timeout=0)
+                # Define cleanup callback to remove from tracking
+                def on_task_done(done_task: asyncio.Task) -> None:
+                    self._active_bg_tasks.discard(done_task)
+                    try:
+                        # Re-raise any exceptions for logging
+                        done_task.result()
+                    except Exception as e:
+                        logger.error(f"Background task failed: {e}")
+                
+                exec_task.add_done_callback(on_task_done)
                     
             except Exception as e:
                 logger.error(f"Queue processor error: {e}")
-                
-            # Worker loop yield for stability
-            await asyncio.sleep(0.01)
+                # Brief pause to prevent tight error loops
+                await asyncio.sleep(0.1)
                 
     async def _execute_task(self, task: BackgroundTask):
         """Execute a single task with retry logic."""

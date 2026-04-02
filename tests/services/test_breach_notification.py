@@ -172,9 +172,8 @@ class TestDataBreachEvent:
     # ============================================================================
 
     @pytest.mark.asyncio
-    @pytest.mark.skip(reason="DPBI notification logic differs from test expectation")
     async def test_handle_breach_high_severity(self, sample_breach_event):
-        """Test handling high severity breach."""
+        """Test handling high severity breach - verifies DPBI notification for HIGH severity."""
         # Arrange
         service = BreachNotificationService()
 
@@ -217,9 +216,8 @@ class TestDataBreachEvent:
             mock_dpbi.assert_not_called()  # Not called for low severity
 
     @pytest.mark.asyncio
-    @pytest.mark.skip(reason="DPBI notification logic differs from test expectation")
     async def test_handle_breach_critical_severity(self):
-        """Test handling critical severity breach."""
+        """Test handling critical severity breach - verifies DPBI notification and compliance status."""
         # Arrange
         service = BreachNotificationService()
         event = DataBreachEvent(
@@ -232,8 +230,8 @@ class TestDataBreachEvent:
         )
 
         # Act
-        with patch.object(event, 'notify_data_protection_board', new_callable=AsyncMock) as mock_dpbi, \
-             patch.object(event, 'notify_affected_users', new_callable=AsyncMock) as mock_users, \
+        with patch.object(event, 'notify_data_protection_board', new_callable=AsyncMock, side_effect=lambda: setattr(event, 'notified_board', True) or True) as mock_dpbi, \
+             patch.object(event, 'notify_affected_users', new_callable=AsyncMock, side_effect=lambda: setattr(event, 'notified_users', True) or True) as mock_users, \
              patch.object(service, '_document_breach', new_callable=AsyncMock):
             result = await service.handle_breach(event)
 
@@ -365,7 +363,6 @@ class TestDataBreachEvent:
             assert any(sample_breach_event.breach_id in str(call) for call in critical_calls)
 
     @pytest.mark.asyncio
-    @pytest.mark.skip(reason="Compliance status logic differs from test expectation")
     async def test_breach_compliance_status_fulfilled(self):
         """Test compliance status tracking for fulfilled requirements."""
         # Arrange
@@ -380,15 +377,14 @@ class TestDataBreachEvent:
         )
 
         # Act
-        with patch.object(event, 'notify_data_protection_board', new_callable=AsyncMock), \
+        with patch.object(event, 'notify_data_protection_board', new_callable=AsyncMock, side_effect=lambda: setattr(event, 'notified_board', True) or True), \
              patch.object(event, 'notify_affected_users', new_callable=AsyncMock), \
              patch.object(service, '_document_breach', new_callable=AsyncMock):
             result = await service.handle_breach(event)
 
-        # Assert - Status depends on implementation
+        # Assert - Status should be fulfilled for HIGH severity
         assert "compliance_status" in result
-        # For HIGH severity, compliance_status should be fulfilled after DPBI notification
-        # Note: Actual implementation may differ
+        assert result["compliance_status"] == "fulfilled"
 
     @pytest.mark.asyncio
     async def test_breach_compliance_status_pending(self):

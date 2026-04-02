@@ -82,7 +82,7 @@ class TestOptimizationLoopExceptions:
         
         # Should have been called twice (first fails, second stops)
         assert call_count == 2
-        mock_sleep.assert_called()
+        mock_sleep.assert_awaited()
 
 
 class TestDBExceptionPaths:
@@ -206,40 +206,34 @@ class TestGetVariantStatsEdgeCases:
         """Test lines 636-643: Return zeros when no results found."""
         optimizer = AutoOptimizer()
         
-        with patch("backend.services.db_models.PromptTestResult") as MockResult:
-            with patch("backend.db.session_v2.get_async_session") as mock_get_session:
-                mock_session = AsyncMock()
-                mock_result = MagicMock()
-                mock_result.fetchone.return_value = None  # No results
-                mock_session.execute.return_value = mock_result
-                mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
-                mock_get_session.return_value.__aexit__ = AsyncMock(return_value=None)
-                
-                result = await optimizer._get_variant_stats("test_variant")
-                
-                assert result["avg_roas"] == 0
-                assert result["sample_size"] == 0
-                assert result["confidence"] == 0
+        # Create mock context manager
+        mock_session = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.fetchone.return_value = None  # No results
+        mock_session.execute.return_value = mock_result
+        
+        mock_cm = MagicMock()
+        mock_cm.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_cm.__aexit__ = AsyncMock(return_value=None)
+        
+        with patch('backend.services.db.get_async_session', return_value=mock_cm):
+            result = await optimizer._get_variant_stats("test_variant")
+            
+            assert result["avg_roas"] == 0
+            assert result["sample_size"] == 0
+            assert result["confidence"] == 0
 
     @pytest.mark.asyncio
     async def test_get_variant_stats_exception(self):
         """Test lines 658-667: Exception handling in _get_variant_stats."""
         optimizer = AutoOptimizer()
         
-        with patch("backend.services.auto_optimizer.logger") as mock_logger:
-            with patch("backend.services.db_models.PromptTestResult") as MockResult:
-                with patch("backend.db.session_v2.get_async_session") as mock_get_session:
-                    mock_session = AsyncMock()
-                    mock_session.execute.side_effect = Exception("DB error")
-                    mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
-                    mock_get_session.return_value.__aexit__ = AsyncMock(return_value=None)
-                    
-                    result = await optimizer._get_variant_stats("test_variant")
-                    
-                    assert result["avg_roas"] == 0
-                    assert result["sample_size"] == 0
-                    assert "error" in result
-                    mock_logger.warning.assert_called_once()
+        with patch('backend.services.db.get_async_session', side_effect=Exception("DB error")):
+            result = await optimizer._get_variant_stats("test_variant")
+            
+            assert result["avg_roas"] == 0
+            assert result["sample_size"] == 0
+            assert "error" in result
 
 
 class TestGetActiveCampaignsEdgeCases:
@@ -269,11 +263,11 @@ class TestGetActiveCampaignsEdgeCases:
         
         with patch.dict("sys.modules", {
             "backend.services.db_models": MagicMock(CampaignRun=mock_campaign_run),
-            "backend.db.session_v2": MagicMock(get_async_session=mock_get_session),
+            "backend.services.db": MagicMock(get_async_session=mock_get_session),
         }):
             # Also patch the actual imports in auto_optimizer
             with patch("backend.services.auto_optimizer.CampaignRun", mock_campaign_run, create=True):
-                with patch("backend.db.session_v2.get_async_session", mock_get_session):
+                with patch("backend.services.db.get_async_session", mock_get_session):
                     from sqlalchemy import select
                     with patch("sqlalchemy.select", select, create=True):
                         result = await optimizer._get_active_campaigns()
@@ -327,7 +321,7 @@ class TestFetchPerformanceFullPath:
         
         mock_get_session = MagicMock(return_value=mock_session_manager)
         
-        with patch("backend.db.session_v2.get_async_session", mock_get_session):
+        with patch("backend.services.db.get_async_session", mock_get_session):
             result = await optimizer._fetch_performance(123)
             
             # Verify session was called

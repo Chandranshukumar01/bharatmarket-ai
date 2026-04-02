@@ -1,0 +1,66 @@
+# Kustomization file for BharatMarket AI Kubernetes deployment
+# Usage: kubectl apply -k .
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Namespace for all resources
+namespace: default
+
+# Resources to deploy
+resources:
+  - secret.yaml
+  - configmap.yaml
+  - postgres.yaml
+  - redis.yaml
+  - pgbouncer.yaml
+  - deployment.yaml
+  - service.yaml
+  - hpa.yaml
+  - ingress.yaml
+  # Monitoring stack
+  - monitoring/namespace.yaml
+  - monitoring/prometheus-rbac.yaml
+  - monitoring/prometheus-config.yaml
+  - monitoring/prometheus-deployment.yaml
+  - monitoring/grafana-datasources.yaml
+  - monitoring/grafana-dashboards.yaml
+  - monitoring/grafana-deployment.yaml
+  - monitoring/kube-state-metrics.yaml
+  - monitoring/servicemonitor.yaml
+  # Phase 2: OpenTelemetry + Jaeger
+  - monitoring/otel-collector-rbac.yaml
+  - monitoring/otel-collector-config.yaml
+  - monitoring/otel-collector-deployment.yaml
+  - monitoring/jaeger-deployment.yaml
+  - monitoring/grafana-dashboard-tracing.yaml
+  # Phase 3: eBPF Profiling (Pixie/Parca)
+  - monitoring/parca-deployment.yaml
+  - monitoring/pixie-deployment.yaml
+  - monitoring/grafana-dashboard-ebpf.yaml
+  # Phase 4: Chaos Engineering
+  - chaos/namespace.yaml
+  - chaos/jobs.yaml
+  - chaos/resource-chaos.yaml
+  - monitoring/grafana-dashboard-chaos.yaml
+  # Alerting
+  - monitoring/prometheus-alerts.yaml
+  - monitoring/alertmanager-config.yaml
+  - monitoring/alertmanager-deployment.yaml
+
+# Labels to add to all resources
+commonLabels:
+  app.kubernetes.io/name: bharatmarket-ai
+  app.kubernetes.io/component: backend
+  app.kubernetes.io/part-of: bharatmarket-ai
+
+# Annotations to add to all resources
+commonAnnotations:
+  description: "BharatMarket AI - Retail Intelligence Platform"
+  version: "1.0.0"
+
+# Images to use (update these for your registry)
+images:
+  - name: bharatmarket-ai
+    newName: bharatmarket-ai
+    newTag: latest

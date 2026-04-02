@@ -26,6 +26,7 @@ langgraph>=1.0.0
 langgraph-checkpoint>=4.0.0
 langgraph-checkpoint-postgres>=3.0.0
 langchain-openai>=0.0.5
+langchain-google-genai>=0.0.5
 langsmith>=0.1.0
 openai>=1.10.0
 

@@ -2,6 +2,48 @@
 
 BharatMarket AI uses [Clerk](https://clerk.com/) for identity management, user authentication, and tenant isolation, backed by strict backend enforcement and 2026 industrial security standards.
 
+## Security Testing (4-Layer Defense-in-Depth)
+
+The auth system is validated through 4 independent test layers:
+
+```
+Layer 1: Unit Tests (Middleware Logic)
+  └─ tests/unit/test_auth_middleware.py (4 tests)
+     • Missing header → 401
+     • Invalid token format → 401
+     • Token decode failure → 401
+     • Test mode bypass → 200 (when enabled)
+
+Layer 2: Integration Tests (Real App Wiring)
+  └─ tests/integration/test_auth_integration.py (9 tests)
+     • Middleware stack registered
+     • Protected routes require auth
+     • Public routes accessible
+     • Malformed headers rejected
+
+Layer 3: Security Tests (Fail-Closed Guarantees)
+  └─ tests/integration/test_auth_security.py (10 tests)
+     • Critical routes cannot bypass auth
+     • Test mode bypass disabled when not configured
+     • API key backdoor properly controlled
+     • Invalid JWT variations rejected
+
+Layer 4: Dependency Tests (Injection Layer)
+  └─ tests/test_auth_dependencies.py (9 tests)
+     • get_current_user fails fast without auth
+     • Test bypass allowed in dev, blocked in prod
+     • Business context validation
+```
+
+**Run auth tests:**
+```bash
+# Unit + Dependency tests (fast, no DB)
+py -3.12 -m pytest tests/unit/test_auth_middleware.py tests/test_auth_dependencies.py -v
+
+# Integration + Security tests (requires DB)
+py -3.12 -m pytest tests/integration/test_auth_*.py -v --run-slow
+```
+
 ## Setup Requirements
 
 You need a Clerk account and a set of API keys.

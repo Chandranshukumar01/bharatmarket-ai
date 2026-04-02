@@ -1,9 +1,8 @@
 import os
+import pytest
 
-from fastapi.testclient import TestClient
-
-# from backend.api.main import app -> Removed global import
-# client = TestClient(app) -> Removed global client
+# 2026 FIX: Use async_client fixture instead of sync TestClient
+# This eliminates event loop conflicts with pytest-asyncio strict mode
 
 def _headers():
     api_key = os.getenv("API_KEY", "")
@@ -11,7 +10,8 @@ def _headers():
 
 
 
-def test_compare_campaign_ok(client):
+@pytest.mark.asyncio
+async def test_compare_campaign_ok(async_client):
     payload = {
         "text": "धनतेरस पर सोने के सिक्कों पर 20% छूट! आज ही आकर परिवार के लिए शुभ खरीदारी करें।",
         "city": "jaipur",
@@ -22,7 +22,7 @@ def test_compare_campaign_ok(client):
         "offer": "20% छूट",
     }
 
-    response = client.post("/api/v1/evaluation/compare", json=payload, headers=_headers())
+    response = await async_client.post("/api/v1/evaluation/compare", json=payload, headers=_headers())
     assert response.status_code == 200
     data = response.json()
     assert "similarity_score" in data
@@ -32,7 +32,8 @@ def test_compare_campaign_ok(client):
     assert "warnings" in data
 
 
-def test_compare_campaign_invalid_city(client):
+@pytest.mark.asyncio
+async def test_compare_campaign_invalid_city(async_client):
     payload = {
         "text": "Sample copy",
         "city": "unknown",
@@ -41,5 +42,5 @@ def test_compare_campaign_invalid_city(client):
         "language": "hindi",
     }
 
-    response = client.post("/api/v1/evaluation/compare", json=payload, headers=_headers())
+    response = await async_client.post("/api/v1/evaluation/compare", json=payload, headers=_headers())
     assert response.status_code == 400

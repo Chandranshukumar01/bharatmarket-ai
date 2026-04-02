@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(python:*)",
-      "Bash(/c/Users/Extra/AppData/Local/Programs/Python/Python312/python.exe --version)",
-      "Bash(/c/Users/Extra/AppData/Local/Programs/Python/Python312/python.exe -m pytest tests/test_prediction_orchestrator_deep.py::test_orchestrate_validation_city_fails -v --tb=short 2>&1)"
-    ]
-  }
-}

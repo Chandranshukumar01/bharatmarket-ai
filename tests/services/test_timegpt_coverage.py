@@ -106,7 +106,7 @@ async def test_forecast_api_scenarios(service):
     with patch.object(service, '_fallback_forecast', AsyncMock(return_value={"fb": 1})) as mock_fb:
         res = await service.forecast(historical_avg_daily_sales=100)
         assert res["fb"] == 1
-        mock_fb.assert_called()
+        mock_fb.assert_awaited()
     service._cache = {}
     await intelligent_cache.invalidate("timegpt")
 

@@ -88,10 +88,10 @@ async def test_gemini_embed_query(mock_settings):
         res = await service.embed_query("hello")
         assert res == [[0.9]]
 
-    # Error case (lines 118-120)
+    # Error case (lines 118-120) - should raise RuntimeError
     with patch("google.generativeai.embed_content", side_effect=Exception("Query Error")):
-        res = await service.embed_query("hello")
-        assert res == []
+        with pytest.raises(RuntimeError):
+            await service.embed_query("hello")
 
 def test_embedding_service_sentences(mock_settings):
     # ImportError (lines 132-135)

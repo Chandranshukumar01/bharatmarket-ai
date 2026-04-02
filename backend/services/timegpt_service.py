@@ -43,7 +43,7 @@ except ImportError:
 from config.settings import get_settings
 from backend.services.ai_cache import generate_cache_key, ai_cache_manager
 from backend.services.cache_manager import intelligent_cache
-from backend.di import get_container
+# 2026 FIX: Removed unused get_container import - explicit singleton pattern used
 
 logger = logging.getLogger(__name__)
 

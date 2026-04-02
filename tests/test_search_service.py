@@ -99,7 +99,7 @@ class TestSemanticSearchService:
         service.enabled = True
         service._store = mock_chroma_store
         
-        # Mock CITY_CONFIG
+        # Mock CITY_CONFIG where it's used in the service module
         mock_city_config = {
             "jaipur": {
                 "state": "Rajasthan",
@@ -116,9 +116,7 @@ class TestSemanticSearchService:
             }
         }
 
-        with patch("backend.services.config_loader.load_festivals", return_value={}), \
-             patch("config.settings.CITY_CONFIG", mock_city_config):
-            service = SemanticSearchService()
+        with patch("backend.services.search_service.CITY_CONFIG", mock_city_config):
             count = await service.index_cities()
             
             assert count == 1

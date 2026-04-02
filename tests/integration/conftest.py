@@ -1,33 +1,65 @@
-"""Integration test fixtures and utilities (Week 2 Day 4-5).
+"""Integration test fixtures and utilities (Week 2 Day 4-5) + 2026 Chaos Testing.
 
 Provides shared infrastructure for integration tests:
 - Real database fixtures with transaction rollback
 - Redis test instance fixture
 - Auth fixtures for JWT testing
 - Async test utilities
+- Testcontainers-based chaos testing fixtures (2026)
 """
 
 import pytest
+import pytest_asyncio
 import asyncio
 import os
+import sys
 from typing import AsyncGenerator, Generator
 from unittest.mock import MagicMock, AsyncMock, patch
 from contextlib import asynccontextmanager
+from pathlib import Path
+
+# Add project root to path for imports
+project_root = Path(__file__).parent.parent.parent
+sys.path.insert(0, str(project_root))
+
+# Testcontainers imports (2026 Chaos Testing)
+try:
+    from testcontainers.postgres import PostgresContainer
+    from testcontainers.redis import RedisContainer
+    TESTCONTAINERS_AVAILABLE = True
+except ImportError:
+    TESTCONTAINERS_AVAILABLE = False
 
 
 # =============================================================================
 # Database Fixtures
 # =============================================================================
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="function")
 def event_loop():
-    """Create event loop for async tests (session-scoped)."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
+    """Create event loop for async tests (function-scoped to prevent task accumulation).
+    
+    CRITICAL: Using function scope prevents pending task buildup across 2500+ tests.
+    Session-scoped loops accumulate state and cause timeouts at ~79% suite progress.
+    
+    WINDOWS FIX: Uses ProactorEventLoop (IOCP) to avoid select.select hangs on leaked sockets.
+    """
+    import sys
+    if sys.platform == "win32":
+        loop = asyncio.ProactorEventLoop()  # Windows-safe, no selector hang
+    else:
+        loop = asyncio.get_event_loop_policy().new_event_loop()
     yield loop
+    # Clean up any remaining tasks before closing
+    pending = [t for t in asyncio.all_tasks(loop) if not t.done()]
+    for task in pending:
+        task.cancel()
+    if pending:
+        loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
     loop.close()
 
 
-@pytest.fixture(scope="session")
+@pytest_asyncio.fixture(scope="session")
 async def db_engine():
     """
     Create database engine for integration tests.
@@ -56,7 +88,7 @@ async def db_engine():
         yield None
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def db_session(db_engine) -> AsyncGenerator:
     """
     Database session with automatic rollback.
@@ -87,7 +119,7 @@ async def db_session(db_engine) -> AsyncGenerator:
 # Redis Fixtures
 # =============================================================================
 
-@pytest.fixture(scope="session")
+@pytest_asyncio.fixture(scope="session")
 async def redis_client():
     """
     Redis client for integration tests.
@@ -121,7 +153,7 @@ async def redis_client():
         yield None
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def clean_redis(redis_client):
     """Redis client with guaranteed empty state for each test."""
     if redis_client:
@@ -568,8 +600,117 @@ __all__ = [
     "latency_injector",
     "assert_performance",
     
+    # Testcontainers fixtures (2026 Chaos Testing)
+    "postgres_container",
+    "redis_container",
+    "test_database_url",
+    "test_redis_url",
+    "test_redis_client",
+    
     # Decorators
     "requires_database",
     "requires_redis",
     "slow_test",
 ]
+
+
+# =============================================================================
+# 2026 Testcontainers Fixtures for Chaos Testing
+# =============================================================================
+
+@pytest.fixture(scope="module")
+def postgres_container() -> Generator:
+    """
+    PostgreSQL container for integration chaos testing.
+    
+    Industry 2026 Pattern:
+    - Module scope: Container started once, reused across all tests in module
+    - Alpine-based image: Smaller footprint, faster startup
+    - Ryuk cleanup: Automatic container removal after tests
+    """
+    if not TESTCONTAINERS_AVAILABLE:
+        pytest.skip("Testcontainers not available")
+    
+    postgres = PostgresContainer(
+        image="postgres:15-alpine",
+        username="test",
+        password="test",
+        dbname="bharatmarket_test",
+    )
+    postgres.start()
+    
+    yield postgres
+    
+    # Cleanup handled by Ryuk, but explicit stop for safety
+    postgres.stop()
+
+
+@pytest.fixture(scope="module")
+def redis_container() -> Generator:
+    """
+    Redis container for integration chaos testing.
+    
+    Industry 2026 Pattern:
+    - Module scope: Redis started once, reused across tests
+    - Redis 7 Alpine: Production-matching version, minimal size
+    - Dynamic port mapping: Isolated per test run
+    """
+    if not TESTCONTAINERS_AVAILABLE:
+        pytest.skip("Testcontainers not available")
+    
+    # Check Docker is actually accessible (prevents hanging)
+    try:
+        import subprocess
+        subprocess.run(["docker", "ps"], capture_output=True, timeout=5, check=True)
+    except (subprocess.TimeoutExpired, FileNotFoundError, subprocess.CalledProcessError):
+        pytest.skip("Docker not available - testcontainers requires Docker")
+    
+    redis = RedisContainer(image="redis:7-alpine")
+    redis.start()
+    
+    yield redis
+    
+    # Cleanup
+    redis.stop()
+
+
+@pytest.fixture(scope="module")
+def test_database_url(postgres_container) -> str:
+    """Generate async PostgreSQL connection URL for tests."""
+    connection_url = postgres_container.get_connection_url()
+    # Convert from psycopg2 to asyncpg driver
+    async_url = connection_url.replace(
+        "postgresql+psycopg2", "postgresql+asyncpg"
+    ).replace(
+        "postgresql://", "postgresql+asyncpg://"
+    )
+    return async_url
+
+
+@pytest.fixture(scope="module")
+def test_redis_url(redis_container) -> str:
+    """Generate Redis connection URL for tests."""
+    host = redis_container.get_container_host_ip()
+    port = redis_container.get_exposed_port(6379)
+    return f"redis://{host}:{port}/0"
+
+
+@pytest.fixture(scope="module")
+def test_redis_client(redis_container):
+    """Provide a Redis client for chaos testing."""
+    import redis as redis_lib
+    
+    host = redis_container.get_container_host_ip()
+    port = redis_container.get_exposed_port(6379)
+    
+    client = redis_lib.Redis(
+        host=host,
+        port=port,
+        db=0,
+        decode_responses=True
+    )
+    
+    yield client
+    
+    # Cleanup: Flush all data but keep container running
+    client.flushall()

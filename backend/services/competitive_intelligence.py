@@ -191,8 +191,12 @@ class CompetitiveMonitor:
             return
 
         self.running = True
-        self._task = asyncio.create_task(self._monitoring_loop())
-        logger.info("Competitive Monitor started")
+        # 2026 FIX: Use direct asyncio.create_task - CompetitiveMonitor manages its own task lifecycle
+        self._task = asyncio.create_task(
+            self._monitoring_loop(),
+            name="competitive_monitor_loop"
+        )
+        logger.info("Competitive Monitor started (tracked)")
 
     async def stop(self):
         """Stop the competitive monitor."""

@@ -1,0 +1,20 @@
+# Kubernetes Service for BharatMarket AI API
+# Exposes the FastAPI application within the cluster
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: bharatmarket-ai-api
+  namespace: default
+  labels:
+    app: bharatmarket-ai-api
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: 8000
+      protocol: TCP
+      name: http
+  selector:
+    app: bharatmarket-ai-api
+  sessionAffinity: None

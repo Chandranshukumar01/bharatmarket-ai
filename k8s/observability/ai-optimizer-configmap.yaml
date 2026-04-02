@@ -1,0 +1,26 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ai-optimizer-config
+  namespace: monitoring
+data:
+  # General Target Info
+  TARGET_NAMESPACE: "default"
+  TARGET_DEPLOYMENT: "bharatmarket-ai-api"
+  
+  # "observe" = dry-run, "active" = modify cluster
+  OPTIMIZER_MODE: "active"
+  
+  # Reinforcement Learning Hyperparameters
+  RL_LEARNING_RATE: "0.1"
+  RL_EPSILON_START: "1.0"
+  
+  # Structural Boundaries (These override the Decision Validator default config)
+  MAX_REPLICAS: "5"
+  
+  # Prometheus Backend
+  PROMETHEUS_URL: "http://prometheus-stack-kube-prom-prometheus.monitoring.svc:9090"
+  
+  # Observability
+  LOG_LEVEL: "INFO"

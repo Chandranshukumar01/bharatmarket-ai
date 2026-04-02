@@ -1,6 +1,7 @@
 """End-to-end testing utilities for BharatMarket AI."""
 
 import pytest
+import pytest_asyncio
 import asyncio
 from typing import AsyncGenerator
 import logging
@@ -91,7 +92,7 @@ class E2ETestHelper:
         return len(charts) > 0
 
 
-@pytest.fixture(scope="function")
+@pytest_asyncio.fixture(autouse=True)
 async def e2e_helper():
     """E2E test helper fixture."""
     helper = E2ETestHelper()

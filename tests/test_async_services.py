@@ -54,28 +54,28 @@ class TestClerkAuthAsync:
 
     @pytest.mark.asyncio
     async def test_jwks_fetched_with_httpx_async(self):
-        """Verify JWKS is fetched using httpx.AsyncClient."""
-        from backend.api.clerk_auth import ClerkAuthMiddleware, _get_httpx_client
+        """Verify JWKS is fetched using httpx.AsyncClient from app.state."""
+        from backend.api.clerk_auth import ClerkAuthMiddleware
 
         app = FastAPI()
         middleware = ClerkAuthMiddleware(app)
 
-        # Mock the httpx client
+        # Mock the httpx client in app.state (Phase 3 pattern)
         mock_response = AsyncMock()
         mock_response.json.return_value = {"keys": []}
         mock_response.raise_for_status = Mock()
 
         mock_client = AsyncMock()
         mock_client.get.return_value = mock_response
+        
+        # Set mock client in app.state (Phase 3: lifespan-managed)
+        app.state.http_client = mock_client
 
-        with patch(
-            "backend.api.clerk_auth._httpx_client", mock_client
-        ):
-            jwks = await middleware._get_jwks()
+        jwks = await middleware._fetch_jwks()
 
-            # Verify httpx.AsyncClient.get was called
-            mock_client.get.assert_called_once_with(middleware.jwks_url)
-            mock_response.raise_for_status.assert_called_once()
+        # Verify httpx.AsyncClient.get was called
+        mock_client.get.assert_called_once_with(middleware.jwks_url)
+        mock_response.raise_for_status.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_jwks_cache_24h_ttl(self):
@@ -90,7 +90,7 @@ class TestClerkAuthAsync:
         middleware.last_jwks_fetch = time.time() - 3600  # 1 hour ago (should use cache)
 
         # Should return cached JWKS without fetching
-        jwks = await middleware._get_jwks()
+        jwks = await middleware._fetch_jwks()
         assert jwks == {"keys": []}
 
     @pytest.mark.asyncio
@@ -114,16 +114,15 @@ class TestClerkAuthAsync:
         # Explicitly use MagicMock for the response since httpx .json() is synchronous
         mock_client.get = AsyncMock(return_value=mock_response)
 
-        with patch(
-            "backend.api.clerk_auth._httpx_client", mock_client
-        ):
-            jwks = await middleware._get_jwks()
-            assert jwks == {"keys": ["new"]}
+        # Phase 3: Set mock client in app.state
+        app.state.http_client = mock_client
+        
+        jwks = await middleware._fetch_jwks()
+        assert jwks == {"keys": ["new"]}
 
     @pytest.mark.asyncio
     async def test_connection_pooling_limits(self):
         """Verify httpx client uses connection pool limits."""
-        from backend.api.clerk_auth import _get_httpx_client
         import httpx
 
         # Create a fresh client to verify limits are passed correctly
@@ -312,12 +311,19 @@ class TestAsyncIntegration:
         assert all(len(r) > 0 for r in results)
 
     @pytest.mark.asyncio
-    async def test_httpx_client_reuse(self):
-        """Verify httpx client is reused (singleton pattern)."""
-        from backend.api.clerk_auth import _get_httpx_client
-
-        client1 = _get_httpx_client()
-        client2 = _get_httpx_client()
-
-        assert client1 is client2
+    async def test_httpx_client_lifespan_managed(self):
+        """Verify httpx client is lifespan-managed in app.state (Phase 3)."""
+        from fastapi import FastAPI
+        from backend.api.lifespan import app_lifespan
+        
+        app = FastAPI(lifespan=app_lifespan)
+        
+        # Client should be created on startup and accessible via app.state
+        async with app_lifespan(app):
+            client1 = app.state.http_client
+            client2 = app.state.http_client
+            
+            # Same instance throughout lifespan
+            assert client1 is client2
+            assert client1 is not None
 

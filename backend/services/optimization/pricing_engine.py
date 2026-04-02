@@ -28,6 +28,9 @@ class PricingEngine:
         self, segment_name: str, business_id: UUID
     ) -> Dict[str, Any]:
         """Get recommended offer based on segment behavior and A/B testing.
+        
+        2026 FIX: All paths now properly managed within transaction boundaries.
+        No early returns that bypass transaction commit.
 
         Rules:
         - Champions: Priority access/Exclusivity (0% discount)
@@ -35,6 +38,23 @@ class PricingEngine:
         - Price Sensitive: High discount (20-30%)
         - Others: Automated A/B testing
         """
+        async with get_async_session() as session:
+            if session is None:
+                return self._get_fallback_offer()
+            
+            try:
+                result = await self._determine_offer(session, segment_name, business_id)
+                await session.commit()
+                return result
+            except Exception as e:
+                await session.rollback()
+                logger.error(f"Offer determination failed: {e}")
+                return self._get_fallback_offer()
+    
+    async def _determine_offer(
+        self, session, segment_name: str, business_id: UUID
+    ) -> Dict[str, Any]:
+        """Internal method - all paths return through caller for transaction management."""
         seg_lower = segment_name.lower()
 
         # 1. Hardcoded high-value segment rules (Margin protection)
@@ -72,47 +92,43 @@ class PricingEngine:
             }
 
         # 2. Dynamic A/B Testing for other segments
-        async with get_async_session() as session:
-            if session is None:
-                return self._get_fallback_offer()
+        # Find or create active A/B test for pricing
+        stmt = select(ABTest).where(
+            ABTest.business_id == business_id,
+            ABTest.name == "General Pricing Experiment",
+            ABTest.status == "active",
+        )
+        result = await session.execute(stmt)
+        test = result.scalar_one_or_none()
 
-            # Find or create active A/B test for pricing
-            stmt = select(ABTest).where(
-                ABTest.business_id == business_id,
-                ABTest.name == "General Pricing Experiment",
-                ABTest.status == "active",
-            )
-            result = await session.execute(stmt)
-            test = result.scalar_one_or_none()
+        if not test:
+            # Initialize a new test if none exists
+            test = await self._initialize_default_test(session, business_id)
 
-            if not test:
-                # Initialize a new test if none exists
-                result = await self._initialize_default_test(session, business_id)
+        if test.winner_variant_id:
+            winner = await session.get(ABTestVariant, test.winner_variant_id)
+            if winner:
+                res = winner.offer_details.copy()
+                res["is_optimized"] = True
+                return res
 
-            if test.winner_variant_id:
-                winner = await session.get(ABTestVariant, test.winner_variant_id)
-                if winner:
-                    res = winner.offer_details.copy()
-                    res["is_optimized"] = True
-                    return res
+        # Get variants for the test
+        stmt = select(ABTestVariant).where(ABTestVariant.test_id == test.id)
+        variants = list((await session.execute(stmt)).scalars().all())
 
-            # Get variants for the test
-            stmt = select(ABTestVariant).where(ABTestVariant.test_id == test.id)
-            variants = list((await session.execute(stmt)).scalars().all())
+        if not variants:
+            return self._get_fallback_offer()
 
-            if not variants:
-                return self._get_fallback_offer()
+        # Logic: Select variant (Exploration vs Exploitation)
+        # For simplicity, we use weighted random or just random rotation
+        selected = random.choice(variants)  # nosec B311 - A/B testing selection, not security
 
-            # Logic: Select variant (Exploration vs Exploitation)
-            # For simplicity, we use weighted random or just random rotation
-            selected = random.choice(variants)  # nosec B311 - A/B testing selection, not security
+        # Auto-optimization check: If 100+ samples, pick winner
+        total_sends = sum(v.send_count for v in variants)
+        if total_sends >= 100:
+            await self._optimize_test(session, test, variants)
 
-            # Auto-optimization check: If 100+ samples, pick winner
-            total_sends = sum(v.send_count for v in variants)
-            if total_sends >= 100:
-                await self._optimize_test(session, test, variants)
-
-            return selected.offer_details
+        return selected.offer_details
 
     def _get_fallback_offer(self) -> Dict[str, Any]:
         return {
@@ -126,6 +142,7 @@ class PricingEngine:
         }
 
     async def _initialize_default_test(self, session, business_id: UUID) -> ABTest:
+        """Initialize default A/B test with variants."""
         test = ABTest(
             business_id=business_id, name="General Pricing Experiment", status="active"
         )
@@ -152,7 +169,7 @@ class PricingEngine:
             },
         )
         session.add_all([v1, v2])
-        await session.commit()
+        # NOTE: Do not commit here - let caller manage transaction
         return test
 
     async def _optimize_test(

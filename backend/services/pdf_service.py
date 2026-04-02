@@ -64,15 +64,17 @@ class PDFExportService:
             textColor=colors.HexColor("#374151"),
             fontName=base_font,
         )
-        # Update normal style for Unicode support
-        normal_style = ParagraphStyle(
+        # Create a custom Unicode-capable normal style
+        unicode_normal = ParagraphStyle(
             "UnicodeNormal",
             parent=styles["Normal"],
             fontName=base_font,
         )
-        styles["Normal"] = normal_style
         
-        return styles, title_style, heading_style
+        # Add to stylesheet
+        styles.add(unicode_normal)
+        
+        return styles, title_style, heading_style, unicode_normal
 
     async def generate_campaign_report(
         self,
@@ -106,7 +108,7 @@ class PDFExportService:
                 bottomMargin=18,
             )
 
-            styles, title_style, heading_style = self._create_styles()
+            styles, title_style, heading_style, unicode_normal = self._create_styles()
             story = []
 
             if progress_callback:
@@ -120,7 +122,7 @@ class PDFExportService:
             story.append(
                 Paragraph(
                     f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}",
-                    styles["Normal"],
+                    unicode_normal,
                 )
             )
             story.append(Spacer(1, 0.3 * inch))
@@ -218,7 +220,7 @@ class PDFExportService:
             story.append(
                 Paragraph(
                     "© 2026 BharatMarket AI - AI-powered hyperlocal marketing",
-                    styles["Normal"],
+                    unicode_normal,
                 )
             )
 
@@ -262,7 +264,7 @@ class PDFExportService:
             buffer = io.BytesIO()
             doc = SimpleDocTemplate(buffer, pagesize=A4)
 
-            styles, title_style, heading_style = self._create_styles()
+            styles, title_style, heading_style, unicode_normal = self._create_styles()
             story = []
 
             if progress_callback:
@@ -272,7 +274,7 @@ class PDFExportService:
             story.append(Spacer(1, 0.2 * inch))
             story.append(
                 Paragraph(
-                    f"Period: {analytics_data.get('period', 'N/A')}", styles["Normal"]
+                    f"Period: {analytics_data.get('period', 'N/A')}", unicode_normal
                 )
             )
             story.append(Spacer(1, 0.3 * inch))

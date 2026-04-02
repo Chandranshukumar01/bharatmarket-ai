@@ -1,12 +1,37 @@
 "use client";
 import { useState, useEffect, useCallback } from 'react';
 
-
 /**
  * Automated Insight Generation Engine
  * AI-powered performance analysis and recommendations
  * Generates actionable insights from campaign data
+ * 
+ * Updated with 2026 Market Intelligence:
+ * - Indian SME ad spend: ₹1,476 billion (USD 15.9B)
+ * - Regional language growth: 68% → 75%
+ * - Retail media (Blinkit, Zepto) fastest growing
+ * - IPL 2026 major opportunity
  */
+
+// 2026 Market Intelligence Constants
+const INDIAN_MARKET_2026 = {
+  adSpendProjection: { inr: 1476, usd: 15.9, unit: 'billion' },
+  regionalLanguageGrowth: { from: 68, to: 75, unit: 'percent' },
+  topFestivals: ['Diwali', 'Navratri', 'Onam', 'Ganesh Chaturthi', 'Durga Puja'],
+  quickCommercePlatforms: ['Blinkit', 'Zepto', 'Swiggy Instamart'],
+  retailMediaGrowth: 'fastest-growing',
+  genZInfluence: 'research_intensive_multi_touchpoint',
+  smeOpportunities: ['IPL 2026', 'Regional languages', 'Micro-influencers', 'Voice search']
+} as const;
+
+// 2026 Industry Benchmarks (Updated)
+const INDUSTRY_BENCHMARKS_2026 = {
+  cultural_score: 0.88,     // Increased from 0.85 (higher standards)
+  roi_threshold: 2.5,       // Increased from 2.0 (market inflation)
+  conversion_rate: 0.12,    // Increased from 0.10 (digital maturity)
+  regional_language_preference: 0.75,  // 75% prefer native content
+  quick_commerce_roi_multiplier: 1.3 // Retail media 30% higher ROI
+} as const;
 
 interface PerformanceMetric {
   name: string;
@@ -309,11 +334,11 @@ class InsightEngine {
   private compareWithBenchmarks(campaigns: CampaignPerformance[]): Insight[] {
     const insights: Insight[] = [];
 
-    // Industry benchmarks (based on research)
+    // 2026 Industry benchmarks (updated from market research)
     const benchmarks = {
-      cultural_score: 0.85, // 85% industry average
-      roi_threshold: 2.0,   // 2x minimum acceptable ROI
-      conversion_rate: 0.10 // 10% conversion benchmark
+      cultural_score: 0.88, // Updated from 0.85
+      roi_threshold: 2.5,   // Updated from 2.0
+      conversion_rate: 0.12 // Updated from 0.10
     };
 
     const avgCultural = this.average(campaigns.map(c => c.cultural_score));
@@ -324,42 +349,112 @@ class InsightEngine {
       .filter(rate => rate > 0);
     const avgConversion = conversionRates.length > 0 ? this.average(conversionRates) : 0;
 
-    // Cultural benchmark comparison
-    if (avgCultural > benchmarks.cultural_score + 0.05) {
+    // Cultural benchmark comparison (2026: 88% standard)
+    if (avgCultural > benchmarks.cultural_score) {
       insights.push({
         id: this.generateId(),
         type: 'performance',
-        title: 'Above Industry Cultural Standards',
-        description: `Average cultural safety score ${Math.round(avgCultural * 100)}% exceeds industry benchmark of ${Math.round(benchmarks.cultural_score * 100)}%`,
+        title: 'Above 2026 Industry Cultural Standards',
+        description: `Average cultural safety score ${Math.round(avgCultural * 100)}% exceeds 2026 benchmark of ${Math.round(benchmarks.cultural_score * 100)}% (up from 85% in 2025)`,
         severity: 'low',
         confidence: 0.95,
-        relatedMetrics: ['cultural_score', 'industry_benchmark'],
-        suggestedActions: ['Maintain cultural validation standards', 'Share best practices with team'],
+        relatedMetrics: ['cultural_score', 'industry_benchmark_2026'],
+        suggestedActions: [
+          'Maintain cultural validation standards', 
+          'Leverage success for regional expansion',
+          'Consider 11-language expansion per Meesho strategy'
+        ],
         timestamp: new Date().toISOString()
       });
     }
 
-    // ROI benchmark comparison
+    // ROI benchmark comparison (2026: 2.5x standard)
     if (avgROI < benchmarks.roi_threshold) {
       insights.push({
         id: this.generateId(),
         type: 'risk',
-        title: 'ROI Below Industry Standards',
-        description: `Average ROI of ${avgROI.toFixed(1)}x falls below industry benchmark of ${benchmarks.roi_threshold}x`,
+        title: 'ROI Below 2026 Industry Standards',
+        description: `Average ROI of ${avgROI.toFixed(1)}x falls below 2026 benchmark of ${benchmarks.roi_threshold}x (retail media platforms achieve 30% higher)`,
         severity: 'high',
         confidence: 0.85,
-        relatedMetrics: ['roi', 'industry_benchmark'],
-        suggestedActions: ['Optimize campaign parameters', 'Review pricing strategies', 'Analyze competitor approaches'],
+        relatedMetrics: ['roi', 'industry_benchmark_2026'],
+        suggestedActions: [
+          'Optimize campaign parameters', 
+          'Test retail media (Blinkit/Zepto) placements',
+          'Leverage quick commerce 10-min delivery loop',
+          'Review pricing for ₹1,476B competitive market'
+        ],
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    // Quick commerce opportunity (2026 trend)
+    if (avgConversion > 0.10) {
+      insights.push({
+        id: this.generateId(),
+        type: 'opportunity',
+        title: 'Quick Commerce Channel Opportunity',
+        description: `${Math.round(avgConversion * 100)}% conversion rate qualifies for retail media platforms (Blinkit, Zepto). 2026's fastest-growing channel with measurable SKU-level ROI.`,
+        severity: 'medium',
+        confidence: 0.82,
+        relatedMetrics: ['conversion_rate', 'quick_commerce_opportunity'],
+        suggestedActions: [
+          'Partner with Blinkit/Zepto for sponsored products',
+          'Create festival-specific quick commerce SKUs',
+          'Test 10-minute delivery impulse purchases',
+          'Target Diwali/Navratri high-intent shoppers'
+        ],
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    // Regional language opportunity (2026: 75% preference)
+    const hindiCampaigns = campaigns.filter(c => c.language === 'hindi');
+    const regionalCampaigns = campaigns.filter(c => 
+      ['gujarati', 'marathi', 'tamil', 'telugu', 'bengali'].includes(c.language)
+    );
+    
+    if (hindiCampaigns.length > 0 && regionalCampaigns.length === 0) {
+      insights.push({
+        id: this.generateId(),
+        type: 'opportunity',
+        title: 'Regional Language Expansion Ready',
+        description: `Strong Hindi performance (${hindiCampaigns.length} campaigns) indicates readiness for Tier 2/3 expansion. 75% of users prefer native content in 2026.`,
+        severity: 'medium',
+        confidence: 0.80,
+        relatedMetrics: ['language_effectiveness', 'tier_2_3_opportunity'],
+        suggestedActions: [
+          'Expand to Gujarati (Surat market)',
+          'Add Marathi (Mumbai/Pune)',
+          'Test Tamil (Chennai) for South India',
+          'Implement voice search in 6+ languages'
+        ],
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    // IPL 2026 opportunity
+    const currentMonth = new Date().getMonth();
+    if (currentMonth >= 2 && currentMonth <= 5) { // March-June (IPL season)
+      insights.push({
+        id: this.generateId(),
+        type: 'opportunity',
+        title: 'IPL 2026 Advertising Window',
+        description: 'IPL 2026 is the most powerful MSME advertising opportunity. 68% of users on quick commerce platforms during matches. Regional team creatives drive engagement.',
+        severity: 'high',
+        confidence: 0.88,
+        relatedMetrics: ['seasonal_opportunity', 'ipl_2026'],
+        suggestedActions: [
+          'Create regional language IPL creatives',
+          'Schedule campaigns during local team matches',
+          'Partner with micro-influencers for match-day content',
+          'Track ROI via retail media attribution'
+        ],
         timestamp: new Date().toISOString()
       });
     }
 
     return insights;
-  }
-
-  // Utility methods
-  private average(numbers: number[]): number {
-    return numbers.length > 0 ? numbers.reduce((a, b) => a + b, 0) / numbers.length : 0;
   }
 
   private groupBy<T>(array: T[], key: keyof T): Record<string, T[]> {

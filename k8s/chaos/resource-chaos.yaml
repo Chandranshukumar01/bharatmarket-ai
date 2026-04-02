@@ -1,0 +1,230 @@
+---
+# Network Chaos - Packet Loss Simulation
+# Uses tigera/chaos-toolkit for network-level chaos
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: chaos-network-packet-loss
+  namespace: chaos-testing
+  labels:
+    app: chaos-testing
+    scenario: network-packet-loss
+    warning: "requires-privileged"
+spec:
+  template:
+    metadata:
+      labels:
+        app: chaos-testing
+    spec:
+      serviceAccountName: chaos-testing
+      restartPolicy: Never
+      hostNetwork: true  # Required for network manipulation
+      containers:
+      - name: chaos-network
+        image: alpine:latest
+        imagePullPolicy: IfNotPresent
+        command:
+        - sh
+        - -c
+        - |
+          echo "🔥 CHAOS: Network Packet Loss Simulation"
+          echo ""
+          echo "This job simulates packet loss using tc (traffic control)."
+          echo "In production, use a proper chaos engineering tool like:"
+          echo "  - Chaos Mesh (https://chaos-mesh.org/)"
+          echo "  - Litmus (https://litmuschaos.io/)"
+          echo "  - Gremlin (commercial)"
+          echo ""
+          echo "Manual network chaos commands:"
+          echo "  # Add 1% packet loss"
+          echo "  tc qdisc add dev eth0 root netem loss 1%"
+          echo ""
+          echo "  # Add 100ms delay"
+          echo "  tc qdisc add dev eth0 root netem delay 100ms"
+          echo ""
+          echo "  # Add jitter"
+          echo "  tc qdisc add dev eth0 root netem delay 100ms 20ms"
+          echo ""
+          echo "  # Remove rules"
+          echo "  tc qdisc del dev eth0 root"
+          echo ""
+          echo "⚠️  WARNING: These commands affect ALL traffic on the node!"
+          echo "✅ Use dedicated chaos namespace with network policies for isolation."
+          echo ""
+          echo "Chaos test complete (simulation only - no changes made)"
+        resources:
+          requests:
+            memory: "32Mi"
+            cpu: "10m"
+          limits:
+            memory: "64Mi"
+            cpu: "50m"
+        securityContext:
+          privileged: true  # Required for tc commands
+          capabilities:
+            add:
+            - NET_ADMIN
+            - SYS_ADMIN
+  backoffLimit: 0
+---
+# CPU Chaos - CPU Contention Simulation
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: chaos-cpu-contention
+  namespace: chaos-testing
+  labels:
+    app: chaos-testing
+    scenario: cpu-contention
+spec:
+  template:
+    metadata:
+      labels:
+        app: chaos-testing
+    spec:
+      serviceAccountName: chaos-testing
+      restartPolicy: Never
+      containers:
+      - name: chaos-cpu
+        image: python:3.12-slim
+        imagePullPolicy: IfNotPresent
+        command:
+        - python
+        - -c
+        - |
+          import multiprocessing
+          import time
+          import os
+          
+          print("🔥 CHAOS: CPU Contention Simulation")
+          print(f"CPUs available: {multiprocessing.cpu_count()}")
+          print("")
+          
+          def cpu_stress(duration_seconds=60):
+              """Consume CPU for specified duration."""
+              start = time.time()
+              while time.time() - start < duration_seconds:
+                  # Busy work
+                  _ = sum(i * i for i in range(100000))
+          
+          # Create worker processes to consume all CPUs
+          num_workers = multiprocessing.cpu_count()
+          print(f"Starting {num_workers} CPU workers for 60 seconds...")
+          
+          processes = []
+          for i in range(num_workers):
+              p = multiprocessing.Process(target=cpu_stress, args=(60,))
+              p.start()
+              processes.append(p)
+          
+          # Wait for all workers
+          for p in processes:
+              p.join()
+          
+          print("")
+          print("✅ CPU contention test complete")
+          print("")
+          print("Recommendations:")
+          print("  - Monitor p999 latency during test")
+          print("  - Verify HPA scales appropriately")
+          print("  - Check if CPU limits (500m/pod) are effective")
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "1000m"  # Request full CPU
+          limits:
+            memory: "256Mi"
+            cpu: "2000m"  # Allow bursting
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+  backoffLimit: 0
+---
+# Memory Chaos - GC Pressure Simulation
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: chaos-memory-pressure
+  namespace: chaos-testing
+  labels:
+    app: chaos-testing
+    scenario: memory-pressure
+spec:
+  template:
+    metadata:
+      labels:
+        app: chaos-testing
+    spec:
+      serviceAccountName: chaos-testing
+      restartPolicy: Never
+      containers:
+      - name: chaos-memory
+        image: python:3.12-slim
+        imagePullPolicy: IfNotPresent
+        command:
+        - python
+        - -c
+        - |
+          import gc
+          import time
+          import sys
+          
+          print("🔥 CHAOS: Memory Pressure / GC Pause Simulation")
+          print("")
+          
+          # Set aggressive GC thresholds
+          gc.set_threshold(100, 5, 5)
+          print(f"GC thresholds set to: {gc.get_threshold()}")
+          print("")
+          
+          large_objects = []
+          
+          print("Allocating 100MB in chunks...")
+          for i in range(100):
+              # 1MB allocation
+              chunk = "x" * (1024 * 1024)
+              large_objects.append(chunk)
+              
+              if i % 10 == 0:
+                  print(f"  Allocated {i+1}MB, GC count: {gc.get_count()}")
+          
+          print("")
+          print("Forcing garbage collection...")
+          gc_start = time.time()
+          gc.collect()
+          gc_duration = (time.time() - gc_start) * 1000
+          
+          print(f"GC duration: {gc_duration:.1f}ms")
+          print("")
+          
+          # Free memory
+          del large_objects
+          gc.collect()
+          
+          print("✅ Memory pressure test complete")
+          print("")
+          print("Recommendations:")
+          if gc_duration > 100:
+              print(f"  ⚠️  GC pause was {gc_duration:.1f}ms - consider gc.set_threshold(700, 10, 10)")
+          else:
+              print(f"  ✅ GC pause was {gc_duration:.1f}ms - acceptable")
+          print("  - Implement object pooling for frequently allocated objects")
+          print("  - Pre-allocate buffers for I/O operations")
+          print("  - Monitor gc.get_stats() in production")
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "250m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+  backoffLimit: 0

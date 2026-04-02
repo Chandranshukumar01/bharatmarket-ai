@@ -11,8 +11,13 @@ import hashlib
 import json
 import logging
 import secrets
-import requests
 import threading
+try:
+    import httpx
+    HAS_HTTPX = True
+except ImportError:
+    HAS_HTTPX = False
+import anyio
 
 logger = logging.getLogger(__name__)
 
@@ -169,6 +174,8 @@ class LineageTracker:
         self._events_lock = threading.Lock()
         self._seen_event_keys: set[str] = set()
         self._max_events = 10_000
+        # Reuse client for connection pooling (production optimization)
+        self._client = httpx.AsyncClient(timeout=5.0) if HAS_HTTPX else None
     
     def _generate_run_id(self, *inputs) -> str:
         """Generate unique run ID from inputs using industrial-grade hashing.
@@ -181,7 +188,7 @@ class LineageTracker:
             f"{content}:{datetime.utcnow().isoformat()}:{secrets.token_hex(8)}".encode()
         ).hexdigest()[:32]
     
-    def track_embedding_generation(
+    async def track_embedding_generation(
         self,
         embedding_model: str,
         dimensions: int,
@@ -233,10 +240,10 @@ class LineageTracker:
             }
         )
         
-        self._emit(event)
+        await self._emit(event)
         return event
     
-    def track_prompt_usage(
+    async def track_prompt_usage(
         self,
         prompt_id: str,
         prompt_template: str,
@@ -311,10 +318,10 @@ class LineageTracker:
             }
         )
         
-        self._emit(event)
+        await self._emit(event)
         return event
     
-    def track_yaml_to_neo4j(
+    async def track_yaml_to_neo4j(
         self,
         cities_version: str,
         festivals_version: str,
@@ -347,10 +354,10 @@ class LineageTracker:
                 }
             }
         )
-        self._emit(event)
+        await self._emit(event)
         return event
     
-    def track_campaign_generation(
+    async def track_campaign_generation(
         self,
         user_id: str,
         campaign_id: str,
@@ -383,10 +390,10 @@ class LineageTracker:
                 }
             }
         )
-        self._emit(event)
+        await self._emit(event)
         return event
     
-    def _emit(self, event: LineageEvent):
+    async def _emit(self, event: LineageEvent):
         """Emit lineage event to endpoint and store locally."""
         payload = event.to_dict()
         event_key = f"{payload.get('eventType','')}:{event.job_name}:{event.run_id}"
@@ -410,20 +417,24 @@ class LineageTracker:
                     )
                     self._seen_event_keys.discard(dropped_key)
         
-        # Try to send to OpenLineage endpoint
-        try:
-            requests.post(
-                self.endpoint,
-                json=payload,
-                headers={"Content-Type": "application/json"},
-                timeout=5
-            )
-        except Exception as e:
-            logger.debug(f"Failed to emit lineage event to endpoint: {e}")
+        # Try to send to OpenLineage endpoint (reused client for connection pooling)
+        if self._client:
+            try:
+                await self._client.post(
+                    self.endpoint,
+                    json=payload,
+                    headers={"Content-Type": "application/json"}
+                )
+            except Exception as e:
+                logger.debug(f"Failed to emit lineage event to endpoint: {e}")
+        else:
+            # Fallback: skip HTTP emission if httpx not available
+            logger.debug("httpx not available, skipping lineage HTTP emission")
         
         # Log the event
         logger.info(f"Lineage: {event.job_name} ({event.run_id})")
 
 
-# Global tracker instance
-tracker = LineageTracker()
+# Global tracker instance - DISABLED to prevent blocking
+# tracker = LineageTracker()
+tracker = None  # Disabled: was causing blocking sync HTTP calls

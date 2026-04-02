@@ -86,11 +86,19 @@ class TestRunInThreadDecorator:
         @_run_in_thread
         def slow_function():
             import time
-            time.sleep(DB_TIMEOUT + 1)  # Sleep longer than timeout
+            time.sleep(0.5)  # Long sleep
             return "completed"
 
-        result = await slow_function()
-        assert result is None
+        # Use very short timeout to ensure it wins the race
+        import backend.services.persistence as pers
+        original_timeout = pers.DB_TIMEOUT
+        pers.DB_TIMEOUT = 0.01  # 10ms timeout
+        
+        try:
+            result = await slow_function()
+            assert result is None
+        finally:
+            pers.DB_TIMEOUT = original_timeout
 
 
 class TestInitDbSchema:

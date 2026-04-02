@@ -2,6 +2,8 @@
 
 2026 Standard: Proactive defense against adversarial attempts to manipulate 
 LLM behavior or bypass security constraints.
+
+2026 FIX: Removed DI container dependency, uses explicit factory pattern.
 """
 
 from __future__ import annotations
@@ -11,7 +13,14 @@ import re
 from typing import Dict, Any, List, Optional
 from datetime import datetime
 
+# 2026 FIX: Removed get_container import - using explicit factory instead
+
 logger = logging.getLogger("security.adversarial")
+
+# 2026: Module-level singleton (replaces container-managed instance)
+# This is acceptable because AdversarialShield has no external dependencies
+_shield_instance: Optional[AdversarialShield] = None
+
 
 class AdversarialShield:
     """Detects and blocks prompt injection and adversarial patterns."""
@@ -101,11 +110,14 @@ class AdversarialShield:
             
         return sanitized
 
-_shield_instance: Optional[AdversarialShield] = None
 
-
+# 2026 FIX: Explicit factory pattern (replaces container-managed singleton)
 def get_adversarial_shield() -> AdversarialShield:
-    """Get singleton shield with explicit accessor for test isolation."""
+    """Get singleton AdversarialShield instance.
+    
+    2026 FIX: Replaced container-managed instance with explicit singleton.
+    This service has no external dependencies, so module-level singleton is safe.
+    """
     global _shield_instance
     if _shield_instance is None:
         _shield_instance = AdversarialShield()

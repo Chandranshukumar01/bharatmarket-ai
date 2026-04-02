@@ -1,0 +1,280 @@
+---
+# Prometheus Alerting Rules
+# Critical alerts for BharatMarket AI production monitoring
+groups:
+  - name: bharatmarket-critical
+    interval: 30s
+    rules:
+      # ========================================
+      # Latency Alerts (p999 Tail Latency Focus)
+      # ========================================
+      
+      - alert: HighP99Latency
+        expr: |
+          histogram_quantile(0.99, 
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le, job)
+          ) > 0.1  # 100ms
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High p99 latency on {{ $labels.job }}"
+          description: "p99 latency is {{ $value | humanizeDuration }} (threshold: 100ms)"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/high-latency"
+      
+      - alert: CriticalP999Latency
+        expr: |
+          histogram_quantile(0.999, 
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le, job)
+          ) > 0.2  # 200ms
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "CRITICAL: p999 latency spike on {{ $labels.job }}"
+          description: "p999 latency is {{ $value | humanizeDuration }} (threshold: 200ms)"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/critical-latency"
+          action: "Check event_loop_lag_seconds and redis_latency_ms metrics"
+      
+      - alert: EventLoopBlocked
+        expr: event_loop_lag_seconds > 0.05  # 50ms
+        for: 30s
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Event loop blocking detected"
+          description: "Event loop lag is {{ $value | humanizeDuration }}"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/event-loop-blocked"
+          action: "Check for sync I/O or CPU-bound operations in async context"
+      
+      # ========================================
+      # Error Rate Alerts
+      # ========================================
+      
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[5m])) by (job)
+          /
+          sum(rate(http_requests_total[5m])) by (job) > 0.01
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High error rate on {{ $labels.job }}"
+          description: "Error rate is {{ $value | humanizePercentage }}"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/high-error-rate"
+      
+      - alert: CriticalErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[5m])) by (job)
+          /
+          sum(rate(http_requests_total[5m])) by (job) > 0.05
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "CRITICAL: High error rate on {{ $labels.job }}"
+          description: "Error rate is {{ $value | humanizePercentage }}"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/critical-error-rate"
+      
+      # ========================================
+      # Redis Alerts
+      # ========================================
+      
+      - alert: RedisHighLatency
+        expr: histogram_quantile(0.99, sum(rate(redis_latency_ms_bucket[5m])) by (le)) > 50
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Redis p99 latency is high"
+          description: "Redis p99 latency is {{ $value }}ms (threshold: 50ms)"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/redis-latency"
+          action: "Check Redis CPU, memory, and connection pool status"
+      
+      - alert: RedisConnectionPoolExhausted
+        expr: connection_pool_usage > 0.9
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Redis connection pool nearly exhausted"
+          description: "Connection pool usage is {{ $value | humanizePercentage }}"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/redis-pool-exhausted"
+          action: "Increase max_connections or add Redis replicas"
+      
+      # ========================================
+      # Database Alerts
+      # ========================================
+      
+      - alert: DatabaseHighLatency
+        expr: histogram_quantile(0.99, sum(rate(db_query_latency_ms_bucket[5m])) by (le)) > 100
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Database p99 query latency is high"
+          description: "DB p99 latency is {{ $value }}ms (threshold: 100ms)"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/db-latency"
+      
+      # ========================================
+      # Queue Wait Time Alerts
+      # ========================================
+      
+      - alert: HighQueueWaitTime
+        expr: histogram_quantile(0.99, sum(rate(queue_wait_time_ms_bucket[5m])) by (le)) > 100
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High queue wait time detected"
+          description: "Queue wait time p99 is {{ $value }}ms"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/queue-wait"
+          action: "Check for event loop saturation or CPU contention"
+      
+  - name: infrastructure
+    interval: 1m
+    rules:
+      # ========================================
+      # Kubernetes Infrastructure Alerts
+      # ========================================
+      
+      - alert: HighCPUUsage
+        expr: |
+          sum(rate(container_cpu_usage_seconds_total{namespace="default"}[5m])) by (pod)
+          /
+          sum(kube_pod_container_resource_limits{namespace="default",resource="cpu"}) by (pod) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High CPU usage on {{ $labels.pod }}"
+          description: "CPU usage is {{ $value | humanizePercentage }}"
+      
+      - alert: HighMemoryUsage
+        expr: |
+          container_memory_usage_bytes{namespace="default"}
+          /
+          kube_pod_container_resource_limits{namespace="default",resource="memory"}
+          > 0.85
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High memory usage on {{ $labels.pod }}"
+          description: "Memory usage is {{ $value | humanizePercentage }}"
+      
+      - alert: PodCrashLooping
+        expr: |
+          rate(kube_pod_container_status_restarts_total{namespace="default"}[10m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Pod {{ $labels.pod }} is crash looping"
+          description: "Pod has restarted {{ $value }} times in the last 10m"
+      
+      - alert: PodNotReady
+        expr: |
+          kube_pod_status_phase{namespace="default",phase=~"Pending|Unknown|Failed"} > 0
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Pod {{ $labels.pod }} is not ready"
+          description: "Pod is in {{ $labels.phase }} state"
+      
+      - alert: HPAAtMaxCapacity
+        expr: |
+          kube_horizontalpodautoscaler_status_current_replicas{namespace="default"}
+          ==
+          kube_horizontalpodautoscaler_spec_max_replicas{namespace="default"}
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "HPA {{ $labels.horizontalpodautoscaler }} at max capacity"
+          description: "HPA has been at max replicas for 10 minutes"
+          action: "Consider increasing maxReplicas or investigate load source"
+  
+  - name: tracing
+    interval: 1m
+    rules:
+      # ========================================
+      # OpenTelemetry Tracing Alerts
+      # ========================================
+      
+      - alert: OTelCollectorHighDropRate
+        expr: |
+          rate(otelcol_processor_dropped_spans[5m])
+          /
+          rate(otelcol_processor_accepted_spans[5m]) > 0.01
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "OTel Collector is dropping spans"
+          description: "Drop rate is {{ $value | humanizePercentage }}"
+          action: "Check collector resources and queue capacity"
+      
+      - alert: OTelCollectorQueueFull
+        expr: otelcol_exporter_queue_size / otelcol_exporter_queue_capacity > 0.9
+        for: 1m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "OTel Collector queue nearly full"
+          description: "Queue usage is {{ $value | humanizePercentage }}"
+      
+      - alert: JaegerStorageFull
+        expr: jaeger_collector_spans_saved_by_svc_total / jaeger_collector_spans_received_total < 0.95
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Jaeger is not saving all spans"
+          description: "Save rate is {{ $value | humanizePercentage }}"
+  
+  - name: ebpf
+    interval: 1m
+    rules:
+      # ========================================
+      # eBPF Profiling Alerts
+      # ========================================
+      
+      - alert: ParcaScrapeFailing
+        expr: up{job="parca"} == 0
+        for: 1m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Parca is down or unreachable"
+          description: "Parca scrape is failing"
+      
+      - alert: PixiePEMDown
+        expr: up{job="vizier-pem"} == 0
+        for: 1m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Pixie PEM is down on {{ $labels.instance }}"
+          description: "eBPF data collection may be interrupted"

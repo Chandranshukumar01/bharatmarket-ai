@@ -1,0 +1,90 @@
+{
+  "timestamp": "2026-04-02T13:08:15.945086",
+  "summary": {
+    "total_tests": 1,
+    "passed": 0,
+    "failed": 1,
+    "failure_rate": 1.0,
+    "duration_ms": {
+      "p50": 45.64523696899414,
+      "p95": 45.64523696899414,
+      "max": 45.64523696899414
+    }
+  },
+  "signals": {
+    "CASCADE": {
+      "count": 1,
+      "trend": "stable",
+      "affected_services": [
+        "api",
+        "db"
+      ]
+    },
+    "TIMEOUT": {
+      "count": 1,
+      "trend": "stable",
+      "affected_services": [
+        "api",
+        "db"
+      ]
+    },
+    "RESOURCE_STARVATION": {
+      "count": 1,
+      "trend": "stable",
+      "affected_services": [
+        "api",
+        "db"
+      ]
+    },
+    "RETRY_STORM": {
+      "count": 1,
+      "trend": "stable",
+      "affected_services": [
+        "api",
+        "db"
+      ]
+    },
+    "THUNDERING_HERD": {
+      "count": 1,
+      "trend": "stable",
+      "affected_services": [
+        "api",
+        "db"
+      ]
+    }
+  },
+  "clusters": [],
+  "slo_status": {
+    "status": "no_data"
+  },
+  "classifications": [
+    {
+      "signals": [
+        "CASCADE",
+        "TIMEOUT",
+        "RESOURCE_STARVATION",
+        "RETRY_STORM",
+        "THUNDERING_HERD"
+      ],
+      "confidence": 1.0,
+      "root_cause": "db.query",
+      "cascade_path": [
+        "db",
+        "db"
+      ],
+      "invariants_broken": [],
+      "affected_services": [
+        "api",
+        "db"
+      ],
+      "first_failure_time": 1775115495.9063594,
+      "recommended_tests": [
+        "test_cascade_from_db_query",
+        "test_api_timeout_resilience",
+        "test_db_timeout_resilience",
+        "test_retry_backoff_jitter"
+      ]
+    }
+  ],
+  "recommendations": []
+}

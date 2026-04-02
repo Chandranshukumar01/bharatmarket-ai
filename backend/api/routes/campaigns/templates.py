@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from backend.api.routes.validators import validate_city, validate_festival
+from backend.core import validate_city, validate_festival
 from backend.services.config_loader import load_cities, load_festivals
 from config.settings import BUSINESS_CONFIG
 

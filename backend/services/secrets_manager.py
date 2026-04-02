@@ -28,7 +28,8 @@ class SecretsManager:
 
         if not self.doppler_token:
             # Fallback to environment variables for local dev
-            self._secrets_cache = self._load_from_env()
+            env_secrets = self._load_from_env()
+            self._secrets_cache = env_secrets
             self._cache_loaded_at = datetime.now(timezone.utc)
             return self._secrets_cache
         

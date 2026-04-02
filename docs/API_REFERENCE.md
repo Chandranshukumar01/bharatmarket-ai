@@ -2,6 +2,10 @@
 
 Complete documentation for all BharatMarket AI API endpoints.
 
+**Version:** 1.0.3  
+**Last Updated:** March 30, 2026  
+**Total Endpoints:** 90+
+
 **Base URL:** `http://localhost:8000/api/v1` (local) or `https://api.bharatmarket.ai/v1` (production)
 
 **Authentication:** API key in `X-Api-Key` header or Clerk JWT token

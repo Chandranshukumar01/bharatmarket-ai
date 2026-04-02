@@ -1,0 +1,313 @@
+---
+# Prometheus Alerting Rules - p999 Anomaly Detection + SLO
+# Critical alerts for BharatMarket AI tail latency observability
+groups:
+  - name: p999-anomaly-detection
+    interval: 15s
+    rules:
+      # ========================================
+      # p999 Anomaly Detection - Golden Signals
+      # ========================================
+      
+      - alert: P999LatencySpike
+        expr: |
+          (
+            histogram_quantile(0.999, 
+              sum(rate(http_request_duration_seconds_bucket[1m])) by (le, handler)
+            ) 
+            > 
+            2 * histogram_quantile(0.999, 
+              sum(rate(http_request_duration_seconds_bucket[5m] offset 5m)) by (le, handler)
+            )
+          ) and (
+            histogram_quantile(0.999, 
+              sum(rate(http_request_duration_seconds_bucket[1m])) by (le, handler)
+            ) > 0.1
+        for: 30s
+        labels:
+          severity: warning
+          team: platform
+          anomaly_type: p999_spike
+        annotations:
+          summary: "p999 latency spike detected on {{ $labels.handler }}"
+          description: "p999 latency doubled in last minute: {{ $value | humanizeDuration }}"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/p999-spike"
+          action: "Check event_loop_lag_seconds and connection_pool_usage"
+      
+      - alert: P999TailLatencyDegradation
+        expr: |
+          (
+            histogram_quantile(0.999, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
+            / 
+            histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
+          ) > 5
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+          anomaly_type: tail_degradation
+        annotations:
+          summary: "Severe tail latency degradation (p999/p95 > 5x)"
+          description: "p999 is {{ $value }}x higher than p95 - indicates queueing/contention"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/tail-degradation"
+          action: "Check for connection pool exhaustion or event loop blocking"
+      
+      - alert: P999VsP99Divergence
+        expr: |
+          (
+            histogram_quantile(0.999, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
+            / 
+            histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
+          ) > 3
+        for: 2m
+        labels:
+          severity: info
+          team: platform
+          anomaly_type: latency_divergence
+        annotations:
+          summary: "p999/p99 ratio exceeded 3x (current: {{ $value }}x)"
+          description: "Tail latency outliers detected - rare events causing p999 spikes"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/latency-divergence"
+      
+      - alert: LatencyOutlierBurst
+        expr: |
+          increase(http_request_duration_seconds_bucket{le="+Inf"}[1m]) 
+          > 0.5 * increase(http_request_duration_seconds_count[1m])
+        for: 1m
+        labels:
+          severity: warning
+          team: platform
+          anomaly_type: outlier_burst
+        annotations:
+          summary: "Burst of slow requests (>50% in +Inf bucket)"
+          description: "{{ $value }} requests exceeded max bucket threshold"
+          action: "Check for cascading failures or resource exhaustion"
+      
+      - alert: EventLoopLagAnomaly
+        expr: |
+          (
+            event_loop_lag_seconds > 0.02
+            and
+            (
+              event_loop_lag_seconds 
+              > 
+              2 * avg_over_time(event_loop_lag_seconds[5m] offset 5m)
+            )
+          )
+        for: 30s
+        labels:
+          severity: warning
+          team: platform
+          anomaly_type: event_loop_blocking
+        annotations:
+          summary: "Event loop lag spike detected"
+          description: "Lag increased to {{ $value | humanizeDuration }} (was {{ $value | humanizeDuration }} baseline)"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/event-loop-blocked"
+          action: "Find blocking sync I/O in async context"
+      
+      - alert: QueueWaitTimeAnomaly
+        expr: |
+          histogram_quantile(0.99, sum(rate(queue_wait_time_ms_bucket[5m])) by (le)) > 50
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+          anomaly_type: queueing_delay
+        annotations:
+          summary: "High queue wait time detected"
+          description: "Queue wait p99 is {{ $value }}ms - indicates saturation"
+          action: "Scale pods or reduce concurrency"
+  
+  - name: slo-based-alerts
+    interval: 30s
+    rules:
+      # ========================================
+      # SLO-Based Error Budget Alerts
+      # ========================================
+      
+      # SLO: 99.9% availability (0.1% error budget)
+      # Burn rate: 1% of budget in 1 hour = page immediately
+      
+      - alert: SLOErrorBudgetBurnFast
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[1h])) 
+            / 
+            sum(rate(http_requests_total[1h]))
+          ) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+          team: platform
+          slo: availability
+          burn_rate: fast
+        annotations:
+          summary: "SLO Error Budget Burning Fast (>1% errors in 1h)"
+          description: "Error rate {{ $value | humanizePercentage }} - 10% of monthly budget burned in 1 hour"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/slo-breach"
+          action: "PAGE ON-CALL IMMEDIATELY - SLO breach in progress"
+      
+      - alert: SLOErrorBudgetBurnSlow
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[6h])) 
+            / 
+            sum(rate(http_requests_total[6h]))
+          ) > 0.001
+        for: 15m
+        labels:
+          severity: warning
+          team: platform
+          slo: availability
+          burn_rate: slow
+        annotations:
+          summary: "SLO Error Budget Burning ({{ $value | humanizePercentage }} in 6h)"
+          description: "Current burn rate will exhaust monthly budget"
+          runbook_url: "https://wiki.internal/bharatmarket/runbooks/slo-trend"
+          action: "Investigate root cause before paging"
+      
+      # SLO: p99 < 50ms (latency budget)
+      
+      - alert: SLOLatencyP99Breach
+        expr: |
+          histogram_quantile(0.99, 
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          team: platform
+          slo: latency_p99
+        annotations:
+          summary: "SLO Breach: p99 latency > 50ms"
+          description: "Current p99: {{ $value | humanizeDuration }} (SLO: 50ms)"
+          action: "Check Redis, DB, and event loop metrics"
+      
+      - alert: SLOLatencyP999Warning
+        expr: |
+          histogram_quantile(0.999, 
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 0.1
+        for: 3m
+        labels:
+          severity: warning
+          team: platform
+          slo: latency_p999
+        annotations:
+          summary: "p999 approaching SLO threshold (100ms)"
+          description: "Current p999: {{ $value | humanizeDuration }}"
+          action: "Run chaos tests to validate tail latency defenses"
+  
+  - name: predictive-alerts
+    interval: 1m
+    rules:
+      # ========================================
+      # Predictive Alerts - Catch Issues Early
+      # ========================================
+      
+      - alert: LatencyTrendUpward
+        expr: |
+          avg_over_time(
+            histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))[15m:1m]
+          )
+          >
+          avg_over_time(
+            histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))[1h:5m] offset 1h
+          ) * 1.5
+        for: 10m
+        labels:
+          severity: info
+          team: platform
+          prediction: latency_trend
+        annotations:
+          summary: "Latency trend upward over 15 minutes"
+          description: "p95 latency trending {{ $value }}x higher than baseline"
+          action: "Review recent deployments or traffic patterns"
+      
+      - alert: ResourceSaturationPredicted
+        expr: |
+          (
+            predict_linear(container_cpu_usage_seconds_total[30m], 3600) > 0.9
+          ) and (
+            rate(container_cpu_usage_seconds_total[5m]) > 0.01
+          )
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+          prediction: cpu_saturation
+        annotations:
+          summary: "CPU saturation predicted within 1 hour"
+          description: "Linear prediction shows {{ $value | humanizePercentage }} CPU in 1h"
+          action: "Preemptively scale before saturation occurs"
+  
+  - name: chaos-validation
+    interval: 5m
+    rules:
+      # ========================================
+      # Chaos Test Result Alerts
+      # ========================================
+      
+      - alert: ChaosTestFailed
+        expr: chaos_test_success == 0
+        for: 0s
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Chaos test {{ $labels.scenario }} failed"
+          description: "p999 under chaos: {{ $labels.p999_latency_ms }}ms"
+          action: "Review recommendations and strengthen defenses"
+      
+      - alert: ChaosSuiteStalled
+        expr: |
+          time() - max(chaos_test_timestamp) > 3600
+        for: 0s
+        labels:
+          severity: info
+          team: platform
+        annotations:
+          summary: "Chaos tests haven't run in over 1 hour"
+          description: "Last run: {{ $value | humanizeTimestamp }}"
+          action: "Trigger chaos test suite: kubectl apply -f k8s/chaos/jobs.yaml"
+  
+  - name: composite-health
+    interval: 30s
+    rules:
+      # ========================================
+      # Composite Health Score
+      # ========================================
+      
+      - record: bharatmarket_health_score
+        expr: |
+          (
+            (1 - (sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])))) * 0.4
+            +
+            (1 - clamp_max(histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) / 0.1, 1)) * 0.3
+            +
+            (1 - clamp_max(event_loop_lag_seconds / 0.05, 1)) * 0.15
+            +
+            (1 - clamp_max(connection_pool_usage, 1)) * 0.15
+          )
+      
+      - alert: HealthScoreDegraded
+        expr: bharatmarket_health_score < 0.8
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "System health score degraded ({{ $value | humanizePercentage }})"
+          description: "Composite health below 80% threshold"
+          action: "Check individual component metrics"
+      
+      - alert: HealthScoreCritical
+        expr: bharatmarket_health_score < 0.5
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "System health score CRITICAL ({{ $value | humanizePercentage }})"
+          description: "Multiple subsystems failing - immediate action required"
+          action: "PAGE ON-CALL - Check all metrics and traces"

@@ -6,8 +6,8 @@ How to set up BharatMarket AI for development and contribute to the project.
 
 ## Prerequisites
 
-- **Python 3.12+**
-- **Next.js 14+**
+- **Python 3.12.10** (must use `py -3.12` on Windows if multiple versions installed)
+- **Node.js 18+**
 - **PostgreSQL 15+**
 - **Redis 7+**
 - **Git**
@@ -138,8 +138,11 @@ ruff format backend/
 # Run type checking
 mypy backend/ --ignore-missing-imports
 
-# Run tests
-pytest tests/ -v --cov=backend
+# Run tests (Python 3.12 required)
+py -3.12 -m pytest tests/ -v --cov=backend
+
+# Run optimized tests (faster startup)
+TEST_MODE=true py -3.12 -m pytest tests/
 ```
 
 ### Pre-Push Checklist
@@ -170,8 +173,11 @@ pytest tests/api/test_campaign_stream.py -v
 # With coverage
 pytest tests/ -v --cov=backend --cov-report=term-missing
 
-# Check for collection errors
-pytest tests/ --collect-only -q 2>&1 | grep "ERROR"
+# Run architecture linting
+python scripts/arch-lint.py --scan backend/ --ci-mode
+
+# Generate compliance report
+python scripts/arch-reporter.py --format json --output report.json
 ```
 
 ### Writing Tests
@@ -197,14 +203,10 @@ async def test_async_function():
 
 ### Test Structure
 
-```
-tests/
-├── api/              # API endpoint tests
-├── e2e/              # End-to-end flows
-├── integration/      # Integration tests
-├── unit/             # Unit tests
-└── conftest.py       # Shared fixtures
-```
+- **1700+ tests** covering unit, integration, architecture, chaos, E2E
+- **Test startup:** ~60s (optimized from 421s)
+- **Coverage target:** 90%
+- **Architecture enforcement:** `arch-lint.py` validates patterns
 
 ---
 

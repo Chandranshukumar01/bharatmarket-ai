@@ -70,6 +70,26 @@ def register_optimization_services(container: ServiceContainer) -> None:
     )
 
 
+def register_security_services(container: ServiceContainer) -> None:
+    """Register 2026 Zero-Trust security stack.
+    
+    CRITICAL FIX: These services were missing, causing ServiceNotFoundError
+    in test_intelligence_engine.py and production runtime failures.
+    """
+    from backend.services.semantic_firewall import SemanticFirewall
+    from backend.services.adversarial_shield import AdversarialShield
+    from backend.services.shadow_manager import ShadowManager
+    from backend.services.quality_judge import QualityJudge
+    from backend.services.chaos_controller import ChaosController
+    
+    # Register with singleton scope (stateful services)
+    container.register("semantic_firewall", SemanticFirewall, singleton=True)
+    container.register("adversarial_shield", AdversarialShield, singleton=True)
+    container.register("shadow_manager", lambda: ShadowManager(), singleton=True)
+    container.register("quality_judge", QualityJudge, singleton=True)
+    container.register("chaos_controller", ChaosController, singleton=True)
+
+
 def register_all_services(container: ServiceContainer | None = None) -> ServiceContainer:
     """Register all services to container.
     
@@ -86,6 +106,7 @@ def register_all_services(container: ServiceContainer | None = None) -> ServiceC
     register_vector_services(container)
     register_ai_services(container)
     register_optimization_services(container)
+    register_security_services(container)
     
     # Validate dependency graph
     warnings = container.verify_all_dependencies()

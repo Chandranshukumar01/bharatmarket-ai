@@ -1,9 +1,8 @@
 import os
+import pytest
 
-from fastapi.testclient import TestClient
-
-# from backend.api.main import app -> Removed global import
-# client = TestClient(app) -> Removed global client
+# 2026 FIX: Use async_client fixture instead of sync TestClient
+# This eliminates event loop conflicts with pytest-asyncio strict mode
 
 def _headers():
     # Helper for headers if needed, though TEST_MODE should bypass auth
@@ -12,15 +11,17 @@ def _headers():
 
 
 
-def test_root_ok(client):
-    r = client.get("/", headers=_headers())
+@pytest.mark.asyncio
+async def test_root_ok(async_client):
+    r = await async_client.get("/", headers=_headers())
     assert r.status_code == 200
     data = r.json()
     assert data["status"] == "running"
 
 
-def test_health_ok(client):
-    r = client.get("/health", headers=_headers())
+@pytest.mark.asyncio
+async def test_health_ok(async_client):
+    r = await async_client.get("/health", headers=_headers())
     # 200 is healthy, 503 is degraded (e.g. Postgres down)
     assert r.status_code in [200, 503]
     data = r.json()
@@ -31,8 +32,9 @@ def test_health_ok(client):
         assert data["detail"]["status"] in ["healthy", "degraded", "unhealthy"]
 
 
-def test_metrics_ok(client):
-    r = client.get("/metrics", headers=_headers())
+@pytest.mark.asyncio
+async def test_metrics_ok(async_client):
+    r = await async_client.get("/metrics", headers=_headers())
     assert r.status_code == 200
 
 

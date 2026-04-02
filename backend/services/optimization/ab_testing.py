@@ -49,6 +49,13 @@ class CampaignABTest:
         self, business_id: str, test_id: str, user_id: Optional[str] = None
     ) -> Dict[str, Any]:
         """Assign variant using consistent hashing for stickiness.
+        
+        2026 FIX: Race-condition-free assignment using database UNIQUE constraint.
+        
+        Industry Pattern:
+        1. Try INSERT first (exploits DB-level uniqueness)
+        2. If IntegrityError, another request won - return their assignment
+        3. Single round-trip, no race condition
 
         Args:
             business_id: Business identifier
@@ -58,6 +65,8 @@ class CampaignABTest:
         Returns:
             Variant assignment with metadata
         """
+        from sqlalchemy.exc import IntegrityError
+        
         # Convert test_id to UUID if needed
         test_uuid = _ensure_uuid(test_id)
         
@@ -92,29 +101,67 @@ class CampaignABTest:
             logger.warning(f"No variants found for test {test_id}")
             return {"variant_id": None, "test_id": test_id, "reason": "no_variants"}
 
-        # Check if user already has assignment
-        if user_id:
-            existing_event = await self.session.execute(
-                select(ABTestEvent)
-                .where(ABTestEvent.test_id == test_uuid, ABTestEvent.user_id == user_id)
-                .order_by(ABTestEvent.created_at.desc())
-            )
-            existing = existing_event.scalar_one_or_none()
-            if existing:
-                variant = await self.session.get(ABTestVariant, existing.variant_id)
-                return {
-                    "variant_id": str(existing.variant_id),
-                    "test_id": test_id,
-                    "variant_name": variant.name if variant else None,
-                    "is_sticky": True,
-                }
-
         # Use consistent hashing for new assignment
         hash_key = f"{business_id}:{user_id or 'anon'}:{test_id}"
         bucket = self.consistent_hash.get_bucket(hash_key, len(variants))
         selected_variant = variants[bucket]
 
-        # Log assignment event
+        # 2026 FIX: Race-condition-free assignment using INSERT + constraint
+        if user_id:
+            try:
+                # ATTEMPT 1: Try to create new assignment (atomic)
+                event = ABTestEvent(
+                    id=uuid.uuid4(),
+                    test_id=test_uuid,
+                    variant_id=selected_variant.id,
+                    user_id=user_id,
+                    event_type="assignment",
+                )
+                self.session.add(event)
+                await self.session.flush()  # Trigger constraint check
+                
+                # Success - new assignment created
+                selected_variant.impressions += 1
+                await self.session.commit()
+                
+                logger.debug(f"New assignment created: user={user_id}, variant={selected_variant.id}")
+                
+                return {
+                    "variant_id": str(selected_variant.id),
+                    "test_id": test_id,
+                    "variant_name": selected_variant.name,
+                    "bucket": bucket,
+                    "is_sticky": False,
+                    "assignment_type": "new",
+                }
+                
+            except IntegrityError:
+                # Another request won the race - return their assignment
+                await self.session.rollback()
+                
+                # ATTEMPT 2: Fetch the winning assignment
+                existing_stmt = (
+                    select(ABTestEvent)
+                    .where(ABTestEvent.test_id == test_uuid, ABTestEvent.user_id == user_id)
+                    .order_by(ABTestEvent.created_at.desc())
+                )
+                existing_result = await self.session.execute(existing_stmt)
+                existing = existing_result.scalar_one_or_none()
+                
+                if existing:
+                    winner_variant = await self.session.get(ABTestVariant, existing.variant_id)
+                    logger.debug(f"Returning existing assignment: user={user_id}, variant={existing.variant_id}")
+                    
+                    return {
+                        "variant_id": str(existing.variant_id),
+                        "test_id": test_id,
+                        "variant_name": winner_variant.name if winner_variant else None,
+                        "bucket": None,
+                        "is_sticky": True,
+                        "assignment_type": "existing",
+                    }
+        
+        # No user_id provided - create assignment without stickiness check
         event = ABTestEvent(
             id=uuid.uuid4(),
             test_id=test_uuid,
@@ -123,10 +170,7 @@ class CampaignABTest:
             event_type="assignment",
         )
         self.session.add(event)
-
-        # Update variant impressions
         selected_variant.impressions += 1
-
         await self.session.commit()
 
         return {
@@ -135,6 +179,7 @@ class CampaignABTest:
             "variant_name": selected_variant.name,
             "bucket": bucket,
             "is_sticky": False,
+            "assignment_type": "new",
         }
 
     async def record_conversion(

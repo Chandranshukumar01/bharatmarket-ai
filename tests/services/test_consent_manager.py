@@ -141,6 +141,7 @@ class TestConsentManager:
     async def test_grant_consent_with_expiry(self, consent_manager, sample_user_id, sample_ip, sample_user_agent):
         """Test granting consent with custom expiry."""
         # Arrange
+        from datetime import timezone
         record = await consent_manager.request_consent(
             user_id=sample_user_id,
             purpose=ConsentPurpose.MARKETING,
@@ -155,23 +156,30 @@ class TestConsentManager:
         )
 
         # Assert
-        expected_expiry = datetime.utcnow() + timedelta(days=30)
+        expected_expiry = datetime.now(timezone.utc) + timedelta(days=30)
         # Allow some tolerance for test execution time
         assert abs((granted.expires_at - expected_expiry).total_seconds()) < 5
 
     @pytest.mark.asyncio
     async def test_grant_consent_nonexistent(self, consent_manager, mock_db):
-        """Test granting consent that doesn't exist."""
-        # Act
+        """Test granting consent that fails to persist raises RuntimeError."""
+        # Arrange - Create a valid record with proper consent_id format
         from backend.services.consent_manager import ConsentRecord
-        dummy_record = ConsentRecord(consent_id="fake", user_id="u", purpose=ConsentPurpose.MARKETING.value, status="pending", version="1")
+        dummy_record = ConsentRecord(
+            consent_id="test_consent_001",  # Valid format: starts with letter, 3-64 chars
+            user_id="u",
+            purpose=ConsentPurpose.MARKETING.value,
+            status="pending",
+            version="1"
+        )
         
-        # Configure mock_db to raise an Exception so it triggers the except block
-        mock_db.commit.side_effect = Exception("DB failure")
-        
-        # Act & Assert
-        with pytest.raises(RuntimeError, match="Failed to persist"):
-            await consent_manager.grant_consent(record=dummy_record)
+        # Configure save_consent_audit to return False (simulating DB failure)
+        with patch('backend.services.consent_manager.save_consent_audit', new_callable=AsyncMock) as mock_save:
+            mock_save.return_value = False
+            
+            # Act & Assert - Should raise RuntimeError when persistence fails
+            with pytest.raises(RuntimeError, match="Failed to persist"):
+                await consent_manager.grant_consent(record=dummy_record)
 
     # ============================================================================
     # 3. Consent Withdrawal Tests
@@ -634,7 +642,8 @@ class TestConsentManager:
     async def test_consent_timestamp_recording(self, consent_manager, sample_user_id, sample_ip, sample_user_agent):
         """Test DPDP requirement: Consent timestamps recorded."""
         # Arrange
-        before_request = datetime.utcnow()
+        from datetime import timezone
+        before_request = datetime.now(timezone.utc)
 
         # Act
         record = await consent_manager.request_consent(

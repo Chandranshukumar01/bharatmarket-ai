@@ -1,0 +1,141 @@
+---
+# Grafana Dashboard ConfigMap - eBPF Profiling Dashboard
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-ebpf
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  ebpf-dashboard.json: |
+    {
+      "dashboard": {
+        "id": null,
+        "title": "BharatMarket AI - eBPF Profiling",
+        "tags": ["bharatmarket", "ebpf", "parca", "pixie", "profiling"],
+        "timezone": "utc",
+        "schemaVersion": 36,
+        "refresh": "30s",
+        "panels": [
+          {
+            "id": 1,
+            "title": "eBPF Overview",
+            "type": "text",
+            "options": {
+              "mode": "markdown",
+              "content": "## eBPF Profiling & Network Visibility\n\n**Parca UI:** [Open Parca](http://parca.bharatmarket-ai.local)\n\n**Pixie UI:** Use `px` CLI or Pixie Cloud\n\n**Use Cases:**\n- p999 tail latency root cause analysis\n- CPU hotspot identification\n- Network retransmit detection\n- Syscall latency analysis\n\n**Tools:** Parca (continuous profiling) + Pixie (network eBPF)"
+            },
+            "gridPos": {"h": 4, "w": 24, "x": 0, "y": 0}
+          },
+          {
+            "id": 2,
+            "title": "Parca Samples Ingested",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "rate(parca_ingester_samples_total[1m])",
+                "legendFormat": "Samples/sec"
+              }
+            ],
+            "gridPos": {"h": 4, "w": 6, "x": 0, "y": 4}
+          },
+          {
+            "id": 3,
+            "title": "Storage Usage",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "parca_storage_size_bytes / 1024 / 1024",
+                "legendFormat": "MB"
+              }
+            ],
+            "gridPos": {"h": 4, "w": 6, "x": 6, "y": 4}
+          },
+          {
+            "id": 4,
+            "title": "Active Profiling Targets",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "count(parca_scrape_pool_targets{state=\"healthy\"})",
+                "legendFormat": "Healthy"
+              }
+            ],
+            "gridPos": {"h": 4, "w": 6, "x": 12, "y": 4}
+          },
+          {
+            "id": 5,
+            "title": "Scrape Duration",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "avg(parca_scrape_duration_seconds)",
+                "legendFormat": "Avg Duration"
+              }
+            ],
+            "gridPos": {"h": 4, "w": 6, "x": 18, "y": 4}
+          },
+          {
+            "id": 6,
+            "title": "CPU Profiling - Top Functions",
+            "type": "table",
+            "targets": [
+              {
+                "expr": "topk(10, sum by (function, pod) (parca_profile_samples{__name__=\"cpu\"}))",
+                "format": "table",
+                "instant": true
+              }
+            ],
+            "gridPos": {"h": 10, "w": 12, "x": 0, "y": 8}
+          },
+          {
+            "id": 7,
+            "title": "Memory Profiling - Top Allocations",
+            "type": "table",
+            "targets": [
+              {
+                "expr": "topk(10, sum by (function, pod) (parca_profile_samples{__name__=\"memory\"}))",
+                "format": "table",
+                "instant": true
+              }
+            ],
+            "gridPos": {"h": 10, "w": 12, "x": 12, "y": 8}
+          },
+          {
+            "id": 8,
+            "title": "Pixie PEM Status",
+            "type": "timeseries",
+            "targets": [
+              {
+                "expr": "up{job=\"vizier-pem\"}",
+                "legendFormat": "PEM on {{instance}}"
+              }
+            ],
+            "gridPos": {"h": 6, "w": 12, "x": 0, "y": 18}
+          },
+          {
+            "id": 9,
+            "title": "Pixie Data Table Size",
+            "type": "timeseries",
+            "targets": [
+              {
+                "expr": "px_table_store_size_bytes / 1024 / 1024",
+                "legendFormat": "{{table}} MB"
+              }
+            ],
+            "gridPos": {"h": 6, "w": 12, "x": 12, "y": 18}
+          },
+          {
+            "id": 10,
+            "title": "Profiling Coverage",
+            "type": "text",
+            "options": {
+              "mode": "markdown",
+              "content": "## Profiling Configuration\n\n**Parca:**\n- CPU profiling: continuous (19Hz)\n- Memory profiling: every 5s\n- Block profiling: enabled\n- Mutex profiling: enabled\n\n**Pixie:**\n- Network tracing: HTTP, gRPC, TCP\n- Syscall tracing: connect, accept, read, write\n- Scheduler tracing: context switches\n- Data retention: 24 hours\n\n**Access:**\n- Parca: `kubectl port-forward -n monitoring svc/parca 7070:7070`\n- Pixie: `px run px/cluster` (CLI required)"
+            },
+            "gridPos": {"h": 8, "w": 24, "x": 0, "y": 24}
+          }
+        ]
+      }
+    }

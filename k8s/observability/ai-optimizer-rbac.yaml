@@ -1,0 +1,33 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ai-optimizer
+  namespace: monitoring
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ai-optimizer-role
+rules:
+  # The AI engine needs permission to read and patch deployment resources
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "patch", "update"]
+  # Needed to dynamically verify container status if necessary
+  - apiGroups: [""]
+    resources: ["pods", "events"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ai-optimizer-binding
+subjects:
+  - kind: ServiceAccount
+    name: ai-optimizer
+    namespace: monitoring
+roleRef:
+  kind: ClusterRole
+  name: ai-optimizer-role
+  apiGroup: rbac.authorization.k8s.io

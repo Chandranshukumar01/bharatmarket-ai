@@ -1,0 +1,52 @@
+---
+# Chaos Engineering Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chaos-testing
+  labels:
+    name: chaos-testing
+    pod-security.kubernetes.io/enforce: privileged
+---
+# Chaos Testing Service Account
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: chaos-testing
+  namespace: chaos-testing
+---
+# Chaos Testing RBAC
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: chaos-testing
+rules:
+- apiGroups: [""]
+  resources:
+  - pods
+  - services
+  - endpoints
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["apps"]
+  resources:
+  - deployments
+  verbs: ["get", "list", "watch", "update", "patch"]
+# Network chaos permissions
+- apiGroups: ["networking.k8s.io"]
+  resources:
+  - networkpolicies
+  verbs: ["get", "list", "create", "delete"]
+---
+# Chaos Testing RBAC Binding
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: chaos-testing
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: chaos-testing
+subjects:
+- kind: ServiceAccount
+  name: chaos-testing
+  namespace: chaos-testing

@@ -1,6 +1,5 @@
 import logging
 import uuid
-from functools import lru_cache
 from langgraph.graph import END, StateGraph
 from .state import CampaignState
 from .nodes.analyzer import festival_analyzer
@@ -9,13 +8,13 @@ from .nodes.generator import campaign_generator
 from .nodes.validator import cultural_validator, should_regenerate
 from .nodes.finalizer import finalizer
 from backend.services.checkpointer import get_checkpointer_from_settings
+from backend.di import get_container
 
 logger = logging.getLogger(__name__)
 
 
-@lru_cache(maxsize=1)
-def build_campaign_workflow():
-    """Assemble modular nodes into a StateGraph."""
+def _create_campaign_workflow():
+    """Factory for assembling modular nodes into a StateGraph."""
     workflow = StateGraph(CampaignState)
 
     workflow.add_node("festival_analyzer", festival_analyzer)
@@ -41,6 +40,21 @@ def build_campaign_workflow():
     if checkpointer and checkpointer.is_available():
         return workflow.compile(checkpointer=checkpointer.get_saver())
     return workflow.compile()
+
+
+def build_campaign_workflow():
+    """Assemble modular nodes into a StateGraph via ServiceContainer.
+    
+    2026 Migration: Replaced @lru_cache with container-managed singleton.
+    Benefits:
+    - Proper lifecycle with cleanup
+    - Test isolation via container.reset()
+    - No @lru_cache state leaks
+    """
+    container = get_container()
+    if "campaign_workflow" not in container._app_scope:
+        container.register("campaign_workflow", factory=_create_campaign_workflow, singleton=True)
+    return container.get("campaign_workflow", scope="app")
 
 async def generate_campaign_with_langgraph(
     city: str,

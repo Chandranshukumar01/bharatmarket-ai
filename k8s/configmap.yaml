@@ -1,0 +1,40 @@
+# ConfigMap for BharatMarket AI - Non-sensitive environment variables
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bharatmarket-ai-config
+  namespace: default
+data:
+  # Application settings
+  APP_NAME: "BharatMarket AI"
+  APP_ENV: "production"
+  DEBUG: "false"
+  LOG_LEVEL: "INFO"
+  GOOGLE_API_KEY: "dummy-key-for-load-testing"
+  JWT_SECRET_KEY: "bharatmarket-ai-secure-development-key-32-chars"
+  
+  # Server settings
+  HOST: "0.0.0.0"
+  PORT: "8000"
+  WORKERS: "4"
+  
+  # Redis settings
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+  REDIS_DB: "0"
+  
+  # Database settings (URL constructed from Secret)
+  POSTGRES_HOST: "postgres-service"
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "bharatmarket"
+  
+  # Feature flags
+  ENABLE_CACHE: "true"
+  ENABLE_RATE_LIMITING: "true"
+  ENABLE_PROMETHEUS: "true"
+  
+  # Performance settings
+  DB_POOL_SIZE: "20"
+  DB_MAX_OVERFLOW: "10"
+  REDIS_POOL_SIZE: "50"

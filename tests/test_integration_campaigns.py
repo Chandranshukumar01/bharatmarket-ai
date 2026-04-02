@@ -1,11 +1,12 @@
 """Integration tests for campaign generation endpoints."""
 
 import pytest
+import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
 from backend.api.main import app
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def client():
     """Async test client fixture."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:

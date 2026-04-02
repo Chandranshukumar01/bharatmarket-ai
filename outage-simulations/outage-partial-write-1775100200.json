@@ -1,0 +1,88 @@
+{
+  "timestamp": "2026-04-02T08:53:20.135762",
+  "summary": {
+    "total_tests": 1,
+    "passed": 0,
+    "failed": 1,
+    "failure_rate": 1.0,
+    "duration_ms": {
+      "p50": 20.375728607177734,
+      "p95": 20.375728607177734,
+      "max": 20.375728607177734
+    }
+  },
+  "signals": {
+    "THUNDERING_HERD": {
+      "count": 1,
+      "trend": "stable",
+      "affected_services": [
+        "db",
+        "neo4j"
+      ]
+    },
+    "PARTIAL_COMMIT": {
+      "count": 1,
+      "trend": "stable",
+      "affected_services": [
+        "db",
+        "neo4j"
+      ]
+    },
+    "INVARIANT_BREACH": {
+      "count": 1,
+      "trend": "stable",
+      "affected_services": [
+        "db",
+        "neo4j"
+      ]
+    },
+    "CASCADE": {
+      "count": 1,
+      "trend": "stable",
+      "affected_services": [
+        "db",
+        "neo4j"
+      ]
+    }
+  },
+  "clusters": [],
+  "slo_status": {
+    "status": "no_data"
+  },
+  "classifications": [
+    {
+      "signals": [
+        "THUNDERING_HERD",
+        "PARTIAL_COMMIT",
+        "INVARIANT_BREACH",
+        "CASCADE"
+      ],
+      "confidence": 0.921,
+      "root_cause": "neo4j.record_campaign_node",
+      "cascade_path": [
+        "db",
+        "neo4j"
+      ],
+      "invariants_broken": [
+        "db_neo4j_consistency",
+        "db_neo4j_consistency",
+        "db_neo4j_consistency",
+        "db_neo4j_consistency",
+        "db_neo4j_consistency"
+      ],
+      "affected_services": [
+        "db",
+        "neo4j"
+      ],
+      "first_failure_time": 1775100200.123775,
+      "recommended_tests": [
+        "test_cascade_from_neo4j_record_campaign_node",
+        "test_invariant_db_neo4j_consistency",
+        "test_invariant_db_neo4j_consistency"
+      ]
+    }
+  ],
+  "recommendations": [
+    "CRITICAL: 1 invariant breaches detected. Data integrity at risk."
+  ]
+}

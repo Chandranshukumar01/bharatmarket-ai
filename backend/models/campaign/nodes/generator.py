@@ -1,6 +1,6 @@
+import asyncio
 import logging
 import os
-import anyio
 from ..state import CampaignState
 from backend.models.schemas import CampaignDraft
 from backend.services.budget_manager import get_budget_manager
@@ -13,7 +13,8 @@ async def _generate_with_llm(llm, state, prompt_optimizer=None, variant_name=Non
     """Generate campaign content using LLM with explicit safety timeouts."""
     timeout_seconds = 30
     try:
-        async with anyio.fail_after(timeout_seconds):
+        # Use asyncio.timeout (Python 3.11+) instead of anyio.fail_after
+        async with asyncio.timeout(timeout_seconds):
             festival_data = state.get("festival_data") or {}
             cultural_context = state.get("cultural_context") or {}
             

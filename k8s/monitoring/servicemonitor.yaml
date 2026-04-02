@@ -1,0 +1,57 @@
+---
+# ServiceMonitor for Prometheus Operator (if installed)
+# This enables automatic discovery via prometheus-operator
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: bharatmarket-ai-metrics
+  namespace: monitoring
+  labels:
+    app: bharatmarket-ai-api
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app: bharatmarket-ai-api
+  namespaceSelector:
+    matchNames:
+    - default
+  endpoints:
+  - port: http
+    path: /metrics
+    interval: 10s
+    scrapeTimeout: 5s
+  - port: http
+    path: /health/metrics/custom
+    interval: 10s
+    scrapeTimeout: 5s
+    relabelings:
+    - sourceLabels: [__metrics_path__]
+      targetLabel: metrics_path
+      replacement: /health/metrics/custom
+---
+# Alternative: PodMonitor for direct pod scraping
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: bharatmarket-ai-pods
+  namespace: monitoring
+  labels:
+    app: bharatmarket-ai-api
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app: bharatmarket-ai-api
+  namespaceSelector:
+    matchNames:
+    - default
+  podMetricsEndpoints:
+  - port: http
+    path: /metrics
+    interval: 10s
+    scrapeTimeout: 5s
+  - port: http
+    path: /health/metrics/custom
+    interval: 10s
+    scrapeTimeout: 5s

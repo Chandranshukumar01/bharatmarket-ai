@@ -12,9 +12,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy and install production requirements only
-COPY requirements/base.txt .
-RUN pip install --user --no-cache-dir -r base.txt
+# Copy and install production requirements
+COPY requirements.txt .
+# Install into a specific directory for easier copying
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt orjson gunicorn
 
 # Stage 2: Production (runtime only)
 FROM python:3.12-slim
@@ -31,14 +32,18 @@ RUN groupadd -r appuser && useradd -r -g appuser appuser
 WORKDIR /app
 
 # Copy only installed packages from builder
-COPY --from=builder /root/.local /home/appuser/.local
+COPY --from=builder /install /home/appuser/.local
 
 # Set environment
+# Ensure the installed packages are in the PATH and can be found by Python
 ENV PATH=/home/appuser/.local/bin:$PATH \
+    PYTHONUSERBASE=/home/appuser/.local \
+    PYTHONPATH=/home/appuser/.local/lib/python3.12/site-packages \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONFAULTHANDLER=1 \
-    PORT=8000
+    PORT=8000 \
+    HOME=/tmp
 
 # Copy application code
 COPY --chown=appuser:appuser backend/ ./backend/
@@ -54,8 +59,23 @@ USER appuser
 
 EXPOSE 8000
 
-# Free tier: 1 worker, memory efficient + health check using wget
-HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+# 2026 FIX: Use Gunicorn as process manager with UvicornWorker
+#   - 4 workers (matches K8s CPU limit of 1000m = 1 core, with async I/O headroom)
+#   - Graceful shutdown support for K8s SIGTERM
+#   - Worker recycling via max-requests to prevent memory leaks
+HEALTHCHECK --interval=30s --timeout=10s --start-period=45s --retries=3 \
   CMD wget --quiet --tries=1 --timeout=5 --spider http://localhost:8000/health/live || exit 1
 
-CMD ["uvicorn", "backend.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--loop", "uvloop"]
+CMD ["gunicorn", "backend.api.main:app", \
+     "-k", "uvicorn.workers.UvicornWorker", \
+     "-w", "2", \
+     "--threads", "1", \
+     "--backlog", "2048", \
+     "-b", "0.0.0.0:8000", \
+     "--timeout", "60", \
+     "--graceful-timeout", "30", \
+     "--keep-alive", "5", \
+     "--max-requests", "1000", \
+     "--max-requests-jitter", "50", \
+     "--access-logfile", "-", \
+     "--error-logfile", "-"]

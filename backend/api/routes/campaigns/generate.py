@@ -12,7 +12,7 @@ from typing import Dict, List
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
-from backend.api.routes.validators import (
+from backend.core import (
     validate_business_type,
     validate_channels,
     validate_city,
@@ -34,13 +34,17 @@ logger = logging.getLogger(__name__)
 
 
 def fire_and_forget(coro) -> None:
-    """Schedule a background coroutine with error logging. Prevents silent failures."""
+    """Schedule a background coroutine with error logging. Prevents silent failures.
+    
+    2026 FIX: Uses asyncio.create_task directly for fire-and-forget operations.
+    """
     async def _wrapper():
         try:
             await coro
         except Exception as e:
             logger.error(f"Background task failed silently: {e}")
-    asyncio.create_task(_wrapper())
+    
+    asyncio.create_task(_wrapper(), name="fire_and_forget_task")
 
 
 @router.post("/generate", response_model=CampaignGenerationResponse)
@@ -158,13 +162,16 @@ async def generate_campaign(request: CampaignGenerationRequest):
             validations_by_lang[lang] = last_result.get("validation", {})
 
             # Fire-and-forget persistence
-            record_campaign(
-                tenant_id=DEFAULT_TENANT_ID,
-                city=city_key,
-                business_type=business_key,
-                cultural_score=cultural_scores[lang],
-                expected_roi=expected_rois[lang],
-            )
+            try:
+                await record_campaign(
+                    tenant_id=DEFAULT_TENANT_ID,
+                    city=city_key,
+                    business_type=business_key,
+                    cultural_score=cultural_scores[lang],
+                    expected_roi=expected_rois[lang],
+                )
+            except Exception as e:
+                logger.error(f"Failed to record campaign analytics: {e}")
 
             # Record in Neo4j Graph for attribution
             fire_and_forget(
@@ -365,7 +372,7 @@ async def generate_campaign_stream(request: CampaignGenerationRequest):
 
                     # Record metrics for analytics (in-memory/Redis)
                     try:
-                        record_campaign(
+                        await record_campaign(
                             tenant_id=DEFAULT_TENANT_ID,
                             city=city_key,
                             business_type=business_key,

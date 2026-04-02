@@ -1,0 +1,281 @@
+# PostgreSQL Read Replica Configuration for 10k RPS
+# 2026 Industrial Grade: Primary + 3 Replicas Setup
+
+# ===========================================
+# PRIMARY SERVER (postgres-primary)
+# ===========================================
+# postgresql.conf for PRIMARY
+
+# Connection Settings
+listen_addresses = '*'
+max_connections = 200
+shared_buffers = 256MB
+effective_cache_size = 768MB
+
+# Write-Ahead Logging (Required for replication)
+wal_level = replica
+max_wal_senders = 10
+max_replication_slots = 10
+wal_keep_size = 256MB
+
+# Enable archiving
+archive_mode = on
+archive_command = 'cp %p /var/lib/postgresql/data/archive/%f'
+
+# Synchronous replication (optional for stronger consistency)
+# synchronous_commit = remote_apply
+# synchronous_standby_names = 'replica1, replica2, replica3'
+
+# Logging
+log_destination = 'stderr'
+logging_collector = on
+log_directory = '/var/log/postgresql'
+log_filename = 'postgresql-%Y-%m-%d_%H%M%S.log'
+
+# ===========================================
+# pg_hba.conf for PRIMARY (add these lines)
+# ===========================================
+# Allow replication connections from replicas
+# TYPE  DATABASE        USER            ADDRESS                 METHOD
+host    replication     replicator      0.0.0.0/0               md5
+host    all             all             0.0.0.0/0               md5
+
+# ===========================================
+# REPLICA SERVERS (postgres-replica-1, 2, 3)
+# ===========================================
+# postgresql.conf for REPLICAS
+
+# Connection Settings
+listen_addresses = '*'
+max_connections = 150  # Can be less than primary
+shared_buffers = 256MB
+effective_cache_size = 768MB
+
+# Hot Standby (for read-only queries)
+hot_standby = on
+hot_standby_feedback = on
+
+# Logging
+log_destination = 'stderr'
+logging_collector = on
+log_directory = '/var/log/postgresql'
+log_filename = 'postgresql-replica-%Y-%m-%d_%H%M%S.log'
+
+# ===========================================
+# RECOVERY.CONF for REPLICAS (PostgreSQL 12+)
+# ===========================================
+# This is now in postgresql.auto.conf or postgresql.conf
+
+# standby_mode = on (deprecated in PG 12, use primary_conninfo)
+# primary_conninfo = 'host=postgres-primary port=5432 user=replicator password=repl_pass'
+# primary_slot_name = 'replica_slot'
+
+# ===========================================
+# SETUP INSTRUCTIONS
+# ===========================================
+
+# 1. On PRIMARY - Create replication user:
+#    CREATE USER replicator WITH REPLICATION ENCRYPTED PASSWORD 'repl_pass';
+
+# 2. On PRIMARY - Create replication slot:
+#    SELECT pg_create_physical_replication_slot('replica_slot');
+
+# 3. On REPLICA - Base backup from primary:
+#    pg_basebackup -h postgres-primary -D /var/lib/postgresql/data -U replicator -P -v -R
+#    (The -R flag creates standby.signal for PG 12+)
+
+# 4. On REPLICA - Create standby.signal file:
+#    touch /var/lib/postgresql/data/standby.signal
+
+# 5. On REPLICA - Set primary connection in postgresql.conf:
+#    primary_conninfo = 'host=postgres-primary port=5432 user=replicator password=repl_pass application_name=replica1'
+
+# ===========================================
+# 2026 FAST-TRACK: Docker Compose Setup
+# ===========================================
+
+version: '3.8'
+
+services:
+  # PRIMARY DATABASE
+  postgres-primary:
+    image: postgres:16-alpine
+    container_name: postgres-primary
+    environment:
+      POSTGRES_USER: bharatmarket
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+      POSTGRES_DB: bharatmarket
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_primary_data:/var/lib/postgresql/data
+      - ./config/postgres/primary.conf:/etc/postgresql/postgresql.conf
+      - ./config/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf
+    command:
+      - "postgres"
+      - "-c"
+      - "config_file=/etc/postgresql/postgresql.conf"
+      - "-c"
+      - "hba_file=/etc/postgresql/pg_hba.conf"
+    ports:
+      - "5432:5432"
+    networks:
+      - bharatmarket
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bharatmarket"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # REPLICA 1
+  postgres-replica-1:
+    image: postgres:16-alpine
+    container_name: postgres-replica-1
+    environment:
+      POSTGRES_USER: bharatmarket
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+      PGDATA: /var/lib/postgresql/data/pgdata
+      REPLICA_NAME: replica1
+    volumes:
+      - postgres_replica1_data:/var/lib/postgresql/data
+    command: >
+      bash -c "
+        if [ ! -f /var/lib/postgresql/data/standby.signal ]; then
+          echo 'Initializing replica from primary...' &&
+          pg_basebackup -h postgres-primary -D /var/lib/postgresql/data -U replicator -P -v -R &&
+          touch /var/lib/postgresql/data/standby.signal;
+        fi &&
+        postgres -c hot_standby=on
+      "
+    ports:
+      - "5433:5432"
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    networks:
+      - bharatmarket
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bharatmarket"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # REPLICA 2
+  postgres-replica-2:
+    image: postgres:16-alpine
+    container_name: postgres-replica-2
+    environment:
+      POSTGRES_USER: bharatmarket
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+      PGDATA: /var/lib/postgresql/data/pgdata
+      REPLICA_NAME: replica2
+    volumes:
+      - postgres_replica2_data:/var/lib/postgresql/data
+    command: >
+      bash -c "
+        if [ ! -f /var/lib/postgresql/data/standby.signal ]; then
+          echo 'Initializing replica from primary...' &&
+          pg_basebackup -h postgres-primary -D /var/lib/postgresql/data -U replicator -P -v -R &&
+          touch /var/lib/postgresql/data/standby.signal;
+        fi &&
+        postgres -c hot_standby=on
+      "
+    ports:
+      - "5434:5432"
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    networks:
+      - bharatmarket
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bharatmarket"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # REPLICA 3
+  postgres-replica-3:
+    image: postgres:16-alpine
+    container_name: postgres-replica-3
+    environment:
+      POSTGRES_USER: bharatmarket
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+      PGDATA: /var/lib/postgresql/data/pgdata
+      REPLICA_NAME: replica3
+    volumes:
+      - postgres_replica3_data:/var/lib/postgresql/data
+    command: >
+      bash -c "
+        if [ ! -f /var/lib/postgresql/data/standby.signal ]; then
+          echo 'Initializing replica from primary...' &&
+          pg_basebackup -h postgres-primary -D /var/lib/postgresql/data -U replicator -P -v -R &&
+          touch /var/lib/postgresql/data/standby.signal;
+        fi &&
+        postgres -c hot_standby=on
+      "
+    ports:
+      - "5435:5432"
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    networks:
+      - bharatmarket
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bharatmarket"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PgBouncer for Connection Pooling (Primary)
+  pgbouncer-primary:
+    image: pgbouncer/pgbouncer:latest
+    container_name: pgbouncer-primary
+    environment:
+      DATABASES_HOST: postgres-primary
+      DATABASES_PORT: 5432
+      DATABASES_DATABASE: bharatmarket
+      DATABASES_USER: bharatmarket
+      DATABASES_PASSWORD: ${DB_PASSWORD:-changeme}
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 1000
+      DEFAULT_POOL_SIZE: 50
+      RESERVE_POOL_SIZE: 10
+    ports:
+      - "6432:5432"
+    depends_on:
+      - postgres-primary
+    networks:
+      - bharatmarket
+
+  # PgBouncer for Connection Pooling (Replicas)
+  pgbouncer-replicas:
+    image: pgbouncer/pgbouncer:latest
+    container_name: pgbouncer-replicas
+    environment:
+      # Round-robin across replicas using DNS or separate configs
+      DATABASES_HOST: postgres-replica-1
+      DATABASES_PORT: 5432
+      DATABASES_DATABASE: bharatmarket
+      DATABASES_USER: bharatmarket
+      DATABASES_PASSWORD: ${DB_PASSWORD:-changeme}
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 1000
+      DEFAULT_POOL_SIZE: 50
+      RESERVE_POOL_SIZE: 10
+    ports:
+      - "6433:5432"
+    depends_on:
+      - postgres-replica-1
+      - postgres-replica-2
+      - postgres-replica-3
+    networks:
+      - bharatmarket
+
+volumes:
+  postgres_primary_data:
+  postgres_replica1_data:
+  postgres_replica2_data:
+  postgres_replica3_data:
+
+networks:
+  bharatmarket:
+    external: true

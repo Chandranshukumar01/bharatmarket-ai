@@ -1,0 +1,217 @@
+---
+# Chaos Engineering Job - Full Suite
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: chaos-suite-full
+  namespace: chaos-testing
+  labels:
+    app: chaos-testing
+    scenario: full-suite
+spec:
+  template:
+    metadata:
+      labels:
+        app: chaos-testing
+    spec:
+      serviceAccountName: chaos-testing
+      restartPolicy: Never
+      containers:
+      - name: chaos-runner
+        image: python:3.12-slim
+        imagePullPolicy: IfNotPresent
+        command:
+        - python
+        - -c
+        - |
+          import asyncio
+          import sys
+          sys.path.insert(0, '/app')
+          
+          # Install dependencies
+          import subprocess
+          subprocess.run([
+            "pip", "install", "-q", "httpx", "redis"
+          ], check=False)
+          
+          # Run chaos suite
+          from backend.tests.chaos.chaos_suite import run_chaos_suite
+          
+          async def main():
+              results = await run_chaos_suite("http://bharatmarket-ai-api.default.svc.cluster.local:8000")
+              
+              # Exit code based on success
+              passed = sum(1 for r in results if r.success)
+              total = len(results)
+              
+              print(f"\nChaos Suite: {passed}/{total} scenarios passed")
+              
+              if passed == total:
+                  sys.exit(0)  # All passed
+              elif passed >= total * 0.8:
+                  sys.exit(1)  # Most passed (warning)
+              else:
+                  sys.exit(2)  # Critical failures
+          
+          asyncio.run(main())
+        env:
+        - name: TARGET_URL
+          value: "http://bharatmarket-ai-api.default.svc.cluster.local:8000"
+        - name: REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: bharatmarket-ai-secrets
+              key: REDIS_URL
+              optional: true
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+  backoffLimit: 0  # Don't retry - manual investigation needed
+---
+# Chaos Engineering Job - Connection Pool Test Only
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: chaos-connection-pool
+  namespace: chaos-testing
+  labels:
+    app: chaos-testing
+    scenario: connection-pool
+spec:
+  template:
+    metadata:
+      labels:
+        app: chaos-testing
+    spec:
+      serviceAccountName: chaos-testing
+      restartPolicy: Never
+      containers:
+      - name: chaos-runner
+        image: python:3.12-slim
+        imagePullPolicy: IfNotPresent
+        command:
+        - python
+        - -c
+        - |
+          import asyncio
+          import sys
+          sys.path.insert(0, '/app')
+          
+          import subprocess
+          subprocess.run(["pip", "install", "-q", "httpx"], check=False)
+          
+          from backend.tests.chaos.chaos_suite import ChaosEngineeringSuite
+          
+          async def main():
+              suite = ChaosEngineeringSuite("http://bharatmarket-ai-api.default.svc.cluster.local:8000")
+              result = await suite.test_connection_pool_exhaustion(
+                  pool_limit=10,
+                  concurrent_requests=1000,
+                  duration_seconds=60
+              )
+              
+              print(f"Connection Pool Test: {'PASS' if result.success else 'FAIL'}")
+              print(f"p95: {result.p95_latency_ms:.1f}ms, p99: {result.p99_latency_ms:.1f}ms, p999: {result.p999_latency_ms:.1f}ms")
+              
+              for rec in result.recommendations:
+                  print(f"  {rec}")
+              
+              sys.exit(0 if result.success else 1)
+          
+          asyncio.run(main())
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "250m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+  backoffLimit: 0
+---
+# Chaos Engineering Job - Redis Tail Latency Test
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: chaos-redis-latency
+  namespace: chaos-testing
+  labels:
+    app: chaos-testing
+    scenario: redis-latency
+spec:
+  template:
+    metadata:
+      labels:
+        app: chaos-testing
+    spec:
+      serviceAccountName: chaos-testing
+      restartPolicy: Never
+      containers:
+      - name: chaos-runner
+        image: python:3.12-slim
+        imagePullPolicy: IfNotPresent
+        command:
+        - python
+        - -c
+        - |
+          import asyncio
+          import sys
+          sys.path.insert(0, '/app')
+          
+          import subprocess
+          subprocess.run(["pip", "install", "-q", "redis"], check=False)
+          
+          from backend.tests.chaos.chaos_suite import ChaosEngineeringSuite
+          
+          async def main():
+              suite = ChaosEngineeringSuite("http://bharatmarket-ai-api.default.svc.cluster.local:8000")
+              result = await suite.test_redis_tail_latency(
+                  artificial_delay_ms=50,
+                  test_duration_seconds=60
+              )
+              
+              print(f"Redis Tail Latency Test: {'PASS' if result.success else 'FAIL'}")
+              print(f"p95: {result.p95_latency_ms:.1f}ms, p99: {result.p99_latency_ms:.1f}ms, p999: {result.p999_latency_ms:.1f}ms")
+              
+              for rec in result.recommendations:
+                  print(f"  {rec}")
+              
+              sys.exit(0 if result.success else 1)
+          
+          asyncio.run(main())
+        env:
+        - name: REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: bharatmarket-ai-secrets
+              key: REDIS_URL
+              optional: true
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "250m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+  backoffLimit: 0

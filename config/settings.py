@@ -212,6 +212,11 @@ class Settings(BaseSettings):
         env_file_encoding = "utf-8"
         extra = "ignore"  # Allow extra env vars not defined in Settings
 
+    @property
+    def environment(self) -> str:
+        """Return current environment for observability tools."""
+        return self.app_env
+
 
 @lru_cache()
 def get_settings() -> Settings:

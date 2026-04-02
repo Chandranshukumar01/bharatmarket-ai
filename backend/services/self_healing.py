@@ -26,7 +26,7 @@ from opentelemetry import trace
 from backend.services.drift_monitor import drift_monitor
 from backend.services.red_team_agent import red_team
 from backend.services.lazy_loader import loader
-from backend.services.db import get_async_session, get_async_engine
+from backend.db.session_v2 import get_async_session, get_async_engine, check_database_health
 from backend.services.clients import get_redis_client, clear_redis_cache_global
 from backend.services.db_models import HealIncident
 from sqlalchemy import text
@@ -274,7 +274,16 @@ class SelfHealingManager:
 
         # Start monitoring loop
         self._running = True
-        self._task = asyncio.create_task(self._monitor_loop())
+        # 2026 FIX: Use asyncio.create_task directly - SelfHealingManager manages its own task lifecycle
+        self._task = asyncio.create_task(
+            self._monitor_loop(),
+            name="self_healing_monitor"
+        )
+        
+        # 2026 Fix: Give the task a moment to actually start and register
+        # This prevents race conditions in tests that check _task immediately
+        await asyncio.sleep(0.01)
+        
         logger.info(
             "Self-healing monitor started (interval: %ds)", self.check_interval
         )

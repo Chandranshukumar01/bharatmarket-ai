@@ -2,6 +2,8 @@
 
 2026 Standard: Never trust, always verify at the semantic level. 
 Intercepts messages between nodes to ensure policy compliance.
+
+2026 FIX: Removed DI container dependency, uses explicit factory pattern.
 """
 
 from __future__ import annotations
@@ -10,7 +12,12 @@ import logging
 from typing import Dict, Any, List, Optional
 from datetime import datetime
 
+# 2026 FIX: Removed get_container import - using explicit factory instead
+
 logger = logging.getLogger("security.zero_trust")
+
+# Module-level singleton (replaces container-managed instance)
+_firewall_instance: Optional[SemanticFirewall] = None
 
 class SemanticFirewall:
     """Enforces least-knowledge and intent-based security for internal agents."""
@@ -69,11 +76,14 @@ class SemanticFirewall:
                 return False
         return True
 
-_firewall_instance: Optional[SemanticFirewall] = None
 
-
+# 2026 FIX: Explicit factory pattern (replaces container-managed singleton)
 def get_semantic_firewall() -> SemanticFirewall:
-    """Get singleton firewall with explicit accessor for test isolation."""
+    """Get singleton SemanticFirewall instance.
+    
+    2026 FIX: Replaced container-managed instance with explicit singleton.
+    This service has no external dependencies, so module-level singleton is safe.
+    """
     global _firewall_instance
     if _firewall_instance is None:
         _firewall_instance = SemanticFirewall()
@@ -84,6 +94,15 @@ def reset_semantic_firewall() -> None:
     """Reset singleton firewall instance for tests."""
     global _firewall_instance
     _firewall_instance = None
+
+
+# 2026 FIX: Register function kept for backward compatibility but does nothing
+def register_semantic_firewall():
+    """Register SemanticFirewall - NOOP with explicit singleton pattern.
+    
+    Kept for backward compatibility. Singleton is created lazily.
+    """
+    pass
 
 
 class _LazyFirewall:

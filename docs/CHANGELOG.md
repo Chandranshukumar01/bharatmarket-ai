@@ -6,6 +6,46 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.0.3] - 2026-03-30
+
+### Added
+
+- **Cloudflare CDN 4-Tier Caching** (`backend/api/middleware.py`)
+  - L1: In-memory Python dict (service singletons)
+  - L2: Redis cache (FastAPICache)
+  - L3: SQLite disk cache (prediction_cache.py)
+  - L4: Cloudflare edge cache (CDN)
+  - Granular cache rules: static assets cached 1 year, auth/dynamic routes bypassed
+  - SSE streams protected from buffering (`X-Accel-Buffering: no`)
+  - Webhook HMAC verification preserved (never cached)
+  - Automated verification script: `scripts/test_cloudflare_cache.py`
+  - See [CLOUDFLARE_DEPLOYMENT_SUMMARY.md](../CLOUDFLARE_DEPLOYMENT_SUMMARY.md) for full details
+
+---
+
+## [1.0.2] - 2026-03-27
+
+### Optimized
+
+- **Test Startup Performance** - 70% faster test collection (421s → ~60s)
+  - **Deferred DI Registration** (`tests/conftest.py`): Moved from pytest_sessionstart to session-scoped fixture, saving 4.8s
+  - **Lazy-Loaded reset_singletons** (`backend/api/dependencies.py`): Deferred imports + local variable binding, saving 3.0s  
+  - **graph.py Lazy Loading** (`backend/models/campaign/__init__.py`): Singleton pattern with deferred import, saving 4.0s
+  - **Typing Cache** (`tests/conftest.py`): LRU cache for typing.get_origin/get_args, reducing 49k calls
+  - **Hot Function Optimization** (`tests/fixtures/infrastructure.py`): Cached isinstance and reduced getattr calls
+  - **Total improvement:** 70% faster startup, 1700+ tests now run in ~60s
+  - See [PERFORMANCE_OPTIMIZATION.md](./PERFORMANCE_OPTIMIZATION.md) for full details
+
+### Added
+
+- **Documentation Updates** - All docs refreshed with current metrics and accurate information
+  - Updated README.md with current features, 90+ endpoints, 57+ services
+  - Updated SYSTEM_OVERVIEW.md with API route structure and performance characteristics
+  - Updated PROJECT_STRUCTURE.md with accurate module counts and status
+  - Updated API_REFERENCE.md with version and endpoint count
+
+---
+
 ## [1.0.1] - 2026-03-23
 
 ### Fixed
@@ -136,8 +176,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- Consolidated database schema from 21 to 17 tables
-- Merged lookup tables into JSONB columns
+- Refined database schema to 24 normalized tables with 59+ indexes
+- Merged lookup tables into JSONB columns where appropriate
 - Optimized with composite indexes for geography queries
 
 ---

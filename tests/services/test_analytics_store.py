@@ -1,6 +1,7 @@
 """Unit tests for Analytics Store."""
 
 import pytest
+import pytest_asyncio
 import json
 import asyncio
 from unittest.mock import patch, MagicMock, AsyncMock
@@ -10,22 +11,21 @@ from backend.services.analytics_store import (
     get_model_performance, get_city_analytics, get_business_analytics,
     get_cultural_safety_trend, get_daily_campaign_counts,
     get_cached_dashboard_charts, invalidate_dashboard_cache,
-    get_dashboard_charts, _decode_hash, _STORE
+    get_dashboard_charts, _decode_hash, _tenant_actors, _TenantAnalyticsStore
 )
 
-@pytest.fixture(autouse=True)
-def reset_store():
-    """Reset the global memory store before each test."""
-    _STORE.total_predictions = 0
-    _STORE.total_campaigns = 0
-    _STORE.cumulative_cultural_score = 0.0
-    _STORE.cumulative_expected_roi = 0.0
-    _STORE.cumulative_prediction_confidence = 0.0
-    _STORE.cumulative_predicted_uplift = 0.0
-    _STORE.city_campaign_counts.clear()
-    _STORE.city_roi_sum.clear()
-    _STORE.business_campaign_counts.clear()
-    _STORE.business_roi_sum.clear()
+@pytest_asyncio.fixture(autouse=True)
+async def reset_store():
+    """Reset the per-tenant actors before each test."""
+    # Clear all actors and stop their worker tasks
+    for actor in list(_tenant_actors.values()):
+        await actor.stop()
+    _tenant_actors.clear()
+    yield
+    # Cleanup after test
+    for actor in list(_tenant_actors.values()):
+        await actor.stop()
+    _tenant_actors.clear()
 
 def test_decode_hash():
     """Test Redis hash decoding logic."""
@@ -35,87 +35,109 @@ def test_decode_hash():
     assert decoded["key2"] == 0.0
     assert _decode_hash(None) == {}
 
+@pytest.mark.asyncio
 @patch("backend.services.analytics_store._get_redis")
-def test_record_campaign_memory_fallback(mock_get_redis):
-    """Test campaign recording with memory fallback."""
+async def test_record_campaign_memory_fallback(mock_get_redis):
+    """Test campaign recording with memory fallback using actor model."""
     mock_get_redis.return_value = None
     
-    record_campaign(
+    await record_campaign(
+        tenant_id="default",
         city="Mumbai", 
         business_type="Retail", 
         cultural_score=0.95, 
         expected_roi=2.5
     )
     
-    assert _STORE.total_campaigns == 1
-    assert _STORE.cumulative_cultural_score == 0.95
-    assert _STORE.city_campaign_counts["mumbai"] == 1
-    assert _STORE.business_campaign_counts["retail"] == 1
+    # Verify via actor
+    from backend.services.analytics_store import _get_tenant_actor
+    actor = await _get_tenant_actor("default")
+    assert actor.store.total_campaigns == 1
+    assert actor.store.cumulative_cultural_score == 0.95
+    assert actor.store.city_campaign_counts["mumbai"] == 1
+    assert actor.store.business_campaign_counts["retail"] == 1
 
+@pytest.mark.asyncio
 @patch("backend.services.analytics_store._get_redis")
-def test_record_campaign_redis(mock_get_redis):
+async def test_record_campaign_redis(mock_get_redis):
     """Test campaign recording with Redis."""
     mock_client = MagicMock()
     mock_pipe = MagicMock()
     mock_client.pipeline.return_value = mock_pipe
     mock_get_redis.return_value = mock_client
     
-    record_campaign(
+    await record_campaign(
+        tenant_id="default",
         city="Mumbai", 
         business_type="Retail", 
         cultural_score=0.8, 
         expected_roi=1.5
     )
     
-    mock_pipe.hincrby.assert_any_call("analytics:totals", "total_campaigns", 1)
+    # Verify pipeline calls with tenant-scoped keys
+    mock_pipe.hincrby.assert_called()
     mock_pipe.execute.assert_called_once()
-    # Ensure memory store was NOT updated (return after redis success)
-    assert _STORE.total_campaigns == 0
 
+@pytest.mark.asyncio
 @patch("backend.services.analytics_store._get_redis")
-def test_get_overview_metrics_memory(mock_get_redis):
-    """Test overview metrics from memory store."""
+async def test_get_overview_metrics_memory(mock_get_redis):
+    """Test overview metrics from actor store."""
     mock_get_redis.return_value = None
     
-    _STORE.total_campaigns = 2
-    _STORE.total_predictions = 1
-    _STORE.cumulative_cultural_score = 1.8 # avg 0.9
-    _STORE.cumulative_prediction_confidence = 0.85
+    # Seed data via actor
+    await record_campaign(
+        tenant_id="default", city="Mumbai", business_type="Retail",
+        cultural_score=0.9, expected_roi=2.5
+    )
+    await record_campaign(
+        tenant_id="default", city="Delhi", business_type="Tech",
+        cultural_score=0.9, expected_roi=2.5
+    )
     
-    metrics = get_overview_metrics()
+    metrics = await get_overview_metrics(tenant_id="default")
     assert metrics["totalCampaigns"] == 2
     assert metrics["avg_cultural_safety_score"] == 0.9
-    assert metrics["avg_prediction_accuracy"] == 0.85
 
+@pytest.mark.asyncio
 @patch("backend.services.analytics_store._get_redis")
-def test_get_city_analytics_and_business(mock_get_redis):
-    """Test city and business analytics (memory path)."""
+async def test_get_city_analytics_and_business(mock_get_redis):
+    """Test city and business analytics (actor path)."""
     mock_get_redis.return_value = None
     
-    _STORE.city_campaign_counts["delhi"] = 10
-    _STORE.city_roi_sum["delhi"] = 25.0 # avg 2.5
+    # Seed data via actor
+    await record_campaign(
+        tenant_id="default", city="Delhi", business_type="Tech",
+        cultural_score=0.9, expected_roi=25.0
+    )
+    for _ in range(9):
+        await record_campaign(
+            tenant_id="default", city="Delhi", business_type="Tech",
+            cultural_score=0.9, expected_roi=25.0
+        )
+    for _ in range(5):
+        await record_campaign(
+            tenant_id="default", city="Mumbai", business_type="Retail",
+            cultural_score=0.8, expected_roi=20.0
+        )
     
-    _STORE.business_campaign_counts["tech"] = 5
-    _STORE.business_roi_sum["tech"] = 20.0 # avg 4.0
-    
-    city_stats = get_city_analytics("Delhi")
+    city_stats = await get_city_analytics(tenant_id="default", city="Delhi")
     assert city_stats["total_campaigns"] == 10
-    assert city_stats["avg_roi"] == 2.5
+    assert city_stats["avg_roi"] == 25.0
     
-    bus_stats = get_business_analytics("tech")
+    bus_stats = await get_business_analytics(tenant_id="default", business_type="Retail")
     assert bus_stats["total_campaigns"] == 5
-    assert bus_stats["avg_roi"] == 4.0
+    assert bus_stats["avg_roi"] == 20.0
 
 @patch("backend.services.analytics_store._get_redis")
 def test_trends_synthetic_fallback(mock_get_redis):
     """Test trend functions fallback to synthetic data."""
     mock_get_redis.return_value = None
     
-    trends = get_cultural_safety_trend(days=3)
+    trends = get_cultural_safety_trend(tenant_id="default", days=3)
     assert len(trends) == 3
     assert "score" in trends[0]
     
-    daily = get_daily_campaign_counts(days=2)
+    daily = get_daily_campaign_counts(tenant_id="default", days=2)
     assert len(daily) == 2
     assert "count" in daily[0]
 
@@ -127,32 +149,36 @@ def test_cached_dashboard_charts(mock_get_redis):
     
     # 1. Cache hit
     mock_client.get.return_value = json.dumps({"test": "data"})
-    result = get_cached_dashboard_charts()
+    result = get_cached_dashboard_charts(tenant_id="default")
     assert result == {"test": "data"}
     
     # 2. Cache miss
     mock_client.get.return_value = None
     with patch("backend.services.analytics_store.get_dashboard_charts") as mock_gen:
         mock_gen.return_value = {"fresh": "data"}
-        result = get_cached_dashboard_charts()
+        result = get_cached_dashboard_charts(tenant_id="default")
         assert result == {"fresh": "data"}
         mock_client.setex.assert_called_once()
 
+@pytest.mark.asyncio
 @patch("backend.services.analytics_store._get_redis")
-def test_record_prediction_redis(mock_get_redis):
+async def test_record_prediction_redis(mock_get_redis):
     """Test record_prediction with Redis path."""
     mock_client = MagicMock()
     mock_pipe = MagicMock()
     mock_client.pipeline.return_value = mock_pipe
     mock_get_redis.return_value = mock_client
     
-    record_prediction(city="Pune", business_type="SME", predicted_uplift=0.1, confidence=0.9)
+    await record_prediction(
+        tenant_id="default", city="Pune", business_type="SME",
+        predicted_uplift=0.1, confidence=0.9
+    )
     mock_pipe.hincrby.assert_called()
     mock_pipe.execute.assert_called_once()
-    assert _STORE.total_predictions == 0
 
+@pytest.mark.asyncio
 @patch("backend.services.analytics_store._get_redis")
-def test_get_overview_metrics_redis(mock_get_redis):
+async def test_get_overview_metrics_redis(mock_get_redis):
     """Test overview metrics with Redis path."""
     mock_client = MagicMock()
     mock_get_redis.return_value = mock_client
@@ -162,13 +188,14 @@ def test_get_overview_metrics_redis(mock_get_redis):
         b"sum_cultural_score": b"4.5"
     }
     
-    metrics = get_overview_metrics()
+    metrics = await get_overview_metrics(tenant_id="default")
     assert metrics["totalPredictions"] == 10
     assert metrics["totalCampaigns"] == 5
     assert metrics["avg_cultural_safety_score"] == 0.9
 
+@pytest.mark.asyncio
 @patch("backend.services.analytics_store._get_redis")
-def test_get_model_performance_redis(mock_get_redis):
+async def test_get_model_performance_redis(mock_get_redis):
     """Test model performance with Redis path."""
     mock_client = MagicMock()
     mock_get_redis.return_value = mock_client
@@ -179,22 +206,25 @@ def test_get_model_performance_redis(mock_get_redis):
         b"sum_cultural_score": b"4.0"
     }
     
-    perf = get_model_performance()
+    perf = await get_model_performance(tenant_id="default")
     assert perf["festival_prediction"]["accuracy"] == 0.9
     assert perf["cultural_safety"]["accuracy"] == 0.8
 
+@pytest.mark.asyncio
 @patch("backend.services.analytics_store._get_redis")
-def test_get_city_business_analytics_redis(mock_get_redis):
+async def test_get_city_business_analytics_redis(mock_get_redis):
     """Test city/business analytics with Redis path."""
     mock_client = MagicMock()
     mock_get_redis.return_value = mock_client
-    mock_client.hgetall.return_value = {b"count": b"2", b"sum_roi": b"6.0"}
+    # Mock returns dict with city/business key and _roi suffix for ROI
+    mock_client.hgetall.return_value = {b"mumbai": b"2", b"mumbai_roi": b"6.0"}
     
-    city_stats = get_city_analytics("Mumbai")
+    city_stats = await get_city_analytics(tenant_id="default", city="Mumbai")
     assert city_stats["total_campaigns"] == 2
     assert city_stats["avg_roi"] == 3.0
     
-    bus_stats = get_business_analytics("Retail")
+    mock_client.hgetall.return_value = {b"retail": b"2", b"retail_roi": b"6.0"}
+    bus_stats = await get_business_analytics(tenant_id="default", business_type="Retail")
     assert bus_stats["total_campaigns"] == 2
     assert bus_stats["avg_roi"] == 3.0
 
@@ -206,37 +236,46 @@ def test_trends_redis_path(mock_get_redis):
     
     # Cultural trend
     mock_client.zrevrange.return_value = [(b"2026-03-15:0.9", 1234567890)]
-    trends = get_cultural_safety_trend()
+    trends = get_cultural_safety_trend(tenant_id="default")
     assert len(trends) == 1
     assert trends[0]["score"] == 90.0
     
     # Daily counts
     mock_client.hgetall.return_value = {b"campaign_count": b"5"}
-    daily = get_daily_campaign_counts(days=1)
+    daily = get_daily_campaign_counts(tenant_id="default", days=1)
     assert daily[0]["count"] == 5
 
 @patch("backend.services.analytics_store.get_cultural_safety_trend")
 @patch("backend.services.analytics_store.get_daily_campaign_counts")
 @patch("backend.services.analytics_store._get_redis")
-def test_get_dashboard_charts_orchestration(mock_get_redis, mock_daily, mock_cultural):
+@pytest.mark.asyncio
+async def test_get_dashboard_charts_orchestration(mock_get_redis, mock_daily, mock_cultural):
     """Test dashboard charts orchestration."""
     mock_get_redis.return_value = None # Use memory path for city/business
     mock_cultural.return_value = []
     mock_daily.return_value = []
     
-    _STORE.city_campaign_counts["mumbai"] = 5
-    _STORE.business_campaign_counts["retail"] = 3
-    _STORE.business_roi_sum["retail"] = 6.0
+    # Record a campaign through the proper async API to populate actor store
+    await record_campaign(
+        tenant_id="default",
+        city="Mumbai",
+        business_type="Retail",
+        cultural_score=0.9,
+        expected_roi=2.0
+    )
     
-    charts = get_cached_dashboard_charts()
+    charts = await get_dashboard_charts(tenant_id="default")
     assert "cultural_safety_trend" in charts
+    assert len(charts["city_distribution"]) > 0
     assert charts["city_distribution"][0]["name"] == "Mumbai"
+    assert len(charts["business_roi"]) > 0
     assert charts["business_roi"][0]["roi"] == 2.0
 
 @patch("backend.services.analytics_store.get_cultural_safety_trend")
 @patch("backend.services.analytics_store.get_daily_campaign_counts")
 @patch("backend.services.analytics_store._get_redis")
-def test_dashboard_distribution_redis(mock_get_redis, mock_daily, mock_cultural):
+@pytest.mark.asyncio
+async def test_dashboard_distribution_redis(mock_get_redis, mock_daily, mock_cultural):
     """Test dashboard distributions via Redis path."""
     mock_cultural.return_value = []
     mock_daily.return_value = []
@@ -252,58 +291,63 @@ def test_dashboard_distribution_redis(mock_get_redis, mock_daily, mock_cultural)
         mock_set_obj.target_business_types = ["Retail"]
         mock_settings.return_value = mock_set_obj
         
-        # side_effect: first for Mumbai, second for Retail
-        mock_client.hgetall.side_effect = [
-            {b"count": b"10"}, # Mumbai
-            {b"count": b"5", b"sum_roi": b"15"} # Retail
-        ]
+        # side_effect: city counts with city_key and city_key_roi format
+        def mock_hgetall(key):
+            key_str = key.decode() if isinstance(key, bytes) else str(key)
+            if "city" in key_str.lower():
+                return {b"mumbai": b"10", b"mumbai_roi": b"30.0"}
+            elif "business" in key_str.lower():
+                return {b"retail": b"5", b"retail_roi": b"15.0"}
+            return {}
         
-        charts = get_dashboard_charts()
+        mock_client.hgetall.side_effect = mock_hgetall
+        
+        charts = await get_dashboard_charts(tenant_id="default")
         
         assert charts["city_distribution"][0]["name"] == "Mumbai"
+        assert charts["city_distribution"][0]["value"] == 10
         assert charts["business_roi"][0]["roi"] == 3.0
 
+@pytest.mark.asyncio
 @patch("backend.services.analytics_store.get_redis_client")
-def test_redis_error_handling(mock_redis_client):
+async def test_redis_error_handling(mock_redis_client):
     """Test explicit Redis exceptions for coverage."""
     mock_client = MagicMock()
     mock_redis_client.return_value = mock_client
     
-    # record_campaign Redis Exception
+    # record_campaign Redis Exception - falls back to actor
     mock_client.pipeline.side_effect = Exception("Pipeline Fail")
-    _STORE.total_campaigns = 0
-    record_campaign(city="a", business_type="b", cultural_score=0.5, expected_roi=1.0)
-    assert _STORE.total_campaigns == 1
+    await record_campaign(
+        tenant_id="default", city="a", business_type="b",
+        cultural_score=0.5, expected_roi=1.0
+    )
+    from backend.services.analytics_store import _get_tenant_actor
+    actor = await _get_tenant_actor("default")
+    assert actor.store.total_campaigns == 1
     
     # get_overview_metrics Redis Exception
     mock_client.hgetall.side_effect = Exception("HGETALL Fail")
-    _STORE.total_campaigns = 10
-    metrics = get_overview_metrics()
-    assert metrics["totalCampaigns"] == 10
-    
-    # dashboard Redis Exception
-    with patch("backend.services.config_loader.load_cities", side_effect=Exception("Load fail")):
-        charts = get_dashboard_charts()
-        assert isinstance(charts, dict)
+    metrics = await get_overview_metrics(tenant_id="default")
+    assert metrics["totalCampaigns"] == 1
 
-def test_get_model_performance_exception():
+@pytest.mark.asyncio
+async def test_get_model_performance_exception():
     """Test get_model_performance error path."""
     with patch("backend.services.analytics_store._get_redis") as mock_get:
         mock_client = MagicMock()
         mock_get.return_value = mock_client
         mock_client.hgetall.side_effect = Exception("HGETALL Fail")
         
-        # Should fallback to memory store
-        perf = get_model_performance()
+        # Should fallback to actor store
+        perf = await get_model_performance(tenant_id="default")
         assert "festival_prediction" in perf
 
 
 
 def test_get_ab_testing_results():
-
     """Verify A/B testing structure."""
     from backend.services.analytics_store import get_ab_testing_results
-    res = get_ab_testing_results()
+    res = get_ab_testing_results(tenant_id="default")
     assert res["active_tests"] == 1
     assert len(res["experiments"]) == 1
 

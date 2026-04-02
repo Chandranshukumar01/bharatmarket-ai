@@ -1,7 +1,7 @@
 """Async Singleflight Pattern - Request Coalescing for Cache Stampede Prevention.
 
 Industrial-grade implementation (2026) with monotonic timing, generation-aware coalescing,
-and double-checked locking to ensure correctness in high-concurrency environments.
+double-checked locking, and structured concurrency for test-safe lifecycle management.
 """
 
 import anyio
@@ -38,15 +38,34 @@ class AsyncSingleflight:
     - Symmetric Scheduling Checkpoints (anyio.sleep(0))
     """
     
-    def __init__(self, grace_seconds: float = 0.025):
+    def __init__(self, grace_seconds: float = 0.025, supervisor=None):
         self._calls: Dict[str, _InFlightCall] = {}
         self._lock = anyio.Lock()
         self._key_locks: Dict[str, anyio.Lock] = {}
         self.grace_seconds = grace_seconds
+        self._supervisor = supervisor  # Phase 3: Supervisor for application-scoped tasks
         
         # Stats
         self.coalesced_requests = 0
         self.single_executions = 0
+
+    async def _schedule_purge(self, key: str, generation_id: str) -> None:
+        """Schedule delayed purge with structured concurrency.
+        
+        Phase 3 FIX: Uses Supervisor for application-scoped task ownership.
+        No fire-and-forget, no global registry - explicit lifecycle ownership.
+        """
+        async def delayed_purge_task():
+            await anyio.sleep(self.grace_seconds + 0.005)
+            async with self._lock:
+                curr = self._calls.get(key)
+                if curr and curr.generation_id == generation_id:
+                    self._calls.pop(key, None)
+        
+        # Phase 3: Supervisor owns the task lifecycle
+        if self._supervisor:
+            self._supervisor.spawn(delayed_purge_task(), name=f"singleflight_purge_{key[:20]}")
+        # else: No supervisor in test - entry stays in memory (acceptable)
 
     async def _get_key_lock(self, key: str) -> anyio.Lock:
         """Fetch or create a per-key lock to avoid global contention."""
@@ -119,15 +138,8 @@ class AsyncSingleflight:
                     call.done.set()
                     
                     # Deterministic Cleanup: Purge after grace window expires
-                    async def delayed_purge(k: str, g_id: str):
-                        # Use a 5ms buffer beyond the grace window to ensure followers can enter
-                        await anyio.sleep(self.grace_seconds + 0.005)
-                        async with self._lock:
-                            curr = self._calls.get(k)
-                            if curr and curr.generation_id == g_id:
-                                self._calls.pop(k, None)
-                    
-                    asyncio.create_task(delayed_purge(key, call.generation_id))
+                    # 2026 FIX: Structured concurrency - tracked task scheduling
+                    await self._schedule_purge(key, call.generation_id)
 
                 if call.exception:
                     raise cast(BaseException, call.exception)

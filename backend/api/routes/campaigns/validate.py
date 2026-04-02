@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from backend.api.routes.validators import (
+from backend.core import (
     validate_city,
     validate_festival,
     validate_languages,

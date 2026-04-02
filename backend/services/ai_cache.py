@@ -1,7 +1,7 @@
 ﻿"""AI call caching utilities.
 
 Provides caching for expensive AI/LLM calls to reduce costs and improve performance.
-Uses the 3-tier cache (L1 memory, L2 Redis, L3 SQLite) for optimal performance.
+Uses 3 tier cache (L1 memory, L2 Redis, L3 SQLite) for optimal performance.
 Implements semantic caching with vector similarity search (0.85-0.95 threshold).
 
 Expected cost reduction: 40-70% for repeated similar prompts.
@@ -93,7 +93,11 @@ def calculate_semantic_similarity(prompt1: str, prompt2: str) -> float:
     
     # Handle empty strings case - if both are empty after normalization
     if not norm1 and not norm2:
-        return 1.0  # Two empty strings are identical (100% similar)
+        return 0.0  # No semantic content to compare = 0% similarity
+    
+    # If only one is empty, they have 0% overlap
+    if not norm1 or not norm2:
+        return 0.0
     
     # Exact match
     if norm1 == norm2:

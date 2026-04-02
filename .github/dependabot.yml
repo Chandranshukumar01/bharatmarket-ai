@@ -10,9 +10,6 @@ updates:
     open-pull-requests-limit: 10
     reviewers:
       - "chandranshukumar01"
-    labels:
-      - "dependencies"
-      - "python"
     commit-message:
       prefix: "deps"
       include: "scope"
@@ -33,10 +30,6 @@ updates:
     open-pull-requests-limit: 10
     reviewers:
       - "chandranshukumar01"
-    labels:
-      - "dependencies"
-      - "javascript"
-      - "frontend"
     commit-message:
       prefix: "deps"
       include: "scope"
@@ -51,9 +44,6 @@ updates:
     open-pull-requests-limit: 5
     reviewers:
       - "chandranshukumar01"
-    labels:
-      - "dependencies"
-      - "github-actions"
     commit-message:
       prefix: "ci"
       include: "scope"

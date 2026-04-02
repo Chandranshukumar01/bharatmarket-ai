@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import time
-from collections import defaultdict
+from collections import defaultdict, deque
 from datetime import date, datetime
 from typing import Any, Optional
 
@@ -18,20 +18,29 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 logger = logging.getLogger(__name__)
 
+# 2026 FIX: Max latency samples to prevent unbounded memory growth
+# At 500 RPS, an unbounded list would accumulate 43.2M entries/day
+_MAX_LATENCY_SAMPLES = 100
 
-class UsageTracker(BaseHTTPMiddleware):
+
+from starlette.datastructures import MutableHeaders
+
+class UsageTracker:
     """
     Tracks API usage by endpoint, cost, and performance.
     Prevents quota overruns and optimizes spend.
+    
+    2026 ASGI Rewrite: Bypasses BaseHTTPMiddleware for maximum throughput.
+    Uses pure ASGI to avoid object allocations in event loop.
     """
 
     def __init__(self, app):
-        super().__init__(app)
+        self.app = app
         self.daily_stats: dict[str, dict] = defaultdict(
             lambda: {
                 "calls": 0,
                 "cost_usd": 0.0,
-                "latency_ms": [],
+                "latency_ms": deque(maxlen=_MAX_LATENCY_SAMPLES),  # 2026 FIX: bounded
                 "errors": 0,
                 "last_reset": datetime.now().isoformat(),
             }
@@ -46,10 +55,7 @@ class UsageTracker(BaseHTTPMiddleware):
             "timegpt": 0.01,       # $0.01 per prediction
             "openai_gpt4": 0.03,
         }
-        # BUG-084 FIX: store the date stats were last reset so per-request
-        # comparisons are meaningful.  The old code compared now.date() with
-        # midnight.date() — both derived from the same datetime.now() call —
-        # which was always equal, so the reset branch never executed.
+        # BUG-084 FIX: store the date stats were last reset
         self._last_reset_date: date = datetime.now().date()
 
     def _reset_daily_stats(self):
@@ -60,47 +66,67 @@ class UsageTracker(BaseHTTPMiddleware):
             self._last_reset_date = today
             logger.info("Daily usage stats reset for %s", today.isoformat())
 
-    async def dispatch(self, request: Request, call_next):
-        # BUG-084 FIX: check for day rollover on every request, not just at
-        # __init__ time (a long-lived process would otherwise never reset).
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            if self.app is not None:
+                return await self.app(scope, receive, send)
+            return
+            
         self._reset_daily_stats()
 
-        path = request.url.path
+        path = scope.get("path", "")
         start_time = time.time()
 
         # Pre-request quota check
         service = self._detect_service(path)
         if service and not self._check_quota(service):
-            return JSONResponse(
-                status_code=429,
-                content={
-                    "detail": f"Daily quota exceeded for {service}",
-                    "quota_reset": "00:00 UTC",
-                    "current_usage": self.daily_stats[service]["calls"],
-                },
-            )
+            # Pure ASGI 429 response
+            body = (f'{{"detail": "Daily quota exceeded for {service}", '
+                    f'"quota_reset": "00:00 UTC", '
+                    f'"current_usage": {self.daily_stats[service]["calls"]}}}').encode("utf-8")
+            
+            await send({
+                "type": "http.response.start",
+                "status": 429,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(body)).encode("utf-8"))
+                ]
+            })
+            await send({
+                "type": "http.response.body",
+                "body": body,
+            })
+            return
+
+        status_code = [500]
+        cost = self._calculate_cost(path)
+        
+        async def send_wrapper(message):
+            if message["type"] == "http.response.start":
+                status_code[0] = message.get("status", 500)
+                
+                # Inject usage headers dynamically
+                latency = (time.time() - start_time) * 1000
+                headers = MutableHeaders(scope=message)
+                headers.append("x-api-cost-usd", str(cost))
+                headers.append("x-request-latency-ms", str(int(latency)))
+            
+            await send(message)
 
         # Process request
         try:
-            response = await call_next(request)
-            status_code = response.status_code
-
-            # Calculate cost
-            cost = self._calculate_cost(path, request, response)
-
-            # Record stats
-            latency = (time.time() - start_time) * 1000
-            self._record(path, latency, cost, status_code >= 400)
-
-            # Add usage headers
-            response.headers["X-API-Cost-USD"] = str(cost)
-            response.headers["X-Request-Latency-MS"] = str(int(latency))
-
-            return response
-
+            if self.app is not None:
+                await self.app(scope, receive, send_wrapper)
+            else:
+                status_code[0] = 500
         except Exception:
+            status_code[0] = 500
             self._record(path, 0, 0, True)
             raise
+        else:
+            latency = (time.time() - start_time) * 1000
+            self._record(path, latency, cost, status_code[0] >= 400)
 
     def _detect_service(self, path: str) -> Optional[str]:
         """Detect which external service this endpoint uses."""
@@ -114,7 +140,7 @@ class UsageTracker(BaseHTTPMiddleware):
         """Check if we're within daily quota."""
         return self.daily_stats[service]["calls"] < self.quota_limits.get(service, 1000)
 
-    def _calculate_cost(self, path: str, request: Request, response: Any) -> float:
+    def _calculate_cost(self, path: str) -> float:
         """Estimate API call cost."""
         if "generate" in path:
             return 0.005  # Conservative estimate: $0.005 per generation
@@ -135,12 +161,7 @@ class UsageTracker(BaseHTTPMiddleware):
 
     def get_report(self) -> dict:
         """Generate daily usage report."""
-        # Clean old latency data (keep last 100 entries per endpoint)
-        for path in self.daily_stats:
-            latencies = self.daily_stats[path]["latency_ms"]
-            if len(latencies) > 100:
-                self.daily_stats[path]["latency_ms"] = latencies[-100:]
-
+        # 2026 FIX: No manual trimming needed — latency_ms uses bounded deque
         recommendations = []
         for path, stats in self.daily_stats.items():
             if path in ["gemini", "timegpt", "openai"]:

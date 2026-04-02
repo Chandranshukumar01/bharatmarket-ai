@@ -76,8 +76,8 @@ async def test_scan_competitors(monitor):
     with patch.object(monitor, '_scrape_competitor', return_value={"pricing": []}) as mock_scrape:
         with patch.object(monitor, '_analyze_and_store') as mock_analyze:
             await monitor.scan_competitors()
-            mock_scrape.assert_called()
-            mock_analyze.assert_called()
+            mock_scrape.assert_awaited()
+            mock_analyze.assert_awaited()
 
 @pytest.mark.asyncio
 async def test_scrape_competitor_bs4_missing(monitor):
@@ -195,7 +195,7 @@ async def test_analyze_and_store_price_changes(monitor):
     data["pricing"] = [{"amount": 1400, "currency": "INR", "unit": "per_month"}]
     with patch.object(monitor, '_send_alert') as mock_alert:
         await monitor._analyze_and_store("TestComp", data)
-        mock_alert.assert_called()
+        mock_alert.assert_awaited()
         assert len(monitor.market_trends) > 0
 
 @pytest.mark.asyncio
@@ -298,8 +298,8 @@ async def test_global_instances_and_helpers(monitor):
     
     with patch.object(CompetitiveMonitor, 'start', new_callable=AsyncMock) as mock_start:
         await start_competitive_intelligence()
-        mock_start.assert_called()
+        mock_start.assert_awaited()
         
     with patch.object(CompetitiveMonitor, 'stop', new_callable=AsyncMock) as mock_stop:
         await stop_competitive_intelligence()
-        mock_stop.assert_called()
+        mock_stop.assert_awaited()

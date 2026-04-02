@@ -58,8 +58,23 @@ async def list_segments(
     service: SegmentationService = Depends(get_segmentation_service),
     business_id: UUID = Depends(get_current_business),
     include_inactive: bool = False,
+    limit: int = 20,
+    offset: int = 0,
 ):
-    """List all segments for the current business."""
+    """List all segments for the current business.
+    
+    Args:
+        limit: Maximum number of segments to return (default 20, max 100)
+        offset: Number of segments to skip for pagination
+    """
+    # Validate pagination parameters
+    if limit < 1:
+        limit = 1
+    if limit > 100:
+        limit = 100
+    if offset < 0:
+        offset = 0
+    
     try:
         # For simplicity in MVP, we just trigger auto_segment if none exist
         segments = await service.auto_segment_business(business_id)
@@ -67,7 +82,11 @@ async def list_segments(
         if not include_inactive:
             segments = [s for s in segments if s.is_active]
 
-        return list(segments)
+        # Apply pagination
+        total_segments = len(segments)
+        paginated_segments = segments[offset:offset + limit]
+        
+        return list(paginated_segments)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

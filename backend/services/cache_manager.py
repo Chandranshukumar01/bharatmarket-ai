@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import sqlite3
 import time
 from datetime import datetime, timedelta
@@ -19,6 +20,12 @@ from typing import Any, Callable, Optional
 from backend.services.clients import get_redis_client
 
 logger = logging.getLogger(__name__)
+
+# 2026 VALIDATION: L3 Cache Bypass Toggle for Root Cause Analysis
+# Set DISABLE_L3_CACHE=1 to bypass SQLite L3 and prove blocking is the cause
+DISABLE_L3_CACHE = os.environ.get("DISABLE_L3_CACHE", "0") == "1"
+if DISABLE_L3_CACHE:
+    logger.warning("VALIDATION MODE: L3 cache DISABLED - SQLite blocking test active")
 
 
 class IntelligentCache:
@@ -59,11 +66,22 @@ class IntelligentCache:
             logger.debug("L3 cache lazy initialization - will connect on first use")
 
     def _init_l3(self):
-        """Initialize SQLite L3 cache table."""
+        """Initialize SQLite L3 cache table with 2026 production PRAGMAs."""
         if self._l3_initialized:
             return
         try:
             conn = sqlite3.connect(self.l3_path)
+            
+            # 2026 PRODUCTION PRAGMAs - Optimized for web workloads
+            # See: https://www.sqlite.org/wal.html
+            conn.execute("PRAGMA journal_mode = WAL")           # Write-Ahead Logging for concurrent reads
+            conn.execute("PRAGMA synchronous = NORMAL")       # Balance safety/performance  
+            conn.execute("PRAGMA cache_size = 10000")           # 10MB page cache (was 2MB default)
+            conn.execute("PRAGMA temp_store = MEMORY")        # Temp tables in RAM
+            conn.execute("PRAGMA mmap_size = 268435456")       # 256MB memory-mapped I/O
+            conn.execute("PRAGMA foreign_keys = ON")          # Data integrity
+            conn.execute("PRAGMA busy_timeout = 5000")        # Wait up to 5s for locks
+            
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS cache (
                     key TEXT PRIMARY KEY,
@@ -77,7 +95,7 @@ class IntelligentCache:
             conn.commit()
             conn.close()
             self._l3_initialized = True
-            logger.info(f"L3 cache initialized: {self.l3_path}")
+            logger.info(f"L3 cache initialized with 2026 PRAGMAs: {self.l3_path}")
         except Exception as e:
             logger.warning(f"L3 cache initialization failed: {e}")
 
@@ -132,6 +150,72 @@ class IntelligentCache:
         except Exception as e:
             logger.debug(f"L3 invalidation failed: {e}")
 
+    async def _l3_get_async(self, key: str) -> Optional[Any]:
+        """
+        2026 HYBRID: Try native async SQLite first, fall back to thread wrapper.
+        """
+        # Try native async if available
+        try:
+            from backend.services.sqlite_pool import is_native_async_available, get_db_connection
+            if is_native_async_available():
+                async with get_db_connection() as conn:
+                    cursor = await conn.execute(
+                        "SELECT value FROM cache WHERE key = ? AND expires_at > strftime('%s', 'now')",
+                        (key,),
+                    )
+                    row = await cursor.fetchone()
+                    if row:
+                        try:
+                            return json.loads(row[0].decode("utf-8"))
+                        except (json.JSONDecodeError, UnicodeDecodeError):
+                            return None
+                    return None
+        except Exception as e:
+            logger.debug(f"Native async L3 get failed, using thread fallback: {e}")
+        
+        # Fallback to thread wrapper
+        return await asyncio.to_thread(self._l3_get, key)
+
+    async def _l3_set_async(self, key: str, value: Any, ttl_seconds: int) -> None:
+        """
+        2026 HYBRID: Try native async SQLite first, fall back to thread wrapper.
+        """
+        # Try native async if available
+        try:
+            from backend.services.sqlite_pool import is_native_async_available, get_db_connection
+            if is_native_async_available():
+                async with get_db_connection() as conn:
+                    expires = int(time.time()) + ttl_seconds
+                    await conn.execute(
+                        "INSERT OR REPLACE INTO cache (key, value, expires_at) VALUES (?, ?, ?)",
+                        (key, json.dumps(value).encode(), expires),
+                    )
+                    await conn.commit()
+                    return
+        except Exception as e:
+            logger.debug(f"Native async L3 set failed, using thread fallback: {e}")
+        
+        # Fallback to thread wrapper
+        await asyncio.to_thread(self._l3_set, key, value, ttl_seconds)
+
+    async def _l3_invalidate_async(self, pattern: str) -> None:
+        """
+        2026 HYBRID: Try native async SQLite first, fall back to thread wrapper.
+        """
+        # Try native async if available
+        try:
+            from backend.services.sqlite_pool import is_native_async_available, get_db_connection
+            if is_native_async_available():
+                async with get_db_connection() as conn:
+                    await conn.execute("DELETE FROM cache WHERE key LIKE ?", (f"%{pattern}%",))
+                    await conn.commit()
+                    return
+        except Exception as e:
+            logger.debug(f"Native async L3 invalidate failed, using thread fallback: {e}")
+        
+        # Fallback to thread wrapper
+        await asyncio.to_thread(self._l3_invalidate, pattern)
+
     def _make_key(self, prefix: str, params: dict) -> str:
         """Deterministic cache key."""
         param_str = json.dumps(params, sort_keys=True)
@@ -172,8 +256,13 @@ class IntelligentCache:
 
         self.redis_misses += 1
 
-        # L3 check (SQLite disk cache)
-        l3_data = self._l3_get(key)
+        # L3 check (SQLite disk cache) - 2026 HYBRID: Native async with thread fallback
+        # VALIDATION: Set DISABLE_L3_CACHE=1 to bypass L3 and prove blocking is the cause
+        if DISABLE_L3_CACHE:
+            l3_data = None
+            logger.debug("VALIDATION: L3 cache bypassed - returning None")
+        else:
+            l3_data = await self._l3_get_async(key)  # Uses native async if available, else thread
         if l3_data is not None:
             # Promote to L1 and L2
             self._l1_set(key, l3_data, ttl_seconds=60)
@@ -214,8 +303,10 @@ class IntelligentCache:
             except Exception as e:
                 logger.warning(f"Redis L2 set failed: {e}")
 
-        # L3: SQLite disk (persistent)
-        self._l3_set(key, value, l3_ttl)
+        # L3: SQLite disk (persistent) - 2026 HYBRID: Native async with thread fallback
+        # VALIDATION: Set DISABLE_L3_CACHE=1 to bypass L3 writes
+        if not DISABLE_L3_CACHE:
+            await self._l3_set_async(key, value, l3_ttl)
 
     async def get_or_compute(
         self,
@@ -265,8 +356,10 @@ class IntelligentCache:
             except Exception as e:
                 logger.warning(f"Redis invalidation failed: {e}")
 
-        # L3 invalidation (SQLite)
-        self._l3_invalidate(pattern)
+        # L3 invalidation (SQLite) - 2026 HYBRID: Native async with thread fallback
+        # VALIDATION: Set DISABLE_L3_CACHE=1 to skip L3 invalidation
+        if not DISABLE_L3_CACHE:
+            await self._l3_invalidate_async(pattern)
 
         logger.info(f"Cache invalidated for pattern: {pattern}")
 

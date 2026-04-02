@@ -21,8 +21,8 @@ async def test_fetch_secrets_no_token():
         
         assert "DATABASE_URL" in secrets
         assert secrets["DATABASE_URL"] == "sqlite:///test.db"
-        # The code doesn't update _secrets_cache on fallback
-        assert sm._secrets_cache == {}
+        # Cache is correctly populated from env when Doppler unavailable
+        assert sm._secrets_cache == {"DATABASE_URL": "sqlite:///test.db"}
 
 @pytest.mark.asyncio
 async def test_fetch_secrets_with_token():
@@ -60,16 +60,18 @@ async def test_fetch_secrets_with_token():
 
 def test_get_secret():
     """Test retrieval from cache and env fallback."""
+    from datetime import datetime, timezone
     sm = SecretsManager()
     sm._secrets_cache = {"CACHED": "val1"}
+    sm._cache_loaded_at = datetime.now(timezone.utc)  # Make cache fresh
     
     with patch("os.getenv") as mock_env:
         mock_env.return_value = "env_val"
         
-        # 1. From cache
+        # 1. From cache (cache is fresh, should return cached value)
         assert sm.get_secret("CACHED") == "val1"
         
-        # 2. From env fallback
+        # 2. From env fallback (not in cache)
         assert sm.get_secret("NOT_CACHED") == "env_val"
         mock_env.assert_called_with("NOT_CACHED")
 

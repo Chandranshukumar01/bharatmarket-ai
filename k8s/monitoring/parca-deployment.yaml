@@ -1,0 +1,242 @@
+---
+# Parca Service Account
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: parca
+  namespace: monitoring
+---
+# Parca RBAC - Requires privileged access for eBPF
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: parca
+rules:
+- apiGroups: [""]
+  resources:
+  - nodes
+  - nodes/proxy
+  - pods
+  - services
+  - endpoints
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["apps"]
+  resources:
+  - deployments
+  - daemonsets
+  - replicasets
+  verbs: ["get", "list", "watch"]
+# Required for eBPF profiling
+- apiGroups: ["policy"]
+  resources:
+  - podsecuritypolicies
+  verbs: ["use"]
+  resourceNames:
+  - privileged
+---
+# Parca ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: parca
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: parca
+subjects:
+- kind: ServiceAccount
+  name: parca
+  namespace: monitoring
+---
+# Parca ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: parca-config
+  namespace: monitoring
+data:
+  parca.yaml: |
+    object_storage:
+      bucket:
+        type: "FILESYSTEM"
+        config:
+          directory: "/data"
+    
+    scrape_configs:
+      - job_name: 'kubernetes-pods'
+        kubernetes_sd_configs:
+          - role: pod
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_annotation_parca_scrape]
+            action: keep
+            regex: true
+          - source_labels: [__meta_kubernetes_pod_annotation_parca_path]
+            action: replace
+            target_label: __metrics_path__
+            regex: (.+)
+          - source_labels: [__address__, __meta_kubernetes_pod_annotation_parca_port]
+            action: replace
+            regex: ([^:]+)(?::\d+)?;(\d+)
+            replacement: $1:$2
+            target_label: __address__
+          - action: labelmap
+            regex: __meta_kubernetes_pod_label_(.+)
+          - source_labels: [__meta_kubernetes_namespace]
+            action: replace
+            target_label: namespace
+          - source_labels: [__meta_kubernetes_pod_name]
+            action: replace
+            target_label: pod
+    
+      # BharatMarket AI specific profiling
+      - job_name: 'bharatmarket-ai-pprof'
+        static_configs:
+          - targets: ['bharatmarket-ai-api.default.svc.cluster.local:8000']
+        profiling_config:
+          pprof_config:
+            memory:
+              enabled: true
+            block:
+              enabled: true
+            mutex:
+              enabled: true
+---
+# Parca Server Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: parca
+  namespace: monitoring
+  labels:
+    app: parca
+    component: server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: parca
+      component: server
+  template:
+    metadata:
+      labels:
+        app: parca
+        component: server
+    spec:
+      serviceAccountName: parca
+      securityContext:
+        fsGroup: 65534
+        runAsUser: 65534
+        runAsNonRoot: true
+      containers:
+      - name: parca
+        image: ghcr.io/parca-dev/parca:v0.21.0
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          privileged: true
+          runAsUser: 0
+        args:
+          - --config-path=/etc/parca/parca.yaml
+          - --storage-active-memory=1073741824
+          - --storage-granule-size=26214400
+          - --storage-max-snapshot-count=10
+        ports:
+        - containerPort: 7070
+          name: http
+          protocol: TCP
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+        volumeMounts:
+        - name: config
+          mountPath: /etc/parca
+        - name: data
+          mountPath: /data
+        - name: sys
+          mountPath: /sys
+          readOnly: true
+        - name: debug
+          mountPath: /sys/kernel/debug
+          readOnly: true
+        livenessProbe:
+          httpGet:
+            path: /metrics
+            port: 7070
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /metrics
+            port: 7070
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+      volumes:
+      - name: config
+        configMap:
+          name: parca-config
+      - name: data
+        emptyDir:
+          sizeLimit: 10Gi
+      - name: sys
+        hostPath:
+          path: /sys
+          type: Directory
+      - name: debug
+        hostPath:
+          path: /sys/kernel/debug
+          type: Directory
+      nodeSelector: {}
+      tolerations: []
+---
+# Parca Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: parca
+  namespace: monitoring
+  labels:
+    app: parca
+spec:
+  type: ClusterIP
+  ports:
+  - port: 7070
+    targetPort: 7070
+    protocol: TCP
+    name: http
+  selector:
+    app: parca
+---
+# Parca Ingress
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: parca
+  namespace: monitoring
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: parca.bharatmarket-ai.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: parca
+            port:
+              number: 7070

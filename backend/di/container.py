@@ -13,7 +13,7 @@ import asyncio
 import threading
 import uuid
 from collections.abc import Callable
-from typing import Any, overload
+from typing import Any, overload, Optional
 
 
 # Python 3.12 PEP 695: Modern type alias syntax
@@ -56,6 +56,16 @@ class ServiceContainer:
         self._async_lock = asyncio.Lock()
         self._init_order: list[ServiceKey] = []
         self._dependencies: dict[ServiceKey, set[ServiceKey]] = {}
+        self._initializing: set[ServiceKey] = set()  # Track keys being initialized (P0 FIX)
+    
+    @property
+    def _app_scope(self) -> dict[ServiceKey, Any]:
+        """Backward compatibility accessor for migration from @lru_cache pattern.
+        
+        2026 Migration Note: This provides compatibility for code expecting
+        the old scoped container API. Maps to singleton services storage.
+        """
+        return self._services
     
     def register[T](
         self, 
@@ -73,13 +83,30 @@ class ServiceContainer:
                 self._singletons.add(key)
     
     @overload
-    def get[T](self, key: ServiceKey, expected_type: type[T]) -> T: ...
+    def get[T](self, key: ServiceKey, expected_type: type[T], scope: str = "app") -> T: ...
     
     @overload
-    def get(self, key: ServiceKey) -> Any: ...
+    def get(self, key: ServiceKey, expected_type: None = None, scope: str = "app") -> Any: ...
     
-    def get[T](self, key: ServiceKey, expected_type: type[T] | None = None) -> T | Any:
-        """Get service instance with type safety."""
+    def get[T](self, key: ServiceKey, expected_type: type[T] | None = None, scope: str = "app") -> T | Any:
+        """Get service instance with double-lock safety (thread + async).
+        
+        2026 FIX: Implements double-lock pattern to prevent race conditions
+        during concurrent service initialization from both threads and coroutines.
+        
+        Args:
+            key: Service identifier
+            expected_type: Optional type validation
+            scope: Service scope ("app" for singleton, "transient" for new instance)
+        """
+        # Handle transient scope - always create new instance
+        if scope == "transient":
+            with self._lock:
+                if key not in self._factories:
+                    raise ServiceNotFoundError(key, self._namespace)
+            return self._factories[key]()
+        
+        # Fast path: already initialized
         with self._lock:
             if key in self._services:
                 instance = self._services[key]
@@ -92,29 +119,44 @@ class ServiceContainer:
             
             if key not in self._factories:
                 raise ServiceNotFoundError(key, self._namespace)
+        
+        # Slow path: need to initialize
+        # Check for circular dependency
+        with self._lock:
+            if key in self._initializing:
+                raise RuntimeError(f"Circular dependency detected for service '{key}'")
+            self._initializing.add(key)
+        
+        try:
+            # Auto-initialize dependencies first (under lock)
+            with self._lock:
+                deps = self._dependencies.get(key, set())
+                missing_deps = deps - set(self._services.keys())
+                if missing_deps and key in self._singletons:
+                    for dep in missing_deps:
+                        if dep in self._factories:
+                            # Recursive call - will re-acquire lock
+                            self.get(dep)
             
-            # Auto-initialize dependencies
-            deps = self._dependencies.get(key, set())
-            missing_deps = deps - set(self._services.keys())
-            if missing_deps and key in self._singletons:
-                for dep in missing_deps:
-                    if dep in self._factories:
-                        self.get(dep)
-            
+            # Create instance (outside lock to allow async factories)
             factory = self._factories[key]
             try:
                 instance = factory()
             except Exception as e:
                 if isinstance(e, ServiceInitializationError):
                     raise
-                # Keep single-cause failures simple; reserve ExceptionGroup for fan-out failures.
                 raise RuntimeError(f"Failed to initialize service '{key}': {e}") from e
             
-            if key in self._singletons:
-                self._services[key] = instance
-                self._init_order.append(key)
+            # Store instance under lock
+            with self._lock:
+                if key in self._singletons:
+                    self._services[key] = instance
+                    self._init_order.append(key)
             
             return instance
+        finally:
+            with self._lock:
+                self._initializing.discard(key)
     
     @overload
     async def get_async[T](self, key: ServiceKey, expected_type: type[T]) -> T: ...
@@ -123,9 +165,71 @@ class ServiceContainer:
     async def get_async(self, key: ServiceKey) -> Any: ...
 
     async def get_async[T](self, key: ServiceKey, expected_type: type[T] | None = None) -> T | Any:
-        """Async-aware service retrieval with lock protection."""
+        """Async-aware service retrieval with double-lock protection.
+        
+        2026 FIX: Uses both asyncio.Lock and threading.RLock for complete
+        safety across threads and coroutines.
+        """
         async with self._async_lock:
-            return self.get(key, expected_type)
+            # Check if already initialized under async lock
+            with self._lock:
+                if key in self._services:
+                    instance = self._services[key]
+                    if expected_type and not isinstance(instance, expected_type):
+                        raise TypeError(
+                            f"Service '{key}' is {type(instance).__name__}, "
+                            f"expected {expected_type.__name__}"
+                        )
+                    return instance
+                
+                if key not in self._factories:
+                    raise ServiceNotFoundError(key, self._namespace)
+                
+                # Check for circular dependency
+                if key in self._initializing:
+                    raise RuntimeError(f"Circular dependency detected for service '{key}'")
+                
+                # Mark as initializing
+                self._initializing.add(key)
+            
+            try:
+                # Initialize outside the thread lock but inside async lock
+                with self._lock:
+                    # Double-check pattern
+                    if key in self._services:
+                        return self._services[key]
+                    
+                    # Auto-initialize dependencies
+                    deps = self._dependencies.get(key, set())
+                    missing_deps = deps - set(self._services.keys())
+                    if missing_deps and key in self._singletons:
+                        for dep in missing_deps:
+                            if dep in self._factories:
+                                # Recursively get dependency (already under async_lock)
+                                await self.get_async(dep)
+                
+                # Create instance outside all locks (allows async factory methods)
+                factory = self._factories[key]
+                try:
+                    if asyncio.iscoroutinefunction(factory):
+                        instance = await factory()
+                    else:
+                        instance = factory()
+                except Exception as e:
+                    if isinstance(e, ServiceInitializationError):
+                        raise
+                    raise RuntimeError(f"Failed to initialize service '{key}': {e}") from e
+                
+                # Store instance under lock
+                with self._lock:
+                    if key in self._singletons:
+                        self._services[key] = instance
+                        self._init_order.append(key)
+                
+                return instance
+            finally:
+                with self._lock:
+                    self._initializing.discard(key)
     
     def reset(self, graceful: bool = True) -> tuple[list[ServiceKey], list[asyncio.Task]]:
         """Reset all singleton instances with optional cleanup.

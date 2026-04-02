@@ -112,13 +112,45 @@ class TestPDFExportService:
             
             assert result is None
     
-    def test_create_styles(self, pdf_service):
-        """Test PDF styles creation"""
-        styles, title_style, heading_style = pdf_service._create_styles()
+    @pytest.mark.asyncio
+    async def test_generate_analytics_report_exception(self, pdf_service):
+        """Test analytics PDF exception handling (lines 295-297)."""
+        pdf_service.enabled = True
         
-        assert styles is not None
-        assert title_style is not None
-        assert heading_style is not None
+        with patch('backend.services.pdf_service.SimpleDocTemplate', side_effect=Exception("PDF Error")):
+            result = await pdf_service.generate_analytics_report(analytics_data={})
+            
+            assert result is None
+    
+    @pytest.mark.asyncio
+    async def test_generate_analytics_report_empty_metrics(self, pdf_service):
+        """Test analytics PDF with empty metrics (line 269-281)."""
+        pdf_service.enabled = True
+        
+        analytics_data = {
+            "period": "2024-Q1",
+            "metrics": {}  # Empty metrics - should skip table
+        }
+        
+        with patch('backend.services.pdf_service.SimpleDocTemplate') as mock_doc:
+            mock_doc.return_value = MagicMock()
+            
+            result = await pdf_service.generate_analytics_report(analytics_data=analytics_data)
+            
+            assert result is not None
+    
+    def test_create_styles(self, pdf_service):
+        """Test _create_styles returns correct tuple structure."""
+        result = pdf_service._create_styles()
+        
+        # Should return 4 items: styles, title_style, heading_style, unicode_normal
+        assert len(result) == 4
+        styles, title_style, heading_style, unicode_normal = result
+        
+        # Verify each style has expected attributes
+        assert hasattr(title_style, 'fontSize')
+        assert hasattr(heading_style, 'fontSize')
+        assert hasattr(unicode_normal, 'fontName')
     
     @pytest.mark.asyncio
     async def test_generate_campaign_report_with_progress_callback(self, pdf_service):

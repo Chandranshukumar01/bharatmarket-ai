@@ -174,12 +174,14 @@ class IntelligenceEngine:
             async with get_async_session() as session:
                 if not session:
                     _cultural_cb.record_failure()
-                    raise RuntimeError("Database session unavailable")
+                    # Return fallback instead of raising - fail-soft pattern
+                    return self._get_safe_default_recommendation()
                 
                 cache = await session.get(IntelligenceCache, "cultural_patterns")
                 if not cache:
                     _cultural_cb.record_failure()
-                    raise RuntimeError("Cultural patterns cache missing")
+                    # Return fallback instead of raising - graceful degradation
+                    return self._get_safe_default_recommendation()
                 
                 festival_data = cache.data.get(festival.lower(), {})
                 city_data = festival_data.get(city.lower(), {})

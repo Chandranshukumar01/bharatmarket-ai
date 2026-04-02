@@ -1,0 +1,38 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6-training-harness
+  namespace: benchmark
+spec:
+  # Allows K8s to garbage collect this job 10 minutes after completion
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app: k6-training
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: k6
+        # The lightweight Grafana K6 load testing image
+        image: grafana/k6:latest
+        command: ["k6", "run", "/scripts/script.js"]
+        env:
+        # Crucial: Using pure K8s DNS to hit the service directly over the CNI
+        # This completely avoids localhost proxies, giving true native latency
+        - name: BASE_URL
+          value: "http://bharatmarket-ai-api.default.svc.cluster.local"
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        volumeMounts:
+        - name: k6-script
+          mountPath: /scripts
+      volumes:
+      - name: k6-script
+        configMap:
+          name: k6-training-config

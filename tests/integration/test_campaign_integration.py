@@ -16,6 +16,15 @@ except Exception as e:
     APP_AVAILABLE = False
     print(f"Warning: Cannot import app: {e}")
 
+# 2026 Best Practice: Get test auth token from environment for middleware bypass
+TEST_AUTH_TOKEN = os.environ.get("TEST_AUTH_TOKEN", "test-token-for-integration-tests")
+
+def get_test_client():
+    """Create test client with auth bypass header."""
+    client = TestClient(app)
+    client.headers["x-test-token"] = TEST_AUTH_TOKEN
+    return client
+
 
 @pytest.mark.skipif(not APP_AVAILABLE, reason="App not importable")
 class TestCampaignGenerationIntegration:
@@ -23,7 +32,7 @@ class TestCampaignGenerationIntegration:
 
     def test_campaign_generate_endpoint_exists(self):
         """Verify the campaign generation endpoint is registered."""
-        client = TestClient(app)
+        client = get_test_client()
         # Check endpoint exists via OpenAPI schema
         response = client.get("/openapi.json")
         assert response.status_code == 200
@@ -44,7 +53,7 @@ class TestCampaignGenerationIntegration:
         """
         from unittest.mock import patch, AsyncMock
         
-        client = TestClient(app)
+        client = get_test_client()
         
         # Mock the Gemini service to return test data
         mock_result = {
@@ -92,7 +101,7 @@ class TestCampaignGenerationIntegration:
     @pytest.mark.asyncio
     async def test_campaign_generation_validates_required_fields(self):
         """Test that missing required fields returns validation error."""
-        client = TestClient(app)
+        client = get_test_client()
         
         # Missing required fields should return 422
         response = client.post(
@@ -115,7 +124,7 @@ class TestCampaignGenerationIntegration:
         """Test that invalid city is handled gracefully."""
         from unittest.mock import patch, AsyncMock
         
-        client = TestClient(app)
+        client = get_test_client()
         
         mock_result = {
             "content": {"whatsapp": "Test", "sms": "Test"},
@@ -155,7 +164,7 @@ class TestDemoDataIntegration:
 
     def test_demo_businesses_endpoint(self):
         """Test that demo businesses endpoint returns data."""
-        client = TestClient(app)
+        client = get_test_client()
         
         # First seed the demo data
         client.post("/api/v1/demo/seed")
@@ -175,7 +184,7 @@ class TestDemoDataIntegration:
 
     def test_demo_campaigns_endpoint(self):
         """Test that demo campaigns endpoint returns data."""
-        client = TestClient(app)
+        client = get_test_client()
         
         # First seed the demo data
         client.post("/api/v1/demo/seed")
@@ -189,7 +198,7 @@ class TestDemoDataIntegration:
 
     def test_demo_dashboard_endpoint(self):
         """Test that demo dashboard endpoint returns aggregated data."""
-        client = TestClient(app)
+        client = get_test_client()
         
         # First seed the demo data
         client.post("/api/v1/demo/seed")
@@ -211,7 +220,7 @@ class TestHealthEndpointIntegration:
 
     def test_health_endpoint_returns_200(self):
         """Test that health endpoint returns 200 OK."""
-        client = TestClient(app)
+        client = get_test_client()
         
         response = client.get("/health")
         
@@ -229,7 +238,7 @@ class TestHealthEndpointIntegration:
         """Test that ping endpoint returns 200 OK quickly."""
         import time
         
-        client = TestClient(app)
+        client = get_test_client()
         
         start_time = time.time()
         response = client.get("/ping")

@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from backend.api.routes.validators import (
+from backend.core import (
     validate_business_type,
     validate_city,
     validate_festival,

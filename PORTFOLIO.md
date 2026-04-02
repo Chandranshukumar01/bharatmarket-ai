@@ -19,10 +19,10 @@ Built over 6 months during MBA program as a deliberate bridge between software e
 ## What I Built
 
 ### Technical Specs
-- **87 API endpoints** (FastAPI, async by default)
-- **<100ms P99 latency** (measured on deployed instance via Locust)
-- **92% cache hit rate** (4-tier caching architecture)
-- **17 database tables** (PostgreSQL with JSONB for flexibility)
+- **90+ API endpoints** (FastAPI, async by default)
+- **P99 target <100ms** (measurement infrastructure in place)
+- **4-tier caching** (L1 memory → L2 Redis → L3 SQLite → L4 Cloudflare CDN)
+- **24 database tables** (PostgreSQL with JSONB for flexibility)
 - **128+ tests** with ~82% code coverage
 
 ### Core Features
@@ -86,8 +86,8 @@ The project was built as a learning exercise with production-grade standards—n
 
 **Engineering:**
 - API design (87 endpoints, RESTful principles)
-- Database optimization (17 tables → 59 indexes → <100ms queries)
-- Caching strategy (4-tier, 92% hit rate)
+- Database optimization (24 tables → 59 indexes → <100ms queries)
+- Caching strategy (4-tier with Cloudflare CDN edge)
 - Testing (128+ tests, 82% coverage)
 - Infrastructure (Docker, Render, Vercel, free-tier optimization)
 

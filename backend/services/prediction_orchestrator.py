@@ -9,9 +9,10 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-# Module-level imports for validators to enable test patching
+# 2026 Fix: Import from backend.core instead of backend.api.routes to break circular import
+# Circular chain was: dependencies → di → services → api → dependencies
 try:
-    import backend.api.routes.validators as validators
+    import backend.core as validators
 except ImportError:
     class DummyValidators:
         @staticmethod

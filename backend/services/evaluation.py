@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import json
+import logging
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from backend.services.config_loader import load_cities
 from backend.services.validation import evaluate_cultural_safety
+
+logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = ROOT / "data" / "ground_truth" / "expert_campaigns.jsonl"

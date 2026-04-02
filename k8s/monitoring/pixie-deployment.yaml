@@ -1,0 +1,384 @@
+---
+# Pixie Operator Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: px-operator
+---
+# Pixie Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pl
+  labels:
+    name: pixie
+---
+# Pixie Service Account
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pixie-service-account
+  namespace: pl
+---
+# Pixie ClusterRole - Requires privileged access for eBPF
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: pixie-cluster-role
+rules:
+# eBPF permissions
+- apiGroups: [""]
+  resources:
+  - nodes
+  - nodes/proxy
+  - nodes/stats
+  - pods
+  - pods/log
+  - services
+  - endpoints
+  - configmaps
+  - events
+  - namespaces
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["apps"]
+  resources:
+  - deployments
+  - daemonsets
+  - replicasets
+  - statefulsets
+  verbs: ["get", "list", "watch"]
+# Required for eBPF
+- apiGroups: [""]
+  resources:
+  - pods
+  verbs: ["get", "list", "watch", "update", "patch"]
+- apiGroups: ["rbac.authorization.k8s.io"]
+  resources:
+  - clusterroles
+  - clusterrolebindings
+  verbs: ["get", "list", "watch"]
+# Security context for privileged pods
+- apiGroups: ["policy"]
+  resources:
+  - podsecuritypolicies
+  verbs: ["use"]
+  resourceNames:
+  - privileged
+---
+# Pixie ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: pixie-cluster-role-binding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pixie-cluster-role
+subjects:
+- kind: ServiceAccount
+  name: pixie-service-account
+  namespace: pl
+---
+# Pixie Vizier Configuration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pl-cloud-config
+  namespace: pl
+data:
+  # Pixie Vizier configuration
+  PL_CLOUD_ADDR: "pixie.dev.withpixie.dev:443"
+  PL_CLUSTER_NAME: "bharatmarket-ai-cluster"
+  PL_STANDALONE_MODE: "true"
+  # Data retention
+  PL_DATA_RETENTION_SECONDS: "86400"  # 24 hours
+  # Sampling
+  PL_TABLE_STORE_DATA_LIMIT_MB: "1024"
+  # Disable updates for controlled deployment
+  PL_DISABLE_AUTO_UPDATE: "true"
+---
+# Pixie Vizier Metadata Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vizier-metadata
+  namespace: pl
+  labels:
+    app: vizier-metadata
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vizier-metadata
+  template:
+    metadata:
+      labels:
+        app: vizier-metadata
+    spec:
+      serviceAccountName: pixie-service-account
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+      containers:
+      - name: app
+        image: gcr.io/pixie-oss/pixie-prod/vizier-metadata-server-image:0.14.7
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 50400
+          name: md-port
+          protocol: TCP
+        envFrom:
+        - configMapRef:
+            name: pl-cloud-config
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          grpc:
+            port: 50400
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        readinessProbe:
+          grpc:
+            port: 50400
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+---
+# Pixie Vizier Metadata Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: vizier-metadata
+  namespace: pl
+  labels:
+    app: vizier-metadata
+spec:
+  type: ClusterIP
+  ports:
+  - port: 50400
+    targetPort: 50400
+    protocol: TCP
+    name: md-port
+  selector:
+    app: vizier-metadata
+---
+# Pixie PEMs (Pixie Edge Modules) - eBPF DaemonSet
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: vizier-pem
+  namespace: pl
+  labels:
+    app: vizier-pem
+spec:
+  selector:
+    matchLabels:
+      app: vizier-pem
+  template:
+    metadata:
+      labels:
+        app: vizier-pem
+    spec:
+      serviceAccountName: pixie-service-account
+      hostPID: true  # Required for eBPF
+      hostNetwork: true  # Required for network visibility
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+      - name: pem
+        image: gcr.io/pixie-oss/pixie-prod/vizier-pem-image:0.14.7
+        imagePullPolicy: IfNotPresent
+        envFrom:
+        - configMapRef:
+            name: pl-cloud-config
+        env:
+        - name: PL_POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: PL_NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: PL_HOST_PATH
+          value: /host
+        - name: PL_TABLE_STORE_DATA_LIMIT_MB
+          value: "1024"
+        securityContext:
+          privileged: true  # Required for eBPF
+          capabilities:
+            add:
+            - SYS_ADMIN
+            - SYS_RESOURCE
+            - NET_ADMIN
+            - NET_RAW
+            - IPC_LOCK
+            - SYS_PTRACE
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "200m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        volumeMounts:
+        - name: host
+          mountPath: /host
+        - name: modules
+          mountPath: /lib/modules
+        - name: debug
+          mountPath: /sys/kernel/debug
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 9090
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: 9090
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: host
+        hostPath:
+          path: /
+      - name: modules
+        hostPath:
+          path: /lib/modules
+      - name: debug
+        hostPath:
+          path: /sys/kernel/debug
+      tolerations:
+      - key: node-role.kubernetes.io/master
+        effect: NoSchedule
+      - key: node-role.kubernetes.io/control-plane
+        effect: NoSchedule
+---
+# Pixie Query Broker
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vizier-query-broker
+  namespace: pl
+  labels:
+    app: vizier-query-broker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vizier-query-broker
+  template:
+    metadata:
+      labels:
+        app: vizier-query-broker
+    spec:
+      serviceAccountName: pixie-service-account
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+      containers:
+      - name: app
+        image: gcr.io/pixie-oss/pixie-prod/vizier-query-broker-server-image:0.14.7
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 50300
+          name: query-port
+          protocol: TCP
+        envFrom:
+        - configMapRef:
+            name: pl-cloud-config
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          grpc:
+            port: 50300
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        readinessProbe:
+          grpc:
+            port: 50300
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+---
+# Pixie Query Broker Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: vizier-query-broker
+  namespace: pl
+  labels:
+    app: vizier-query-broker
+spec:
+  type: ClusterIP
+  ports:
+  - port: 50300
+    targetPort: 50300
+    protocol: TCP
+    name: query-port
+  selector:
+    app: vizier-query-broker
+---
+# Pixie Cloud Connector
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vizier-cloud-connector
+  namespace: pl
+  labels:
+    app: vizier-cloud-connector
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vizier-cloud-connector
+  template:
+    metadata:
+      labels:
+        app: vizier-cloud-connector
+    spec:
+      serviceAccountName: pixie-service-account
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+      containers:
+      - name: app
+        image: gcr.io/pixie-oss/pixie-prod/vizier-cloud-connector-server-image:0.14.7
+        imagePullPolicy: IfNotPresent
+        envFrom:
+        - configMapRef:
+            name: pl-cloud-config
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "50m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL

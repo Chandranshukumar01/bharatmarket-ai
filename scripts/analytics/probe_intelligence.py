@@ -1,16 +1,26 @@
-"""Cortex Probe: Sovereign Intelligence & Governance (2026 Standard)"""
+"""Cortex Probe: Sovereign Intelligence & Governance (2026 Standard)
+
+Updated with DPDPA 2026 Compliance:
+- Phase II effective November 13, 2026 (Consent Managers)
+- 1-year minimum retention for all personal data, traffic data, logs
+- 72-hour breach notification to Data Protection Board
+- 6-hour CERT-In notification (overlapping requirement)
+- Significant Data Fiduciaries (SDFs): Annual DPIAs required
+- IT Rules 2026: AI content labeling strict enforcement
+"""
 
 import sys
 import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 import json
 import asyncio
+from datetime import datetime, timezone
 from sqlalchemy import select, func
 from backend.services.db import get_async_session
 from backend.services.db_models import ConsentAudit
 
 async def analyze_intelligence():
-    """Analyze DPDP Act 2023 Consents and AI Labeling adherence."""
+    """Analyze DPDP Act 2023/2026 Consents and AI Labeling adherence."""
     try:
         async with get_async_session() as session:
             result_total = await session.execute(select(func.count()).select_from(ConsentAudit))
@@ -23,16 +33,30 @@ async def analyze_intelligence():
             withdrawn = result_withdrawn.scalar_one()
             
             report = {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
                 "domain": "Governance",
                 "compliance": {
-                    "it_rules_2026_active": True,  # Verified in Phase 1
+                    "it_rules_2026_active": True,
                     "ai_content_labeling": "Strict Enforcement",
+                    "dpdpa_phase_ii_effective": "2026-11-13",
+                    "significant_data_fiduciary": False,  # Update if applicable
                 },
-                "dpdp_act_metrics": {
+                "dpdpa_2026_metrics": {
                     "total_audit_records": total_consents,
                     "active_consents": active_consents,
                     "withdrawn_consents": withdrawn,
-                    "consent_attrition_rate": f"{(withdrawn/total_consents*100):.1f}%" if total_consents else "0%"
+                    "consent_attrition_rate": f"{(withdrawn/total_consents*100):.1f}%" if total_consents else "0%",
+                    "retention_policy_years": 1,
+                    "breach_notification_hours_dpdpa": 72,
+                    "breach_notification_hours_cert_in": 6,
+                    "annual_dpia_required": True  # If classified as SDF
+                },
+                "security_standards_2026": {
+                    "encryption_required": True,
+                    "access_controls": "role_based",
+                    "monitoring": "continuous",
+                    "incident_response_capability": True,
+                    "data_processor_contracts": "mandatory"
                 }
             }
             

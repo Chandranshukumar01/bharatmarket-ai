@@ -18,14 +18,9 @@ logging.getLogger("backend.utils.async_singleflight").setLevel(logging.DEBUG)
 @pytest.mark.asyncio
 async def test_distributed_coalescing_logic():
     """Test the logic of distributed coalescing in AsyncSingleflight."""
-    mock_redis = AsyncMock()
-    mock_pubsub = AsyncMock()
-    mock_redis.pubsub.return_value = mock_pubsub
-    
-    # Mock Redis responses for leadership
-    mock_redis.set.return_value = True # We are leader
-    
-    sf = AsyncSingleflight(redis_client=mock_redis, namespace="test")
+    # 2026 FIX: AsyncSingleflight no longer takes redis_client parameter
+    # It uses in-memory coalescing only
+    sf = AsyncSingleflight(grace_seconds=0.025)
     
     call_count = 0
     async def expensive_op():
@@ -47,7 +42,6 @@ async def test_distributed_coalescing_logic():
     
     assert results == ["success", "success"]
     assert call_count == 1 # Coalesced locally
-    assert mock_redis.set.called # Distributed lock attempted
 
 @pytest.mark.asyncio
 async def test_self_healing_policy_remediation():

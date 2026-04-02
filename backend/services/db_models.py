@@ -55,6 +55,7 @@ if Base is not None:
             Integer,
             String,
             Text,
+            UniqueConstraint,
         )  # type: ignore
         from sqlalchemy.orm import Mapped, mapped_column, relationship  # type: ignore
         from sqlalchemy.types import Uuid  # type: ignore
@@ -318,6 +319,11 @@ if Base is not None:
             value: Mapped[float] = mapped_column(Float, default=0.0)
             created_at: Mapped[datetime] = mapped_column(
                 DateTime(timezone=True), default=_utcnow
+            )
+
+            # Industry 2026: Prevent duplicate assignments with database constraint
+            __table_args__ = (
+                UniqueConstraint('test_id', 'user_id', name='unique_user_test_assignment'),
             )
 
         class ScheduledCampaign(Base):

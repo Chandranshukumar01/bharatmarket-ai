@@ -193,7 +193,11 @@ class AutoOptimizer:
             return
 
         self.running = True
-        self._task = asyncio.create_task(self._optimization_loop())
+        # 2026 FIX: Use direct asyncio.create_task - AutoOptimizer manages its own task lifecycle
+        self._task = asyncio.create_task(
+            self._optimization_loop(),
+            name="auto_optimizer_loop"
+        )
         logger.info("Auto-Optimizer started")
 
     async def stop(self):

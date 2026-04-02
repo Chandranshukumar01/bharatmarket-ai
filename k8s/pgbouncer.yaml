@@ -1,0 +1,70 @@
+# PgBouncer Deployment for BharatMarket AI
+# Provides industrial-grade connection pooling between API and Postgres
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgbouncer
+  namespace: default
+  labels:
+    app: pgbouncer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pgbouncer
+  template:
+    metadata:
+      labels:
+        app: pgbouncer
+    spec:
+      containers:
+        - name: pgbouncer
+          image: edoburu/pgbouncer:latest
+          ports:
+            - containerPort: 5432
+              name: pgbouncer
+          env:
+            - name: DATABASE_URL
+              value: "postgres://postgres:change_me@postgres-service:5432/bharatmarket"
+            - name: DB_USER
+              value: "postgres"
+            - name: DB_PASSWORD
+              value: "change_me"
+            - name: DB_HOST
+              value: "postgres-service"
+            - name: DB_NAME
+              value: "bharatmarket"
+            - name: PGBOUNCER_LISTEN_ADDR
+              value: "*"
+            - name: PGBOUNCER_AUTH_TYPE
+              value: "any"
+            - name: PGBOUNCER_POOL_MODE
+              value: "transaction"
+            - name: PGBOUNCER_MAX_CLIENT_CONN
+              value: "2000"
+            - name: PGBOUNCER_DEFAULT_POOL_SIZE
+              value: "50"
+            - name: PGBOUNCER_RESERVE_POOL_SIZE
+              value: "20"
+            - name: PGBOUNCER_IGNORE_STARTUP_PARAMETERS
+              value: "extra_float_digits"
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgbouncer-service
+  namespace: default
+spec:
+  selector:
+    app: pgbouncer
+  ports:
+    - port: 5432
+      targetPort: 5432
+  type: ClusterIP

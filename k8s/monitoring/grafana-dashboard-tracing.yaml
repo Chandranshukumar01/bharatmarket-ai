@@ -1,0 +1,133 @@
+---
+# Grafana Dashboard ConfigMap - Distributed Tracing Dashboard
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-tracing
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  tracing-dashboard.json: |
+    {
+      "dashboard": {
+        "id": null,
+        "title": "BharatMarket AI - Distributed Tracing",
+        "tags": ["bharatmarket", "tracing", "opentelemetry", "jaeger"],
+        "timezone": "utc",
+        "schemaVersion": 36,
+        "refresh": "10s",
+        "panels": [
+          {
+            "id": 1,
+            "title": "Trace Overview",
+            "type": "text",
+            "options": {
+              "mode": "markdown",
+              "content": "## Distributed Tracing\n\n**Jaeger UI:** [Open Jaeger](http://jaeger.bharatmarket-ai.local)\n\n**Trace Correlation:** Use `trace_id` from logs to find traces in Jaeger\n\n**Sampling Rate:** 10% (adjustable via OTEL_TRACES_SAMPLER_ARG)"
+            },
+            "gridPos": {"h": 4, "w": 24, "x": 0, "y": 0}
+          },
+          {
+            "id": 2,
+            "title": "Trace Rate (traces/min)",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "rate(otelcol_receiver_accepted_spans{receiver=\"otlp\"}[1m]) * 60",
+                "legendFormat": "Accepted Spans/min"
+              }
+            ],
+            "gridPos": {"h": 4, "w": 6, "x": 0, "y": 4}
+          },
+          {
+            "id": 3,
+            "title": "Dropped Spans",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "rate(otelcol_receiver_refused_spans{receiver=\"otlp\"}[1m]) * 60",
+                "legendFormat": "Refused Spans/min"
+              }
+            ],
+            "gridPos": {"h": 4, "w": 6, "x": 6, "y": 4}
+          },
+          {
+            "id": 4,
+            "title": "OTel Collector Queue Size",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "otelcol_exporter_queue_size",
+                "legendFormat": "Queue Size"
+              }
+            ],
+            "gridPos": {"h": 4, "w": 6, "x": 12, "y": 4}
+          },
+          {
+            "id": 5,
+            "title": "Export Success Rate",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "rate(otelcol_exporter_sent_spans[1m]) / (rate(otelcol_exporter_sent_spans[1m]) + rate(otelcol_exporter_send_failed_spans[1m])) * 100",
+                "legendFormat": "Success %"
+              }
+            ],
+            "gridPos": {"h": 4, "w": 6, "x": 18, "y": 4}
+          },
+          {
+            "id": 6,
+            "title": "Span Processing Rate",
+            "type": "timeseries",
+            "targets": [
+              {
+                "expr": "rate(otelcol_processor_accepted_spans[1m])",
+                "legendFormat": "Accepted"
+              },
+              {
+                "expr": "rate(otelcol_processor_refused_spans[1m])",
+                "legendFormat": "Refused"
+              },
+              {
+                "expr": "rate(otelcol_processor_dropped_spans[1m])",
+                "legendFormat": "Dropped"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}
+          },
+          {
+            "id": 7,
+            "title": "Exporter Performance",
+            "type": "timeseries",
+            "targets": [
+              {
+                "expr": "rate(otelcol_exporter_sent_spans[1m])",
+                "legendFormat": "Sent to {{exporter}}"
+              },
+              {
+                "expr": "rate(otelcol_exporter_send_failed_spans[1m])",
+                "legendFormat": "Failed: {{exporter}}"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}
+          },
+          {
+            "id": 8,
+            "title": "Jaeger Storage Metrics",
+            "type": "timeseries",
+            "targets": [
+              {
+                "expr": "jaeger_collector_spans_received_total",
+                "legendFormat": "Spans Received"
+              },
+              {
+                "expr": "jaeger_collector_spans_saved_by_svc_total",
+                "legendFormat": "Spans Saved by Service"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 24, "x": 0, "y": 16}
+          }
+        ]
+      }
+    }

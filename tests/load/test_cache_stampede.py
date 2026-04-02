@@ -138,7 +138,7 @@ the worst-case scenario for stampede.
         semantic_prediction_cache.clear()
         
         # Store one entry
-        semantic_prediction_cache.store(
+        await semantic_prediction_cache.store(
             key="test:diwali:jaipur",
             festival="Diwali",
             city="Jaipur",
@@ -148,7 +148,7 @@ the worst-case scenario for stampede.
         # Launch concurrent semantic lookups
         # All should match the same entry
         async def semantic_lookup():
-            return semantic_prediction_cache.find_semantic_match(
+            return await semantic_prediction_cache.find_semantic_match(
                 festival="Diwali",
                 city="Jaipur"
             )

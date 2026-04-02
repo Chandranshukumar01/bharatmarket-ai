@@ -1,17 +1,16 @@
 import os
+import pytest
 
-from fastapi.testclient import TestClient
-
-# from backend.api.main import app -> Removed global import
-# client = TestClient(app) -> Removed global client
+# 2026 FIX: Use async_client fixture instead of sync TestClient
+# This eliminates event loop conflicts with pytest-asyncio strict mode
 
 def _headers():
     api_key = os.getenv("API_KEY", "")
     return {"x-api-key": api_key} if api_key else {}
 
 
-
-def test_rejects_oversized_body_413(client):
+@pytest.mark.asyncio
+async def test_rejects_oversized_body_413(async_client):
     big_payload = {
         "city": "jaipur",
         "business_type": "jewelry",
@@ -22,11 +21,12 @@ def test_rejects_oversized_body_413(client):
         "padding": "x" * (1024 * 1024 + 100),
     }
 
-    r = client.post("/api/v1/campaigns/generate", json=big_payload, headers=_headers())
+    r = await async_client.post("/api/v1/campaigns/generate", json=big_payload, headers=_headers())
     assert r.status_code == 413
 
 
-def test_rejects_too_many_languages_422(client):
+@pytest.mark.asyncio
+async def test_rejects_too_many_languages_422(async_client):
     payload = {
         "city": "jaipur",
         "business_type": "jewelry",
@@ -36,5 +36,5 @@ def test_rejects_too_many_languages_422(client):
         "channels": ["whatsapp"],
     }
 
-    r = client.post("/api/v1/campaigns/generate", json=payload, headers=_headers())
+    r = await async_client.post("/api/v1/campaigns/generate", json=payload, headers=_headers())
     assert r.status_code == 422

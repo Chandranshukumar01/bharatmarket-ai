@@ -2,13 +2,16 @@
 
 Get your first campaign generated in 15 minutes.
 
+**Version:** 1.0.3 | **Last Updated:** March 30, 2026
+
 ---
 
 ## Prerequisites
 
 Before you begin:
 
-- **Python 3.12+** or **Docker** installed
+- **Python 3.12.10** (Windows users: use `py -3.12` if multiple versions installed)
+- **Docker** (optional, for containerized setup)
 - A valid **Google API Key** (for Gemini AI models)
 - (Optional) **Clerk account** for authentication
 
@@ -54,18 +57,20 @@ docker-compose up --build -d
 curl http://localhost:8000/health/ready
 ```
 
-### Option B: Local Python
+### Option B: Local Python (Windows with Python 3.12)
 
 ```bash
 # Create virtual environment
 python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
+
+# Activate
+venv\Scripts\activate
 
 # Install dependencies
-pip install -r requirements.txt
+py -3.12 -m pip install -r requirements.txt
 
-# Start server
-uvicorn backend.api.main:app --reload --port 8000
+# Start server (must use Python 3.12)
+py -3.12 -m uvicorn backend.api.main:app --reload --port 8000
 ```
 
 ---

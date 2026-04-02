@@ -36,6 +36,8 @@ class TestDataPrincipalRightsService:
             
             # Configure default scalar() to return None for negative tests
             session.execute.return_value.scalar.return_value = None
+            # FIX: Configure scalar_one_or_none() which is used by production code
+            session.execute.return_value.scalar_one_or_none.return_value = None
             session.execute.return_value.scalars.return_value.all.return_value = []
             
             mock_db_get.return_value = cm
@@ -383,7 +385,7 @@ class TestDataPrincipalRightsService:
             # Assert
             assert result is True
             # Updates should be applied immediately
-            mock_update.assert_called()
+            mock_update.assert_awaited()
 
     @pytest.mark.asyncio
     @pytest.mark.persistence

@@ -45,10 +45,9 @@ async def test_persist_feedback(mock_get_session, mock_session):
 @pytest.mark.asyncio
 async def test_persist_incident(mock_get_session, mock_session):
     """Verify self-healing incidents are correctly stored in the database."""
-    # Setup async generator mock
-    async def mock_gen():
-        yield mock_session
-    mock_get_session.return_value = mock_gen()
+    # Setup async context manager mock
+    mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
+    mock_get_session.return_value.__aexit__ = AsyncMock(return_value=False)
     
     manager = SelfHealingManager()
     

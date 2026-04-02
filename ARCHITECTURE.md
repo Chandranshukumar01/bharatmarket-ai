@@ -196,8 +196,8 @@ ALTER TABLE ab_tests ADD COLUMN variants JSONB;
 |-------|------|----------|-----|
 | **L1** | Python LRU | Model objects in memory | 5 min |
 | **L2** | Redis | API responses, sessions | 1-24 hrs |
-| **L3** | PostgreSQL | Persistent data, indexes | Permanent |
-| **L4** | CDN (future) | Static assets, images | 1 week |
+| **L3** | SQLite | Prediction cache persistence | 24 hours |
+| **L4** | CDN (Cloudflare) | Static assets, edge caching | 1 week |
 
 ### Async Architecture
 
@@ -338,6 +338,63 @@ Jaeger (distributed tracing)
 ELK Stack (logs)
     ↓
 PagerDuty (alerts)
+```
+
+---
+
+## 🛡️ Phase 3: Continuous Governance (2026 Standard)
+
+BharatMarket AI enforces architecture patterns through automated guardrails to prevent technical debt accumulation.
+
+### Architecture Enforcement Layers
+
+| Layer | Tool | Purpose |
+|-------|------|---------|
+| **Pre-commit** | `arch-lint.py` | Block violations before commit |
+| **CI/CD** | GitHub Actions | Fail builds on violations |
+| **Test Suite** | pytest guardrails | Comprehensive pattern checks |
+| **Monitoring** | `arch-reporter.py` | Track trends over time |
+
+### Enforced Patterns
+
+**❌ Forbidden:**
+- `asyncio.create_task()` without TaskManager or TaskGroup
+- `@lru_cache` on stateful services
+- Module-level global state (`_instance = None`, `_state = {}`)
+- Fire-and-forget async patterns
+
+**✅ Required:**
+- All background tasks tracked via `TaskManager`
+- Singletons managed through `ServiceContainer`
+- Structured concurrency for request-scoped operations
+
+### Developer Workflow
+
+```bash
+# Local development - pre-commit hooks enforce patterns
+git commit -m "feat: add new service"
+# → arch-lint.py runs automatically
+# → Blocks commit if violations found
+
+# CI/CD pipeline
+pytest tests/architecture/ -v
+# → Fails build on any violations
+```
+
+### Available Tools
+
+```bash
+# Lint entire codebase
+python scripts/arch-lint.py --scan backend/ --ci-mode
+
+# Generate compliance report
+python scripts/arch-reporter.py --format json --output report.json
+
+# Prometheus metrics export
+python scripts/arch-reporter.py --format prometheus --output metrics.txt
+
+# Trend analysis
+python scripts/arch-reporter.py --trend-analysis
 ```
 
 ---
