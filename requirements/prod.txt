@@ -62,7 +62,7 @@ PyJWT==2.10.1
 resend==2.6.0
 reportlab==4.3.1
 email-validator==2.2.0
-svix==1.59.2
+svix==1.89.0
 
 # Performance Testing
 locust==2.33.1
