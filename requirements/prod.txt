@@ -9,7 +9,7 @@ prometheus-fastapi-instrumentator==6.1.0
 uvicorn[standard]==0.41.0
 pydantic==2.12.5
 pydantic-settings==2.12.5
-python-dotenv==1.0.1
+python-dotenv==1.2.2
 python-multipart==0.0.19
 
 # HTTP clients
