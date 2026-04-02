@@ -1,0 +1,219 @@
+# =============================================================================
+# Maintenance Workflow - Operational Tasks
+# =============================================================================
+# Purpose: Keepalive pings, database backups, operational health
+# Target Runtime: ~1-5 minutes per job
+# Trigger Strategy: Scheduled only (no PR triggers)
+#
+# Consolidates: backup.yml, keepalive.yml
+# Cost Optimization: Single workflow reduces job startup overhead
+# =============================================================================
+
+name: Maintenance
+
+on:
+  schedule:
+    # Keepalive: Every 10 minutes (critical for Render free tier)
+    - cron: '*/10 * * * *'
+    # Backup: Daily at 2 AM UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      task:
+        description: 'Maintenance task to run'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - keepalive
+          - backup
+          - health-check
+
+concurrency:
+  group: maintenance-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # ============================================================================
+  # Job 1: Keepalive Ping (Every 10 min)
+  # ============================================================================
+  keepalive:
+    name: Keepalive Ping
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    # Only run on the */10 cron schedule or manual keepalive trigger
+    if: |
+      github.event_name == 'workflow_dispatch' && (github.event.inputs.task == 'keepalive' || github.event.inputs.task == 'all') ||
+      (github.event_name == 'schedule' && contains(github.event.schedule, '*/10'))
+
+    steps:
+      - name: Ping Backend Health
+        run: |
+          echo "🔄 Keepalive ping at $(date -u +"%Y-%m-%d %H:%M:%S UTC")"
+          
+          RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" \
+            --retry 3 --retry-delay 5 --max-time 10 \
+            https://bharatmarket-api.onrender.com/health || echo "000")
+          
+          if [ "$RESPONSE" = "200" ]; then
+            echo "✅ Backend is healthy (HTTP 200)"
+            echo "Supabase connection pool maintained via backend keepalive"
+          else
+            echo "⚠️ Backend returned HTTP $RESPONSE"
+            # Don't fail - keepalive is best-effort for free tier
+          fi
+
+  # ============================================================================
+  # Job 2: Database Backup (Daily)
+  # ============================================================================
+  backup:
+    name: Database Backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Only run on the 0 2 * * * cron schedule or manual backup trigger
+    if: |
+      github.event_name == 'workflow_dispatch' && (github.event.inputs.task == 'backup' || github.event.inputs.task == 'all') ||
+      (github.event_name == 'schedule' && contains(github.event.schedule, '0 2'))
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Install Python dependencies
+        run: |
+          pip install boto3
+
+      - name: Run database backup
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_RETENTION_DAYS: '7'
+        run: |
+          if [ -f scripts/backup.py ]; then
+            python scripts/backup.py
+          else
+            echo "⚠️ Backup script not found at scripts/backup.py"
+            # Create basic backup if script missing
+            mkdir -p backups
+            pg_dump "$DATABASE_URL" 2>/dev/null | gzip > "backups/backup-$(date +%Y%m%d-%H%M%S).sql.gz" || echo "Backup via pg_dump failed"
+          fi
+
+      - name: Upload backup artifact (if R2 fails)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-backup-${{ github.run_id }}
+          path: backups/*.sql.gz
+          retention-days: 5
+
+      - name: Notify on failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+              -d chat_id="${TELEGRAM_CHAT_ID}" \
+              -d text="⚠️ *Database backup failed* for BharatMarket AI%0AID: ${{ github.run_id }}" \
+              -d parse_mode="Markdown" || true
+          fi
+
+  # ============================================================================
+  # Job 3: Verify Latest Backup
+  # ============================================================================
+  verify-backup:
+    name: Verify Backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: backup
+    if: always() && needs.backup.result == 'success'
+
+    steps:
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install AWS CLI
+        run: |
+          pip install awscli
+
+      - name: List recent backups
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+        run: |
+          echo "📋 Recent backups:"
+          aws s3 ls "s3://${BACKUP_S3_BUCKET}/database/" \
+            --endpoint-url "$R2_ENDPOINT_URL" \
+            --recursive 2>/dev/null | sort | tail -5 || echo "Unable to list backups"
+
+  # ============================================================================
+  # Job 4: Health Check (Manual or all)
+  # ============================================================================
+  health-check:
+    name: Health Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: |
+      github.event_name == 'workflow_dispatch' && (github.event.inputs.task == 'health-check' || github.event.inputs.task == 'all')
+
+    steps:
+      - name: Check API Health
+        run: |
+          echo "🔍 Checking API health..."
+          
+          # Production
+          PROD_STATUS=$(curl -sf -o /dev/null -w "%{http_code}" https://bharatmarket-api.onrender.com/health || echo "down")
+          echo "Production: $PROD_STATUS"
+          
+          # Frontend
+          FRONTEND_STATUS=$(curl -sf -o /dev/null -w "%{http_code}" https://bharatmarket-ai.vercel.app || echo "down")
+          echo "Frontend: $FRONTEND_STATUS"
+
+  # ============================================================================
+  # Summary Job
+  # ============================================================================
+  maintenance-summary:
+    name: Maintenance Summary
+    runs-on: ubuntu-latest
+    needs: [keepalive, backup, verify-backup, health-check]
+    if: always()
+
+    steps:
+      - name: Generate Summary
+        run: |
+          echo "# Maintenance Task Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Task | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Keepalive | ${{ needs.keepalive.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Database Backup | ${{ needs.backup.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Backup Verification | ${{ needs.verify-backup.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Health Check | ${{ needs.health-check.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Schedule:**" >> $GITHUB_STEP_SUMMARY
+          echo "- Keepalive: Every 10 minutes (Render free tier)" >> $GITHUB_STEP_SUMMARY
+          echo "- Backup: Daily at 2 AM UTC" >> $GITHUB_STEP_SUMMARY

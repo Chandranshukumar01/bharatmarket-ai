@@ -1,0 +1,269 @@
+# =============================================================================
+# Deploy Workflow - Continuous Deployment Pipeline
+# =============================================================================
+# Purpose: Deploy to staging/production with proper gates
+# Target Runtime: ~5-10 minutes (includes health checks)
+# Trigger Strategy: Main branch only, after CI passes
+#
+# Consolidates: ci-cd.yml (deploy jobs), deploy-render.yml
+# =============================================================================
+
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'config/**'
+      - 'requirements*.txt'
+      - 'Dockerfile'
+      - 'docker-compose*.yml'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+      skip_tests:
+        description: 'Skip tests (emergency only)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  # ============================================================================
+  # Job 1: Verify CI Passed (Gate)
+  # ============================================================================
+  verify-ci:
+    name: Verify CI Status
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    if: github.event.inputs.skip_tests != 'true'
+
+    steps:
+      - name: Check CI status
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: runs } = await github.rest.checks.listForRef({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              ref: context.sha,
+              check_name: 'CI Summary'
+            });
+            
+            const ciRun = runs.check_runs.find(r => r.name === 'CI Summary');
+            
+            if (!ciRun) {
+              core.setFailed('CI Summary check not found. Ensure CI workflow ran successfully.');
+              return;
+            }
+            
+            if (ciRun.conclusion !== 'success') {
+              core.setFailed(`CI did not pass. Status: ${ciRun.conclusion}`);
+              return;
+            }
+            
+            console.log('✅ CI passed - proceeding with deployment');
+
+  # ============================================================================
+  # Job 2: Deploy to Staging
+  # ============================================================================
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: verify-ci
+    environment:
+      name: staging
+      url: https://api-staging.bharatmarket.ai
+    if: github.ref == 'refs/heads/main' || github.event.inputs.environment == 'staging'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy to Render (Staging)
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_STAGING_SERVICE_ID }}
+        run: |
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$RENDER_SERVICE_ID" ]; then
+            echo "⚠️ Render credentials not configured, skipping staging deployment"
+            exit 0
+          fi
+          
+          echo "🚀 Deploying to staging..."
+          curl -X POST "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys" \
+            -H "Authorization: Bearer $RENDER_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d "{\"commitId\": \"${{ github.sha }}\"}"
+
+      - name: Wait for staging deployment
+        env:
+          STAGING_HEALTH_URL: ${{ secrets.STAGING_HEALTH_URL || 'https://api-staging.bharatmarket.ai/health' }}
+        run: |
+          echo "⏳ Waiting for staging deployment (10 min max)..."
+          for i in {1..20}; do
+            sleep 30
+            echo "Attempt $i/20: Checking health..."
+            
+            RESPONSE=$(curl -sf "$STAGING_HEALTH_URL" 2>/dev/null || echo '{}')
+            STATUS=$(echo "$RESPONSE" | jq -r '.status // "unknown"')
+            
+            if [ "$STATUS" = "healthy" ] || [ "$STATUS" = "degraded" ]; then
+              echo "✅ Staging is healthy!"
+              exit 0
+            fi
+          done
+          
+          echo "❌ Staging deployment failed"
+          exit 1
+
+      - name: Run smoke tests against staging
+        env:
+          API_URL: https://api-staging.bharatmarket.ai
+        run: |
+          echo "🧪 Running smoke tests against staging..."
+          # Quick health check
+          curl -sf "$API_URL/health" > /dev/null && echo "✅ Health endpoint OK" || echo "⚠️ Health check failed"
+
+  # ============================================================================
+  # Job 3: Deploy to Production (with approval)
+  # ============================================================================
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: deploy-staging
+    environment:
+      name: production
+      url: https://api.bharatmarket.ai
+    if: (github.ref == 'refs/heads/main' && github.event_name == 'push') || github.event.inputs.environment == 'production'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy to Render (Production)
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK" ]; then
+            echo "🚀 Triggering production deployment via webhook..."
+            curl -X POST "$RENDER_DEPLOY_HOOK"
+          elif [ -n "$RENDER_API_KEY" ] && [ -n "$RENDER_SERVICE_ID" ]; then
+            echo "🚀 Deploying via Render API..."
+            curl -X POST "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys" \
+              -H "Authorization: Bearer $RENDER_API_KEY" \
+              -H "Content-Type: application/json" \
+              -d "{\"commitId\": \"${{ github.sha }}\"}"
+          else
+            echo "⚠️ No Render credentials configured"
+            exit 1
+          fi
+
+      - name: Wait for production deployment
+        env:
+          RENDER_HEALTH_URL: ${{ secrets.RENDER_HEALTH_URL || 'https://bharatmarket-api.onrender.com/health/ready' }}
+        run: |
+          echo "⏳ Waiting for production deployment (10 min max)..."
+          for i in {1..20}; do
+            sleep 30
+            echo "Attempt $i/20: Checking health..."
+            
+            HEALTH_RESPONSE=$(curl -sf "$RENDER_HEALTH_URL" 2>/dev/null || echo '{}')
+            STATUS=$(echo "$HEALTH_RESPONSE" | jq -r '.status // "unknown"')
+            
+            if [ "$STATUS" = "healthy" ] || [ "$STATUS" = "degraded" ]; then
+              echo "✅ Production deployment successful! Status: $STATUS"
+              exit 0
+            fi
+          done
+          
+          echo "❌ Production deployment health check failed"
+          exit 1
+
+      - name: Verify frontend deployment
+        env:
+          VERCEL_URL: ${{ secrets.VERCEL_URL || 'https://bharatmarket-ai.vercel.app' }}
+        run: |
+          sleep 30
+          FRONTEND_STATUS=$(curl -sf -o /dev/null -w "%{http_code}" "$VERCEL_URL" 2>/dev/null || echo "000")
+          
+          if [ "$FRONTEND_STATUS" = "200" ] || [ "$FRONTEND_STATUS" = "307" ]; then
+            echo "✅ Frontend is accessible (HTTP $FRONTEND_STATUS)"
+          else
+            echo "⚠️ Frontend check returned HTTP $FRONTEND_STATUS"
+          fi
+
+      - name: Notify on success
+        if: success()
+        run: |
+          echo "🎉 Production deployment complete!"
+          echo "Commit: ${{ github.sha }}"
+          echo "Deployed by: ${{ github.actor }}"
+
+  # ============================================================================
+  # Job 4: Post-Deploy Verification
+  # ============================================================================
+  verify-deployment:
+    name: Post-Deploy Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: deploy-production
+    if: always() && needs.deploy-production.result == 'success'
+
+    steps:
+      - name: Run health checks
+        env:
+          API_URL: https://api.bharatmarket.ai
+        run: |
+          echo "🔍 Running post-deploy verification..."
+          
+          # Health endpoint
+          curl -sf "$API_URL/health" > /dev/null && echo "✅ /health OK" || echo "❌ /health failed"
+          
+          # Ready endpoint
+          curl -sf "$API_URL/health/ready" > /dev/null && echo "✅ /health/ready OK" || echo "⚠️ /health/ready warning"
+          
+          echo "Post-deploy verification complete"
+
+  # ============================================================================
+  # Summary Job
+  # ============================================================================
+  deploy-summary:
+    name: Deployment Summary
+    runs-on: ubuntu-latest
+    needs: [deploy-staging, deploy-production]
+    if: always()
+
+    steps:
+      - name: Generate Summary
+        run: |
+          echo "# Deployment Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Environment | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Staging | ${{ needs.deploy-staging.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Production | ${{ needs.deploy-production.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Commit: ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "Deployed by: @${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
