@@ -60,7 +60,7 @@ PyJWT==2.10.1
 
 # Email & PDF Services
 resend==2.6.0
-reportlab==4.3.1
+reportlab==4.4.10
 email-validator==2.2.0
 svix==1.59.2
 
