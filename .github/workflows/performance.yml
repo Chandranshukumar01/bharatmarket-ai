@@ -108,7 +108,7 @@ jobs:
             --tb=short || echo "No performance tests found"
 
       - name: Upload benchmark results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: benchmark-results
           path: benchmark-results.json
@@ -156,7 +156,7 @@ jobs:
           fi
 
       - name: Upload K6 results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: k6-load-test-results
