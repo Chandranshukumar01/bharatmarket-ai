@@ -1,0 +1,95 @@
+[
+  {
+    "file": "tests\\unit\\api\\test_main.py",
+    "clusters": [
+      {
+        "group": "test_liveness_probe",
+        "tests": [
+          {
+            "name": "test_liveness_probe",
+            "line": 54
+          },
+          {
+            "name": "test_liveness_probe_executable",
+            "line": 799
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "tests\\unit\\domain\\test_competitive_intelligence_extended.py",
+    "clusters": [
+      {
+        "group": "test_detect_currency",
+        "tests": [
+          {
+            "name": "test_detect_currency_inr",
+            "line": 201
+          },
+          {
+            "name": "test_detect_currency_usd",
+            "line": 210
+          },
+          {
+            "name": "test_detect_currency_default",
+            "line": 219
+          }
+        ]
+      },
+      {
+        "group": "test_detect_unit",
+        "tests": [
+          {
+            "name": "test_detect_unit_monthly",
+            "line": 228
+          },
+          {
+            "name": "test_detect_unit_annual",
+            "line": 237
+          },
+          {
+            "name": "test_detect_unit_request",
+            "line": 246
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "tests\\unit\\domain\\test_prediction_service_comprehensive.py",
+    "clusters": [
+      {
+        "group": "test_multiplier_clamped",
+        "tests": [
+          {
+            "name": "test_multiplier_clamped_high",
+            "line": 76
+          },
+          {
+            "name": "test_multiplier_clamped_low",
+            "line": 98
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "tests\\unit\\domain\\test_store.py",
+    "clusters": [
+      {
+        "group": "test_get_dashboard_charts_redis_fail",
+        "tests": [
+          {
+            "name": "test_get_dashboard_charts_redis_fail_loops",
+            "line": 938
+          },
+          {
+            "name": "test_get_dashboard_charts_redis_fail_loops",
+            "line": 962
+          }
+        ]
+      }
+    ]
+  }
+]

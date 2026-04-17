@@ -104,12 +104,20 @@ async def test_check_postgres_not_configured():
 
 
 @pytest.mark.unit
-def test_timeout_middleware_init_api():
-    """Test TimeoutMiddleware initialization (API layer)."""
+@pytest.mark.parametrize(
+    "kwargs,expected_timeout",
+    [
+        ({"timeout_seconds": 30.0}, 30.0),
+        ({}, 60.0),
+    ],
+    ids=["custom_timeout", "default_timeout"]
+)
+def test_timeout_middleware_init(kwargs, expected_timeout):
+    """Test TimeoutMiddleware initialization with different permutations."""
     app = MagicMock()
-    middleware = main_module.TimeoutMiddleware(app, timeout_seconds=30.0)
+    middleware = main_module.TimeoutMiddleware(app, **kwargs)
     assert middleware.app == app
-    assert middleware.timeout == 30.0
+    assert middleware.timeout == expected_timeout
 
 
 @pytest.mark.unit
@@ -544,20 +552,7 @@ async def test_check_postgres_failure():
 # ============================================================================
 
 
-@pytest.mark.unit
-def test_timeout_middleware_init_default():
-    """Test TimeoutMiddleware with default timeout."""
-    app = MagicMock()
-    middleware = main_module.TimeoutMiddleware(app)
-    assert middleware.timeout == 60.0
 
-
-@pytest.mark.unit
-def test_timeout_middleware_init_custom():
-    """Test TimeoutMiddleware with custom timeout."""
-    app = MagicMock()
-    middleware = main_module.TimeoutMiddleware(app, timeout_seconds=30.0)
-    assert middleware.timeout == 30.0
 
 
 # ============================================================================

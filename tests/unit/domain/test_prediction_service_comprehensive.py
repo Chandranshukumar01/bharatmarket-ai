@@ -72,34 +72,18 @@ class TestPS10MultiplierClamped:
         "backend.domain.prediction.service.get_settings", return_value=MockSettings()
     )
     @patch("backend.domain.prediction.service.load_festivals")
-    @pytest.mark.anyio
-    async def test_multiplier_clamped_high(self, mock_load, mock_settings):
-        mock_data = {k: v for k, v in MOCK_FESTIVALS.items()}
-        mock_data["diwali"]["business_insights"]["electronics"]["demand_multiplier"] = (
-            100.0
-        )
-        mock_load.return_value = mock_data
-        result = await predict_festival_sales(
-            city="mumbai",
-            festival="diwali",
-            business_type="electronics",
-            historical_avg_daily_sales=100,
-        )
-        assert result["factors"]["demand_multiplier"] == 100.0  # raw preserved
-        assert (
-            result["prediction"]["expected_uplift_percent"] == 300.0
-        )  # 150 * clamp(2.0)
-
-    @patch(
-        "backend.domain.prediction.service.get_settings", return_value=MockSettings()
+    @pytest.mark.parametrize(
+        "input_multiplier,expected_raw,expected_uplift",
+        [
+            (100.0, 100.0, 300.0),  # Clamps to 2.0 (150 * 2.0)
+            (0.1, 0.1, 75.0),       # Clamps to 0.5 (150 * 0.5)
+        ],
+        ids=["high_clamp", "low_clamp"]
     )
-    @patch("backend.domain.prediction.service.load_festivals")
     @pytest.mark.anyio
-    async def test_multiplier_clamped_low(self, mock_load, mock_settings):
+    async def test_multiplier_clamped(self, mock_load, mock_settings, input_multiplier, expected_raw, expected_uplift):
         mock_data = {k: v for k, v in MOCK_FESTIVALS.items()}
-        mock_data["diwali"]["business_insights"]["electronics"]["demand_multiplier"] = (
-            0.1
-        )
+        mock_data["diwali"]["business_insights"]["electronics"]["demand_multiplier"] = input_multiplier
         mock_load.return_value = mock_data
         result = await predict_festival_sales(
             city="mumbai",
@@ -107,10 +91,8 @@ class TestPS10MultiplierClamped:
             business_type="electronics",
             historical_avg_daily_sales=100,
         )
-        assert result["factors"]["demand_multiplier"] == 0.1  # raw preserved
-        assert (
-            result["prediction"]["expected_uplift_percent"] == 75.0
-        )  # 150 * clamp(0.5)
+        assert result["factors"]["demand_multiplier"] == expected_raw  # raw preserved
+        assert result["prediction"]["expected_uplift_percent"] == expected_uplift
 
 
 # ---------------------------------------------------------------------------

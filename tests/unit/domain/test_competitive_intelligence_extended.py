@@ -198,54 +198,34 @@ def test_remove_competitor_not_found():
 
 
 @pytest.mark.unit
-def test_detect_currency_inr():
-    """Test currency detection for INR."""
+@pytest.mark.parametrize(
+    "price_text,expected",
+    [
+        ("₹500 per month", "INR"),
+        ("$500 per month", "USD"),
+        ("500 per month", "INR"),
+    ],
+    ids=["inr", "usd", "default"]
+)
+def test_detect_currency(price_text, expected):
+    """Test currency detection."""
     monitor = CompetitiveMonitor()
-    
-    currency = monitor._detect_currency("₹500 per month")
-    assert currency == "INR"
+    currency = monitor._detect_currency(price_text)
+    assert currency == expected
 
 
 @pytest.mark.unit
-def test_detect_currency_usd():
-    """Test currency detection for USD."""
+@pytest.mark.parametrize(
+    "price_text,expected",
+    [
+        ("$500/month", "per_month"),
+        ("$5000/year", "per_year"),
+        ("$0.01 per request", "per_request"),
+    ],
+    ids=["monthly", "annual", "request"]
+)
+def test_detect_unit(price_text, expected):
+    """Test unit detection."""
     monitor = CompetitiveMonitor()
-    
-    currency = monitor._detect_currency("$500 per month")
-    assert currency == "USD"
-
-
-@pytest.mark.unit
-def test_detect_currency_default():
-    """Test currency detection defaults to INR."""
-    monitor = CompetitiveMonitor()
-    
-    currency = monitor._detect_currency("500 per month")
-    assert currency == "INR"
-
-
-@pytest.mark.unit
-def test_detect_unit_monthly():
-    """Test unit detection for monthly pricing."""
-    monitor = CompetitiveMonitor()
-    
-    unit = monitor._detect_unit("$500/month")
-    assert unit == "per_month"
-
-
-@pytest.mark.unit
-def test_detect_unit_annual():
-    """Test unit detection for annual pricing."""
-    monitor = CompetitiveMonitor()
-    
-    unit = monitor._detect_unit("$5000/year")
-    assert unit == "per_year"
-
-
-@pytest.mark.unit
-def test_detect_unit_request():
-    """Test unit detection for per-request pricing."""
-    monitor = CompetitiveMonitor()
-    
-    unit = monitor._detect_unit("$0.01 per request")
-    assert unit == "per_request"
+    unit = monitor._detect_unit(price_text)
+    assert unit == expected

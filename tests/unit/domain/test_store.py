@@ -957,29 +957,7 @@ class TestStoreSurgicalElite:
                     res = await get_dashboard_charts(tenant_id)
                     assert "city_distribution" in res
 
-    @pytest.mark.unit
-    @pytest.mark.asyncio
-    async def test_get_dashboard_charts_redis_fail_loops(self, tenant_id):
-        """Test dashboard charts redis exception handling in loops."""
-        from backend.domain.analytics.store import get_dashboard_charts
 
-        mock_redis = MagicMock()
-        mock_redis.hgetall.side_effect = Exception("Redis error")
-
-        with patch(
-            "backend.domain.analytics.store._get_redis", return_value=mock_redis
-        ):
-            with patch(
-                "backend.domain.analytics.store.get_cultural_safety_trend",
-                return_value=[],
-            ):
-                with patch(
-                    "backend.domain.analytics.store.get_daily_campaign_counts",
-                    return_value=[],
-                ):
-                    # Should fallback to actor
-                    res = await get_dashboard_charts(tenant_id)
-                    assert "city_distribution" in res
 
     @pytest.mark.unit
     @pytest.mark.asyncio
