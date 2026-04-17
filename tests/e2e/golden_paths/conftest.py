@@ -20,6 +20,13 @@ os.environ["OTEL_SDK_DISABLED"] = "true"
 # Apply mocks BEFORE any app imports
 # =====================================
 
+# Import path compatibility - handle both old and new structures
+try:
+    from apps.backend.models.langgraph_workflow import generate_campaign_with_langgraph
+    BACKEND_PREFIX = "apps.backend"
+except ImportError:
+    BACKEND_PREFIX = "backend"
+
 # Mock the langgraph workflow to prevent real LLM calls
 _mock_result = {
     "content": "Test campaign content",
@@ -57,12 +64,15 @@ _mock_langgraph_module = MagicMock()
 _mock_langgraph_module.generate_campaign_with_langgraph = AsyncMock(return_value=_mock_result)
 _mock_langgraph_module.setup_checkpointer = AsyncMock()
 _mock_langgraph_module.close_checkpointer = AsyncMock()
+sys.modules[f"{BACKEND_PREFIX}.models.langgraph_workflow"] = _mock_langgraph_module
+# Also mock old path for compatibility
 sys.modules["backend.models.langgraph_workflow"] = _mock_langgraph_module
 
 # Mock Neo4j to prevent connection attempts
 _mock_neo4j_module = MagicMock()
 _mock_neo4j_module.get_neo4j_driver = MagicMock(return_value=MagicMock())
 _mock_neo4j_module.init_attribution_schema = AsyncMock()
+sys.modules[f"{BACKEND_PREFIX}.services.graph_attribution"] = _mock_neo4j_module
 sys.modules["backend.services.graph_attribution"] = _mock_neo4j_module
 
 # Mock external service getters
@@ -84,15 +94,20 @@ def _get_search_service():
     return _search_mock
 
 # Apply patches to the generate module before import
-_patches = [
-    patch("backend.api.routes.campaigns.generate.generate_campaign_with_langgraph", _mock_langgraph_module.generate_campaign_with_langgraph),
-    patch("backend.api.routes.campaigns.generate.get_email_service", _get_email_service),
-    patch("backend.api.routes.campaigns.generate.get_whatsapp_service", _get_whatsapp_service),
-    patch("backend.api.routes.campaigns.generate.get_webhook_service", _get_webhook_service),
-    patch("backend.api.routes.campaigns.generate.get_search_service", _get_search_service),
-    patch("backend.api.routes.campaigns.generate.record_campaign", AsyncMock(return_value=None)),
-    patch("backend.api.routes.campaigns.generate.record_campaign_node", AsyncMock(return_value=None)),
-]
+def _get_patch_target(base_path, name):
+    return f"{base_path}.api.routes.campaigns.generate.{name}"
+
+_patches = []
+for prefix in [BACKEND_PREFIX, "backend"]:
+    _patches.extend([
+        patch(_get_patch_target(prefix, "generate_campaign_with_langgraph"), _mock_langgraph_module.generate_campaign_with_langgraph),
+        patch(_get_patch_target(prefix, "get_email_service"), _get_email_service),
+        patch(_get_patch_target(prefix, "get_whatsapp_service"), _get_whatsapp_service),
+        patch(_get_patch_target(prefix, "get_webhook_service"), _get_webhook_service),
+        patch(_get_patch_target(prefix, "get_search_service"), _get_search_service),
+        patch(_get_patch_target(prefix, "record_campaign"), AsyncMock(return_value=None)),
+        patch(_get_patch_target(prefix, "record_campaign_node"), AsyncMock(return_value=None)),
+    ])
 
 # Start all patches (save_campaign_run will be patched per-test via fixture)
 for p in _patches:
@@ -101,10 +116,24 @@ for p in _patches:
 # Now import fixtures (after mocks are set up)
 import pytest
 import pytest_asyncio
-from tests.infrastructure.db_isolation import (
-    db_session,
-    isolated_db_engine,
-)
+
+# Handle fixture imports with compatibility
+try:
+    from tests.unit.infrastructure.db_isolation import (
+        db_session,
+        isolated_db_engine,
+    )
+except ImportError:
+    # Fallback: create minimal fixtures
+    @pytest_asyncio.fixture
+    async def db_session():
+        """Minimal db_session fixture - needs proper implementation."""
+        yield None
+    
+    @pytest_asyncio.fixture
+    async def isolated_db_engine():
+        """Minimal isolated_db_engine fixture - needs proper implementation."""
+        yield None
 
 
 @pytest_asyncio.fixture
@@ -112,10 +141,16 @@ async def golden_path_client(db_session):
     """Client with mocked LLM for golden path tests - uses minimal test app."""
     import httpx
     from asgi_lifespan import LifespanManager
-    from tests.infrastructure.test_app import test_app
-    from backend.db.session_unified import get_db_session
-    from backend.services.persistence import save_campaign_run
-    from backend.services.db_models import CampaignRun
+    from tests.unit.infrastructure.app_factory import create_test_app
+    test_app = create_test_app()
+    try:
+        from apps.backend.db.session_app_scoped import get_db_session
+        from apps.backend.services.persistence import save_campaign_run
+        from apps.backend.services.db_models import CampaignRun
+    except ImportError:
+        from backend.db.session_app_scoped import get_db_session
+        from backend.services.persistence import save_campaign_run
+        from backend.services.db_models import CampaignRun
     from datetime import datetime
     
     # REAL save_campaign_run that writes to test database

@@ -1,0 +1,244 @@
+festivals:
+  diwali_2024:
+    name: "Diwali"
+    name_hi: "दीपावली"
+    month: "October-November"
+    date_2024: "2024-11-01"
+    date_2025: "2025-10-21"
+    significance: "Festival of Lights - Victory of good over evil"
+    economic_impact: "very_high"
+    shopping_categories: ["jewelry", "electronics", "clothing", "home_decor", "sweets", "fireworks"]
+    regional_variations:
+      north: "Lakshmi Puja focus, fireworks, sweets"
+      west: "Business new year, Chopda Pujan"
+      south: "Narakasura Vadha story, oil baths"
+      east: "Kali Puja in Bengal, diyas and rangoli"
+    consumer_behavior:
+      spending_multiplier: 3.5
+      advance_purchase_days: 15
+      peak_shopping_period: "2 weeks before"
+      online_preference: 0.6
+    marketing_insights:
+      key_themes: ["prosperity", "family", "new beginnings", "victory of light"]
+      effective_colors: ["gold", "red", "orange", "yellow"]
+      messaging_tone: "auspicious, celebratory, prosperous"
+      discount_strategy: "Early bird 20-30%, last minute 10-15%"
+
+  dhanteras_2024:
+    name: "Dhanteras"
+    name_hi: "धनतेरस"
+    month: "October-November"
+    date_2024: "2024-10-29"
+    date_2025: "2025-10-19"
+    significance: "Wealth and prosperity - Auspicious day for buying gold/metal"
+    economic_impact: "very_high"
+    shopping_categories: ["jewelry", "gold", "silver", "utensils", "electronics"]
+    regional_variations:
+      all: "Universal focus on buying precious metals and new items"
+    consumer_behavior:
+      spending_multiplier: 4.0
+      advance_purchase_days: 3
+      peak_shopping_period: "Day of and day before"
+      online_preference: 0.4
+    marketing_insights:
+      key_themes: ["wealth", "prosperity", "auspicious buying", "new beginnings"]
+      effective_colors: ["gold", "yellow", "orange"]
+      messaging_tone: "auspicious, traditional, prosperous"
+      discount_strategy: "Metal/jewelry specific offers, EMI schemes"
+
+  holi_2025:
+    name: "Holi"
+    name_hi: "होली"
+    month: "March"
+    date_2024: "2024-03-25"
+    date_2025: "2025-03-14"
+    significance: "Festival of Colors - Victory of good, arrival of spring"
+    economic_impact: "medium"
+    shopping_categories: ["colors", "water_guns", "sweets", "clothing", "snacks"]
+    regional_variations:
+      north: "Intense color play, bhang, sweets"
+      west: "Color play, community celebrations"
+      south: "Kamadeva worship, milder celebrations"
+      east: "Dol Purnima in Bengal, cultural programs"
+    consumer_behavior:
+      spending_multiplier: 1.8
+      advance_purchase_days: 3
+      peak_shopping_period: "Week leading up"
+      online_preference: 0.5
+    marketing_insights:
+      key_themes: ["colors", "joy", "spring", "togetherness"]
+      effective_colors: ["all bright colors", "pink", "green", "yellow", "blue"]
+      messaging_tone: "playful, youthful, energetic"
+      discount_strategy: "Bundle offers, festival packs"
+
+  navratri_2024:
+    name: "Navratri"
+    name_hi: "नवरात्रि"
+    month: "September-October"
+    date_2024: "2024-10-03"
+    date_2025: "2025-09-22"
+    significance: "Nine nights of worship - Victory of Durga over Mahishasura"
+    economic_impact: "high"
+    shopping_categories: ["clothing", "jewelry", "fasting_food", "decorations", "dandiya_sticks"]
+    regional_variations:
+      gujarat: "Garba and Dandiya - major social commerce"
+      maharashtra: "Traditional fasting, family gatherings"
+      north: "Ram Lila, fasting, religious observance"
+      south: "Golu display, community visits"
+      east: "Durga Puja preparations begin"
+    consumer_behavior:
+      spending_multiplier: 2.5
+      advance_purchase_days: 7
+      peak_shopping_period: "Week before"
+      online_preference: 0.5
+    marketing_insights:
+      key_themes: ["devotion", "dance", "traditional", "feminine_power"]
+      effective_colors: ["red", "maroon", "orange", "traditional"]
+      messaging_tone: "devotional yet celebratory, traditional"
+      discount_strategy: "Traditional wear focus, daily color themes"
+
+  ganesh_chaturthi_2024:
+    name: "Ganesh Chaturthi"
+    name_hi: "गणेश चतुर्थी"
+    month: "August-September"
+    date_2024: "2024-09-07"
+    date_2025: "2025-08-27"
+    significance: "Birth of Lord Ganesha - Remover of obstacles"
+    economic_impact: "high"
+    shopping_categories: ["idols", "decorations", "sweets", "puja_items", "clothing"]
+    regional_variations:
+      maharashtra: "Grand public celebrations, pandals"
+      south: "Clay idols, family pujas"
+      other: "Home celebrations, modak sweets"
+    consumer_behavior:
+      spending_multiplier: 2.8
+      advance_purchase_days: 5
+      peak_shopping_period: "3 days before"
+      online_preference: 0.4
+    marketing_insights:
+      key_themes: ["new beginnings", "removing obstacles", "prosperity", "eco-friendly"]
+      effective_colors: ["red", "yellow", "green", "gold"]
+      messaging_tone: "auspicious, eco-conscious, family-oriented"
+      discount_strategy: "Eco-friendly idol focus, combo puja packages"
+
+  eid_2025:
+    name: "Eid-ul-Fitr"
+    name_hi: "ईद-उल-फितर"
+    month: "Variable (April 2025)"
+    date_2024: "2024-04-10"
+    date_2025: "2025-03-31"
+    significance: "End of Ramadan - Celebration, feasting, charity"
+    economic_impact: "high"
+    shopping_categories: ["clothing", "sweets", "food", "gifts", "decorations"]
+    regional_variations:
+      north: "Sewaiyan, new clothes, family gatherings"
+      hyderabad: "Haleem season, pearl shopping"
+      kashmir: "Wazwan feast preparations"
+      all: "Charity (Zakat), new clothes tradition"
+    consumer_behavior:
+      spending_multiplier: 2.5
+      advance_purchase_days: 3
+      peak_shopping_period: "Last week of Ramadan"
+      online_preference: 0.5
+    marketing_inights:
+      key_themes: ["celebration", "togetherness", "charity", "new clothes"]
+      effective_colors: ["green", "white", "gold"]
+      messaging_tone: "joyful, inclusive, charitable"
+      discount_strategy: "Last minute shopping focus, family pack deals"
+
+  pongal_2025:
+    name: "Pongal"
+    name_hi: "पोंगल"
+    month: "January"
+    date_2024: "2024-01-15"
+    date_2025: "2025-01-14"
+    significance: "Harvest festival - Thanksgiving to Sun God and nature"
+    economic_impact: "medium"
+    shopping_categories: ["home_appliances", "clothing", "sweets", "decorations", "grocery"]
+    regional_variations:
+      tamil_nadu: "4-day celebration, major festival"
+      andhra: "Sankranti, kite flying, special food"
+      karnataka: "Sankranti, ellu-bella distribution"
+      kerala: "Pongal, cattle decorations"
+    consumer_behavior:
+      spending_multiplier: 2.0
+      advance_purchase_days: 5
+      peak_shopping_period: "Week before"
+      online_preference: 0.4
+    marketing_insights:
+      key_themes: ["harvest", "gratitude", "traditional", "family"]
+      effective_colors: ["yellow", "orange", "red", "earth_tones"]
+      messaging_tone: "traditional, grateful, family-centered"
+      discount_strategy: "Home appliance focus, harvest-themed promotions"
+
+  raksha_bandhan_2024:
+    name: "Raksha Bandhan"
+    name_hi: "रक्षा बंधन"
+    month: "August"
+    date_2024: "2024-08-19"
+    date_2025: "2025-08-09"
+    significance: "Bond between siblings - Protection and love"
+    economic_impact: "medium"
+    shopping_categories: ["rakhis", "sweets", "gifts", "clothing"]
+    regional_variations:
+      north: "Sister ties rakhi, brother gives gifts"
+      west: "Similar traditions, regional variations"
+      all: "Gift exchange, sweet distribution"
+    consumer_behavior:
+      spending_multiplier: 2.0
+      advance_purchase_days: 3
+      peak_shopping_period: "Day before and day of"
+      online_preference: 0.6
+    marketing_insights:
+      key_themes: ["sibling love", "protection", "gifts", "sweet moments"]
+      effective_colors: ["red", "gold", "pink"]
+      messaging_tone: "emotional, nostalgic, loving"
+      discount_strategy: "Gift combo offers, rakhi-sweet bundles"
+
+  karva_chauth_2024:
+    name: "Karva Chauth"
+    name_hi: "करवा चौथ"
+    month: "October-November"
+    date_2024: "2024-10-20"
+    date_2025: "2025-11-10"
+    significance: "Married women fast for husband's long life"
+    economic_impact: "medium"
+    shopping_categories: ["cosmetics", "jewelry", "clothing", "sweets", "decorations"]
+    regional_variations:
+      north: "Major celebration, sargi preparation"
+      other: "Observed in North Indian communities"
+    consumer_behavior:
+      spending_multiplier: 2.5
+      advance_purchase_days: 7
+      peak_shopping_period: "Week before"
+      online_preference: 0.5
+    marketing_insights:
+      key_themes: ["love", "commitment", "beauty", "tradition"]
+      effective_colors: ["red", "maroon", "gold"]
+      messaging_tone: "romantic, traditional, beautiful"
+      discount_strategy: "Cosmetics and jewelry focus, sargi hampers"
+
+  dussehra_2024:
+    name: "Dussehra"
+    name_hi: "दशहरा"
+    month: "October"
+    date_2024: "2024-10-12"
+    date_2025: "2025-10-02"
+    significance: "Victory of Rama over Ravana - Good over evil"
+    economic_impact: "medium"
+    shopping_categories: ["toys", "weapons_replicas", "clothing", "food", "decorations"]
+    regional_variations:
+      north: "Ramlila, Ravana burning"
+      west: "Navratri ends, traditional celebrations"
+      mysore: "Grand Mysore Dasara, royal procession"
+      east: "Durga Puja immersion"
+    consumer_behavior:
+      spending_multiplier: 1.8
+      advance_purchase_days: 2
+      peak_shopping_period: "Day of festival"
+      online_preference: 0.3
+    marketing_insights:
+      key_themes: ["victory", "goodness", "celebration", "traditional"]
+      effective_colors: ["red", "gold", "yellow"]
+      messaging_tone: "victorious, celebratory, traditional"
+      discount_strategy: "Toy and weapon replica focus, event-based"

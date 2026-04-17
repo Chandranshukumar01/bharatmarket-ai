@@ -227,9 +227,13 @@ npm install
 
 # Run locally
 # Terminal 1: Backend (Windows)
+set PYTHONPATH=%CD%\apps
+set TEST_MODE=true
 py -3.12 -m uvicorn backend.api.main:app --reload --port 8000
 
 # For Linux/Mac:
+# export PYTHONPATH=$PWD/apps
+# export TEST_MODE=true
 # uvicorn backend.api.main:app --reload --port 8000
 
 # Terminal 2: Frontend

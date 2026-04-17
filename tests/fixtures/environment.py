@@ -22,6 +22,12 @@ import numpy as np
 # ============================================================================
 
 @pytest.fixture(scope="session")
+def anyio_backend():
+    """Specify asyncio as the default anyio backend."""
+    return "asyncio"
+
+
+@pytest.fixture(scope="session")
 def event_loop_policy():
     """Return WindowsProactorEventLoopPolicy to prevent selector hangs."""
     if sys.platform == "win32":
@@ -29,26 +35,26 @@ def event_loop_policy():
     return asyncio.get_event_loop_policy()
 
 
-@pytest.fixture(scope="function")
-def event_loop():
-    """Create event loop for async tests (function-scoped).
-    
-    WINDOWS FIX: Uses ProactorEventLoop (IOCP) instead of SelectorEventLoop
-    to avoid select.select hangs on leaked sockets/file descriptors.
-    """
-    if sys.platform == "win32":
-        loop = asyncio.ProactorEventLoop()
-    else:
-        loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    yield loop
-    # Clean up any remaining tasks before closing
-    pending = [t for t in asyncio.all_tasks(loop) if not t.done()]
-    for task in pending:
-        task.cancel()
-    if pending:
-        loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
-    loop.close()
+# @pytest.fixture(scope="function")
+# def event_loop():
+#     """Create event loop for async tests (function-scoped).
+#     
+#     WINDOWS FIX: Uses ProactorEventLoop (IOCP) instead of SelectorEventLoop
+#     to avoid select.select hangs on leaked sockets/file descriptors.
+#     """
+#     if sys.platform == "win32":
+#         loop = asyncio.ProactorEventLoop()
+#     else:
+#         loop = asyncio.new_event_loop()
+#     asyncio.set_event_loop(loop)
+#     yield loop
+#     # Clean up any remaining tasks before closing
+#     pending = [t for t in asyncio.all_tasks(loop) if not t.done()]
+#     for task in pending:
+#         task.cancel()
+#     if pending:
+#         loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+#     loop.close()
 
 
 # ============================================================================
@@ -67,9 +73,17 @@ def mock_sentence_transformers_global():
         yield mock_st
 
 
-@pytest.fixture(autouse=True, scope="session")
-def mock_all_sleeps():
-    """Mock all sleep calls globally. Saves ~3 minutes."""
+@pytest.fixture(autouse=True, scope="function")
+def mock_all_sleeps(request):
+    """Mock all sleep calls globally. Saves ~3 minutes.
+    
+    Tests requiring real yielding (like Supervisor) can opt-out by:
+    @pytest.mark.real_sleep
+    """
+    if request.node.get_closest_marker("real_sleep"):
+        yield
+        return
+
     import time as _time
     with patch("asyncio.sleep", new_callable=AsyncMock) as mock_async_sleep, \
          patch("time.sleep", return_value=None) as mock_sync_sleep:
@@ -114,8 +128,15 @@ def _test_environment_reset(monkeypatch):
     mock_client.pipeline.return_value.__exit__ = MagicMock(return_value=False)
     mock_client.pipeline.return_value.execute = AsyncMock(return_value=[])
 
-    monkeypatch.setattr("redis.asyncio.Redis", lambda **kwargs: mock_client, raising=False)
-    monkeypatch.setattr("redis.asyncio.from_url", lambda *a, **kw: mock_client, raising=False)
+    # 2026 FIX: Use MagicMock class instead of lambda so tests can patch attributes like from_url
+    class MockRedis:
+        def __init__(self, *args, **kwargs): pass
+        @classmethod
+        def from_url(cls, *args, **kwargs): return mock_client
+        def __call__(self, *args, **kwargs): return mock_client
+
+    monkeypatch.setattr("redis.asyncio.Redis", MockRedis, raising=False)
+    monkeypatch.setattr("redis.asyncio.from_url", MockRedis.from_url, raising=False)
     
     # Sync Redis mock
     mock_sync_client = MagicMock()
@@ -134,8 +155,14 @@ def _test_environment_reset(monkeypatch):
     mock_sync_client.pipeline.return_value.__exit__ = MagicMock(return_value=False)
     mock_sync_client.pipeline.return_value.execute.return_value = []
     
-    monkeypatch.setattr("redis.Redis", lambda **kwargs: mock_sync_client, raising=False)
-    monkeypatch.setattr("redis.from_url", lambda *a, **kw: mock_sync_client, raising=False)
+    class MockSyncRedis:
+        def __init__(self, *args, **kwargs): pass
+        @classmethod
+        def from_url(cls, *args, **kwargs): return mock_sync_client
+        def __call__(self, *args, **kwargs): return mock_sync_client
+
+    monkeypatch.setattr("redis.Redis", MockSyncRedis, raising=False)
+    monkeypatch.setattr("redis.from_url", MockSyncRedis.from_url, raising=False)
     
     mock_get_redis = MagicMock(return_value=mock_sync_client)
     mock_get_redis.cache_clear = MagicMock()
@@ -166,7 +193,7 @@ def _test_environment_reset(monkeypatch):
     yield mock_client
 
 
-@pytest_asyncio.fixture(autouse=True)
+@pytest.fixture(autouse=True)
 async def _global_analytics_reset():
     """Reset analytics store state before each test."""
     try:
@@ -204,16 +231,16 @@ def fake_infrastructure_layer(monkeypatch):
         mock_get_redis_client,
         raising=False
     )
-    monkeypatch.setattr(
-        "redis.asyncio.Redis",
-        lambda **kwargs: fake_redis,
-        raising=False
-    )
-    monkeypatch.setattr(
-        "redis.asyncio.from_url",
-        lambda *a, **kw: fake_redis,
-        raising=False
-    )
+    
+    # 2026 FIX: Use the same MockRedis class pattern for consistency and patchability
+    class MockRedis:
+        def __init__(self, *args, **kwargs): pass
+        @classmethod
+        def from_url(cls, *args, **kwargs): return fake_redis
+        def __call__(self, *args, **kwargs): return fake_redis
+
+    monkeypatch.setattr("redis.asyncio.Redis", MockRedis, raising=False)
+    monkeypatch.setattr("redis.asyncio.from_url", MockRedis.from_url, raising=False)
     
     monkeypatch.setattr(
         "chromadb.HttpClient",
@@ -458,8 +485,32 @@ def mock_pdf_generation(monkeypatch):
 # Cache Reset
 # ============================================================================
 
-@pytest_asyncio.fixture(autouse=True)
-async def reset_caching_infrastructure():
+@pytest.fixture(autouse=True)
+async def clean_cache():
+    """Alias for reset_caching_infrastructure to meet protocol standards."""
+    import asyncio
+    
+    # Pre-test cleanup
+    try:
+        from backend.services.prediction_cache import semantic_prediction_cache
+        if hasattr(semantic_prediction_cache, "clear"):
+            semantic_prediction_cache.clear()
+    except Exception:
+        pass
+        
+    yield
+    
+    # Post-test cleanup
+    try:
+        from backend.services.prediction_cache import semantic_prediction_cache
+        if hasattr(semantic_prediction_cache, "clear"):
+            semantic_prediction_cache.clear()
+    except Exception:
+        pass
+
+
+@pytest.fixture(autouse=True)
+async def reset_caching_infrastructure(clean_cache):
     """Hard reset all caching layers with async safety."""
     import asyncio
 

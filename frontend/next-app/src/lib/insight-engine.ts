@@ -457,6 +457,11 @@ class InsightEngine {
     return insights;
   }
 
+  private average(numbers: number[]): number {
+    if (numbers.length === 0) return 0;
+    return numbers.reduce((sum, val) => sum + val, 0) / numbers.length;
+  }
+
   private groupBy<T>(array: T[], key: keyof T): Record<string, T[]> {
     return array.reduce((groups, item) => {
       const groupKey = String(item[key]);

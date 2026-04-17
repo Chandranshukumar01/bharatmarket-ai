@@ -14,3 +14,9 @@ skip_empty = true
 [paths]
 source =
     backend/
+
+[html]
+show_contexts = true
+directory = tests/unit/coverage_html_context
+
+title = BharatMarket AI - Per-Test Coverage Report

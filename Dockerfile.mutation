@@ -1,0 +1,33 @@
+# Mutation Testing Dockerfile
+# Runs mutmut on Linux since it doesn't support Windows natively
+
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Install git and build dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    gcc \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Install mutmut and pytest plugins
+RUN pip install --no-cache-dir mutmut pytest-xdist pytest-timeout pytest-random-order pytest-cov
+
+# Copy application code
+COPY backend/ ./backend/
+COPY tests/ ./tests/
+COPY pytest.ini .
+COPY setup.cfg .
+
+# Set Python path explicitly
+ENV PYTHONPATH=/app
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Default command: run mutation tests on validators
+CMD ["mutmut", "run", "--paths-to-mutate=backend/domain/validators.py", "--runner=python -m pytest tests/unit/test_validators_industrial.py -x --timeout=60"]

@@ -1,0 +1,43 @@
+{
+  "policy_name": "Ultra-Conservative Test Merge Policy",
+  "version": "v4.1",
+  "effective_date": "2026-04-17",
+  "mode": "ULTRA_CONSERVATIVE",
+  "rules": {
+    "SAFE_MERGE": {
+      "allowed": true,
+      "requires": ["v4.1_intent_score >= 80", "v5_execution_pass", "assertion_count_maintained"],
+      "action": "ARCHIVE_DUPLICATE_KEEP_CANONICAL"
+    },
+    "MERGE_WITH_REVIEW": {
+      "allowed": false,
+      "override_requires": "human_supervisor_approval",
+      "default_action": "KEEP_BOTH"
+    },
+    "KEEP_BOTH": {
+      "allowed": true,
+      "default_action": "PRESERVE_BOTH_FILES"
+    }
+  },
+  "statistics": {
+    "total_pilots": 3,
+    "safe_merge_rate": 0.33,
+    "keep_both_rate": 0.67,
+    "files_archived": 4,
+    "files_preserved": 2
+  },
+  "pipeline_status": {
+    "v1_structural": "ACTIVE",
+    "v2_heuristic": "ACTIVE",
+    "v3_semantic": "ACTIVE",
+    "v4_behavior": "ACTIVE",
+    "v4.1_intent": "ACTIVE",
+    "v5_execution": "ACTIVE"
+  },
+  "next_steps": [
+    "Individual file review only (no batch Tier 2)",
+    "Process remaining candidates one-by-one",
+    "Log all decisions to memory/test-recovery.md"
+  ],
+  "warning": "This system prioritizes coverage preservation over file count reduction. DO NOT bulk merge."
+}

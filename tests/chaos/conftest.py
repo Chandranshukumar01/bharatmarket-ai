@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 # Reuse infrastructure fixtures
-from tests.infrastructure.db_isolation import db_session, isolated_db_engine
+from tests.unit.infrastructure.db_isolation import db_session, isolated_db_engine
 from tests.e2e.golden_paths.conftest import golden_path_client
 
 

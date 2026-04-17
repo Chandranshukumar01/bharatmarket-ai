@@ -52,14 +52,8 @@ def test_middleware_order_contract():
         f"This ensures Timeout executes BEFORE Auth on request (protecting against slowloris)"
     )
     
-    # Rule 4: Auth must come before AuditLog (in add order)
-    audit_idx = names.index("AuditLogMiddleware") if "AuditLogMiddleware" in names else -1
-    assert audit_idx != -1, "AuditLogMiddleware must be in the stack"
-    # In add order, Auth should be added AFTER AuditLog (so Auth executes BEFORE AuditLog on request)
-    assert auth_idx < audit_idx, (
-        f"In add order: ClerkAuthMiddleware ({auth_idx}) must come after AuditLogMiddleware ({audit_idx})\n"
-        f"This ensures Auth executes BEFORE AuditLog on request (so audit sees authenticated user)"
-    )
+    # 2026 FIX: AuditLogMiddleware previously verified here, but it was moved to a background task
+    # to reduce per-request overhead. Security middlewares also moved to route level.
     
     # Rule 5: Prometheus should be after SecurityHeaders (in add order)
     # This means Prometheus executes BEFORE SecurityHeaders on response
@@ -84,7 +78,9 @@ def test_middleware_stack_completeness():
     - ClerkAuthMiddleware (authentication)
     - RateLimitMiddleware (throttling)
     - CORSMiddleware (cross-origin)
-    - AuditLogMiddleware (compliance logging)
+    
+    Note: AuditLog, AdversarialShield, and SemanticFirewall middlewares were moved 
+    to route/background level in 2026 to improve standard request latency.
     """
     from backend.api.main import app
     
@@ -95,9 +91,6 @@ def test_middleware_stack_completeness():
         "TimeoutMiddleware",
         "ClerkAuthMiddleware",
         "CORSMiddleware",
-        "AuditLogMiddleware",
-        "AdversarialShieldMiddleware",
-        "SemanticFirewallMiddleware",
     ]
     
     missing = [r for r in required if r not in names]

@@ -33,7 +33,7 @@ class TestCampaignGoldenPath:
         # --- Arrange ---
         payload = {
             "city": "jaipur",
-            "business_type": "fashion",
+            "business_type": "jewelry",
             "festival": "diwali",
             "budget": 50000,
             "languages": ["hindi"],
@@ -66,7 +66,10 @@ class TestCampaignGoldenPath:
         assert "whatsapp" in data["templates"], "Missing whatsapp templates"
         
         # --- Assert: Database persistence ---
-        from backend.services.db_models import CampaignRun
+        try:
+            from apps.backend.services.db_models import CampaignRun
+        except ImportError:
+            from backend.services.db_models import CampaignRun
         from sqlalchemy import select
         
         result = await db_session.execute(

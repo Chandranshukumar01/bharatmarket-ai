@@ -13,8 +13,12 @@ def test_api_health_basic():
     assert response.json().get("status") in ["healthy", "degraded", "unhealthy"]
 
 def test_imports_basic():
-    """Ensure no module-level syntax or circular import issues."""
-    import backend.services.campaign_critic
-    import backend.services.auto_optimizer
-    import backend.utils.async_singleflight
-    assert True
+    """Ensure critical modules import and have expected exports."""
+    from backend.services.campaign_critic import CampaignCritic
+    from backend.services.auto_optimizer import AutoOptimizer
+    from backend.utils.async_singleflight import AsyncSingleflight
+    
+    # Verify key classes are importable and callable
+    assert callable(CampaignCritic)
+    assert callable(AutoOptimizer)
+    assert callable(AsyncSingleflight)

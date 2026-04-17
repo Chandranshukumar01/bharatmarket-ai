@@ -1,0 +1,384 @@
+# =============================================================================
+# Industrial-Grade Risk-Based Test Pipeline
+# =============================================================================
+# Purpose: Production confidence through risk validation, not coverage theater
+# Strategy: 50 critical tests > 444 shim tests
+#
+# Stages:
+#   PR:     unit + domain + contract (fast, 2-3 min)
+#   Merge:  integration + slo + observability (medium, 5-7 min)
+#   Nightly: failure + validation + chaos (slow, 15-20 min)
+#   Weekly: e2e + full regression (very slow, 30-60 min)
+# =============================================================================
+
+name: Industrial Test Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 0 * * *'   # Nightly at midnight
+    - cron: '0 0 * * 0'   # Weekly on Sunday
+
+concurrency:
+  group: industrial-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+  checks: write
+
+jobs:
+  # ============================================================================
+  # STAGE 1: PR Gate (Fast Feedback - 2-3 min)
+  # Unit + Domain + Contract tests
+  # These prove business logic works
+  # ============================================================================
+  pr-gate:
+    name: "🚀 PR Gate: Unit + Domain + Contract"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event_name == 'pull_request'
+    
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+      
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      
+      - name: Install dependencies
+        run: |
+          pip install -r requirements/test.txt
+          pip install -e .
+      
+      # 🎯 Run ONLY the tests that prove business logic works
+      - name: Run Unit Tests (Pure Logic)
+        run: |
+          pytest tests/unit/ \
+                 -m "unit and not slow" \
+                 --tb=short \
+                 -q \
+                 --maxfail=3
+      
+      - name: Run Domain Tests (Business Logic)
+        run: |
+          pytest tests/domain/ \
+                 -m "domain and not slow" \
+                 --tb=short \
+                 -q \
+                 --maxfail=3
+      
+      - name: Run Contract Tests (Schema Validation)
+        run: |
+          pytest tests/contracts/ \
+                 -m "contract" \
+                 --tb=short \
+                 -q \
+                 --maxfail=3
+      
+      - name: Summary
+        run: |
+          echo "✅ PR Gate Passed: Business logic validated"
+          echo "🎯 Tests: Unit + Domain + Contract"
+          echo "⏱️  Target: <3 minutes"
+
+  # ============================================================================
+  # STAGE 2: Merge Gate (Integration + SLO - 5-7 min)
+  # Integration + SLO enforcement + Observability
+  # These prove system meets production requirements
+  # ============================================================================
+  merge-gate:
+    name: "🔒 Merge Gate: Integration + SLO + Observability"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name == 'push'
+    needs: []  # Can run parallel to other jobs
+    
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+      
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      
+      - name: Install dependencies
+        run: |
+          pip install -r requirements/test.txt
+          pip install -e .
+      
+      # 🔗 Integration tests - prove system components work together
+      - name: Run Integration Tests
+        run: |
+          pytest tests/integration/ \
+                 -m "integration" \
+                 --tb=short \
+                 -v \
+                 --maxfail=2
+      
+      # 🎯 SLO Enforcement - FAIL BUILD if SLO violated
+      - name: SLO Enforcement (🚨 Blocks Deployment)
+        run: |
+          echo "Running SLO enforcement tests..."
+          echo "🚨 These tests will FAIL the build if SLO violated"
+          
+          pytest tests/observability/test_slo_enforcement.py \
+                 -m "slo or critical" \
+                 --tb=long \
+                 -v
+        
+        # 🚨 CRITICAL: This step failing blocks deployment
+        continue-on-error: false
+      
+      # 📊 Observability assertions
+      - name: Observability Tests
+        run: |
+          pytest tests/observability/ \
+                 -m "observability" \
+                 --tb=short \
+                 -v
+      
+      - name: Summary
+        run: |
+          echo "✅ Merge Gate Passed: System ready for production"
+          echo "🎯 Tests: Integration + SLO + Observability"
+          echo "🚨 SLO enforcement: ACTIVE"
+          echo "⏱️  Target: <7 minutes"
+
+  # ============================================================================
+  # STAGE 3: Nightly Validation (Failure + Drift - 15-20 min)
+  # Failure modes + Drift detection + Chaos
+  # These prove system survives failure
+  # ============================================================================
+  nightly-validation:
+    name: "🌙 Nightly: Failure + Validation + Chaos"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.event.schedule == '0 0 * * *'
+    
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+      
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      
+      - name: Install dependencies
+        run: |
+          pip install -r requirements/test.txt
+          pip install -e .
+      
+      # 💥 Failure mode tests - prove system survives
+      - name: Failure Mode Tests
+        run: |
+          echo "Testing failure scenarios..."
+          echo "💥 DB failures, Redis failures, AI timeouts"
+          
+          pytest tests/failure/ \
+                 -m "failure" \
+                 --tb=long \
+                 -v \
+                 --durations=10
+      
+      # 📊 Drift detection - prove model quality maintained
+      - name: Drift Detection Tests
+        run: |
+          echo "Running drift detection..."
+          echo "📊 Prediction accuracy, embedding quality, data freshness"
+          
+          pytest tests/validation/ \
+                 -m "validation" \
+                 --tb=long \
+                 -v
+      
+      # 🎲 Chaos tests - random failure injection
+      - name: Chaos Tests
+        run: |
+          echo "Running chaos tests..."
+          echo "🎲 Random failures, network partitions, resource exhaustion"
+          
+          pytest tests/ -m "chaos" \
+                 --tb=long \
+                 -v \
+                 || echo "⚠️ Chaos tests may reveal issues"
+      
+      - name: Summary
+        run: |
+          echo "✅ Nightly Validation Complete"
+          echo "💥 Failure scenarios tested"
+          echo "📊 Drift detection validated"
+          echo "🎲 Chaos engineering complete"
+
+  # ============================================================================
+  # STAGE 4: Weekly E2E (Full Regression - 30-60 min)
+  # End-to-end tests + Full regression
+  # These prove critical business flows work
+  # ============================================================================
+  weekly-e2e:
+    name: "📅 Weekly: E2E + Full Regression"
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: github.event.schedule == '0 0 * * 0'
+    
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+      
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      
+      - name: Install dependencies
+        run: |
+          pip install -r requirements/test.txt
+          pip install -e .
+      
+      # 🎯 E2E tests - critical business flows
+      - name: E2E Tests
+        run: |
+          echo "Running E2E tests..."
+          
+          pytest tests/e2e/ \
+                 -m "e2e" \
+                 --tb=long \
+                 -v \
+                 --durations=5
+      
+      # 🎭 Business scenario tests
+      - name: Business Scenario Tests
+        run: |
+          echo "Running business scenarios..."
+          echo "🎭 Festival spikes, new cities, budget constraints"
+          
+          pytest tests/scenarios/ \
+                 -m "scenario" \
+                 --tb=long \
+                 -v
+      
+      # 📊 Full test suite
+      - name: Full Regression
+        run: |
+          echo "Running full test suite..."
+          
+          pytest tests/ \
+                 --ignore=tests/archived \
+                 -m "not flaky" \
+                 --tb=short \
+                 -q
+      
+      - name: Summary
+        run: |
+          echo "✅ Weekly E2E Complete"
+          echo "🎯 All critical flows validated"
+          echo "📊 Full regression passed"
+
+  # ============================================================================
+  # NOTIFICATIONS
+  # ============================================================================
+  notify-slack:
+    name: Notify Slack
+    needs: [pr-gate, merge-gate]
+    if: always() && (failure() || cancelled())
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Notify on Failure
+        run: |
+          echo "🚨 TEST FAILURE - Check logs"
+          echo "PR Gate: ${{ needs.pr-gate.result }}"
+          echo "Merge Gate: ${{ needs.merge-gate.result }}"
+          # In production: post to Slack/Teams

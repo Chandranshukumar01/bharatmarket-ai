@@ -23,6 +23,7 @@ pytest_plugins = [
     "tests.fixtures.mocks",
     "tests.fixtures.di_container",
     "tests.fixtures.http_client",
+    "tests.fixtures.memory_store",
 ]
 
 # Core test configuration (minimal)

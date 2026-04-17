@@ -1,0 +1,2334 @@
+﻿{
+    "modules":  [
+                    {
+                        "module":  "test_adapter",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/test_adapter",
+                        "test_file":  "tests/unit/test_adapter.py"
+                    },
+                    {
+                        "module":  "test_attribution",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/test_attribution",
+                        "test_file":  "tests/unit/test_attribution.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/test_analytics_routes",
+                        "test_file":  "tests/unit/api/test_analytics_routes.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/test_campaign_stream_unit",
+                        "test_file":  "tests/unit/api/test_campaign_stream_unit.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/test_competitive",
+                        "test_file":  "tests/unit/api/test_competitive.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/test_dependencies",
+                        "test_file":  "tests/unit/api/test_dependencies.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/test_lifespan",
+                        "test_file":  "tests/unit/api/test_lifespan.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/test_main",
+                        "test_file":  "tests/unit/api/test_main.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/test_main_exec",
+                        "test_file":  "tests/unit/api/test_main_exec.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/test_metrics_auth",
+                        "test_file":  "tests/unit/api/test_metrics_auth.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/test_middleware",
+                        "test_file":  "tests/unit/api/test_middleware.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/test_middleware_cache_control",
+                        "test_file":  "tests/unit/api/test_middleware_cache_control.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/test_privacy_routes",
+                        "test_file":  "tests/unit/api/test_privacy_routes.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/test_prompt_analytics",
+                        "test_file":  "tests/unit/api/test_prompt_analytics.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/test_search_routes",
+                        "test_file":  "tests/unit/api/test_search_routes.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/test_versioning",
+                        "test_file":  "tests/unit/api/test_versioning.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/middleware/test_auth_middleware",
+                        "test_file":  "tests/unit/api/middleware/test_auth_middleware.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/middleware/test_middleware_backfill",
+                        "test_file":  "tests/unit/api/middleware/test_middleware_backfill.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/middleware/test_security",
+                        "test_file":  "tests/unit/api/middleware/test_security.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/middleware/test_security_extended",
+                        "test_file":  "tests/unit/api/middleware/test_security_extended.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/routes/test_analytics",
+                        "test_file":  "tests/unit/api/routes/test_analytics.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/routes/test_api_privacy",
+                        "test_file":  "tests/unit/api/routes/test_api_privacy.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/routes/test_campaigns_generate",
+                        "test_file":  "tests/unit/api/routes/test_campaigns_generate.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/routes/test_campaign_stream_manager",
+                        "test_file":  "tests/unit/api/routes/test_campaign_stream_manager.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/routes/test_forecasting",
+                        "test_file":  "tests/unit/api/routes/test_forecasting.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/routes/test_optimization",
+                        "test_file":  "tests/unit/api/routes/test_optimization.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/routes/test_predictions",
+                        "test_file":  "tests/unit/api/routes/test_predictions.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/routes/test_security_isolation",
+                        "test_file":  "tests/unit/api/routes/test_security_isolation.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/routes/test_segments",
+                        "test_file":  "tests/unit/api/routes/test_segments.py"
+                    },
+                    {
+                        "module":  "api",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/api/routes/test_webhooks",
+                        "test_file":  "tests/unit/api/routes/test_webhooks.py"
+                    },
+                    {
+                        "module":  "campaign",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/campaign/test_optimizer",
+                        "test_file":  "tests/unit/campaign/test_optimizer.py"
+                    },
+                    {
+                        "module":  "core",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/core/test_common_utils",
+                        "test_file":  "tests/unit/core/test_common_utils.py"
+                    },
+                    {
+                        "module":  "core",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/core/test_config_loader",
+                        "test_file":  "tests/unit/core/test_config_loader.py"
+                    },
+                    {
+                        "module":  "core",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/core/test_settings",
+                        "test_file":  "tests/unit/core/test_settings.py"
+                    },
+                    {
+                        "module":  "core",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/core/test_timeout",
+                        "test_file":  "tests/unit/core/test_timeout.py"
+                    },
+                    {
+                        "module":  "core",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/core/test_validation",
+                        "test_file":  "tests/unit/core/test_validation.py"
+                    },
+                    {
+                        "module":  "core",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/core/test_versioning",
+                        "test_file":  "tests/unit/core/test_versioning.py"
+                    },
+                    {
+                        "module":  "core",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/core/cache/test_manager",
+                        "test_file":  "tests/unit/core/cache/test_manager.py"
+                    },
+                    {
+                        "module":  "core",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/core/cache/test_prediction",
+                        "test_file":  "tests/unit/core/cache/test_prediction.py"
+                    },
+                    {
+                        "module":  "core",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/core/common/test_batch_processor_critical",
+                        "test_file":  "tests/unit/core/common/test_batch_processor_critical.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_attribution",
+                        "test_file":  "tests/unit/domain/test_attribution.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_auto_optimizer_unit",
+                        "test_file":  "tests/unit/domain/test_auto_optimizer_unit.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_background_tasks_extended",
+                        "test_file":  "tests/unit/domain/test_background_tasks_extended.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_background_tasks_unit",
+                        "test_file":  "tests/unit/domain/test_background_tasks_unit.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_budget_manager",
+                        "test_file":  "tests/unit/domain/test_budget_manager.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_campaign_generation",
+                        "test_file":  "tests/unit/domain/test_campaign_generation.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_campaign_optimizer_real",
+                        "test_file":  "tests/unit/domain/test_campaign_optimizer_real.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_chroma_store_async",
+                        "test_file":  "tests/unit/domain/test_chroma_store_async.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_circuit_breaker",
+                        "test_file":  "tests/unit/domain/test_circuit_breaker.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_competitive_analytics",
+                        "test_file":  "tests/unit/domain/test_competitive_analytics.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_competitive_intelligence_extended",
+                        "test_file":  "tests/unit/domain/test_competitive_intelligence_extended.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_data_principal_rights_unit",
+                        "test_file":  "tests/unit/domain/test_data_principal_rights_unit.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_domain_ab_testing",
+                        "test_file":  "tests/unit/domain/test_domain_ab_testing.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_domain_background_tasks",
+                        "test_file":  "tests/unit/domain/test_domain_background_tasks.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_domain_sqlite_pool",
+                        "test_file":  "tests/unit/domain/test_domain_sqlite_pool.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_domain_workflows",
+                        "test_file":  "tests/unit/domain/test_domain_workflows.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_drift_monitor",
+                        "test_file":  "tests/unit/domain/test_drift_monitor.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_embeddings",
+                        "test_file":  "tests/unit/domain/test_embeddings.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_graph_attribution",
+                        "test_file":  "tests/unit/domain/test_graph_attribution.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_hallucination",
+                        "test_file":  "tests/unit/domain/test_hallucination.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_idempotency_extended",
+                        "test_file":  "tests/unit/domain/test_idempotency_extended.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_indian_validators",
+                        "test_file":  "tests/unit/domain/test_indian_validators.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_input_validation_critical",
+                        "test_file":  "tests/unit/domain/test_input_validation_critical.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_lineage_tracker_unit",
+                        "test_file":  "tests/unit/domain/test_lineage_tracker_unit.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_ltv_service",
+                        "test_file":  "tests/unit/domain/test_ltv_service.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_market_calibration",
+                        "test_file":  "tests/unit/domain/test_market_calibration.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_memory_store",
+                        "test_file":  "tests/unit/domain/test_memory_store.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_orchestrator",
+                        "test_file":  "tests/unit/domain/test_orchestrator.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_order",
+                        "test_file":  "tests/unit/domain/test_order.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_performance_monitor",
+                        "test_file":  "tests/unit/domain/test_performance_monitor.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_persistence",
+                        "test_file":  "tests/unit/domain/test_persistence.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_prediction_service_comprehensive",
+                        "test_file":  "tests/unit/domain/test_prediction_service_comprehensive.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_prediction_service_edge_cases",
+                        "test_file":  "tests/unit/domain/test_prediction_service_edge_cases.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_pricing_engine",
+                        "test_file":  "tests/unit/domain/test_pricing_engine.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_privacy_idempotency",
+                        "test_file":  "tests/unit/domain/test_privacy_idempotency.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_prompt_optimizer_logic",
+                        "test_file":  "tests/unit/domain/test_prompt_optimizer_logic.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_segmentation",
+                        "test_file":  "tests/unit/domain/test_segmentation.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_semantic_cache",
+                        "test_file":  "tests/unit/domain/test_semantic_cache.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_service",
+                        "test_file":  "tests/unit/domain/test_service.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_store",
+                        "test_file":  "tests/unit/domain/test_store.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_store_critical",
+                        "test_file":  "tests/unit/domain/test_store_critical.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_validators",
+                        "test_file":  "tests/unit/domain/test_validators.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/test_vector_store_critical",
+                        "test_file":  "tests/unit/domain/test_vector_store_critical.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/ai/test_ai_governance_unit",
+                        "test_file":  "tests/unit/domain/ai/test_ai_governance_unit.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/ai/test_llm",
+                        "test_file":  "tests/unit/domain/ai/test_llm.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/ai/test_llm_critical",
+                        "test_file":  "tests/unit/domain/ai/test_llm_critical.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/auth/test_auth_security",
+                        "test_file":  "tests/unit/domain/auth/test_auth_security.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/campaign/test_ab_testing",
+                        "test_file":  "tests/unit/domain/campaign/test_ab_testing.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/campaign/test_analyzer",
+                        "test_file":  "tests/unit/domain/campaign/test_analyzer.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/campaign/test_budget",
+                        "test_file":  "tests/unit/domain/campaign/test_budget.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/campaign/test_finalizer",
+                        "test_file":  "tests/unit/domain/campaign/test_finalizer.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/campaign/test_generator",
+                        "test_file":  "tests/unit/domain/campaign/test_generator.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/campaign/test_logic",
+                        "test_file":  "tests/unit/domain/campaign/test_logic.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/campaign/test_segmentation",
+                        "test_file":  "tests/unit/domain/campaign/test_segmentation.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/common/test_background_tasks",
+                        "test_file":  "tests/unit/domain/common/test_background_tasks.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/common/test_background_tasks_unit",
+                        "test_file":  "tests/unit/domain/common/test_background_tasks_unit.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/prediction/test_orchestrator",
+                        "test_file":  "tests/unit/domain/prediction/test_orchestrator.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/prediction/test_service",
+                        "test_file":  "tests/unit/domain/prediction/test_service.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/privacy/test_consent",
+                        "test_file":  "tests/unit/domain/privacy/test_consent.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/privacy/test_data_protection",
+                        "test_file":  "tests/unit/domain/privacy/test_data_protection.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/privacy/test_idempotency",
+                        "test_file":  "tests/unit/domain/privacy/test_idempotency.py"
+                    },
+                    {
+                        "module":  "domain",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/domain/quality/test_evaluation",
+                        "test_file":  "tests/unit/domain/quality/test_evaluation.py"
+                    },
+                    {
+                        "module":  "infrastructure",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/infrastructure/test_cache_manager",
+                        "test_file":  "tests/unit/infrastructure/test_cache_manager.py"
+                    },
+                    {
+                        "module":  "infrastructure",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/infrastructure/test_chroma",
+                        "test_file":  "tests/unit/infrastructure/test_chroma.py"
+                    },
+                    {
+                        "module":  "infrastructure",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/infrastructure/test_embeddings",
+                        "test_file":  "tests/unit/infrastructure/test_embeddings.py"
+                    },
+                    {
+                        "module":  "infrastructure",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/infrastructure/test_infra_circuit_breaker",
+                        "test_file":  "tests/unit/infrastructure/test_infra_circuit_breaker.py"
+                    },
+                    {
+                        "module":  "infrastructure",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/infrastructure/test_redis_client",
+                        "test_file":  "tests/unit/infrastructure/test_redis_client.py"
+                    },
+                    {
+                        "module":  "infrastructure",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/infrastructure/test_redis_instrumented",
+                        "test_file":  "tests/unit/infrastructure/test_redis_instrumented.py"
+                    },
+                    {
+                        "module":  "middleware",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/middleware/test_core",
+                        "test_file":  "tests/unit/middleware/test_core.py"
+                    },
+                    {
+                        "module":  "models",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/models/test_schemas",
+                        "test_file":  "tests/unit/models/test_schemas.py"
+                    },
+                    {
+                        "module":  "models",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/models/campaign/nodes/test_generator_critical",
+                        "test_file":  "tests/unit/models/campaign/nodes/test_generator_critical.py"
+                    },
+                    {
+                        "module":  "observability",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/observability/test_anomaly",
+                        "test_file":  "tests/unit/observability/test_anomaly.py"
+                    },
+                    {
+                        "module":  "observability",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/observability/test_drift",
+                        "test_file":  "tests/unit/observability/test_drift.py"
+                    },
+                    {
+                        "module":  "observability",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/observability/test_slo",
+                        "test_file":  "tests/unit/observability/test_slo.py"
+                    },
+                    {
+                        "module":  "observability",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/observability/test_system_metrics",
+                        "test_file":  "tests/unit/observability/test_system_metrics.py"
+                    },
+                    {
+                        "module":  "quality_control",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/quality_control/test_control_plane",
+                        "test_file":  "tests/unit/quality_control/test_control_plane.py"
+                    },
+                    {
+                        "module":  "quality_control",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/quality_control/test_deployment_critical",
+                        "test_file":  "tests/unit/quality_control/test_deployment_critical.py"
+                    },
+                    {
+                        "module":  "quality_control",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/quality_control/test_integration",
+                        "test_file":  "tests/unit/quality_control/test_integration.py"
+                    },
+                    {
+                        "module":  "quality_control",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/quality_control/test_quality_metrics",
+                        "test_file":  "tests/unit/quality_control/test_quality_metrics.py"
+                    },
+                    {
+                        "module":  "quality_control",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/quality_control/policies/test_init",
+                        "test_file":  "tests/unit/quality_control/policies/test_init.py"
+                    },
+                    {
+                        "module":  "security",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/security/test_core",
+                        "test_file":  "tests/unit/security/test_core.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_batch_processor_unit",
+                        "test_file":  "tests/unit/services/test_batch_processor_unit.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_breach_notification_unit",
+                        "test_file":  "tests/unit/services/test_breach_notification_unit.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_email_service",
+                        "test_file":  "tests/unit/services/test_email_service.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_forecast_accuracy_tracker_unit",
+                        "test_file":  "tests/unit/services/test_forecast_accuracy_tracker_unit.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_gemini_service_unit",
+                        "test_file":  "tests/unit/services/test_gemini_service_unit.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_hallucination_detector_unit",
+                        "test_file":  "tests/unit/services/test_hallucination_detector_unit.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_llm_cost_tracker_unit",
+                        "test_file":  "tests/unit/services/test_llm_cost_tracker_unit.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_llm_guardrails_critical",
+                        "test_file":  "tests/unit/services/test_llm_guardrails_critical.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_order_service",
+                        "test_file":  "tests/unit/services/test_order_service.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_prompt_optimizer_service",
+                        "test_file":  "tests/unit/services/test_prompt_optimizer_service.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_search_service",
+                        "test_file":  "tests/unit/services/test_search_service.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_secrets_manager_unit",
+                        "test_file":  "tests/unit/services/test_secrets_manager_unit.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_segmentation_service",
+                        "test_file":  "tests/unit/services/test_segmentation_service.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_service_ab_testing",
+                        "test_file":  "tests/unit/services/test_service_ab_testing.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_service_drift_monitor",
+                        "test_file":  "tests/unit/services/test_service_drift_monitor.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_service_performance_monitor",
+                        "test_file":  "tests/unit/services/test_service_performance_monitor.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_service_prompt_optimizer",
+                        "test_file":  "tests/unit/services/test_service_prompt_optimizer.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_service_sqlite_pool",
+                        "test_file":  "tests/unit/services/test_service_sqlite_pool.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_slo_definitions_unit",
+                        "test_file":  "tests/unit/services/test_slo_definitions_unit.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_timegpt_service",
+                        "test_file":  "tests/unit/services/test_timegpt_service.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_vector_store",
+                        "test_file":  "tests/unit/services/test_vector_store.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/test_whatsapp_service",
+                        "test_file":  "tests/unit/services/test_whatsapp_service.py"
+                    },
+                    {
+                        "module":  "services",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/services/vector_store/test_factory",
+                        "test_file":  "tests/unit/services/vector_store/test_factory.py"
+                    },
+                    {
+                        "module":  "stress",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/stress/test_adversarial_stress",
+                        "test_file":  "tests/unit/stress/test_adversarial_stress.py"
+                    },
+                    {
+                        "module":  "stress",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/stress/test_concurrency_stress",
+                        "test_file":  "tests/unit/stress/test_concurrency_stress.py"
+                    },
+                    {
+                        "module":  "system_layer",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/system_layer/test_api_boundary",
+                        "test_file":  "tests/unit/system_layer/test_api_boundary.py"
+                    },
+                    {
+                        "module":  "system_layer",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/system_layer/test_app_metrics",
+                        "test_file":  "tests/unit/system_layer/test_app_metrics.py"
+                    },
+                    {
+                        "module":  "system_layer",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/system_layer/test_backend_persistence",
+                        "test_file":  "tests/unit/system_layer/test_backend_persistence.py"
+                    },
+                    {
+                        "module":  "system_layer",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/system_layer/test_cache_tiers",
+                        "test_file":  "tests/unit/system_layer/test_cache_tiers.py"
+                    },
+                    {
+                        "module":  "system_layer",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/system_layer/test_campaign_generate_coverage",
+                        "test_file":  "tests/unit/system_layer/test_campaign_generate_coverage.py"
+                    },
+                    {
+                        "module":  "system_layer",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/system_layer/test_competitive_intelligence",
+                        "test_file":  "tests/unit/system_layer/test_competitive_intelligence.py"
+                    },
+                    {
+                        "module":  "system_layer",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/system_layer/test_health",
+                        "test_file":  "tests/unit/system_layer/test_health.py"
+                    },
+                    {
+                        "module":  "system_layer",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/system_layer/test_persistence_comprehensive",
+                        "test_file":  "tests/unit/system_layer/test_persistence_comprehensive.py"
+                    },
+                    {
+                        "module":  "system_layer",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/system_layer/test_prediction_service",
+                        "test_file":  "tests/unit/system_layer/test_prediction_service.py"
+                    },
+                    {
+                        "module":  "system_layer",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/system_layer/test_self_healing_extra",
+                        "test_file":  "tests/unit/system_layer/test_self_healing_extra.py"
+                    },
+                    {
+                        "module":  "system_layer",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/system_layer/campaign/test_generator",
+                        "test_file":  "tests/unit/system_layer/campaign/test_generator.py"
+                    },
+                    {
+                        "module":  "utils",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/utils/test_async_singleflight",
+                        "test_file":  "tests/unit/utils/test_async_singleflight.py"
+                    },
+                    {
+                        "module":  "utils",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/utils/test_event_loop_monitor",
+                        "test_file":  "tests/unit/utils/test_event_loop_monitor.py"
+                    },
+                    {
+                        "module":  "utils",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/utils/test_supervisor",
+                        "test_file":  "tests/unit/utils/test_supervisor.py"
+                    },
+                    {
+                        "module":  "utils",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/utils/test_supervisor_critical",
+                        "test_file":  "tests/unit/utils/test_supervisor_critical.py"
+                    },
+                    {
+                        "module":  "utils",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/utils/test_task_manager",
+                        "test_file":  "tests/unit/utils/test_task_manager.py"
+                    },
+                    {
+                        "module":  "utils",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/utils/test_thread_pool_monitor",
+                        "test_file":  "tests/unit/utils/test_thread_pool_monitor.py"
+                    },
+                    {
+                        "module":  "utils",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/utils/test_utils",
+                        "test_file":  "tests/unit/utils/test_utils.py"
+                    },
+                    {
+                        "module":  "utils",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/utils/test_utils_governance",
+                        "test_file":  "tests/unit/utils/test_utils_governance.py"
+                    },
+                    {
+                        "module":  "validation",
+                        "status":  "PENDING_ANALYSIS",
+                        "files":  [
+                                      "FUNCTION_MAP.json",
+                                      "INPUT_SPACE.json",
+                                      "TEST_MATRIX.json",
+                                      "COVERAGE_MAP.json",
+                                      "ASSERTION_MAP.json",
+                                      "DUPLICATE_INDEX.json"
+                                  ],
+                        "intelligence_path":  "memory/unit_test_intelligence/modules/validation/test_drift_detection",
+                        "test_file":  "tests/unit/validation/test_drift_detection.py"
+                    }
+                ],
+    "_meta":  {
+                  "schema_version":  "2.0",
+                  "description":  "Machine-readable index of all unit test intelligence modules",
+                  "total_modules":  166,
+                  "generated":  "2026-04-17"
+              }
+}
