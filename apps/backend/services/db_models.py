@@ -14,8 +14,11 @@ def get_base():
     except Exception as e:
         # Unexpected error - log and re-raise for visibility
         import logging
+
         logger = logging.getLogger(__name__)
-        logger.error(f"Unexpected error importing SQLAlchemy DeclarativeBase: {type(e).__name__}: {e}")
+        logger.error(
+            f"Unexpected error importing SQLAlchemy DeclarativeBase: {type(e).__name__}: {e}"
+        )
         raise
 
     class Base(DeclarativeBase):
@@ -290,7 +293,9 @@ if Base is not None:
             )
             name: Mapped[str] = mapped_column(String(100), default="")
             description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-            offer_details: Mapped[Optional[dict]] = mapped_column(JSONType, nullable=True)
+            offer_details: Mapped[Optional[dict]] = mapped_column(
+                JSONType, nullable=True
+            )
             traffic_weight: Mapped[float] = mapped_column(Float, default=1.0)
             traffic_percentage: Mapped[float] = mapped_column(Float, default=100.0)
             # Alias fields for compatibility
@@ -314,8 +319,12 @@ if Base is not None:
             variant_id: Mapped[uuid.UUID] = mapped_column(
                 ForeignKey("ab_test_variants.id", ondelete="CASCADE"), index=True
             )
-            user_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)
-            event_type: Mapped[str] = mapped_column(String(50), default="assignment")  # assignment, conversion
+            user_id: Mapped[Optional[str]] = mapped_column(
+                String(255), nullable=True, index=True
+            )
+            event_type: Mapped[str] = mapped_column(
+                String(50), default="assignment"
+            )  # assignment, conversion
             value: Mapped[float] = mapped_column(Float, default=0.0)
             created_at: Mapped[datetime] = mapped_column(
                 DateTime(timezone=True), default=_utcnow
@@ -323,7 +332,9 @@ if Base is not None:
 
             # Industry 2026: Prevent duplicate assignments with database constraint
             __table_args__ = (
-                UniqueConstraint('test_id', 'user_id', name='unique_user_test_assignment'),
+                UniqueConstraint(
+                    "test_id", "user_id", name="unique_user_test_assignment"
+                ),
             )
 
         class ScheduledCampaign(Base):
@@ -367,12 +378,12 @@ if Base is not None:
             message: Mapped[str] = mapped_column(Text)
             cultural_score: Mapped[float] = mapped_column(Float)
             expected_roi: Mapped[float] = mapped_column(Float)
- 
+
             business_id: Mapped[Optional[uuid.UUID]] = mapped_column(
                 ForeignKey("businesses.id", ondelete="CASCADE"), index=True
             )
             is_erased: Mapped[bool] = mapped_column(Boolean, default=False)
- 
+
             draft_json: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)  # type: ignore[arg-type]
             validation_json: Mapped[Optional[Any]] = mapped_column(
                 JSONType, nullable=True
@@ -545,31 +556,37 @@ if Base is not None:
             prediction: Mapped["ForecastPrediction"] = relationship(
                 "ForecastPrediction", back_populates="actuals"
             )
- 
+
         class ConsentAudit(Base):
             """Cryptographic evidence of consent per DPDP Section 6."""
- 
+
             __tablename__ = "consent_audits"
- 
+
             id: Mapped[uuid.UUID] = mapped_column(
                 Uuid, primary_key=True, default=uuid.uuid4
             )
             user_id: Mapped[str] = mapped_column(String(255), index=True)
             purpose: Mapped[str] = mapped_column(String(64), index=True)
-            status: Mapped[str] = mapped_column(String(20), index=True)  # granted, withdrawn
+            status: Mapped[str] = mapped_column(
+                String(20), index=True
+            )  # granted, withdrawn
             granted_at: Mapped[Optional[datetime]] = mapped_column(
                 DateTime(timezone=True), nullable=True
             )
-            expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+            expires_at: Mapped[Optional[datetime]] = mapped_column(
+                DateTime(timezone=True)
+            )
             ip_address: Mapped[Optional[str]] = mapped_column(String(45))
             audit_hash: Mapped[str] = mapped_column(String(64))
- 
+
         class GrievanceTicket(Base):
             """Automated ticket lifecycle for DPDP Section 12(4)."""
- 
+
             __tablename__ = "grievance_tickets"
- 
-            id: Mapped[str] = mapped_column(String(32), primary_key=True)  # GRV-YYYYMMDD-XXXX
+
+            id: Mapped[str] = mapped_column(
+                String(32), primary_key=True
+            )  # GRV-YYYYMMDD-XXXX
             user_id: Mapped[str] = mapped_column(String(255), index=True)
             category: Mapped[str] = mapped_column(String(64))
             status: Mapped[str] = mapped_column(
@@ -581,12 +598,12 @@ if Base is not None:
             created_at: Mapped[datetime] = mapped_column(
                 DateTime(timezone=True), default=_utcnow
             )
- 
+
         class OptimizationAction(Base):
             """Full transparency trace for AI control loops (2026 standard)."""
- 
+
             __tablename__ = "optimization_actions"
- 
+
             id: Mapped[uuid.UUID] = mapped_column(
                 Uuid, primary_key=True, default=uuid.uuid4
             )
@@ -604,7 +621,7 @@ if Base is not None:
 
         class OptimizationOutbox(Base):
             """Transactional Outbox for distributed optimization events.
-            
+
             Implements the Transactional Outbox pattern for atomic consistency
             between database and external systems (Redis, persistence layer).
             """
@@ -629,34 +646,46 @@ if Base is not None:
             processed_at: Mapped[Optional[datetime]] = mapped_column(
                 DateTime(timezone=True), nullable=True
             )
-            retry_count: Mapped[int] = mapped_column(
-                Integer, default=0
-            )
+            retry_count: Mapped[int] = mapped_column(Integer, default=0)
 
         class DriftRecord(Base):
             """Persisted drift monitoring data for long-term trend analysis."""
+
             __tablename__ = "drift_records"
-            id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+            id: Mapped[uuid.UUID] = mapped_column(
+                Uuid, primary_key=True, default=uuid.uuid4
+            )
             predicted: Mapped[float] = mapped_column(Float)
             actual: Mapped[float] = mapped_column(Float)
             mae_at_time: Mapped[float] = mapped_column(Float)
             drift_ratio: Mapped[float] = mapped_column(Float, default=0.0)
             drift_detected: Mapped[bool] = mapped_column(Boolean, default=False)
             window_size: Mapped[int] = mapped_column(Integer, default=50)
-            created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+            created_at: Mapped[datetime] = mapped_column(
+                DateTime(timezone=True), default=_utcnow
+            )
 
         class HealIncident(Base):
             """Persisted self-healing incident for reliability audits."""
+
             __tablename__ = "heal_incidents"
-            id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+            id: Mapped[uuid.UUID] = mapped_column(
+                Uuid, primary_key=True, default=uuid.uuid4
+            )
             service_name: Mapped[str] = mapped_column(String(100), index=True)
             failure_count: Mapped[int] = mapped_column(Integer)
-            action_taken: Mapped[str] = mapped_column(String(50))  # heal, fallback, skip
+            action_taken: Mapped[str] = mapped_column(
+                String(50)
+            )  # heal, fallback, skip
             success: Mapped[bool] = mapped_column(Boolean)
             error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-            fallback_level: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
-            created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
- 
+            fallback_level: Mapped[Optional[str]] = mapped_column(
+                String(20), nullable=True
+            )
+            created_at: Mapped[datetime] = mapped_column(
+                DateTime(timezone=True), default=_utcnow
+            )
+
     except Exception:
         CampaignRun = None  # type: ignore
         CampaignOutcome = None  # type: ignore

@@ -1,7 +1,6 @@
 """3-tier cache (L1/L2/L3) tests for BharatMarket AI."""
 
 import pytest
-from unittest.mock import AsyncMock
 from backend.core.cache.manager import IntelligentCache
 
 

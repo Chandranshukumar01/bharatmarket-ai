@@ -56,7 +56,7 @@ class LTVService:
         session = get_async_session()
         if session is None:
             return self._get_mock_result(str(customer_id))
-        
+
         async with session as session:
             customer = await session.get(Customer, customer_id)
             if not customer:

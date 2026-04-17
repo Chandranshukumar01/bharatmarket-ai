@@ -125,7 +125,7 @@ class TestSupervisorCriticalPaths:
         async def cancelled_task():
             raise asyncio.CancelledError()  # Simulate shutdown cancellation
 
-        with patch('backend.utils.supervisor.logger') as mock_logger:
+        with patch("backend.utils.supervisor.logger") as mock_logger:
             task = supervisor.spawn(cancelled_task())
             await asyncio.sleep(0.1)
 

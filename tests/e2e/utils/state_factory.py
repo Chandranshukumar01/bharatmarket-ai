@@ -25,6 +25,7 @@ import os
 @dataclass
 class TestUser:
     """Authenticated test user."""
+
     id: str
     email: str
     token: str
@@ -34,6 +35,7 @@ class TestUser:
 @dataclass
 class TestCampaign:
     """Test campaign created via API."""
+
     id: str
     city: str
     festival: str
@@ -64,17 +66,12 @@ class StateFactory:
             token = os.getenv("TEST_AUTH_TOKEN", "12345678901234567890123456789012")
             self._client = httpx.Client(
                 base_url=self.base_url,
-                headers={
-                    "x-test-token": token,
-                    "Authorization": f"Bearer {token}"
-                }
+                headers={"x-test-token": token, "Authorization": f"Bearer {token}"},
             )
         return self._client
 
     def create_user(
-        self,
-        email: Optional[str] = None,
-        password: str = "testpass123"
+        self, email: Optional[str] = None, password: str = "testpass123"
     ) -> TestUser:
         """Create authenticated user via API.
 
@@ -86,19 +83,18 @@ class StateFactory:
 
         if email is None:
             import uuid
+
             email = f"test_{uuid.uuid4().hex[:8]}@example.com"
 
         # Create user via API
         response = client.post(
-            "/api/v1/auth/test-create-user",
-            json={"email": email, "password": password}
+            "/api/v1/auth/test-create-user", json={"email": email, "password": password}
         )
 
         if response.status_code not in (200, 201):
             # Fallback: create via regular signup endpoint
             response = client.post(
-                "/api/v1/auth/signup",
-                json={"email": email, "password": password}
+                "/api/v1/auth/signup", json={"email": email, "password": password}
             )
 
         response.raise_for_status()
@@ -108,7 +104,7 @@ class StateFactory:
             id=data.get("id", data.get("user_id", "")),
             email=email,
             token=data.get("token", data.get("access_token", "")),
-            password=password
+            password=password,
         )
 
         self._cleanup_users.append(user.id)
@@ -120,7 +116,7 @@ class StateFactory:
         city: str = "jaipur",
         festival: str = "diwali",
         business_type: str = "jewelry",
-        budget: int = 50000
+        budget: int = 50000,
     ) -> TestCampaign:
         """Create campaign via API.
 
@@ -138,8 +134,8 @@ class StateFactory:
                 "budget": budget,
                 "languages": ["hindi"],
                 "channels": ["whatsapp"],
-                "tone": "traditional"
-            }
+                "tone": "traditional",
+            },
         )
 
         response.raise_for_status()
@@ -151,7 +147,7 @@ class StateFactory:
             festival=festival,
             business_type=business_type,
             budget=budget,
-            user_id=user.id
+            user_id=user.id,
         )
 
         self._cleanup_campaigns.append(campaign.id)

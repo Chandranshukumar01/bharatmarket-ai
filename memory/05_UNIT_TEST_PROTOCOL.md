@@ -1,9 +1,9 @@
 # 05 — UNIT TEST PROTOCOL
 
-> **Version**: 1.0.0  
-> **Status**: 🟢 ACTIVE  
-> **Scope**: Backend Unit Testing (`tests/unit/*`)  
-> **Last Updated**: 2026-04-17  
+> **Version**: 1.0.0
+> **Status**: 🟢 ACTIVE
+> **Scope**: Backend Unit Testing (`tests/unit/*`)
+> **Last Updated**: 2026-04-17
 
 ---
 

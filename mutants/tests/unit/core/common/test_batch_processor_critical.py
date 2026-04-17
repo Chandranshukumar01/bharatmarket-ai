@@ -9,7 +9,6 @@ Failure modes:
 
 import pytest
 import asyncio
-from unittest.mock import AsyncMock, Mock
 
 
 class TestBatchProcessorCriticalPaths:
@@ -18,7 +17,11 @@ class TestBatchProcessorCriticalPaths:
     @pytest.mark.asyncio
     async def test_batch_processor_processes_all_items(self):
         """P0: Should process all items in batches."""
-        from backend.core.common.batch_processor import BatchProcessor, BatchProcessorConfig
+        from backend.core.common.batch_processor import (
+            BatchProcessor,
+            BatchProcessorConfig,
+        )
+
         config = BatchProcessorConfig(batch_size=10, max_workers=2)
         processor = BatchProcessor(config=config)
 
@@ -39,7 +42,11 @@ class TestBatchProcessorCriticalPaths:
 
         Tests line 117-121 - partial failure handling.
         """
-        from backend.core.common.batch_processor import BatchProcessor, BatchProcessorConfig
+        from backend.core.common.batch_processor import (
+            BatchProcessor,
+            BatchProcessorConfig,
+        )
+
         config = BatchProcessorConfig(batch_size=5, max_workers=2)
         processor = BatchProcessor(config=config)
 
@@ -54,7 +61,7 @@ class TestBatchProcessorCriticalPaths:
 
         assert results["total"] == 15
         assert results["processed"] == 10  # Batches 1 and 3
-        assert results["failed"] == 5      # Batch 2
+        assert results["failed"] == 5  # Batch 2
         assert len(results["errors"]) == 1
 
     @pytest.mark.asyncio
@@ -63,11 +70,15 @@ class TestBatchProcessorCriticalPaths:
 
         Tests line 123-152 - retry is critical for reliability.
         """
-        from backend.core.common.batch_processor import BatchProcessor, BatchProcessorConfig
+        from backend.core.common.batch_processor import (
+            BatchProcessor,
+            BatchProcessorConfig,
+        )
+
         config = BatchProcessorConfig(
             batch_size=5,
             retry_attempts=3,
-            base_delay_seconds=0.01  # Fast for tests
+            base_delay_seconds=0.01,  # Fast for tests
         )
         processor = BatchProcessor(config=config)
 
@@ -87,7 +98,11 @@ class TestBatchProcessorCriticalPaths:
     @pytest.mark.asyncio
     async def test_batch_processor_max_workers_limits_concurrency(self):
         """P0: Should respect max_workers to prevent resource exhaustion."""
-        from backend.core.common.batch_processor import BatchProcessor, BatchProcessorConfig
+        from backend.core.common.batch_processor import (
+            BatchProcessor,
+            BatchProcessorConfig,
+        )
+
         config = BatchProcessorConfig(batch_size=1, max_workers=2)
         processor = BatchProcessor(config=config)
 
@@ -110,7 +125,11 @@ class TestBatchProcessorCriticalPaths:
     @pytest.mark.asyncio
     async def test_batch_processor_sync_function_offloaded(self):
         """P1: Should offload sync functions to thread pool."""
-        from backend.core.common.batch_processor import BatchProcessor, BatchProcessorConfig
+        from backend.core.common.batch_processor import (
+            BatchProcessor,
+            BatchProcessorConfig,
+        )
+
         config = BatchProcessorConfig(batch_size=2, max_workers=2)
         processor = BatchProcessor(config=config)
 
@@ -124,7 +143,11 @@ class TestBatchProcessorCriticalPaths:
 
     def test_batch_processor_sync_entry_point(self):
         """P1: Should support synchronous processing."""
-        from backend.core.common.batch_processor import BatchProcessor, BatchProcessorConfig
+        from backend.core.common.batch_processor import (
+            BatchProcessor,
+            BatchProcessorConfig,
+        )
+
         config = BatchProcessorConfig(batch_size=3, enable_progress_bar=False)
         processor = BatchProcessor(config=config)
 
@@ -142,14 +165,15 @@ class TestBatchProcessorRetryBackoff:
 
     def test_exponential_backoff_calculation(self):
         """P0: Should use exponential backoff with cap."""
-        from backend.core.common.batch_processor import BatchProcessor, BatchProcessorConfig
-        config = BatchProcessorConfig(
-            base_delay_seconds=1.0,
-            max_delay_seconds=10.0
+        from backend.core.common.batch_processor import (
+            BatchProcessor,
+            BatchProcessorConfig,
         )
+
+        config = BatchProcessorConfig(base_delay_seconds=1.0, max_delay_seconds=10.0)
         processor = BatchProcessor(config=config)
 
-        assert processor._calculate_backoff(0) == 1.0   # 1 * 2^0
-        assert processor._calculate_backoff(1) == 2.0   # 1 * 2^1
-        assert processor._calculate_backoff(2) == 4.0   # 1 * 2^2
+        assert processor._calculate_backoff(0) == 1.0  # 1 * 2^0
+        assert processor._calculate_backoff(1) == 2.0  # 1 * 2^1
+        assert processor._calculate_backoff(2) == 4.0  # 1 * 2^2
         assert processor._calculate_backoff(10) == 10.0  # Capped at max

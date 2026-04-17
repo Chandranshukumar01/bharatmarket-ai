@@ -178,7 +178,7 @@ See [Architecture Overview](docs/ARCHITECTURE.md) for detailed system design.
 
 The test suite uses industrial-grade optimizations:
 - Deferred DI registration
-- Lazy-loaded imports  
+- Lazy-loaded imports
 - Typing operation caching
 
 ```bash

@@ -8,11 +8,8 @@ Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @prope
 """
 
 import pytest
-from unittest.mock import AsyncMock
 from datetime import datetime, timedelta, timezone
-from typing import Dict, Any
 import hmac
-import hashlib
 
 from backend.domain.privacy.consent import (
     ConsentManager,
@@ -37,7 +34,7 @@ class TestConsentIdLengthBoundaries:
             user_id="user_123",
             purpose=ConsentPurpose.AUTHENTICATION,
             status=ConsentStatus.PENDING,
-            version="1.0"
+            version="1.0",
         )
         assert record.consent_id == "abc"
 
@@ -49,7 +46,7 @@ class TestConsentIdLengthBoundaries:
             user_id="user_123",
             purpose=ConsentPurpose.AUTHENTICATION,
             status=ConsentStatus.PENDING,
-            version="1.0"
+            version="1.0",
         )
         assert record.consent_id == long_id
 
@@ -61,7 +58,7 @@ class TestConsentIdLengthBoundaries:
                 user_id="user_123",
                 purpose=ConsentPurpose.AUTHENTICATION,
                 status=ConsentStatus.PENDING,
-                version="1.0"
+                version="1.0",
             )
 
     def test_consent_id_65_chars_invalid(self):
@@ -72,7 +69,7 @@ class TestConsentIdLengthBoundaries:
                 user_id="user_123",
                 purpose=ConsentPurpose.AUTHENTICATION,
                 status=ConsentStatus.PENDING,
-                version="1.0"
+                version="1.0",
             )
 
 
@@ -83,9 +80,12 @@ class TestConsentIdLengthBoundaries:
 class TestConsentIdFormatEquivalence:
     """[C05-C09] Consent ID format equivalence classes."""
 
-    @pytest.mark.parametrize("consent_id", [
-        "a1b2c3d4e5f67890",  # 16-char hex (production standard)
-    ])
+    @pytest.mark.parametrize(
+        "consent_id",
+        [
+            "a1b2c3d4e5f67890",  # 16-char hex (production standard)
+        ],
+    )
     def test_valid_hex_token_format(self, consent_id):
         """[C05] 16-char hex token (production standard) → valid."""
         record = ConsentRecord(
@@ -93,14 +93,17 @@ class TestConsentIdFormatEquivalence:
             user_id="user_123",
             purpose=ConsentPurpose.AUTHENTICATION,
             status=ConsentStatus.PENDING,
-            version="1.0"
+            version="1.0",
         )
         assert record.consent_id == consent_id
 
-    @pytest.mark.parametrize("consent_id", [
-        "550e8400-e29b-41d4-a716-446655440000",  # UUID v4
-        "6ba7b810-9dad-11d1-80b4-00c04fd430c8",  # UUID v1
-    ])
+    @pytest.mark.parametrize(
+        "consent_id",
+        [
+            "550e8400-e29b-41d4-a716-446655440000",  # UUID v4
+            "6ba7b810-9dad-11d1-80b4-00c04fd430c8",  # UUID v1
+        ],
+    )
     def test_valid_uuid_format(self, consent_id):
         """[C06] UUID format → valid."""
         record = ConsentRecord(
@@ -108,15 +111,18 @@ class TestConsentIdFormatEquivalence:
             user_id="user_123",
             purpose=ConsentPurpose.AUTHENTICATION,
             status=ConsentStatus.PENDING,
-            version="1.0"
+            version="1.0",
         )
         assert record.consent_id == consent_id
 
-    @pytest.mark.parametrize("consent_id", [
-        "test_consent_001",   # test-friendly with underscore
-        "consent-test-123",   # test-friendly with hyphen
-        "TestID123",          # mixed case
-    ])
+    @pytest.mark.parametrize(
+        "consent_id",
+        [
+            "test_consent_001",  # test-friendly with underscore
+            "consent-test-123",  # test-friendly with hyphen
+            "TestID123",  # mixed case
+        ],
+    )
     def test_valid_test_friendly_format(self, consent_id):
         """[C07] Alphanumeric starting with letter → valid."""
         record = ConsentRecord(
@@ -124,7 +130,7 @@ class TestConsentIdFormatEquivalence:
             user_id="user_123",
             purpose=ConsentPurpose.AUTHENTICATION,
             status=ConsentStatus.PENDING,
-            version="1.0"
+            version="1.0",
         )
         assert record.consent_id == consent_id
 
@@ -136,16 +142,19 @@ class TestConsentIdFormatEquivalence:
                 user_id="user_123",
                 purpose=ConsentPurpose.AUTHENTICATION,
                 status=ConsentStatus.PENDING,
-                version="1.0"
+                version="1.0",
             )
 
-    @pytest.mark.parametrize("consent_id", [
-        "test!id",      # special char !
-        "test@id",      # special char @
-        "test#id",      # special char #
-        "test$id",      # special char $
-        "test%id",      # special char %
-    ])
+    @pytest.mark.parametrize(
+        "consent_id",
+        [
+            "test!id",  # special char !
+            "test@id",  # special char @
+            "test#id",  # special char #
+            "test$id",  # special char $
+            "test%id",  # special char %
+        ],
+    )
     def test_invalid_special_characters(self, consent_id):
         """[C09] Special characters → invalid (injection prevention)."""
         with pytest.raises(ValueError, match="Invalid consent_id format"):
@@ -154,7 +163,7 @@ class TestConsentIdFormatEquivalence:
                 user_id="user_123",
                 purpose=ConsentPurpose.AUTHENTICATION,
                 status=ConsentStatus.PENDING,
-                version="1.0"
+                version="1.0",
             )
 
 
@@ -170,10 +179,10 @@ class TestConsentStateMachine:
         """[C10] PENDING → GRANTED valid transition."""
         config = ConsentManagerConfig(test_mode=True)
         manager = ConsentManager(config)
-        
+
         # Mock DB availability
         manager.db_ready = True
-        
+
         record = ConsentRecord(
             consent_id="test_consent_001",
             user_id="user_123",
@@ -181,15 +190,17 @@ class TestConsentStateMachine:
             status=ConsentStatus.PENDING,
             ip_address="127.0.0.1",
             user_agent="test",
-            version="1.0"
+            version="1.0",
         )
-        
+
         # Mock the save_consent_audit to avoid DB calls
         original_save = manager._save_audit
+
         async def mock_save(r):
             pass
+
         manager._save_audit = mock_save
-        
+
         # Transition should succeed
         record.status = ConsentStatus.GRANTED
         record.granted_at = datetime.utcnow()
@@ -204,9 +215,9 @@ class TestConsentStateMachine:
             purpose=ConsentPurpose.AUTHENTICATION,
             status=ConsentStatus.GRANTED,
             granted_at=datetime.utcnow(),
-            version="1.0"
+            version="1.0",
         )
-        
+
         # Transition to withdrawn
         record.status = ConsentStatus.WITHDRAWN
         record.withdrawn_at = datetime.utcnow()
@@ -223,9 +234,9 @@ class TestConsentStateMachine:
             purpose=ConsentPurpose.AUTHENTICATION,
             status=ConsentStatus.WITHDRAWN,
             withdrawn_at=datetime.utcnow(),
-            version="1.0"
+            version="1.0",
         )
-        
+
         # Verify record is in withdrawn state
         assert record.status == ConsentStatus.WITHDRAWN
         assert record.withdrawn_at is not None
@@ -243,9 +254,9 @@ class TestConsentExpiryBoundaries:
         """[C13] Grant with expires_days=0 → immediate expiry."""
         config = ConsentManagerConfig(test_mode=True)
         manager = ConsentManager(config)
-        
+
         now = datetime.utcnow()
-        
+
         record = ConsentRecord(
             consent_id="test_consent_004",
             user_id="user_123",
@@ -253,13 +264,13 @@ class TestConsentExpiryBoundaries:
             status=ConsentStatus.PENDING,
             ip_address="127.0.0.1",
             user_agent="test",
-            version="1.0"
+            version="1.0",
         )
-        
+
         # Calculate expiry with 0 days
         granted_at = now
         expires_at = granted_at + timedelta(days=0)
-        
+
         # Expires immediately
         assert expires_at == granted_at
 
@@ -269,7 +280,7 @@ class TestConsentExpiryBoundaries:
         granted_at = now
         expires_days = 36500  # ~100 years
         expires_at = granted_at + timedelta(days=expires_days)
-        
+
         # Should be roughly 100 years in the future
         years_diff = (expires_at - now).days / 365.25
         assert 99 <= years_diff <= 101
@@ -285,68 +296,68 @@ class TestAuditHashProperties:
     def test_audit_hash_determinism(self):
         """[C15] Same inputs → same hash (deterministic)."""
         manager = ConsentManager()
-        
+
         ts = datetime.now(timezone.utc)
         hash1 = manager._build_audit_hash(
             user_id="user_123",
             purpose="authentication",
             status="granted",
             timestamp=ts,
-            consent_id="consent_001"
+            consent_id="consent_001",
         )
         hash2 = manager._build_audit_hash(
             user_id="user_123",
             purpose="authentication",
             status="granted",
             timestamp=ts,
-            consent_id="consent_001"
+            consent_id="consent_001",
         )
-        
+
         assert hash1 == hash2
         assert len(hash1) == 64  # SHA-256 hex length
 
     def test_audit_hash_uniqueness_different_consent_id(self):
         """[C16] Different consent_id → different hash."""
         manager = ConsentManager()
-        
+
         ts = datetime.now(timezone.utc)
         hash1 = manager._build_audit_hash(
             user_id="user_123",
             purpose="authentication",
             status="granted",
             timestamp=ts,
-            consent_id="consent_001"
+            consent_id="consent_001",
         )
         hash2 = manager._build_audit_hash(
             user_id="user_123",
             purpose="authentication",
             status="granted",
             timestamp=ts,
-            consent_id="consent_002"
+            consent_id="consent_002",
         )
-        
+
         assert hash1 != hash2
 
     def test_audit_hash_uniqueness_different_user(self):
         """[C16] Different user_id → different hash."""
         manager = ConsentManager()
-        
+
         ts = datetime.now(timezone.utc)
         hash1 = manager._build_audit_hash(
             user_id="user_123",
             purpose="authentication",
             status="granted",
             timestamp=ts,
-            consent_id="consent_001"
+            consent_id="consent_001",
         )
         hash2 = manager._build_audit_hash(
             user_id="user_456",
             purpose="authentication",
             status="granted",
             timestamp=ts,
-            consent_id="consent_001"
+            consent_id="consent_001",
         )
-        
+
         assert hash1 != hash2
 
 
@@ -360,39 +371,39 @@ class TestHashComparisonContract:
     def test_constant_time_compare_same_hash(self):
         """[C17] Same hash → True."""
         manager = ConsentManager()
-        
+
         ts = datetime.now(timezone.utc)
         hash1 = manager._build_audit_hash(
             user_id="user_123",
             purpose="authentication",
             status="granted",
             timestamp=ts,
-            consent_id="consent_001"
+            consent_id="consent_001",
         )
-        
+
         result = ConsentManager.verify_audit_hash(hash1, hash1)
         assert result is True
 
     def test_constant_time_compare_different_hash(self):
         """[C17] Different hash → False."""
         manager = ConsentManager()
-        
+
         ts = datetime.now(timezone.utc)
         hash1 = manager._build_audit_hash(
             user_id="user_123",
             purpose="authentication",
             status="granted",
             timestamp=ts,
-            consent_id="consent_001"
+            consent_id="consent_001",
         )
         hash2 = manager._build_audit_hash(
             user_id="user_456",
             purpose="authentication",
             status="granted",
             timestamp=ts,
-            consent_id="consent_001"
+            consent_id="consent_001",
         )
-        
+
         result = ConsentManager.verify_audit_hash(hash1, hash2)
         assert result is False
 
@@ -400,11 +411,10 @@ class TestHashComparisonContract:
         """[C17] Implementation uses hmac.compare_digest (contract check)."""
         # This is a contract test — verifying the implementation uses
         # the correct constant-time comparison function
-        import hmac
-        
+
         # If this test passes, it means hmac.compare_digest is being used
         # We verify by checking the function exists and works
-        assert hasattr(hmac, 'compare_digest')
+        assert hasattr(hmac, "compare_digest")
         assert hmac.compare_digest("abc", "abc") is True
         assert hmac.compare_digest("abc", "xyz") is False
 
@@ -421,10 +431,10 @@ class TestDatabaseUnavailabilityChaos:
         """[C18] DB unavailable during grant_consent → RuntimeError."""
         config = ConsentManagerConfig(test_mode=True)
         manager = ConsentManager(config)
-        
+
         # Simulate DB unavailable
         manager.db_ready = False
-        
+
         record = ConsentRecord(
             consent_id="test_consent_005",
             user_id="user_123",
@@ -432,9 +442,9 @@ class TestDatabaseUnavailabilityChaos:
             status=ConsentStatus.PENDING,
             ip_address="127.0.0.1",
             user_agent="test",
-            version="1.0"
+            version="1.0",
         )
-        
+
         with pytest.raises(RuntimeError, match="Database unavailable"):
             await manager.grant_consent(record, expires_days=365)
 
@@ -443,12 +453,12 @@ class TestDatabaseUnavailabilityChaos:
         """[C19] DB unavailable during verify_consent → False (fail-closed)."""
         config = ConsentManagerConfig(test_mode=True)
         manager = ConsentManager(config)
-        
+
         # Simulate DB unavailable
         manager.db_ready = False
-        
+
         result = await manager.verify_consent("user_123", ConsentPurpose.AUTHENTICATION)
-        
+
         # Fail-closed: returns False when DB unavailable
         assert result is False
 
@@ -465,13 +475,13 @@ class TestExpiryEnforcementIntegration:
         """[C20] Expired consent → verify_consent returns False."""
         config = ConsentManagerConfig(test_mode=True)
         manager = ConsentManager(config)
-        
+
         # Mock DB as available
         manager.db_ready = True
-        
+
         # Create a record that is already expired
         expired_time = datetime.utcnow() - timedelta(days=1)
-        
+
         record = ConsentRecord(
             consent_id="test_expired_001",
             user_id="user_123",
@@ -479,9 +489,9 @@ class TestExpiryEnforcementIntegration:
             status=ConsentStatus.GRANTED,
             granted_at=expired_time - timedelta(days=365),
             expires_at=expired_time,  # Already expired
-            version="1.0"
+            version="1.0",
         )
-        
+
         # The verification should check expires_at and return False
         # Note: This tests the logic, actual DB integration would need mocking
         assert record.expires_at < datetime.utcnow()
@@ -495,13 +505,16 @@ class TestExpiryEnforcementIntegration:
 class TestUnicodeInputHandling:
     """[C22] Random unicode in metadata → no exception."""
 
-    @pytest.mark.parametrize("metadata_value", [
-        {"key": "日本語テキスト"},      # Japanese
-        {"key": "العربية"},            # Arabic
-        {"key": "🎉🎊🎁"},              # Emoji
-        {"key": "<script>alert(1)</script>"},  # XSS attempt
-        {"key": "'; DROP TABLE users; --"},   # SQL injection attempt
-    ])
+    @pytest.mark.parametrize(
+        "metadata_value",
+        [
+            {"key": "日本語テキスト"},  # Japanese
+            {"key": "العربية"},  # Arabic
+            {"key": "🎉🎊🎁"},  # Emoji
+            {"key": "<script>alert(1)</script>"},  # XSS attempt
+            {"key": "'; DROP TABLE users; --"},  # SQL injection attempt
+        ],
+    )
     def test_unicode_metadata_accepted(self, metadata_value):
         """[C22] Various unicode/metadata inputs don't crash."""
         record = ConsentRecord(
@@ -510,9 +523,9 @@ class TestUnicodeInputHandling:
             purpose=ConsentPurpose.AUTHENTICATION,
             status=ConsentStatus.PENDING,
             metadata=metadata_value,
-            version="1.0"
+            version="1.0",
         )
-        
+
         # Should not raise any exception
         assert record.metadata == metadata_value
 
@@ -532,9 +545,9 @@ class TestEmptyInputValidation:
             user_id="",  # Empty
             purpose=ConsentPurpose.AUTHENTICATION,
             status=ConsentStatus.PENDING,
-            version="1.0"
+            version="1.0",
         )
-        
+
         # Record is created but should be rejected by business logic
         assert record.user_id == ""
 
@@ -547,7 +560,7 @@ class TestEmptyInputValidation:
                 user_id="user_123",
                 purpose="invalid_purpose",  # Not in enum
                 status=ConsentStatus.PENDING,
-                version="1.0"
+                version="1.0",
             )
 
 

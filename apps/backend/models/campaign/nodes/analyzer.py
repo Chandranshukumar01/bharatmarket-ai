@@ -1,11 +1,12 @@
 import logging
 from ..state import CampaignState
-from backend.core.config.loader import load_cities, load_festivals
+from backend.core.config.loader import load_festivals
 from backend.domain.ai.graphrag import get_festival_graph_context
 from backend.domain.ai.graphrag_vector import query_festival_embeddings
 from backend.domain.ai.rag_chroma import query_similar_campaigns
 
 logger = logging.getLogger(__name__)
+
 
 def festival_analyzer(state: CampaignState) -> CampaignState:
     """Query festival sales patterns from YAML and optional GraphRAG + Vector DB."""
@@ -48,10 +49,21 @@ def festival_analyzer(state: CampaignState) -> CampaignState:
     if demand_multiplier is None:
         # Fallback ROI multipliers by festival
         FESTIVAL_ROI_DEFAULTS = {
-            "diwali": 4.5, "dhanteras": 4.2, "navratri": 3.5, "eid_ul_fitr": 3.0,
-            "eid_al_adha": 2.8, "christmas": 2.5, "ganesh_chaturthi": 2.3,
-            "karwa_chauth": 2.2, "teej": 2.0, "raksha_bandhan": 1.9,
-            "janmashtami": 1.8, "holi": 1.8, "onam": 1.7, "baisakhi": 1.6, "uttarayan": 1.5,
+            "diwali": 4.5,
+            "dhanteras": 4.2,
+            "navratri": 3.5,
+            "eid_ul_fitr": 3.0,
+            "eid_al_adha": 2.8,
+            "christmas": 2.5,
+            "ganesh_chaturthi": 2.3,
+            "karwa_chauth": 2.2,
+            "teej": 2.0,
+            "raksha_bandhan": 1.9,
+            "janmashtami": 1.8,
+            "holi": 1.8,
+            "onam": 1.7,
+            "baisakhi": 1.6,
+            "uttarayan": 1.5,
         }
         demand_multiplier = FESTIVAL_ROI_DEFAULTS.get(festival_key, 1.5)
 
@@ -72,7 +84,7 @@ def festival_analyzer(state: CampaignState) -> CampaignState:
             {"name": match.get("name"), "score": match.get("score")}
             for match in vector_matches
         ]
-    
+
     if isinstance(graph_context, dict):
         graph_avg = graph_context.get("avg_uplift_percent")
         if avg_uplift in (0, None) and isinstance(graph_avg, (int, float)):
@@ -86,7 +98,11 @@ def festival_analyzer(state: CampaignState) -> CampaignState:
 
     similar_campaigns = query_similar_campaigns(
         query_text=f"{city_key} {festival_key} {business_type} festival campaign",
-        filters={"city": city_key, "festival": festival_key, "business_type": business_type},
+        filters={
+            "city": city_key,
+            "festival": festival_key,
+            "business_type": business_type,
+        },
     )
 
     state["festival_data"] = {

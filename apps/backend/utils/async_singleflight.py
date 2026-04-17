@@ -10,7 +10,17 @@ import uuid
 import inspect
 import logging
 import time
-from typing import Any, Callable, Dict, Generic, Optional, TypeVar, cast, Union, Awaitable
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Generic,
+    Optional,
+    TypeVar,
+    cast,
+    Union,
+    Awaitable,
+)
 from contextlib import asynccontextmanager
 
 logger = logging.getLogger(__name__)
@@ -76,7 +86,9 @@ class AsyncSingleflight(Generic[T]):
             return TimeoutError("Singleflight: operation timed out")
         return e
 
-    async def do(self, key: str, fn: Union[Callable[[], T], Callable[[], Awaitable[T]]]) -> T:
+    async def do(
+        self, key: str, fn: Union[Callable[[], T], Callable[[], Awaitable[T]]]
+    ) -> T:
         """Execute and coalesce concurrent requests with industrial-grade stability."""
         await anyio.sleep(0)
 
@@ -129,13 +141,15 @@ class AsyncSingleflight(Generic[T]):
                 raise cast(BaseException, existing.exception)
             return cast(T, existing.result)
 
-        raise RuntimeError("Singleflight: unexpected state — no call found after coalescing")
+        raise RuntimeError(
+            "Singleflight: unexpected state — no call found after coalescing"
+        )
 
     def get_stats(self) -> Dict[str, Any]:
         return {
             "coalesced_requests": self.coalesced_requests,
             "single_executions": self.single_executions,
-            "active_keys": len(self._calls)
+            "active_keys": len(self._calls),
         }
 
     @asynccontextmanager
@@ -167,8 +181,10 @@ def SingleflightCacheDecorator(key_builder: Callable[..., str]):
     Uses an isolated AsyncSingleflight per decorator instance to prevent
     cross-test state bleed.
     """
+
     def decorator(fn):
         import functools
+
         _cache: Dict[str, Any] = {}
         _cache_lock = asyncio.Lock()
         _sf = AsyncSingleflight()  # isolated per-decorator, not shared global
@@ -190,5 +206,7 @@ def SingleflightCacheDecorator(key_builder: Callable[..., str]):
                 return result
 
             return await _sf.do(key, work)
+
         return wrapper
+
     return decorator

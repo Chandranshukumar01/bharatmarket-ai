@@ -1,10 +1,8 @@
 """Unit tests for prompt_optimizer module with DI support."""
 
 import pytest
-import asyncio
 from datetime import datetime
-from typing import List, Dict, Any, Optional
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import MagicMock
 
 from backend.domain.ai.prompt_optimizer import (
     PromptABTest,
@@ -15,6 +13,7 @@ from backend.domain.ai.prompt_optimizer import (
 
 class MockSession:
     """Mock database session for testing."""
+
     def __init__(self):
         self.committed = False
         self.added = []
@@ -42,7 +41,9 @@ class MockSession:
         row.avg_conv_rate = 0.15
         row.avg_ctr = 0.05
         row.roas_stddev = 0.5
-        result.fetchone = MagicMock(return_value=row)  # FIX: sync MagicMock, not AsyncMock
+        result.fetchone = MagicMock(
+            return_value=row
+        )  # FIX: sync MagicMock, not AsyncMock
         return result
 
     async def commit(self):
@@ -65,6 +66,7 @@ class MockSession:
     def __await__(self):
         async def _await_impl():
             return self
+
         return _await_impl().__await__()
 
 
@@ -90,7 +92,7 @@ class TestPromptOptimizerConfig:
             session_provider=mock_session_provider,
             now_fn=lambda: fixed_time,
             hash_fn=lambda s: 42,
-            test_mode=True
+            test_mode=True,
         )
         assert config.session_provider is mock_session_provider
         assert config.test_mode is True
@@ -98,15 +100,20 @@ class TestPromptOptimizerConfig:
 
 class TestPromptVariant:
     def test_variant_creation(self):
-        variant = PromptVariant(name="test_variant", version=1,
-                                template="Hello {name}!", description="Test")
+        variant = PromptVariant(
+            name="test_variant", version=1, template="Hello {name}!", description="Test"
+        )
         assert variant.name == "test_variant"
         assert variant.version == 1
 
     def test_render_success(self):
-        variant = PromptVariant(name="test", version=1,
-                                template="Hello {name}! You are {age} years old.")
-        assert variant.render(name="Alice", age="30") == "Hello Alice! You are 30 years old."
+        variant = PromptVariant(
+            name="test", version=1, template="Hello {name}! You are {age} years old."
+        )
+        assert (
+            variant.render(name="Alice", age="30")
+            == "Hello Alice! You are 30 years old."
+        )
 
     def test_render_missing_key_returns_template(self):
         variant = PromptVariant(name="test", version=1, template="Hello {name}!")
@@ -148,7 +155,7 @@ class TestDIHelpers:
 
     @pytest.mark.asyncio
     async def test_get_session_default(self):
-        assert hasattr(PromptABTest(), '_get_session')
+        assert hasattr(PromptABTest(), "_get_session")
 
     @pytest.mark.asyncio
     async def test_get_session_custom(self):
@@ -167,20 +174,30 @@ class TestGetVariantForTest:
 
     def test_get_variant_consistency(self):
         opt = PromptABTest()
-        assert (opt.get_variant_for_test("campaign_generation", "retail").name ==
-                opt.get_variant_for_test("campaign_generation", "retail").name)
+        assert (
+            opt.get_variant_for_test("campaign_generation", "retail").name
+            == opt.get_variant_for_test("campaign_generation", "retail").name
+        )
 
     def test_get_variant_different_business_types(self):
         opt = PromptABTest()
-        assert opt.get_variant_for_test("campaign_generation", "retail").name in self.VALID
-        assert opt.get_variant_for_test("campaign_generation", "food").name in self.VALID
+        assert (
+            opt.get_variant_for_test("campaign_generation", "retail").name in self.VALID
+        )
+        assert (
+            opt.get_variant_for_test("campaign_generation", "food").name in self.VALID
+        )
 
     def test_get_variant_force_variant(self):
-        v = PromptABTest().get_variant_for_test("campaign_generation", "retail", force_variant="basic")
+        v = PromptABTest().get_variant_for_test(
+            "campaign_generation", "retail", force_variant="basic"
+        )
         assert v.name == "basic"
 
     def test_get_variant_force_invalid_fallback(self):
-        v = PromptABTest().get_variant_for_test("campaign_generation", "retail", force_variant="nonexistent")
+        v = PromptABTest().get_variant_for_test(
+            "campaign_generation", "retail", force_variant="nonexistent"
+        )
         assert v.name in self.VALID
 
     def test_get_variant_nonexistent_test(self):
@@ -191,7 +208,9 @@ class TestGetVariantForTest:
 class TestGetAllVariants:
     def test_get_all_variants_existing_test(self):
         variants = PromptABTest().get_all_variants("campaign_generation")
-        assert len(variants) == 3 and all(isinstance(v, PromptVariant) for v in variants)
+        assert len(variants) == 3 and all(
+            isinstance(v, PromptVariant) for v in variants
+        )
 
     def test_get_all_variants_nonexistent_test(self):
         assert PromptABTest().get_all_variants("nonexistent") == []
@@ -213,8 +232,13 @@ class TestRecordPromptResult:
         mock_session = MockSession()
         config = PromptOptimizerConfig(session_provider=lambda: mock_session)
         optimizer = PromptABTest(config)
-        outcome = {"revenue": 1000.0, "spend": 500.0, "clicks": 100,
-                   "conversions": 10, "impressions": 1000}
+        outcome = {
+            "revenue": 1000.0,
+            "spend": 500.0,
+            "clicks": 100,
+            "conversions": 10,
+            "impressions": 1000,
+        }
         result = await optimizer.record_prompt_result(1, "basic", outcome)
         assert result == 1
         assert mock_session.committed is True
@@ -225,11 +249,15 @@ class TestRecordPromptResult:
         mock_session = MockSession()
         fixed_time = datetime(2024, 1, 1, 12, 0, 0)
         config = PromptOptimizerConfig(
-            session_provider=lambda: mock_session,
-            now_fn=lambda: fixed_time
+            session_provider=lambda: mock_session, now_fn=lambda: fixed_time
         )
-        outcome = {"revenue": 1000, "spend": 500, "clicks": 100,
-                   "conversions": 10, "impressions": 1000}
+        outcome = {
+            "revenue": 1000,
+            "spend": 500,
+            "clicks": 100,
+            "conversions": 10,
+            "impressions": 1000,
+        }
         await PromptABTest(config).record_prompt_result(1, "basic", outcome)
         assert mock_session.added[0].timestamp == fixed_time
 
@@ -238,7 +266,9 @@ class TestGetVariantPerformance:
     @pytest.mark.asyncio
     async def test_get_performance_with_sufficient_samples(self):
         config = PromptOptimizerConfig(session_provider=lambda: MockSession())
-        result = await PromptABTest(config).get_variant_performance("campaign_generation", min_samples=10)
+        result = await PromptABTest(config).get_variant_performance(
+            "campaign_generation", min_samples=10
+        )
         assert "variants" in result and "winner" in result and "test_status" in result
 
     @pytest.mark.asyncio
@@ -255,7 +285,9 @@ class TestGetVariantPerformance:
 
         mock_session.execute = custom_execute
         config = PromptOptimizerConfig(session_provider=lambda: mock_session)
-        result = await PromptABTest(config).get_variant_performance("campaign_generation", min_samples=10)
+        result = await PromptABTest(config).get_variant_performance(
+            "campaign_generation", min_samples=10
+        )
         assert "variants" in result
         for variant_data in result["variants"].values():
             assert variant_data["status"] == "insufficient_data"
@@ -263,24 +295,35 @@ class TestGetVariantPerformance:
 
 class TestCalculateConfidenceInterval:
     def test_confidence_interval_normal_case(self):
-        result = PromptABTest()._calculate_confidence_interval(mean=2.5, stddev=0.5, n=100)
+        result = PromptABTest()._calculate_confidence_interval(
+            mean=2.5, stddev=0.5, n=100
+        )
         assert isinstance(result, tuple) and len(result) == 2
         assert result[0] < result[1] and result[0] < 2.5 < result[1]
 
     def test_confidence_interval_low_sample_size(self):
-        assert PromptABTest()._calculate_confidence_interval(mean=2.5, stddev=0.5, n=1) == (2.5, 2.5)
+        assert PromptABTest()._calculate_confidence_interval(
+            mean=2.5, stddev=0.5, n=1
+        ) == (2.5, 2.5)
 
     def test_confidence_interval_zero_stddev(self):
-        assert PromptABTest()._calculate_confidence_interval(mean=2.5, stddev=0, n=100) == (2.5, 2.5)
+        assert PromptABTest()._calculate_confidence_interval(
+            mean=2.5, stddev=0, n=100
+        ) == (2.5, 2.5)
 
 
 class TestIntegration:
     def test_variant_selection_and_rendering(self):
         variant = PromptABTest().get_variant_for_test("campaign_generation", "retail")
         context = {
-            "city": "Mumbai", "festival": "Diwali", "business_type": "Retail",
-            "budget": 50000, "language": "Hindi", "tone": "friendly",
-            "festival_uplift": 25, "cultural_tone": "traditional"
+            "city": "Mumbai",
+            "festival": "Diwali",
+            "business_type": "Retail",
+            "budget": 50000,
+            "language": "Hindi",
+            "tone": "friendly",
+            "festival_uplift": 25,
+            "cultural_tone": "traditional",
         }
         result = variant.render(**context)
         assert "Mumbai" in result or "{city}" in result

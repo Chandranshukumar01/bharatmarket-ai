@@ -3,7 +3,6 @@
 Uses pytest-playwright's fixture system - NO pytest-asyncio.
 """
 
-import pytest
 
 # Parent conftest.py provides:
 # - page fixture (from pytest-playwright)

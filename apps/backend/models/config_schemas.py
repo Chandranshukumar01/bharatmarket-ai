@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, validator
 
 class CityCulturalContext(BaseModel):
     """Cultural context for a city."""
+
     color_preferences: Dict[str, List[str]] = Field(default_factory=dict)
     pricing_psychology: Dict[str, List[str]] = Field(default_factory=dict)
     key_phrases: List[str] = Field(default_factory=list)
@@ -14,6 +15,7 @@ class CityCulturalContext(BaseModel):
 
 class CityConfig(BaseModel):
     """Configuration for a city."""
+
     display_name: str
     display_name_hi: Optional[str] = None
     state: str
@@ -27,19 +29,20 @@ class CityConfig(BaseModel):
     sme_density: str = Field(default="medium")
     key_festivals: List[Dict] = Field(default_factory=list)
     cultural_context: Optional[CityCulturalContext] = None
-    
-    @validator('tier')
+
+    @validator("tier")
     def validate_tier(cls, v):
         if v not in [1, 2, 3]:
-            raise ValueError('Tier must be 1, 2, or 3')
+            raise ValueError("Tier must be 1, 2, or 3")
         return v
 
 
 class CitiesData(BaseModel):
     """Root model for cities configuration."""
+
     cities: Dict[str, CityConfig]
-    
-    @validator('cities')
+
+    @validator("cities")
     def validate_cities(cls, v):
         # Make validation lenient - only warn about uppercase keys
         for city_key, city in v.items():
@@ -51,9 +54,11 @@ class CitiesData(BaseModel):
 
 class FestivalsData(BaseModel):
     """Root model for festivals configuration."""
+
     festivals: Dict[str, Any]  # Use Any for flexibility
 
 
 class DataValidationError(Exception):
     """Raised when data validation fails."""
+
     pass

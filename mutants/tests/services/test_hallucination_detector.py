@@ -12,13 +12,13 @@ def detector():
 def test_festival_hallucinations(detector):
     """Test festival timing and fact checking."""
     context = {"festival": "diwali"}
-    
+
     # Correct text
     clean_text = "Join us this October for Diwali celebrations."
     is_clean, issues, fcs = detector.detect_hallucinations(clean_text, context)
     assert is_clean
     assert len(issues) == 0
-    
+
     # Incorrect text (wrong month) - issues found but FCS may still be above threshold
     hallucinated_text = "Celebrate Diwali in January!"
     is_clean, issues, fcs = detector.detect_hallucinations(hallucinated_text, context)
@@ -29,13 +29,13 @@ def test_festival_hallucinations(detector):
 def test_city_hallucinations(detector):
     """Test city geography checking."""
     context = {"city": "jaipur"}
-    
+
     # Correct text
     clean_text = "Welcome to Jaipur, Rajasthan."
     is_clean, issues, fcs = detector.detect_hallucinations(clean_text, context)
     assert is_clean
     assert len(issues) == 0
-    
+
     # Incorrect text (wrong state) - issues found but FCS may still be above threshold
     hallucinated_text = "Looking for deals in Jaipur, Gujarat?"
     is_clean, issues, fcs = detector.detect_hallucinations(hallucinated_text, context)
@@ -80,7 +80,7 @@ def test_validate_with_sources(detector):
     result = detector.validate_with_sources(good_text, context)
     assert result["is_valid"]
     assert result["confidence_score"] == 1.0
-    
+
     bad_text = "Diwali in January with 99% off valid for 30 days limited time!"
     result = detector.validate_with_sources(bad_text, context)
     # Issues should be detected even if is_valid might be True due to FCS threshold

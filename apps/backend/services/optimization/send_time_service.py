@@ -4,7 +4,7 @@ Uses Neo4j for collaborative filtering to predict individual open times.
 
 import logging
 import asyncio
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 from uuid import UUID
 
 from backend.services.clients import get_async_neo4j_driver, get_neo4j_driver
@@ -34,7 +34,7 @@ class SendTimeService:
         # Prefer native async driver for better performance
         if self.async_driver:
             return await self._get_optimal_time_async(customer_id)
-        
+
         # Fallback to sync driver with thread wrapper
         if not self.driver:
             return self._get_fallback_time()

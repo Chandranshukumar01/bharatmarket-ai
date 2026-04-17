@@ -153,7 +153,7 @@ test-module() {
         echo "Example: test-module prediction_service"
         return 1
     fi
-    
+
     local module=$1
     echo -e "${BLUE}Running tests for module: $module${NC}"
     python -m pytest tests/unit/test_${module}.py -v --tb=short
@@ -167,7 +167,7 @@ test-marked() {
         echo "Example: test-marked critical"
         return 1
     fi
-    
+
     local marker=$1
     echo -e "${BLUE}Running tests with marker: $marker${NC}"
     python -m pytest tests/unit/ -m $marker -v --tb=short
@@ -181,7 +181,7 @@ test-pattern() {
         echo "Example: test-pattern 'test_prediction'"
         return 1
     fi
-    
+
     local pattern=$1
     echo -e "${BLUE}Running tests matching pattern: $pattern${NC}"
     python -m pytest tests/unit/ -k "$pattern" -v --tb=short
@@ -192,10 +192,10 @@ test-count() {
     echo -e "${BLUE}Counting tests...${NC}"
     echo -e "${GREEN}Total unit tests:${NC}"
     python -m pytest tests/unit/ --collect-only -q 2>/dev/null | tail -1
-    
+
     echo -e "${GREEN}Total integration tests:${NC}"
     python -m pytest tests/integration/ --collect-only -q 2>/dev/null | tail -1
-    
+
     echo -e "${GREEN}Tests by marker:${NC}"
     for marker in critical unit integration slow fast; do
         count=$(python -m pytest tests/unit/ -m $marker --collect-only -q 2>/dev/null | tail -1 | grep -o '[0-9]*' | head -1)

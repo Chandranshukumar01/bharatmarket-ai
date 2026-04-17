@@ -1,19 +1,17 @@
 """Elite tests for Privacy API Routes - DPDPA compliance endpoints."""
 
 import pytest
-from unittest.mock import patch, MagicMock, AsyncMock, PropertyMock
-from tests.conftest import TEST_AUTH_TOKEN
+from unittest.mock import patch, MagicMock, AsyncMock
 from fastapi.testclient import TestClient
 
 from backend.api.main import app
-from backend.api.dependencies import get_current_user
 
 
 @pytest.fixture
 def auth_client():
     """Create a TestClient with auth bypassed via middleware state injection."""
     from backend.api.clerk_auth import ClerkAuthMiddleware
-    
+
     # Patch middleware to inject user_id
     async def bypass_call(self, scope, receive, send):
         if scope["type"] == "http":
@@ -21,13 +19,13 @@ def auth_client():
                 scope["state"] = {}
             scope["state"]["user_id"] = "user_123"
         return await self.app(scope, receive, send)
-    
+
     original_call = ClerkAuthMiddleware.__call__
     ClerkAuthMiddleware.__call__ = bypass_call
-    
+
     client = TestClient(app)
     yield client
-    
+
     ClerkAuthMiddleware.__call__ = original_call
 
 
@@ -39,10 +37,11 @@ def make_client():
 @pytest.mark.unit
 @pytest.mark.critical
 class TestPrivacyConsentGrant:
-
     @pytest.mark.asyncio
     async def test_consent_grant_creates_record(self, auth_client):
-        with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
+        with patch(
+            "backend.api.routes.privacy.get_consent_manager"
+        ) as mock_get_manager:
             mock_manager = MagicMock()
             mock_get_manager.return_value = mock_manager
             mock_record = MagicMock()
@@ -66,13 +65,15 @@ class TestPrivacyConsentGrant:
         assert "consent granted" in data["message"].lower()
         assert data["reference_id"].startswith("CGT-")
 
+
 @pytest.mark.unit
 @pytest.mark.critical
 class TestPrivacyConsentWithdraw:
-
     @pytest.mark.asyncio
     async def test_consent_withdraw_updates_status(self, auth_client):
-        with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
+        with patch(
+            "backend.api.routes.privacy.get_consent_manager"
+        ) as mock_get_manager:
             mock_manager = MagicMock()
             mock_get_manager.return_value = mock_manager
             mock_record = MagicMock()
@@ -92,10 +93,14 @@ class TestPrivacyConsentWithdraw:
 
     @pytest.mark.asyncio
     async def test_consent_withdraw_no_existing_returns_404(self, auth_client):
-        with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
+        with patch(
+            "backend.api.routes.privacy.get_consent_manager"
+        ) as mock_get_manager:
             mock_manager = MagicMock()
             mock_get_manager.return_value = mock_manager
-            mock_manager.withdraw_consent = AsyncMock(side_effect=ValueError("No consent found"))
+            mock_manager.withdraw_consent = AsyncMock(
+                side_effect=ValueError("No consent found")
+            )
 
             response = auth_client.post(
                 "/api/v1/privacy/consent/withdraw",
@@ -108,10 +113,11 @@ class TestPrivacyConsentWithdraw:
 @pytest.mark.unit
 @pytest.mark.high
 class TestPrivacyConsentCheck:
-
     @pytest.mark.asyncio
     async def test_consent_check_returns_current_status(self, auth_client):
-        with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
+        with patch(
+            "backend.api.routes.privacy.get_consent_manager"
+        ) as mock_get_manager:
             mock_manager = MagicMock()
             mock_get_manager.return_value = mock_manager
             mock_manager.verify_consent = AsyncMock(return_value=True)
@@ -126,7 +132,9 @@ class TestPrivacyConsentCheck:
 
     @pytest.mark.asyncio
     async def test_consent_check_expired_returns_false(self, auth_client):
-        with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
+        with patch(
+            "backend.api.routes.privacy.get_consent_manager"
+        ) as mock_get_manager:
             mock_manager = MagicMock()
             mock_get_manager.return_value = mock_manager
             mock_manager.verify_consent = AsyncMock(return_value=False)
@@ -142,15 +150,16 @@ class TestPrivacyConsentCheck:
 @pytest.mark.unit
 @pytest.mark.high
 class TestPrivacyDataExport:
-
     @pytest.mark.asyncio
     async def test_data_export_returns_portable_format(self, auth_client):
         with patch("backend.api.routes.privacy.rights_service") as mock_service:
-            mock_service.right_to_access = AsyncMock(return_value={
-                "user_id": "user_123",
-                "data": {"profile": {}, "campaigns": []},
-                "export_format": "json",
-            })
+            mock_service.right_to_access = AsyncMock(
+                return_value={
+                    "user_id": "user_123",
+                    "data": {"profile": {}, "campaigns": []},
+                    "export_format": "json",
+                }
+            )
 
             response = auth_client.get("/api/v1/privacy/rights/access/user_123")
 
@@ -163,7 +172,6 @@ class TestPrivacyDataExport:
 @pytest.mark.unit
 @pytest.mark.high
 class TestPrivacyDataDelete:
-
     @pytest.mark.asyncio
     async def test_data_delete_request_acknowledged(self, auth_client):
         with patch("backend.api.routes.privacy.rights_service") as mock_service:
@@ -184,11 +192,12 @@ class TestPrivacyDataDelete:
 @pytest.mark.unit
 @pytest.mark.high
 class TestPrivacyGrievance:
-
     @pytest.mark.asyncio
     async def test_grievance_filing_creates_ticket(self, auth_client):
         with patch("backend.api.routes.privacy.rights_service") as mock_service:
-            mock_service.right_to_grievance = AsyncMock(return_value="GRV-20260411-abc123")
+            mock_service.right_to_grievance = AsyncMock(
+                return_value="GRV-20260411-abc123"
+            )
 
             response = auth_client.post(
                 "/api/v1/privacy/grievance/file",
@@ -207,11 +216,18 @@ class TestPrivacyGrievance:
 
     @pytest.mark.asyncio
     async def test_grievance_categories_accepted(self, auth_client):
-        categories = ["data_breach", "consent_violation", "inaccurate_data", "excessive_retention"]
+        categories = [
+            "data_breach",
+            "consent_violation",
+            "inaccurate_data",
+            "excessive_retention",
+        ]
 
         with patch("backend.api.routes.privacy.rights_service") as mock_service:
             for category in categories:
-                mock_service.right_to_grievance = AsyncMock(return_value=f"GRV-{category}-123")
+                mock_service.right_to_grievance = AsyncMock(
+                    return_value=f"GRV-{category}-123"
+                )
                 response = auth_client.post(
                     "/api/v1/privacy/grievance/file",
                     json={
@@ -223,5 +239,3 @@ class TestPrivacyGrievance:
                 )
                 assert response.status_code == 200
                 assert response.json()["acknowledged"] is True
-
-

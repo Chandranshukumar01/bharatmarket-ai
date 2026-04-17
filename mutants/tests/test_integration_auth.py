@@ -9,7 +9,9 @@ from backend.api.main import app
 @pytest_asyncio.fixture
 async def client():
     """Async test client fixture."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         yield ac
 
 
@@ -19,7 +21,7 @@ async def test_public_endpoints_no_auth(client):
     # Health endpoints should be public
     response = await client.get("/health/live")
     assert response.status_code == 200
-    
+
     response = await client.get("/")
     assert response.status_code == 200
 
@@ -37,6 +39,8 @@ async def test_protected_endpoints_require_auth(client):
 async def test_cors_headers_present(client):
     """Test that CORS headers are present on responses."""
     response = await client.get("/", headers={"Origin": "http://localhost:3000"})
-    
+
     # Check CORS headers are present
-    assert "access-control-allow-origin" in response.headers or response.status_code == 200
+    assert (
+        "access-control-allow-origin" in response.headers or response.status_code == 200
+    )

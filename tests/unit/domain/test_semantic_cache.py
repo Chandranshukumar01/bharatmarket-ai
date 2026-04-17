@@ -16,14 +16,12 @@ NOTE: Surviving mutants are in equivalent/non-behavioral code
 """
 
 import pytest
-from unittest.mock import patch, MagicMock, AsyncMock
+from unittest.mock import patch, AsyncMock
 
 from backend.core.cache.ai import (
     calculate_semantic_similarity,
     generate_cache_key,
     SemanticAICacheManager,
-    SEMANTIC_SIMILARITY_THRESHOLD_HIGH,
-    SEMANTIC_SIMILARITY_THRESHOLD_LOW,
 )
 
 
@@ -47,10 +45,10 @@ class TestSC01IdenticalPrompts:
     @pytest.mark.parametrize(
         "prompt1, prompt2",
         [
-            ("Hello World", "Hello World"),         # Exact match
+            ("Hello World", "Hello World"),  # Exact match
             ("  hello   world  ", "hello world"),  # Whitespace diff
-            ("HELLO WORLD", "hello world"),       # Case diff (M-SC4)
-            ("hello, world!", "hello world"),     # Punctuation diff
+            ("HELLO WORLD", "hello world"),  # Case diff (M-SC4)
+            ("hello, world!", "hello world"),  # Punctuation diff
         ],
     )
     def test_identical_after_normalization(self, prompt1, prompt2):
@@ -260,12 +258,12 @@ class TestSC12LongPromptsEdgeCases:
         """Test exact threshold boundaries for cache hit/miss decisions."""
         # These are the thresholds used in production
         base = "write a marketing campaign for diwali sales in mumbai"
-        
+
         # High similarity (should hit 0.95 threshold)
         high_sim = "write marketing campaign diwali sales mumbai"
         score_high = calculate_semantic_similarity(base, high_sim)
         assert score_high > 0.4  # Relaxed from 0.7 - word overlap is significant
-        
+
         # Low similarity (should miss 0.85 threshold)
         low_sim = "how to fix car engine problems"
         score_low = calculate_semantic_similarity(base, low_sim)
@@ -281,30 +279,30 @@ class TestSC13BoundaryMutations:
 
     def test_exact_match_equality(self):
         """Test that exact match uses == comparison.
-        
+
         Kills mutation: == to != on exact match check
         """
         # Exact same text should return 1.0
         score1 = calculate_semantic_similarity("hello world", "hello world")
         assert score1 == 1.0
-        
+
         # Same text after normalization
         score2 = calculate_semantic_similarity("Hello World!", "hello world")
         assert score2 == 1.0
-        
+
         # Different text should not be 1.0
         score3 = calculate_semantic_similarity("hello world", "goodbye world")
         assert score3 < 1.0
 
     def test_empty_conditions_and_or_mutations(self):
         """Test empty string conditions with AND/OR.
-        
+
         Kills mutations: and to or, or to and on lines 87, 89, 100
         """
         # Both empty - should return 0.0 (not similarity)
         score1 = calculate_semantic_similarity("", "")
         assert score1 == 0.0
-        
+
         # One empty - should return 0.0
         score2 = calculate_semantic_similarity("hello", "")
         assert score2 == 0.0
@@ -313,19 +311,19 @@ class TestSC13BoundaryMutations:
 
     def test_cache_key_secret_filtering_membership(self):
         """Test that secret filtering uses not in membership.
-        
+
         Kills mutation: not in to in on line 146
         """
         key1 = generate_cache_key("prompt", "model", api_key="secret123")
         # api_key should NOT appear in the key (filtered before hashing)
         assert "secret123" not in key1
-        
+
         key2 = generate_cache_key("prompt", "model", secret="hidden")
         assert "hidden" not in key2
-        
+
         key3 = generate_cache_key("prompt", "model", token="auth_token")
         assert "auth_token" not in key3
-        
+
         # Non-secret kwargs should produce different keys than no kwargs
         key_no_kwargs = generate_cache_key("prompt", "model")
         key_with_city = generate_cache_key("prompt", "model", city="mumbai")
@@ -335,21 +333,21 @@ class TestSC13BoundaryMutations:
     @pytest.mark.anyio
     async def test_manager_max_entries_boundary(self):
         """Test that max_entries >= len check is exact.
-        
+
         Kills mutation: >= to > on line 167
         """
         # Create manager with max_entries=2
         manager = SemanticAICacheManager(max_entries=2)
-        
+
         # Add 2 entries (should succeed, exactly at boundary)
         await manager.set_with_embedding("prompt1", "model", "result1")
         await manager.set_with_embedding("prompt2", "model", "result2")
         assert len(manager._semantic_entries) == 2
-        
+
         # Add 3rd entry - should evict oldest (now at boundary again)
         await manager.set_with_embedding("prompt3", "model", "result3")
         assert len(manager._semantic_entries) == 2  # Still exactly 2
-        
+
         # Verify oldest was evicted (FIFO)
         assert manager._semantic_entries[0].prompt == "prompt2"
         assert manager._semantic_entries[1].prompt == "prompt3"
@@ -357,18 +355,18 @@ class TestSC13BoundaryMutations:
     @pytest.mark.anyio
     async def test_find_similar_score_comparison_mutations(self):
         """Test score > best_score and score >= threshold boundaries.
-        
+
         Kills mutations: > to >=, >= to > on line 191
         """
         manager = SemanticAICacheManager(max_entries=10)
-        
+
         # Store entry
         await manager.set_with_embedding("diwali mumbai sales", "model", "result1")
-        
+
         # Search with exact threshold - should find (score >= threshold)
         result = await manager.find_similar("diwali mumbai sales", threshold=1.0)
         assert result is not None  # Exact match, score = 1.0 >= 1.0
-        
+
         # Search with threshold just above exact match - should not find
         result2 = await manager.find_similar("diwali mumbai sales", threshold=1.01)
         assert result2 is None  # score 1.0 < 1.01, should not match

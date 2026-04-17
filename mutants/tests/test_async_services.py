@@ -7,24 +7,22 @@ Tests async conversions:
 
 import pytest
 import time
-from datetime import datetime
-from unittest.mock import AsyncMock, MagicMock, patch, Mock
+from unittest.mock import AsyncMock, MagicMock, Mock
 from typing import Any, Dict, List
 
 from fastapi import FastAPI
-from fastapi.testclient import TestClient
-from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
 
 # Optional imports - tests will skip if not available
 try:
     import jwt
+
     HAS_JWT = True
 except ImportError:
     HAS_JWT = False
 
 try:
     from backend.services.pdf_service import PDFExportService
+
     HAS_REPORTLAB = True
 except ImportError:
     HAS_REPORTLAB = False
@@ -67,7 +65,7 @@ class TestClerkAuthAsync:
 
         mock_client = AsyncMock()
         mock_client.get.return_value = mock_response
-        
+
         # Set mock client in app.state (Phase 3: lifespan-managed)
         app.state.http_client = mock_client
 
@@ -116,7 +114,7 @@ class TestClerkAuthAsync:
 
         # Phase 3: Set mock client in app.state
         app.state.http_client = mock_client
-        
+
         jwks = await middleware._fetch_jwks()
         assert jwks == {"keys": ["new"]}
 
@@ -296,7 +294,15 @@ class TestAsyncIntegration:
         service = PDFExportService()
         service.enabled = True
 
-        campaigns = [{"city": "jaipur", "festival": "diwali", "business_type": "jewelry", "expected_roi": 1.5, "cultural_score": 0.92}]
+        campaigns = [
+            {
+                "city": "jaipur",
+                "festival": "diwali",
+                "business_type": "jewelry",
+                "expected_roi": 1.5,
+                "cultural_score": 0.92,
+            }
+        ]
 
         # Generate 3 PDFs concurrently
         tasks = [
@@ -315,15 +321,14 @@ class TestAsyncIntegration:
         """Verify httpx client is lifespan-managed in app.state (Phase 3)."""
         from fastapi import FastAPI
         from backend.api.lifespan import app_lifespan
-        
+
         app = FastAPI(lifespan=app_lifespan)
-        
+
         # Client should be created on startup and accessible via app.state
         async with app_lifespan(app):
             client1 = app.state.http_client
             client2 = app.state.http_client
-            
+
             # Same instance throughout lifespan
             assert client1 is client2
             assert client1 is not None
-

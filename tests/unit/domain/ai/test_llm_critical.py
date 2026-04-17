@@ -2,21 +2,23 @@
 
 Failure modes:
 - LLM timeout → request hangs → thread exhaustion
-- API rate limit → retry storm → cascading failure  
+- API rate limit → retry storm → cascading failure
 - Invalid response → parsing error → system crash
 - Network failure → no fallback → feature unavailable
 """
 
 import pytest
 import asyncio
-from unittest.mock import Mock, patch, AsyncMock, MagicMock
+from unittest.mock import patch, MagicMock
 
 
 # Prevent real API calls during tests
 @pytest.fixture(autouse=True)
 def mock_google_genai():
     """Mock google genai to prevent real API calls."""
-    with patch.dict('sys.modules', {'google': MagicMock(), 'google.genai': MagicMock()}):
+    with patch.dict(
+        "sys.modules", {"google": MagicMock(), "google.genai": MagicMock()}
+    ):
         yield
 
 
@@ -56,8 +58,8 @@ class TestGeminiServiceCritical:
         service = GeminiService()
 
         # Simulate ImportError
-        with patch.dict('sys.modules', {'google': None}):
-            with patch('backend.domain.ai.llm.logger') as mock_logger:
+        with patch.dict("sys.modules", {"google": None}):
+            with patch("backend.domain.ai.llm.logger") as mock_logger:
                 genai = service._get_genai()
 
                 assert genai is False
@@ -71,9 +73,11 @@ class TestGeminiServiceCritical:
 
         service = GeminiService()
         mock_client = MagicMock()
-        mock_client.models.generate_content.side_effect = asyncio.TimeoutError("LLM timeout")
-        
-        with patch.object(service, '_get_genai', return_value=mock_client):
+        mock_client.models.generate_content.side_effect = asyncio.TimeoutError(
+            "LLM timeout"
+        )
+
+        with patch.object(service, "_get_genai", return_value=mock_client):
             with pytest.raises(RuntimeError, match="LLM timeout"):
                 await service.generate_content("test prompt")
 
@@ -90,10 +94,10 @@ class TestGeminiServiceCritical:
         mock_client = MagicMock()
         mock_client.models.generate_content.side_effect = [
             Exception("API Error"),
-            MagicMock(text="Success")
+            MagicMock(text="Success"),
         ]
-        
-        with patch.object(service, '_get_genai', return_value=mock_client):
+
+        with patch.object(service, "_get_genai", return_value=mock_client):
             with patch("asyncio.sleep", return_value=None):
                 result = await service.generate_content("test prompt")
 
@@ -118,15 +122,15 @@ class TestGeminiServiceCritical:
 
         mock_client = MagicMock()
         mock_client.models.generate_content_stream.return_value = mock_stream()
-        
-        with patch.object(service, '_get_genai', return_value=mock_client):
+
+        with patch.object(service, "_get_genai", return_value=mock_client):
             chunks = []
             try:
                 async for chunk in service.stream_content("test prompt"):
                     chunks.append(chunk)
             except RuntimeError as e:
                 assert "Stream interrupted" in str(e)
-            
+
         assert len(chunks) == 2
 
     @pytest.mark.unit
@@ -150,12 +154,11 @@ class TestLLMResiliencePatterns:
     async def test_circuit_breaker_on_repeated_failures(self):
         """P0: Should trigger circuit breaker after repeated failures."""
         from backend.domain.ai.llm import GeminiService
-        from backend.utils.circuit_breaker import CircuitBreakerOpenError
 
         service = GeminiService()
 
         # Simulate repeated failures that should open circuit
-        with patch.object(service, 'generate_content') as mock_gen:
+        with patch.object(service, "generate_content") as mock_gen:
             mock_gen.side_effect = Exception("LLM Error")
 
             # Multiple failures
@@ -180,15 +183,16 @@ class TestLLMResiliencePatterns:
     @pytest.mark.unit
     @pytest.mark.asyncio
     async def test_rate_limit_backoff(self):
-        """P1: Should use exponential backoff on rate limit.
-        """
+        """P1: Should use exponential backoff on rate limit."""
         from backend.domain.ai.llm import GeminiService
 
         service = GeminiService()
         mock_client = MagicMock()
-        mock_client.models.generate_content.side_effect = Exception("429 Rate limit exceeded")
+        mock_client.models.generate_content.side_effect = Exception(
+            "429 Rate limit exceeded"
+        )
 
-        with patch.object(service, '_get_genai', return_value=mock_client):
+        with patch.object(service, "_get_genai", return_value=mock_client):
             with patch("asyncio.sleep", return_value=None):
                 try:
                     await service.generate_content("test prompt")

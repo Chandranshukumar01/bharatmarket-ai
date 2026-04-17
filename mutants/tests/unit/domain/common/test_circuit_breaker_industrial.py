@@ -16,7 +16,7 @@ NOTE: Surviving mutants are in equivalent/non-behavioral code
 """
 
 import asyncio
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -49,9 +49,7 @@ class TestCB02ExactThresholdOpens:
 
     @pytest.mark.anyio
     async def test_opens_at_exact_threshold(self):
-        cb = CircuitBreaker(
-            name="test", failure_threshold=3, recovery_timeout=60.0
-        )
+        cb = CircuitBreaker(name="test", failure_threshold=3, recovery_timeout=60.0)
         for _ in range(3):
             with pytest.raises(RuntimeError):
                 await cb(_failing_func)
@@ -61,9 +59,7 @@ class TestCB02ExactThresholdOpens:
 
     @pytest.mark.anyio
     async def test_stays_closed_below_threshold(self):
-        cb = CircuitBreaker(
-            name="test", failure_threshold=3, recovery_timeout=60.0
-        )
+        cb = CircuitBreaker(name="test", failure_threshold=3, recovery_timeout=60.0)
         for _ in range(2):
             with pytest.raises(RuntimeError):
                 await cb(_failing_func)
@@ -81,9 +77,7 @@ class TestCB03SuccessResetsCounter:
 
     @pytest.mark.anyio
     async def test_success_resets_failures(self):
-        cb = CircuitBreaker(
-            name="test", failure_threshold=3, recovery_timeout=60.0
-        )
+        cb = CircuitBreaker(name="test", failure_threshold=3, recovery_timeout=60.0)
         # 2 failures (below threshold)
         for _ in range(2):
             with pytest.raises(RuntimeError):
@@ -110,9 +104,7 @@ class TestCB04OpenRejects:
 
     @pytest.mark.anyio
     async def test_open_raises_circuit_breaker_open(self):
-        cb = CircuitBreaker(
-            name="test", failure_threshold=1, recovery_timeout=9999.0
-        )
+        cb = CircuitBreaker(name="test", failure_threshold=1, recovery_timeout=9999.0)
         # Open the circuit
         with pytest.raises(RuntimeError):
             await cb(_failing_func)
@@ -131,9 +123,7 @@ class TestCB05RecoveryTimeout:
 
     @pytest.mark.anyio
     async def test_transitions_to_half_open_after_timeout(self):
-        cb = CircuitBreaker(
-            name="test", failure_threshold=1, recovery_timeout=10.0
-        )
+        cb = CircuitBreaker(name="test", failure_threshold=1, recovery_timeout=10.0)
         # Open the circuit
         with pytest.raises(RuntimeError):
             await cb(_failing_func)
@@ -146,15 +136,16 @@ class TestCB05RecoveryTimeout:
             # Force state update check
             async with cb._lock:
                 await cb._update_state()
-            
+
             # EXPLICIT: Verify HALF_OPEN state before call
-            assert cb.get_stats()["state"] == CircuitState.HALF_OPEN.value, \
-                "Circuit should be HALF_OPEN after timeout"
-            
+            assert (
+                cb.get_stats()["state"] == CircuitState.HALF_OPEN.value
+            ), "Circuit should be HALF_OPEN after timeout"
+
             # Next call should go through (HALF_OPEN allows it)
             result = await cb(_succeeding_func)
             assert result == "ok"
-            
+
             # After 1 success in HALF_OPEN with half_open_max_calls=3 (default),
             # should stay HALF_OPEN (need 3 successes to close)
             assert cb.get_stats()["state"] == CircuitState.HALF_OPEN.value
@@ -162,22 +153,20 @@ class TestCB05RecoveryTimeout:
     @pytest.mark.anyio
     async def test_exact_timeout_boundary(self):
         """Test exact boundary: 9.9s = still OPEN, 10.0s = HALF_OPEN."""
-        cb = CircuitBreaker(
-            name="test", failure_threshold=1, recovery_timeout=10.0
-        )
+        cb = CircuitBreaker(name="test", failure_threshold=1, recovery_timeout=10.0)
         base_time = 1000.0  # Use fixed base time for deterministic test
-        
+
         # Open the circuit at a known time
         with patch("time.time", return_value=base_time):
             with pytest.raises(RuntimeError):
                 await cb(_failing_func)
-        
+
         # Just before timeout (9.9s later): should still be OPEN
         with patch("time.time", return_value=base_time + 9.9):
             async with cb._lock:
                 await cb._update_state()
             assert cb.get_stats()["state"] == CircuitState.OPEN.value
-        
+
         # At exact timeout (10.0s later): should transition to HALF_OPEN
         with patch("time.time", return_value=base_time + 10.0):
             async with cb._lock:
@@ -211,13 +200,13 @@ class TestCB06HalfOpenLimit:
             async with cb._lock:
                 await cb._update_state()
             assert cb.get_stats()["state"] == CircuitState.HALF_OPEN.value
-            
+
             # 2 calls should succeed (half_open_max_calls=2)
             result1 = await cb(_succeeding_func)
             assert result1 == "ok"
             # Check half_open_calls immediately after first call
             assert cb.get_stats()["half_open_calls"] == 1
-            
+
             result2 = await cb(_succeeding_func)
             assert result2 == "ok"
             # After 2nd success, circuit recovers to CLOSED, half_open_calls resets to 0
@@ -234,19 +223,19 @@ class TestCB06HalfOpenLimit:
             half_open_max_calls=2,
         )
         real_time = __import__("time").time()
-        
+
         # Open the circuit
         with pytest.raises(RuntimeError):
             await cb(_failing_func)
-        
+
         with patch("time.time", return_value=real_time + 1.0):
             async with cb._lock:
                 await cb._update_state()
-            
+
             # Edge case: exactly at boundary (call #2)
             await cb(_succeeding_func)  # call 1
             await cb(_succeeding_func)  # call 2 - exactly at max
-            
+
             # After 2 successes, circuit recovers to CLOSED
             # 3rd call now succeeds because circuit is closed again
             result3 = await cb(_succeeding_func)
@@ -326,8 +315,12 @@ class TestCB09StatsContract:
         stats = cb.get_stats()
         # v14 contract uses 'failures', not 'failure_count'
         required_keys = {
-            "name", "state", "failures",
-            "success_count", "half_open_calls", "last_failure_time",
+            "name",
+            "state",
+            "failures",
+            "success_count",
+            "half_open_calls",
+            "last_failure_time",
         }
         assert required_keys.issubset(set(stats.keys()))
 
@@ -335,10 +328,16 @@ class TestCB09StatsContract:
         cb = CircuitBreaker(name="test")
         stats = cb.get_stats()
         # Filter out any internal/extra keys that might be added by instrumentation
-        contract_keys = {"name", "state", "failures", "success_count", "half_open_calls", "last_failure_time"}
+        contract_keys = {
+            "name",
+            "state",
+            "failures",
+            "success_count",
+            "half_open_calls",
+            "last_failure_time",
+        }
         actual_keys = {k for k in stats.keys() if k in contract_keys}
         assert len(actual_keys) == 6
-
 
 
 # ---------------------------------------------------------------------------
@@ -412,9 +411,7 @@ class TestCB12ConcurrentCalls:
 
     @pytest.mark.anyio
     async def test_concurrent_calls_no_corruption(self):
-        cb = CircuitBreaker(
-            name="test", failure_threshold=100, recovery_timeout=60.0
-        )
+        cb = CircuitBreaker(name="test", failure_threshold=100, recovery_timeout=60.0)
 
         async def run_call():
             return await cb(_succeeding_func)
@@ -434,7 +431,7 @@ class TestCB13ConcurrentHalfOpen:
     @pytest.mark.anyio
     async def test_concurrent_half_open_race_condition(self):
         """Test that concurrent calls during HALF_OPEN don't cause race conditions.
-        
+
         With half_open_max_calls=5 and 10 concurrent calls:
         - First 5 should increment half_open_calls
         - After 5 successes, circuit closes
@@ -446,32 +443,31 @@ class TestCB13ConcurrentHalfOpen:
             recovery_timeout=0.0,
             half_open_max_calls=5,
         )
-        
+
         # Open the circuit
         with pytest.raises(RuntimeError):
             await cb(_failing_func)
         assert cb.get_stats()["state"] == CircuitState.OPEN.value
-        
+
         # Simulate time to enter HALF_OPEN
         real_time = __import__("time").time()
-        
+
         async def timed_call():
             with patch("time.time", return_value=real_time + 1.0):
                 return await cb(_succeeding_func)
-        
+
         # Launch 10 concurrent calls in HALF_OPEN state (max_calls=5)
         results = await asyncio.gather(
-            *[timed_call() for _ in range(10)],
-            return_exceptions=True
+            *[timed_call() for _ in range(10)], return_exceptions=True
         )
-        
+
         # All 10 should succeed because:
         # - First 5 increment half_open_calls (1-5)
         # - After 5th success, circuit transitions to CLOSED
         # - Remaining 5 calls succeed because circuit is now closed
         successes = [r for r in results if r == "ok"]
         assert len(successes) == 10, f"Expected 10 successes, got {len(successes)}"
-        
+
         # Circuit should be CLOSED after recovery
         assert cb.get_stats()["state"] == CircuitState.CLOSED.value
         assert cb.get_stats()["half_open_calls"] == 0  # Reset after recovery
@@ -479,7 +475,7 @@ class TestCB13ConcurrentHalfOpen:
     @pytest.mark.anyio
     async def test_concurrent_half_open_exceeds_limit(self):
         """Test that concurrent calls beyond half_open_max_calls are handled.
-        
+
         With max_calls=3 and attempting more calls concurrently,
         all calls that get through the initial gate should succeed.
         The limit check happens at call entry, not during execution.
@@ -490,32 +486,32 @@ class TestCB13ConcurrentHalfOpen:
             recovery_timeout=0.0,
             half_open_max_calls=3,
         )
-        
+
         # Open the circuit
         with pytest.raises(RuntimeError):
             await cb(_failing_func)
-        
+
         real_time = __import__("time").time()
-        
+
         # Sequential calls to verify limit enforcement
         with patch("time.time", return_value=real_time + 1.0):
             # First call should succeed in HALF_OPEN
             result1 = await cb(_succeeding_func)
             assert result1 == "ok"
             assert cb.get_stats()["half_open_calls"] == 1
-            
+
             # Second call should succeed
             result2 = await cb(_succeeding_func)
             assert result2 == "ok"
             assert cb.get_stats()["half_open_calls"] == 2
-            
+
             # Third call - after this, circuit should close (success_count >= half_open_max_calls)
             result3 = await cb(_succeeding_func)
             assert result3 == "ok"
             # After 3 successes (half_open_max_calls=3), circuit should be CLOSED and half_open_calls reset
             assert cb.get_stats()["state"] == CircuitState.CLOSED.value
             assert cb.get_stats()["half_open_calls"] == 0
-            
+
             # 4th call should also succeed (circuit is closed now)
             result4 = await cb(_succeeding_func)
             assert result4 == "ok"
@@ -531,9 +527,9 @@ class TestCB14ExactThresholdMutations:
     @pytest.mark.anyio
     async def test_half_open_exactly_at_max_calls_boundary(self):
         """Test that half_open_calls >= half_open_max_calls boundary is exact.
-        
+
         Kills mutation: >= to > on line 91
-        
+
         Note: After 2 successes, circuit recovers to CLOSED (line 123: success_count >= half_open_max_calls).
         So 3rd call succeeds because circuit is now closed.
         """
@@ -543,23 +539,23 @@ class TestCB14ExactThresholdMutations:
             recovery_timeout=0.0,
             half_open_max_calls=2,
         )
-        
+
         # Open circuit
         with pytest.raises(RuntimeError):
             await cb(_failing_func)
-        
+
         real_time = __import__("time").time()
         with patch("time.time", return_value=real_time + 1.0):
             # First call - half_open_calls becomes 1 (< 2, proceed, success_count=1 < 2, stay HALF_OPEN)
             await cb(_succeeding_func)
             assert cb.get_stats()["half_open_calls"] == 1
             assert cb.get_stats()["state"] == CircuitState.HALF_OPEN.value
-            
-            # Second call - half_open_calls becomes 2 (>= 2 check passes), 
+
+            # Second call - half_open_calls becomes 2 (>= 2 check passes),
             # but after success, success_count=2 >= 2, circuit closes
             await cb(_succeeding_func)
             assert cb.get_stats()["state"] == CircuitState.CLOSED.value
-            
+
             # Third call succeeds because circuit is now CLOSED
             result = await cb(_succeeding_func)
             assert result == "ok"
@@ -567,7 +563,7 @@ class TestCB14ExactThresholdMutations:
     @pytest.mark.anyio
     async def test_recovery_timeout_exact_boundary(self):
         """Test that elapsed >= recovery_timeout boundary is exact.
-        
+
         Kills mutation: >= to > on line 111
         """
         cb = CircuitBreaker(
@@ -575,14 +571,14 @@ class TestCB14ExactThresholdMutations:
             failure_threshold=1,
             recovery_timeout=1.0,  # 1 second
         )
-        
+
         # Open circuit
         with pytest.raises(RuntimeError):
             await cb(_failing_func)
         assert cb.get_stats()["state"] == CircuitState.OPEN.value
-        
+
         real_time = __import__("time").time()
-        
+
         # At exactly 1.0s elapsed (>= 1.0), should transition to HALF_OPEN
         with patch("time.time", return_value=real_time + 1.0):
             async with cb._lock:
@@ -592,7 +588,7 @@ class TestCB14ExactThresholdMutations:
     @pytest.mark.anyio
     async def test_success_count_recovery_boundary(self):
         """Test that success_count >= half_open_max_calls boundary is exact.
-        
+
         Kills mutation: >= to > on line 123
         """
         cb = CircuitBreaker(
@@ -601,18 +597,18 @@ class TestCB14ExactThresholdMutations:
             recovery_timeout=0.0,
             half_open_max_calls=2,
         )
-        
+
         # Open circuit
         with pytest.raises(RuntimeError):
             await cb(_failing_func)
-        
+
         real_time = __import__("time").time()
         with patch("time.time", return_value=real_time + 1.0):
             # First success - success_count = 1 (>= 2? No, stay HALF_OPEN)
             await cb(_succeeding_func)
             assert cb.get_stats()["state"] == CircuitState.HALF_OPEN.value
             assert cb.get_stats()["success_count"] == 1
-            
+
             # Second success - success_count = 2 (>= 2? Yes, close)
             await cb(_succeeding_func)
             assert cb.get_stats()["state"] == CircuitState.CLOSED.value
@@ -620,7 +616,7 @@ class TestCB14ExactThresholdMutations:
     @pytest.mark.anyio
     async def test_failure_threshold_exact_boundary(self):
         """Test that failures >= failure_threshold boundary is exact.
-        
+
         Kills mutation: >= to > on line 144
         """
         cb = CircuitBreaker(
@@ -628,13 +624,13 @@ class TestCB14ExactThresholdMutations:
             failure_threshold=2,  # Need 2 failures
             recovery_timeout=60.0,
         )
-        
+
         # First failure - failures = 1 (>= 2? No, stay CLOSED)
         with pytest.raises(RuntimeError):
             await cb(_failing_func)
         assert cb.get_stats()["state"] == CircuitState.CLOSED.value
         assert cb.get_stats()["failures"] == 1
-        
+
         # Second failure - failures = 2 (>= 2? Yes, open)
         with pytest.raises(RuntimeError):
             await cb(_failing_func)
@@ -643,7 +639,7 @@ class TestCB14ExactThresholdMutations:
     @pytest.mark.anyio
     async def test_failures_reset_on_success(self):
         """Test that failures > 0 check is exact.
-        
+
         Kills mutation: > to >= on line 130
         """
         cb = CircuitBreaker(
@@ -651,14 +647,14 @@ class TestCB14ExactThresholdMutations:
             failure_threshold=3,
             recovery_timeout=60.0,
         )
-        
+
         # Add 2 failures (but not enough to open)
         for _ in range(2):
             with pytest.raises(RuntimeError):
                 await cb(_failing_func)
-        
+
         assert cb.get_stats()["failures"] == 2
-        
+
         # Success should reset failures
         await cb(_succeeding_func)
         assert cb.get_stats()["failures"] == 0
@@ -674,39 +670,36 @@ class TestCB15ExceptionTypeMutations:
     @pytest.mark.anyio
     async def test_expected_exception_exact_type(self):
         """Test that expected_exception catches exact type.
-        
+
         Kills mutation: Exception type change
         """
+
         class CustomError(RuntimeError):
             pass
-        
+
         async def raise_custom():
             raise CustomError("custom")
-        
+
         # Circuit with specific exception type
         cb = CircuitBreaker(
-            name="test",
-            failure_threshold=1,
-            expected_exception=CustomError
+            name="test", failure_threshold=1, expected_exception=CustomError
         )
-        
+
         # CustomError should be caught
         with pytest.raises(CustomError):
             await cb(raise_custom)
-        
+
         # Circuit should be open after CustomError
         assert cb.get_stats()["state"] == CircuitState.OPEN.value
-        
+
         # Regular RuntimeError should NOT be caught
         cb2 = CircuitBreaker(
-            name="test2",
-            failure_threshold=1,
-            expected_exception=CustomError
+            name="test2", failure_threshold=1, expected_exception=CustomError
         )
-        
+
         with pytest.raises(RuntimeError):
             await cb2(_failing_func)
-        
+
         # Circuit should still be closed (RuntimeError not caught)
         assert cb2.get_stats()["state"] == CircuitState.CLOSED.value
 
@@ -725,33 +718,33 @@ class TestCB16FailureThresholdInvariant:
             cb = CircuitBreaker(
                 name=f"test_t{threshold}",
                 failure_threshold=threshold,
-                recovery_timeout=999.0
+                recovery_timeout=999.0,
             )
             # Before threshold: CLOSED
             for i in range(threshold - 1):
                 assert cb.state == CircuitState.CLOSED
                 with pytest.raises(RuntimeError):
                     await cb(_failing_func)
-            
+
             # At threshold: transition to OPEN
             with pytest.raises(RuntimeError):
                 await cb(_failing_func)
-            assert cb.state == CircuitState.OPEN, f"Threshold {threshold}: Should be OPEN after {threshold} failures"
+            assert (
+                cb.state == CircuitState.OPEN
+            ), f"Threshold {threshold}: Should be OPEN after {threshold} failures"
 
     @pytest.mark.anyio
     async def test_closed_circuit_allows_all_calls(self):
         """Property: CLOSED circuit with high threshold should allow all calls."""
-        cb = CircuitBreaker(
-            name="test",
-            failure_threshold=999,
-            recovery_timeout=999.0
-        )
-        
+        cb = CircuitBreaker(name="test", failure_threshold=999, recovery_timeout=999.0)
+
         # Make 20 successful calls - all should succeed
         for i in range(20):
             result = await cb(_succeeding_func)
             assert result == "ok", f"Call {i} should succeed"
-            assert cb.state == CircuitState.CLOSED, f"Should remain CLOSED after call {i}"
+            assert (
+                cb.state == CircuitState.CLOSED
+            ), f"Should remain CLOSED after call {i}"
             assert cb.get_stats()["failures"] == 0
 
     @pytest.mark.anyio
@@ -764,12 +757,12 @@ class TestCB16FailureThresholdInvariant:
                 recovery_timeout=0.0,
                 half_open_max_calls=max_calls,
             )
-            
+
             # Open circuit
             with pytest.raises(RuntimeError):
                 await cb(_failing_func)
             assert cb.state == CircuitState.OPEN
-            
+
             # Enter HALF_OPEN after timeout by calling _update_state
             real_time = __import__("time").time()
             with patch("time.time", return_value=real_time + 1.0):
@@ -777,10 +770,12 @@ class TestCB16FailureThresholdInvariant:
                 async with cb._lock:
                     await cb._update_state()
                 assert cb.state == CircuitState.HALF_OPEN
-                
+
                 # Need exactly max_calls successes
                 for i in range(max_calls):
-                    assert cb.state == CircuitState.HALF_OPEN, f"max_calls={max_calls}: Should be HALF_OPEN at call {i}"
+                    assert (
+                        cb.state == CircuitState.HALF_OPEN
+                    ), f"max_calls={max_calls}: Should be HALF_OPEN at call {i}"
                     await cb(_succeeding_func)
                     if i < max_calls - 1:
                         # Before max_calls: still HALF_OPEN
@@ -808,7 +803,13 @@ class TestSpecComplianceCircuitBreaker:
         """[SPEC-CB7] Stats always has exactly 6 keys."""
         cb = CircuitBreaker(name="spec_test")
         stats = cb.get_stats()
-        contract_keys = {"name", "state", "failures", "success_count", "half_open_calls", "last_failure_time"}
+        contract_keys = {
+            "name",
+            "state",
+            "failures",
+            "success_count",
+            "half_open_calls",
+            "last_failure_time",
+        }
         actual_keys = {k for k in stats.keys() if k in contract_keys}
         assert len(actual_keys) == 6
-

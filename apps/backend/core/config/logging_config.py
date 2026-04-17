@@ -3,6 +3,7 @@ import sys
 import os
 import structlog
 
+
 def configure_logging() -> None:
     """
     Configure structured logging for the application.

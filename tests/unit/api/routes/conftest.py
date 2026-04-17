@@ -2,6 +2,7 @@
 
 This conftest.py provides global fixtures to avoid duplication across test files.
 """
+
 import pytest
 from unittest.mock import MagicMock, AsyncMock, patch
 
@@ -11,6 +12,7 @@ def setup_fastapi_cache():
     """Initialize FastAPICache with InMemoryBackend so @cache decorators don't error."""
     from fastapi_cache import FastAPICache
     from fastapi_cache.backends.inmemory import InMemoryBackend
+
     FastAPICache.init(InMemoryBackend())
     yield
     FastAPICache.reset()
@@ -20,10 +22,13 @@ def setup_fastapi_cache():
 def mock_backend_cache_decorator():
     """Mock backend.decorators.cache.cached to avoid lambda argument issues."""
     with patch("backend.decorators.cache.cached") as mock_cached:
+
         def fake_cached(key_fn=None, ttl=300):
             def decorator(func):
                 return func
+
             return decorator
+
         mock_cached.side_effect = fake_cached
         yield
 

@@ -1,8 +1,5 @@
 """Tests for config_loader - YAML configuration loading."""
 
-import pytest
-from unittest.mock import patch, mock_open
-
 
 class TestConfigLoader:
     """Test city and festival config loading."""
@@ -29,7 +26,15 @@ class TestConfigLoader:
         # At least one city should be present if config exists
         if cities:
             keys = [k.lower() for k in cities.keys()]
-            known = {"mumbai", "delhi", "jaipur", "bangalore", "chennai", "kolkata", "lucknow"}
+            known = {
+                "mumbai",
+                "delhi",
+                "jaipur",
+                "bangalore",
+                "chennai",
+                "kolkata",
+                "lucknow",
+            }
             assert len(known & set(keys)) > 0, f"No known cities found in: {keys}"
 
     def test_load_festivals_contains_known_festivals(self):

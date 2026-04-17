@@ -18,6 +18,7 @@ class TestSupervisorCriticalPaths:
     @pytest.mark.asyncio
     async def test_supervisor_spawns_task(self):
         from backend.utils.supervisor import Supervisor
+
         """P0: Should spawn background task and track it."""
         supervisor = Supervisor()
 
@@ -41,6 +42,7 @@ class TestSupervisorCriticalPaths:
         Tests line 59-60 - critical for clean shutdown.
         """
         from backend.utils.supervisor import Supervisor
+
         supervisor = Supervisor()
 
         # Initiate shutdown
@@ -56,12 +58,13 @@ class TestSupervisorCriticalPaths:
         Tests line 69-72 - silent failures are production killers.
         """
         from backend.utils.supervisor import Supervisor
+
         supervisor = Supervisor()
 
         async def failing_task():
             raise ValueError("Task failed!")
 
-        with patch('backend.utils.supervisor.logger') as mock_logger:
+        with patch("backend.utils.supervisor.logger") as mock_logger:
             task = supervisor.spawn(failing_task(), name="failing_task")
 
             # Wait for task to complete and callback to fire
@@ -77,6 +80,7 @@ class TestSupervisorCriticalPaths:
         Tests line 79-108 - unclean shutdowns cause resource leaks.
         """
         from backend.utils.supervisor import Supervisor
+
         supervisor = Supervisor()
 
         async def long_task():
@@ -99,6 +103,7 @@ class TestSupervisorCriticalPaths:
         Tests line 105-106.
         """
         from backend.utils.supervisor import Supervisor
+
         supervisor = Supervisor()
 
         async def stuck_task():
@@ -120,12 +125,13 @@ class TestSupervisorCriticalPaths:
         Tests line 73-74 - expected behavior during shutdown.
         """
         from backend.utils.supervisor import Supervisor
+
         supervisor = Supervisor()
 
         async def cancelled_task():
             raise asyncio.CancelledError()  # Simulate shutdown cancellation
 
-        with patch('backend.utils.supervisor.logger') as mock_logger:
+        with patch("backend.utils.supervisor.logger") as mock_logger:
             task = supervisor.spawn(cancelled_task())
             await asyncio.sleep(0.1)
 
@@ -140,6 +146,7 @@ class TestSupervisorConcurrency:
     async def test_supervisor_handles_many_tasks(self):
         """P1: Should handle 100+ concurrent tasks."""
         from backend.utils.supervisor import Supervisor
+
         supervisor = Supervisor()
 
         async def quick_task(n):

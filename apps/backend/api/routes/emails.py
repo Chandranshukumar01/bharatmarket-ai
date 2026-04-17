@@ -62,7 +62,9 @@ async def send_weekly_report_email(
 ):
     """Send weekly campaign performance report."""
     result = await email_service.send_weekly_report(
-        to_email=email_request.to_email, user_name=email_request.user_name, stats=email_request.stats
+        to_email=email_request.to_email,
+        user_name=email_request.user_name,
+        stats=email_request.stats,
     )
 
     if result:

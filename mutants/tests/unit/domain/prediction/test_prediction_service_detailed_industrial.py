@@ -8,13 +8,12 @@ Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @prope
 """
 
 import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
+from unittest.mock import patch
 
 from backend.domain.prediction.service import (
     _strength_from_rating,
     _coerce_peak_window,
     _estimated_window_days,
-    predict_festival_sales,
     PredictionService,
 )
 
@@ -26,20 +25,23 @@ from backend.domain.prediction.service import (
 class TestStrengthFromRatingBoundaries:
     """[PS01-PS05] _strength_from_rating boundary testing."""
 
-    @pytest.mark.parametrize("rating,expected", [
-        (None, "unknown"),           # None input
-        (5, "very_high"),            # Exact boundary
-        (5.0, "very_high"),          # Float boundary
-        (4.9, "high"),               # Just below 5
-        (4, "high"),                 # Exact boundary
-        (3.9, "medium"),             # Just below 4
-        (3, "medium"),               # Exact boundary
-        (2.9, "low"),                # Just below 3
-        (2, "low"),                  # Below 3
-        (1, "low"),                  # Minimum
-        (0, "low"),                  # Edge case
-        (-1, "low"),                 # Negative (should still return low)
-    ])
+    @pytest.mark.parametrize(
+        "rating,expected",
+        [
+            (None, "unknown"),  # None input
+            (5, "very_high"),  # Exact boundary
+            (5.0, "very_high"),  # Float boundary
+            (4.9, "high"),  # Just below 5
+            (4, "high"),  # Exact boundary
+            (3.9, "medium"),  # Just below 4
+            (3, "medium"),  # Exact boundary
+            (2.9, "low"),  # Just below 3
+            (2, "low"),  # Below 3
+            (1, "low"),  # Minimum
+            (0, "low"),  # Edge case
+            (-1, "low"),  # Negative (should still return low)
+        ],
+    )
     def test_rating_boundary_mapping(self, rating, expected):
         """[PS01-PS05] Rating boundaries map to correct strength."""
         result = _strength_from_rating(rating)
@@ -212,29 +214,34 @@ class TestPredictionServiceContract:
     async def test_predict_returns_dict_with_required_keys(self):
         """[PS20] predict() returns dict with prediction structure."""
         service = PredictionService()
-        
+
         # Mock the underlying function
-        with patch('backend.domain.prediction.service.predict_festival_sales') as mock_predict:
+        with patch(
+            "backend.domain.prediction.service.predict_festival_sales"
+        ) as mock_predict:
             mock_predict.return_value = {
                 "prediction": {
                     "expected_uplift_percent": 50.0,
                     "confidence": 0.85,
                     "peak_days": [1, 2, 3],
-                    "expected_revenue": {"normal_period": 1000, "festival_period": 1500}
+                    "expected_revenue": {
+                        "normal_period": 1000,
+                        "festival_period": 1500,
+                    },
                 },
                 "factors": {},
                 "comparison": {},
                 "confidence": 0.85,
-                "model_used": "rule_based"
+                "model_used": "rule_based",
             }
-            
+
             result = await service.predict(
                 city="delhi",
                 festival="diwali",
                 business_type="retail",
-                historical_avg_daily_sales=1000.0
+                historical_avg_daily_sales=1000.0,
             )
-            
+
             # Contract: Must have these top-level keys
             assert "prediction" in result
             assert "factors" in result
@@ -245,11 +252,13 @@ class TestPredictionServiceContract:
     def test_strength_values_are_valid_enum(self):
         """[PS21] Strength values are from valid set."""
         valid_strengths = {"unknown", "very_high", "high", "medium", "low"}
-        
+
         # Test various ratings produce valid strengths
         for rating in [None, 1, 2, 3, 4, 5, 2.5, 3.5, 4.5]:
             strength = _strength_from_rating(rating)
-            assert strength in valid_strengths, f"Rating {rating} gave invalid strength {strength}"
+            assert (
+                strength in valid_strengths
+            ), f"Rating {rating} gave invalid strength {strength}"
 
 
 # ============================================================================
@@ -262,23 +271,22 @@ class TestInputResilience:
     def test_extremely_large_rating_handled(self):
         """[PS25] Very large rating → 'very_high'."""
         assert _strength_from_rating(1000000) == "very_high"
-        assert _strength_from_rating(float('inf')) == "very_high"
+        assert _strength_from_rating(float("inf")) == "very_high"
 
     def test_extremely_small_rating_handled(self):
         """[PS26] Very small/negative rating → 'low'."""
         assert _strength_from_rating(-1000000) == "low"
-        assert _strength_from_rating(float('-inf')) == "low"
+        assert _strength_from_rating(float("-inf")) == "low"
 
     def test_window_with_float_infinity(self):
         """[PS27] Window with infinity → handled gracefully."""
         # Should not crash
-        result = _estimated_window_days([0, float('inf')])
+        result = _estimated_window_days([0, float("inf")])
         assert isinstance(result, int)
 
     def test_window_with_nan(self):
         """[PS28] Window with NaN → defaults to 7."""
-        import math
-        result = _estimated_window_days([0, float('nan')])
+        result = _estimated_window_days([0, float("nan")])
         # NaN comparisons are always False, so should default to 7
         assert result == 7
 

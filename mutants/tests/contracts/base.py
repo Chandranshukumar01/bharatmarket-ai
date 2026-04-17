@@ -3,21 +3,24 @@
 Validates schema compatibility between domains.
 AI systems fail more from data issues than code issues.
 """
+
 import jsonschema
 from typing import Dict, Any, List, Tuple
 
 
 class ContractValidator:
     """Validates data contracts between system boundaries."""
-    
+
     def __init__(self, schema: Dict[str, Any]):
         self.validator = jsonschema.Draft7Validator(schema)
-    
-    def validate(self, data: Dict[str, Any]) -> Tuple[bool, List[jsonschema.ValidationError]]:
+
+    def validate(
+        self, data: Dict[str, Any]
+    ) -> Tuple[bool, List[jsonschema.ValidationError]]:
         """Returns (is_valid, list_of_errors)"""
         errors = list(self.validator.iter_errors(data))
         return len(errors) == 0, errors
-    
+
     def assert_valid(self, data: Dict[str, Any], context: str = "") -> None:
         """Assert with descriptive error message."""
         is_valid, errors = self.validate(data)
@@ -40,8 +43,8 @@ CAMPAIGN_GENERATION_RESPONSE_SCHEMA = {
         "content": {"type": "string", "minLength": 100},
         "confidence": {"type": "number", "minimum": 0, "maximum": 1},
         "targeting": {"type": "object"},
-        "budget_allocation": {"type": "object"}
-    }
+        "budget_allocation": {"type": "object"},
+    },
 }
 
 PREDICTION_RESPONSE_SCHEMA = {
@@ -52,8 +55,8 @@ PREDICTION_RESPONSE_SCHEMA = {
         "confidence": {"type": "number", "minimum": 0, "maximum": 1},
         "factors": {"type": "array", "items": {"type": "string"}},
         "cached": {"type": "boolean"},
-        "degraded": {"type": "boolean"}
-    }
+        "degraded": {"type": "boolean"},
+    },
 }
 
 CONSENT_RECORD_SCHEMA = {
@@ -62,12 +65,20 @@ CONSENT_RECORD_SCHEMA = {
     "properties": {
         "consent_id": {"type": "string", "minLength": 3, "maxLength": 64},
         "user_id": {"type": "string"},
-        "purpose": {"enum": ["authentication", "campaign_generation", "analytics", "marketing", "third_party_sharing"]},
+        "purpose": {
+            "enum": [
+                "authentication",
+                "campaign_generation",
+                "analytics",
+                "marketing",
+                "third_party_sharing",
+            ]
+        },
         "status": {"enum": ["granted", "withdrawn", "expired", "pending"]},
         "granted_at": {"type": "string", "format": "date-time"},
         "expires_at": {"type": "string", "format": "date-time"},
-        "audit_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
-    }
+        "audit_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    },
 }
 
 CAMPAIGN_CREATED_EVENT_SCHEMA = {
@@ -84,10 +95,10 @@ CAMPAIGN_CREATED_EVENT_SCHEMA = {
                 "city": {"type": "string"},
                 "business_type": {"type": "string"},
                 "festival": {"type": "string"},
-                "budget": {"type": "number"}
-            }
-        }
-    }
+                "budget": {"type": "number"},
+            },
+        },
+    },
 }
 
 PREDICTION_COMPLETED_EVENT_SCHEMA = {
@@ -102,10 +113,10 @@ PREDICTION_COMPLETED_EVENT_SCHEMA = {
             "required": ["predicted_uplift", "confidence"],
             "properties": {
                 "predicted_uplift": {"type": "number"},
-                "confidence": {"type": "number", "minimum": 0, "maximum": 1}
-            }
-        }
-    }
+                "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+            },
+        },
+    },
 }
 
 ERROR_RESPONSE_SCHEMA = {
@@ -116,8 +127,8 @@ ERROR_RESPONSE_SCHEMA = {
         "code": {"type": "string"},
         "message": {"type": "string"},
         "details": {"type": "object"},
-        "request_id": {"type": "string"}
-    }
+        "request_id": {"type": "string"},
+    },
 }
 
 # Pre-configured validators

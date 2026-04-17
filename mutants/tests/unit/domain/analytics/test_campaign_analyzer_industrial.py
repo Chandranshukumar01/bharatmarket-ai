@@ -7,9 +7,8 @@ Pure logic testing on CampaignPerformanceAnalyzer.
 Techniques: boundary, equivalence, invariant, contract, metamorphic.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
-import pytest
 
 from backend.domain.campaign.optimizer import (
     CampaignPerformance,
@@ -82,7 +81,8 @@ class TestCA03To06TrendDirectionBoundaries:
     def setup_method(self):
         self.analyzer = CampaignPerformanceAnalyzer()
         self.points_older = [
-            make_performance(roi=1.0, timestamp=datetime(2026, 1, i)) for i in range(1, 8)
+            make_performance(roi=1.0, timestamp=datetime(2026, 1, i))
+            for i in range(1, 8)
         ]
 
     def _get_trend_for_recent_roi(self, recent_roi: float) -> str:
@@ -90,7 +90,8 @@ class TestCA03To06TrendDirectionBoundaries:
         # This makes older_roi=1.0, recent_roi=recent_roi
         # trend = (recent - older) / (older + 0.001) ~ (recent - 1.0)/1.0
         points_recent = [
-            make_performance(roi=recent_roi, timestamp=datetime(2026, 1, i)) for i in range(8, 11)
+            make_performance(roi=recent_roi, timestamp=datetime(2026, 1, i))
+            for i in range(8, 11)
         ]
         result = self.analyzer.calculate_trends(self.points_older + points_recent)
         return result["trend_direction"]
@@ -142,16 +143,16 @@ class TestCA0809AnomalySeverity:
 
     def test_z_score_around_2_point_0_is_medium_severity(self):
         """Test Z-score ≈ 2.0 yields MEDIUM severity (2 < abs(z) <= 3).
-        
+
         Note: Mathematical analysis shows that with 5 data points and population
         std dev, Z-scores are bounded to approach but not exceed 2.0.
         We test the severity classification directly with controlled values.
         """
         from backend.domain.analytics.auto_optimizer import CampaignPerformanceAnalyzer
-        
+
         # Create analyzer and manually test severity logic
         analyzer = CampaignPerformanceAnalyzer()
-        
+
         # Create 5 test points with controlled values that give Z > 2
         # Using [0, 0, 0, 0, 8]: mean=1.6, std=3.2, Z=2.0 (at boundary)
         # The implementation adds 0.001 to std, so actual Z might be slightly different
@@ -162,20 +163,24 @@ class TestCA0809AnomalySeverity:
             make_performance(roi=0.0, timestamp=datetime(2026, 1, 4)),
             make_performance(roi=8.0, timestamp=datetime(2026, 1, 5)),
         ]
-        
+
         anomalies = analyzer.detect_anomalies(points)
-        
+
         # With Z approaching 2.0, we should get at least medium severity if detected
         # The exact threshold is > 2, so Z=2.0 won't trigger, but Z>2.0 should
         all_detected = len(anomalies) >= 0  # Document that detection may vary
-        
+
         # Verify severity logic: any detected anomalies with Z>2 should be medium
         for anomaly in anomalies:
             z_score = anomaly.get("z_score", 0)
             if abs(z_score) > 2 and abs(z_score) <= 3:
-                assert anomaly["severity"] == "medium", f"Z={z_score} should be medium severity"
+                assert (
+                    anomaly["severity"] == "medium"
+                ), f"Z={z_score} should be medium severity"
             elif abs(z_score) > 3:
-                assert anomaly["severity"] == "high", f"Z={z_score} should be high severity"
+                assert (
+                    anomaly["severity"] == "high"
+                ), f"Z={z_score} should be high severity"
 
     def test_z_score_2_point_5_is_medium_severity(self):
         """Test Z-score = 2.5 yields MEDIUM severity (2 < abs(z) <= 3)."""
@@ -186,9 +191,12 @@ class TestCA0809AnomalySeverity:
         # Use [1.0, 1.0, 1.0, 1.0, 6.0]: mean=2, std=2, Z=2.0 (close)
         # Mathematical limit prevents exact 2.5 with simple patterns
         # We verify severity classification logic works for detected anomalies
-        points = [make_performance(roi=1.0, timestamp=datetime(2026, 1, i)) for i in range(1, 11)]
+        points = [
+            make_performance(roi=1.0, timestamp=datetime(2026, 1, i))
+            for i in range(1, 11)
+        ]
         points.append(make_performance(roi=6.0, timestamp=datetime(2026, 1, 11)))
-        
+
         anomalies = self.analyzer.detect_anomalies(points)
         # Verify any detected anomalies have correct severity classification
         for a in anomalies:
@@ -201,29 +209,43 @@ class TestCA0809AnomalySeverity:
         # Note: Implementation uses > 2 threshold, so Z=2.0 exactly won't trigger
         # Mathematical analysis shows Z approaches but doesn't exceed 2.0 with 5 points
         # We test that severity logic is correct for anomalies that ARE detected
-        points = [make_performance(roi=1.0, timestamp=datetime(2026, 1, i)) for i in range(1, 11)]
+        points = [
+            make_performance(roi=1.0, timestamp=datetime(2026, 1, i))
+            for i in range(1, 11)
+        ]
         points.append(make_performance(roi=5.0, timestamp=datetime(2026, 1, 11)))
-        
+
         anomalies = self.analyzer.detect_anomalies(points)
         # Verify severity classification for any detected anomalies
         for a in anomalies:
             z = abs(a.get("z_score", 0))
             if z > 2:
-                assert a["severity"] in ["medium", "high"], f"Z={z} should have severity"
+                assert a["severity"] in [
+                    "medium",
+                    "high",
+                ], f"Z={z} should have severity"
 
     def test_z_score_below_2_is_not_anomaly(self):
         """Test Z-score < 2.0 yields NO anomaly."""
         # 5 points at ROI=1.0, 5 points at ROI=2.0
         # Mean = 1.5, Std = 0.5
         # Z for ROI=2.4 = (2.4-1.5)/0.5 = 1.8 -> NOT an anomaly
-        points = [make_performance(roi=1.0, timestamp=datetime(2026, 1, i)) for i in range(1, 6)]
-        points.extend([make_performance(roi=2.0, timestamp=datetime(2026, 1, i)) for i in range(6, 11)])
+        points = [
+            make_performance(roi=1.0, timestamp=datetime(2026, 1, i))
+            for i in range(1, 6)
+        ]
+        points.extend(
+            [
+                make_performance(roi=2.0, timestamp=datetime(2026, 1, i))
+                for i in range(6, 11)
+            ]
+        )
         points.append(make_performance(roi=2.4, timestamp=datetime(2026, 1, 11)))
-        
+
         anomalies = self.analyzer.detect_anomalies(points)
         # Should not detect ROI=2.4 as anomaly (Z < 2)
         roi_24_anomalies = [a for a in anomalies if abs(a["value"] - 2.4) < 0.01]
-        assert len(roi_24_anomalies) == 0, f"Z<2 should NOT be an anomaly"
+        assert len(roi_24_anomalies) == 0, "Z<2 should NOT be an anomaly"
 
 
 # ---------------------------------------------------------------------------
@@ -282,7 +304,7 @@ class TestCA13ConfidenceCap:
         conf = optimizer._calculate_confidence(
             recommendations=recs,
             trends={"trend_direction": "declining"},
-            sample_count=100
+            sample_count=100,
         )
         assert conf <= 0.95
 
@@ -301,7 +323,7 @@ class TestCA14RecommendationsSorted:
         latest = make_performance(cost_per_acquisition=101.0, engagement_score=0.29)
         trends = {"roi_trend": -0.1}
         recs = optimizer._generate_recommendations(1, trends, latest, [])
-        
+
         # Check sort order
         assert len(recs) >= 2
         priorities = [r.priority for r in recs]
@@ -320,11 +342,15 @@ class TestSpecComplianceCampaignAnalyzer:
     def test_spec_ca1_trend_analysis_requires_2_points(self):
         """[SPEC-CA1] Trend analysis errors on < 2 points."""
         assert "error" in self.analyzer.calculate_trends([make_performance()])
-        assert "error" not in self.analyzer.calculate_trends([make_performance(), make_performance(timestamp=datetime(2026, 1, 2))])
+        assert "error" not in self.analyzer.calculate_trends(
+            [make_performance(), make_performance(timestamp=datetime(2026, 1, 2))]
+        )
 
     def test_spec_ca3_anomaly_requires_5_points(self):
         """[SPEC-CA3] Anomaly requires 5 points."""
-        points = [make_performance(timestamp=datetime(2026, 1, i+1)) for i in range(4)]
+        points = [
+            make_performance(timestamp=datetime(2026, 1, i + 1)) for i in range(4)
+        ]
         assert len(self.analyzer.detect_anomalies(points)) == 0
 
     def test_spec_ca8_confidence_never_exceeds_95(self):

@@ -3,6 +3,7 @@
 Uses: @deep-thinker, @security-audit
 These tests verify middleware logic with a dummy FastAPI app.
 """
+
 import pytest
 from httpx import AsyncClient, ASGITransport
 from fastapi import FastAPI, Request
@@ -14,17 +15,20 @@ import os
 @pytest.fixture
 def auth_client():
     """Setup a dummy app for middleware testing INSIDE fixture."""
-    
+
     # CRITICAL: Explicitly DISABLE test mode for these tests to ensure Auth is enforced
     old_mode = os.environ.get("TEST_MODE")
     if "TEST_MODE" in os.environ:
         del os.environ["TEST_MODE"]
-        
+
     auth_app = FastAPI()
 
     @auth_app.get("/api/protected")
     async def protected_route(request: Request):
-        return {"message": "Access Granted", "user_id": getattr(request.state, "user_id", None)}
+        return {
+            "message": "Access Granted",
+            "user_id": getattr(request.state, "user_id", None),
+        }
 
     @auth_app.get("/health")
     async def public_route():
@@ -32,9 +36,9 @@ def auth_client():
 
     # Wrap with middleware
     auth_app.add_middleware(ClerkAuthMiddleware, public_paths=["/health"])
-    
+
     yield AsyncClient(transport=ASGITransport(app=auth_app), base_url="http://test")
-    
+
     # Restore env
     if old_mode is not None:
         os.environ["TEST_MODE"] = old_mode
@@ -46,7 +50,9 @@ async def test_auth_missing_header(auth_client):
     async with auth_client as client:
         response = await client.get("/api/protected")
         if response.status_code != 401:
-            print(f"\n[DEBUG] Expected 401, got {response.status_code}. Response: {response.text}")
+            print(
+                f"\n[DEBUG] Expected 401, got {response.status_code}. Response: {response.text}"
+            )
         assert response.status_code == 401
         assert response.json() == {"error": "Missing or invalid Authorization header"}
 
@@ -55,9 +61,11 @@ async def test_auth_missing_header(auth_client):
 async def test_auth_invalid_token_format(auth_client):
     """Invalid auth scheme (Basic instead of Bearer) returns 401."""
     async with auth_client as client:
-        response = await client.get("/api/protected", headers={"Authorization": "Basic 123"})
+        response = await client.get(
+            "/api/protected", headers={"Authorization": "Basic 123"}
+        )
         assert response.status_code == 401
-        
+
 
 @pytest.mark.asyncio
 async def test_auth_token_decode_failure(auth_client):
@@ -66,8 +74,10 @@ async def test_auth_token_decode_failure(auth_client):
         # Mock JWT decode to fail
         with patch("jwt.get_unverified_header") as mock_header:
             mock_header.side_effect = Exception("Invalid token")
-            
-            response = await client.get("/api/protected", headers={"Authorization": "Bearer badlist"})
+
+            response = await client.get(
+                "/api/protected", headers={"Authorization": "Bearer badlist"}
+            )
             assert response.status_code == 401
             assert response.json() == {"error": "Invalid token"}
 
@@ -80,8 +90,11 @@ async def test_auth_bypass_test_mode(auth_client):
         os.environ["TEST_MODE"] = "true"
         # Get the test token from conftest.py fixture
         from tests.conftest import TEST_AUTH_TOKEN
+
         try:
-            response = await client.get("/api/protected", headers={"x-test-token": TEST_AUTH_TOKEN})
+            response = await client.get(
+                "/api/protected", headers={"x-test-token": TEST_AUTH_TOKEN}
+            )
             assert response.status_code == 200
             assert response.json()["message"] == "Access Granted"
         finally:

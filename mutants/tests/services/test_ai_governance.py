@@ -7,7 +7,7 @@ from unittest.mock import patch
 from backend.services.ai_governance import (
     AIGovernanceFramework,
     ModelDeployment,
-    RiskLevel
+    RiskLevel,
 )
 
 
@@ -25,11 +25,11 @@ def test_register_deployment(framework):
         risk_level=RiskLevel.LOW,
         owner="test-owner",
         approved_by="test-approver",
-        monitoring_enabled=True
+        monitoring_enabled=True,
     )
-    
+
     framework.register_deployment(deployment)
-    
+
     assert "test-model" in framework.deployments
     assert len(framework.audit_log) == 1
     assert framework.audit_log[0]["event"] == "model_registered"
@@ -39,11 +39,11 @@ def test_register_deployment(framework):
 def test_conduct_risk_assessment_low(framework):
     """Test risk assessment for low risk model."""
     # Mock all check methods to return True for low risk
-    with patch.object(framework, '_check_data_quality', return_value=True), \
-         patch.object(framework, '_check_robustness', return_value=True), \
-         patch.object(framework, '_check_transparency', return_value=True), \
-         patch.object(framework, '_check_human_oversight', return_value=True):
-        
+    with patch.object(
+        framework, "_check_data_quality", return_value=True
+    ), patch.object(framework, "_check_robustness", return_value=True), patch.object(
+        framework, "_check_transparency", return_value=True
+    ), patch.object(framework, "_check_human_oversight", return_value=True):
         result = framework.conduct_risk_assessment("test-model")
         assert result["risk_level"] == "low"
         assert len(result["recommendations"]) == 0
@@ -57,7 +57,7 @@ def test_generate_recommendations(framework):
         "transparency": True,
         "human_oversight": True,
     }
-    
+
     recs = framework._generate_recommendations(checks)
     assert len(recs) == 2
     assert "Improve training data quality and bias testing" in recs
@@ -66,18 +66,19 @@ def test_generate_recommendations(framework):
 
 def test_risk_levels(framework):
     """Test risk level calculation mapping based on failed checks."""
+
     # Mock checks to fail all
     def mock_fail(*args):
         return False
-    
+
     framework._check_data_quality = mock_fail
     framework._check_robustness = mock_fail
     framework._check_transparency = mock_fail
     framework._check_human_oversight = mock_fail
-    
+
     result = framework.conduct_risk_assessment("fail-model")
     assert result["risk_level"] == "critical"
-    
+
     # Fail 2 checks
     framework._check_transparency = lambda x: True
     framework._check_human_oversight = lambda x: True

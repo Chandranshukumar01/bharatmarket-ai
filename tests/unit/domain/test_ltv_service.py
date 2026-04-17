@@ -2,6 +2,7 @@
 
 Predictive LTV Service tests.
 """
+
 import pytest
 import os
 from uuid import UUID
@@ -22,9 +23,9 @@ def test_ltv_result_creation():
         customer_id="cust_123",
         predicted_90d_spend=15000.0,
         confidence_score=0.85,
-        reasoning="High-value customer"
+        reasoning="High-value customer",
     )
-    
+
     assert result.customer_id == "cust_123"
     assert result.predicted_90d_spend == 15000.0
     assert result.confidence_score == 0.85
@@ -34,9 +35,9 @@ def test_ltv_result_creation():
 def test_ltv_service_init():
     """Test LTVService initialization."""
     service = LTVService()
-    
-    assert hasattr(service, 'settings')
-    assert hasattr(service, 'redis')
+
+    assert hasattr(service, "settings")
+    assert hasattr(service, "redis")
 
 
 @pytest.mark.unit
@@ -44,10 +45,10 @@ def test_ltv_service_init():
 async def test_predict_ltv_demo_mode():
     """Test LTV prediction in demo mode."""
     service = LTVService()
-    
+
     with patch.dict(os.environ, {"DEMO_MODE": "true"}):
         result = await service.predict_ltv(UUID("12345678-1234-1234-1234-123456789abc"))
-        
+
         assert result is not None
         assert result.customer_id == "12345678-1234-1234-1234-123456789abc"
         assert result.predicted_90d_spend == 12500.0
@@ -58,20 +59,20 @@ async def test_predict_ltv_demo_mode():
 async def test_predict_ltv_from_cache():
     """Test LTV prediction from cache."""
     service = LTVService()
-    
+
     cached_result = LTVResult(
         customer_id="cached_cust",
         predicted_90d_spend=20000.0,
         confidence_score=0.90,
-        reasoning="Cached"
+        reasoning="Cached",
     )
-    
+
     mock_redis = MagicMock()
     mock_redis.get.return_value = cached_result.model_dump_json()
-    
-    with patch.object(service, 'redis', mock_redis):
+
+    with patch.object(service, "redis", mock_redis):
         result = await service.predict_ltv(UUID("12345678-1234-1234-1234-123456789abc"))
-        
+
         assert result is not None
         assert result.predicted_90d_spend == 20000.0
 
@@ -81,11 +82,16 @@ async def test_predict_ltv_from_cache():
 async def test_predict_ltv_no_session():
     """Test LTV prediction when no database session."""
     service = LTVService()
-    
-    with patch('backend.domain.common.optimization.ltv_service.get_async_session', return_value=None):
+
+    with patch(
+        "backend.domain.common.optimization.ltv_service.get_async_session",
+        return_value=None,
+    ):
         with patch.dict(os.environ, {"DEMO_MODE": "false"}, clear=True):
-            result = await service.predict_ltv(UUID("12345678-1234-1234-1234-123456789abc"))
-            
+            result = await service.predict_ltv(
+                UUID("12345678-1234-1234-1234-123456789abc")
+            )
+
             assert result is not None
 
 
@@ -94,15 +100,20 @@ async def test_predict_ltv_no_session():
 async def test_predict_ltv_customer_not_found():
     """Test LTV prediction when customer not found."""
     service = LTVService()
-    
+
     mock_session = AsyncMock()
     mock_session.get.return_value = None
-    
-    with patch('backend.domain.common.optimization.ltv_service.get_async_session', return_value=mock_session):
-        with patch.object(mock_session, '__aenter__', return_value=mock_session):
-            with patch.object(mock_session, '__aexit__', return_value=None):
-                result = await service.predict_ltv(UUID("12345678-1234-1234-1234-123456789abc"))
-                
+
+    with patch(
+        "backend.domain.common.optimization.ltv_service.get_async_session",
+        return_value=mock_session,
+    ):
+        with patch.object(mock_session, "__aenter__", return_value=mock_session):
+            with patch.object(mock_session, "__aexit__", return_value=None):
+                result = await service.predict_ltv(
+                    UUID("12345678-1234-1234-1234-123456789abc")
+                )
+
                 assert result is None
 
 
@@ -111,9 +122,9 @@ async def test_predict_ltv_customer_not_found():
 async def test_predict_ltv_batch_empty():
     """Test batch LTV prediction with empty list."""
     service = LTVService()
-    
+
     result = await service.predict_ltv_batch([])
-    
+
     assert result == []
 
 
@@ -122,11 +133,11 @@ async def test_predict_ltv_batch_empty():
 async def test_predict_ltv_batch_no_api_key():
     """Test batch LTV prediction without API key."""
     service = LTVService()
-    
-    with patch.object(service.settings, 'google_api_key', None):
+
+    with patch.object(service.settings, "google_api_key", None):
         customers = [{"id": "cust_1", "avg_order_value": 1000}]
         results = await service.predict_ltv_batch(customers)
-        
+
         assert len(results) == 1
         assert results[0].customer_id == "cust_1"
 
@@ -135,7 +146,7 @@ async def test_predict_ltv_batch_no_api_key():
 def test_extract_rfm():
     """Test RFM data extraction."""
     service = LTVService()
-    
+
     mock_customer = MagicMock()
     mock_customer.id = UUID("12345678-1234-1234-1234-123456789abc")
     mock_customer.total_orders = 10
@@ -143,9 +154,9 @@ def test_extract_rfm():
     mock_customer.avg_order_value = 500.0
     mock_customer.last_order_at = datetime.now(timezone.utc)
     mock_customer.city_tier = 1
-    
+
     rfm = service._extract_rfm(mock_customer)
-    
+
     assert rfm["id"] == "12345678-1234-1234-1234-123456789abc"
     assert rfm["total_orders"] == 10
     assert rfm["avg_order_value"] == 500.0
@@ -156,7 +167,7 @@ def test_extract_rfm():
 def test_extract_rfm_no_timezone():
     """Test RFM extraction with naive datetime."""
     service = LTVService()
-    
+
     mock_customer = MagicMock()
     mock_customer.id = UUID("12345678-1234-1234-1234-123456789abc")
     mock_customer.total_orders = 5
@@ -164,9 +175,9 @@ def test_extract_rfm_no_timezone():
     mock_customer.avg_order_value = 200.0
     mock_customer.last_order_at = datetime.now()  # No timezone
     mock_customer.city_tier = 2
-    
+
     rfm = service._extract_rfm(mock_customer)
-    
+
     assert "days_since_last_order" in rfm
 
 
@@ -174,16 +185,16 @@ def test_extract_rfm_no_timezone():
 def test_get_fallback_result_recent_customer():
     """Test fallback result for recent customer."""
     service = LTVService()
-    
+
     rfm = {
         "id": "cust_123",
         "avg_order_value": 1000.0,
         "days_since_last_order": 15,
-        "total_orders": 10
+        "total_orders": 10,
     }
-    
+
     result = service._get_fallback_result("cust_123", rfm)
-    
+
     assert result.customer_id == "cust_123"
     assert result.predicted_90d_spend == 1500.0  # 1000 * 1.5
     assert result.confidence_score == 0.3
@@ -193,16 +204,16 @@ def test_get_fallback_result_recent_customer():
 def test_get_fallback_result_old_customer():
     """Test fallback result for old customer."""
     service = LTVService()
-    
+
     rfm = {
         "id": "cust_123",
         "avg_order_value": 1000.0,
         "days_since_last_order": 200,
-        "total_orders": 2
+        "total_orders": 2,
     }
-    
+
     result = service._get_fallback_result("cust_123", rfm)
-    
+
     assert result.customer_id == "cust_123"
     assert result.predicted_90d_spend == 100.0  # 1000 * 0.1
 
@@ -211,9 +222,9 @@ def test_get_fallback_result_old_customer():
 def test_get_mock_result():
     """Test mock result generation."""
     service = LTVService()
-    
+
     result = service._get_mock_result("test_cust_123")
-    
+
     assert result.customer_id == "test_cust_123"
     assert result.predicted_90d_spend == 12500.0
     assert result.confidence_score == 0.88
@@ -224,5 +235,5 @@ def test_get_ltv_service_singleton():
     """Test get_ltv_service returns singleton."""
     service1 = get_ltv_service()
     service2 = get_ltv_service()
-    
+
     assert service1 is service2

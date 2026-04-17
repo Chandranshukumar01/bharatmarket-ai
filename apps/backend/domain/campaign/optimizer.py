@@ -5,10 +5,6 @@ This module provides backward-compatible imports.
 """
 
 from backend.domain.analytics.auto_optimizer import (
-    CampaignPerformance,
-    CampaignPerformanceAnalyzer,
-    OptimizationRecommendation,
-    OptimizationResult,
     AutoOptimizer,
 )
 

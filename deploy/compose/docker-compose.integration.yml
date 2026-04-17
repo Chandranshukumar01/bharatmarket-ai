@@ -145,7 +145,7 @@ services:
       postgres:
         condition: service_healthy
     command: >
-      pytest -m integration -v --tb=short 
+      pytest -m integration -v --tb=short
       --cov=backend --cov-report=term-missing
       --cov-fail-under=50
     networks:

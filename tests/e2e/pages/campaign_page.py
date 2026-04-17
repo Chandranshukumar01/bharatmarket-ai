@@ -10,7 +10,6 @@ State transitions: S2 → S3 → S4 → S5 (success)
 """
 
 from playwright.sync_api import Page
-from typing import Optional
 
 
 class CampaignPage:
@@ -33,7 +32,7 @@ class CampaignPage:
         business_type: str,
         budget: int,
         language: str = "hindi",
-        channel: str = "whatsapp"
+        channel: str = "whatsapp",
     ) -> None:
         """Fill campaign generation form."""
         self.page.select_option("select[name='city']", city)
@@ -59,11 +58,7 @@ class CampaignPage:
         self.page.click("button[type='submit']")
 
     def create_campaign(
-        self,
-        city: str,
-        festival: str,
-        business_type: str,
-        budget: int
+        self, city: str, festival: str, business_type: str, budget: int
     ) -> None:
         """Complete campaign creation flow."""
         self.goto_generate()
@@ -73,8 +68,7 @@ class CampaignPage:
     def wait_for_results(self, timeout: int = 60000) -> None:
         """Wait for campaign generation results."""
         self.page.wait_for_selector(
-            ".campaign-results, .error-message, .timeout-message",
-            timeout=timeout
+            ".campaign-results, .error-message, .timeout-message", timeout=timeout
         )
 
     def get_results_count(self) -> int:

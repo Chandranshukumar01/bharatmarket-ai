@@ -3,44 +3,41 @@ from __future__ import annotations
 import hmac
 import logging
 import os
-import secrets
 import time
 from typing import Any, Dict, Optional
 
 import httpx
 import jwt
 import structlog
-from fastapi import Request
-from fastapi.responses import JSONResponse
-from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
-from starlette.responses import Response
 
 from backend.core.config.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
 # 2026 FIX: O(1) public path lookup using frozenset (was O(n) linear search)
-_PUBLIC_PATHS_SET = frozenset([
-    "/",
-    "/health",
-    "/health/",
-    "/health/live",
-    "/health/ready",
-    "/api/v1/health/ready",
-    "/api/v1/health",
-    "/api/v1/health/",
-    "/docs",
-    "/openapi.json",
-    "/redoc",
-    "/api/v1/public",
-    "/ping",
-    "/ping/",
-])
+_PUBLIC_PATHS_SET = frozenset(
+    [
+        "/",
+        "/health",
+        "/health/",
+        "/health/live",
+        "/health/ready",
+        "/api/v1/health/ready",
+        "/api/v1/health",
+        "/api/v1/health/",
+        "/docs",
+        "/openapi.json",
+        "/redoc",
+        "/api/v1/public",
+        "/ping",
+        "/ping/",
+    ]
+)
 
 
 class ClerkAuthMiddleware:
     """Middleware to validate Clerk JWT tokens (Bearer tokens) in the Authorization header.
-    
+
     2026 ASGI Rewrite: Bypasses BaseHTTPMiddleware for maximum throughput.
     """
 
@@ -79,7 +76,9 @@ class ClerkAuthMiddleware:
         if not self.jwks or (time.time() - self.last_jwks_fetch > CACHE_TTL):
             try:
                 # 2026 FIX: Create standalone client instead of relying on app.state
-                async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=5.0)) as client:
+                async with httpx.AsyncClient(
+                    timeout=httpx.Timeout(10.0, connect=5.0)
+                ) as client:
                     response = await client.get(self.jwks_url)
                     response.raise_for_status()
                     self.jwks = response.json()
@@ -100,10 +99,13 @@ class ClerkAuthMiddleware:
             return await self.app(scope, receive, send)
 
         # 2026 Best Practice: TEST_MODE bypass for integration tests
-        if os.getenv("TEST_MODE", "").lower() == "true" and os.getenv("MOCK_AUTH", "").lower() == "true":
-             # 2026 FIX: Consistent user_id across all integration tests
-             scope.setdefault("state", {})["user_id"] = "user_123"
-             return await self.app(scope, receive, send)
+        if (
+            os.getenv("TEST_MODE", "").lower() == "true"
+            and os.getenv("MOCK_AUTH", "").lower() == "true"
+        ):
+            # 2026 FIX: Consistent user_id across all integration tests
+            scope.setdefault("state", {})["user_id"] = "user_123"
+            return await self.app(scope, receive, send)
 
         # 1. Skip public paths (O(1) lookup using frozenset)
         req_path = scope.get("path", "")
@@ -116,7 +118,7 @@ class ClerkAuthMiddleware:
         test_token = None
         auth_header = None
         api_key = None
-        
+
         # Fast header extraction
         for k, v in scope.get("headers", []):
             if k == b"x-test-token":
@@ -135,16 +137,21 @@ class ClerkAuthMiddleware:
                     scope.setdefault("state", {})["user_id"] = "user_123"
                     return await self.app(scope, receive, send)
                 else:
-                    structlog.get_logger(__name__).warning("Test token mismatch", 
-                        got=test_token[:5] + "...", 
-                        expected=expected_token[:5] + "...")
+                    structlog.get_logger(__name__).warning(
+                        "Test token mismatch",
+                        got=test_token[:5] + "...",
+                        expected=expected_token[:5] + "...",
+                    )
             else:
-                structlog.get_logger(__name__).warning("TEST_AUTH_TOKEN not set or too short", 
-                    len=len(expected_token))
+                structlog.get_logger(__name__).warning(
+                    "TEST_AUTH_TOKEN not set or too short", len=len(expected_token)
+                )
         elif test_token:
-             structlog.get_logger(__name__).warning("Test token provided but conditions not met", 
-                test_mode=os.getenv("TEST_MODE"), 
-                app_env=app_env)
+            structlog.get_logger(__name__).warning(
+                "Test token provided but conditions not met",
+                test_mode=os.getenv("TEST_MODE"),
+                app_env=app_env,
+            )
 
         # 2. Extract Token
         if not auth_header or not auth_header.startswith("Bearer "):
@@ -157,10 +164,16 @@ class ClerkAuthMiddleware:
                 return await self.app(scope, receive, send)
 
             body = b'{"error": "Missing or invalid Authorization header"}'
-            await send({
-                "type": "http.response.start", "status": 401,
-                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode("utf-8"))]
-            })
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 401,
+                    "headers": [
+                        (b"content-type", b"application/json"),
+                        (b"content-length", str(len(body)).encode("utf-8")),
+                    ],
+                }
+            )
             await send({"type": "http.response.body", "body": body})
             return
 
@@ -188,10 +201,16 @@ class ClerkAuthMiddleware:
             exp = payload.get("exp")
             if exp and exp < time.time():
                 body = b'{"error": "Token expired"}'
-                await send({
-                    "type": "http.response.start", "status": 401,
-                    "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode("utf-8"))]
-                })
+                await send(
+                    {
+                        "type": "http.response.start",
+                        "status": 401,
+                        "headers": [
+                            (b"content-type", b"application/json"),
+                            (b"content-length", str(len(body)).encode("utf-8")),
+                        ],
+                    }
+                )
                 await send({"type": "http.response.body", "body": body})
                 return
 
@@ -203,18 +222,30 @@ class ClerkAuthMiddleware:
 
         except jwt.ExpiredSignatureError:
             body = b'{"error": "Token expired"}'
-            await send({
-                "type": "http.response.start", "status": 401,
-                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode("utf-8"))]
-            })
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 401,
+                    "headers": [
+                        (b"content-type", b"application/json"),
+                        (b"content-length", str(len(body)).encode("utf-8")),
+                    ],
+                }
+            )
             await send({"type": "http.response.body", "body": body})
             return
         except Exception as e:
             logger.error(f"Clerk Auth Error: {e}")
             body = b'{"error": "Invalid token"}'
-            await send({
-                "type": "http.response.start", "status": 401,
-                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode("utf-8"))]
-            })
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 401,
+                    "headers": [
+                        (b"content-type", b"application/json"),
+                        (b"content-length", str(len(body)).encode("utf-8")),
+                    ],
+                }
+            )
             await send({"type": "http.response.body", "body": body})
             return

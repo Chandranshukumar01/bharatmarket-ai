@@ -2,8 +2,9 @@
 
 Instrumented Redis client wrapper with Prometheus metrics tests.
 """
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import patch
 
 from backend.infrastructure.redis_instrumented import (
     instrument_redis_method,
@@ -21,11 +22,12 @@ def test_instrument_redis_method_decorator():
 @pytest.mark.asyncio
 async def test_instrument_redis_method_without_metrics():
     """Test decorator works when metrics not available."""
-    with patch('backend.infrastructure.redis_instrumented.METRICS_AVAILABLE', False):
+    with patch("backend.infrastructure.redis_instrumented.METRICS_AVAILABLE", False):
+
         @instrument_redis_method("get")
         async def mock_redis_get(key):
             return "value"
-        
+
         result = await mock_redis_get("test_key")
         assert result == "value"
 
@@ -35,13 +37,14 @@ async def test_instrument_redis_method_without_metrics():
 async def test_instrument_redis_method_with_hit():
     """Test decorator with metrics unavailable - should still work."""
     # When METRICS_AVAILABLE is False, decorator just passes through
-    with patch('backend.infrastructure.redis_instrumented.METRICS_AVAILABLE', False):
+    with patch("backend.infrastructure.redis_instrumented.METRICS_AVAILABLE", False):
+
         @instrument_redis_method("get")
         async def mock_redis_get(key):
             return "cached_value"
-        
+
         result = await mock_redis_get("test_key")
-        
+
         assert result == "cached_value"
 
 
@@ -49,13 +52,14 @@ async def test_instrument_redis_method_with_hit():
 @pytest.mark.asyncio
 async def test_instrument_redis_method_with_miss():
     """Test decorator with metrics unavailable - should still work."""
-    with patch('backend.infrastructure.redis_instrumented.METRICS_AVAILABLE', False):
+    with patch("backend.infrastructure.redis_instrumented.METRICS_AVAILABLE", False):
+
         @instrument_redis_method("get")
         async def mock_redis_get(key):
             return None
-        
+
         result = await mock_redis_get("test_key")
-        
+
         assert result is None
 
 
@@ -63,13 +67,14 @@ async def test_instrument_redis_method_with_miss():
 @pytest.mark.asyncio
 async def test_instrument_redis_method_set_success():
     """Test decorator with metrics unavailable - should still work."""
-    with patch('backend.infrastructure.redis_instrumented.METRICS_AVAILABLE', False):
+    with patch("backend.infrastructure.redis_instrumented.METRICS_AVAILABLE", False):
+
         @instrument_redis_method("set")
         async def mock_redis_set(key, value):
             return True
-        
+
         result = await mock_redis_set("key", "value")
-        
+
         assert result is True
 
 
@@ -77,11 +82,12 @@ async def test_instrument_redis_method_set_success():
 @pytest.mark.asyncio
 async def test_instrument_redis_method_error():
     """Test decorator propagates errors even with metrics unavailable."""
-    with patch('backend.infrastructure.redis_instrumented.METRICS_AVAILABLE', False):
+    with patch("backend.infrastructure.redis_instrumented.METRICS_AVAILABLE", False):
+
         @instrument_redis_method("get")
         async def mock_redis_get_error(key):
             raise ConnectionError("Redis connection failed")
-        
+
         with pytest.raises(ConnectionError):
             await mock_redis_get_error("key")
 

@@ -5,10 +5,11 @@ Provides high-performance rate limiting with Redis backend and in-memory fallbac
 
 import time
 import logging
-from typing import Dict, Tuple, Optional
+from typing import Dict, Tuple
 from backend.core.clients import get_redis_client
 
 logger = logging.getLogger(__name__)
+
 
 class RateLimiter:
     """Rate limiter with sliding window (approximate via fixed window)."""
@@ -25,7 +26,7 @@ class RateLimiter:
 
         now = time.time()
         window_id = int(now // self.window_seconds)
-        
+
         # Try Redis first
         client = get_redis_client()
         if client:
@@ -36,16 +37,18 @@ class RateLimiter:
                     await client.expire(key, self.window_seconds)
                 return count <= self.max_requests
             except Exception as e:
-                logger.warning(f"Redis rate limiter failed, falling back to memory: {e}")
+                logger.warning(
+                    f"Redis rate limiter failed, falling back to memory: {e}"
+                )
 
         # In-memory fallback
         count, start = self._memory.get(identifier, (0, now))
-        
+
         if now - start >= self.window_seconds:
             count = 0
             start = now
-            
+
         count += 1
         self._memory[identifier] = (count, start)
-        
+
         return count <= self.max_requests

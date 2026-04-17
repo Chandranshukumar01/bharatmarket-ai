@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 def _ensure_uuid(value: str | uuid.UUID) -> uuid.UUID:
     """Ensure value is a UUID object.
-    
+
     If value is already a UUID, return it.
     If value is a valid UUID string, parse it.
     If value is any other string, generate a deterministic UUID from it.
@@ -58,9 +58,9 @@ class CampaignABTest:
         self, business_id: str, test_id: str, user_id: Optional[str] = None
     ) -> Dict[str, Any]:
         """Assign variant using consistent hashing for stickiness.
-        
+
         2026 FIX: Race-condition-free assignment using database UNIQUE constraint.
-        
+
         Industry Pattern:
         1. Try INSERT first (exploits DB-level uniqueness)
         2. If IntegrityError, another request won - return their assignment
@@ -75,10 +75,10 @@ class CampaignABTest:
             Variant assignment with metadata
         """
         from sqlalchemy.exc import IntegrityError
-        
+
         # Convert test_id to UUID if needed
         test_uuid = _ensure_uuid(test_id)
-        
+
         # Get test and variants
         result = await self.session.execute(
             select(ABTest).where(ABTest.id == test_uuid, ABTest.status == "active")
@@ -128,13 +128,15 @@ class CampaignABTest:
                 )
                 self.session.add(event)
                 await self.session.flush()  # Trigger constraint check
-                
+
                 # Success - new assignment created
                 selected_variant.impressions += 1
                 await self.session.commit()
-                
-                logger.debug(f"New assignment created: user={user_id}, variant={selected_variant.id}")
-                
+
+                logger.debug(
+                    f"New assignment created: user={user_id}, variant={selected_variant.id}"
+                )
+
                 return {
                     "variant_id": str(selected_variant.id),
                     "test_id": test_id,
@@ -143,24 +145,30 @@ class CampaignABTest:
                     "is_sticky": False,
                     "assignment_type": "new",
                 }
-                
+
             except IntegrityError:
                 # Another request won the race - return their assignment
                 await self.session.rollback()
-                
+
                 # ATTEMPT 2: Fetch the winning assignment
                 existing_stmt = (
                     select(ABTestEvent)
-                    .where(ABTestEvent.test_id == test_uuid, ABTestEvent.user_id == user_id)
+                    .where(
+                        ABTestEvent.test_id == test_uuid, ABTestEvent.user_id == user_id
+                    )
                     .order_by(ABTestEvent.created_at.desc())
                 )
                 existing_result = await self.session.execute(existing_stmt)
                 existing = existing_result.scalar_one_or_none()
-                
+
                 if existing:
-                    winner_variant = await self.session.get(ABTestVariant, existing.variant_id)
-                    logger.debug(f"Returning existing assignment: user={user_id}, variant={existing.variant_id}")
-                    
+                    winner_variant = await self.session.get(
+                        ABTestVariant, existing.variant_id
+                    )
+                    logger.debug(
+                        f"Returning existing assignment: user={user_id}, variant={existing.variant_id}"
+                    )
+
                     return {
                         "variant_id": str(existing.variant_id),
                         "test_id": test_id,
@@ -169,7 +177,7 @@ class CampaignABTest:
                         "is_sticky": True,
                         "assignment_type": "existing",
                     }
-        
+
         # No user_id provided - create assignment without stickiness check
         event = ABTestEvent(
             id=uuid.uuid4(),
@@ -213,7 +221,7 @@ class CampaignABTest:
             # Convert to UUID objects
             test_uuid = _ensure_uuid(test_id)
             variant_uuid = _ensure_uuid(variant_id)
-            
+
             # Log conversion event
             event = ABTestEvent(
                 id=uuid.uuid4(),
@@ -266,7 +274,7 @@ class CampaignABTest:
             # Convert to UUID objects
             test_uuid = _ensure_uuid(test_id)
             variant_uuid = _ensure_uuid(variant_id)
-            
+
             # Log event
             event = ABTestEvent(
                 id=uuid.uuid4(),
@@ -292,7 +300,7 @@ class CampaignABTest:
             Dictionary with statistics for each variant
         """
         test_uuid = _ensure_uuid(test_id)
-        
+
         result = await self.session.execute(
             select(
                 ABTestVariant.id,
@@ -308,8 +316,8 @@ class CampaignABTest:
             # Handle both real int values and MagicMock in tests
             impressions = int(row.impressions) if row.impressions is not None else 0
             conversions = int(row.conversions) if row.conversions is not None else 0
-            total_value = getattr(row, 'total_conversion_value', None)
-            if hasattr(total_value, '__float__'):
+            total_value = getattr(row, "total_conversion_value", None)
+            if hasattr(total_value, "__float__"):
                 total_value = float(total_value)
 
             conversion_rate = conversions / max(1, impressions)
@@ -340,18 +348,20 @@ class CampaignABTest:
     # Alias for backward compatibility with tests
     get_test_results = get_test_statistics
 
-    async def _calculate_statistics(self, variant_data: Dict[str, Any]) -> Dict[str, Any]:
+    async def _calculate_statistics(
+        self, variant_data: Dict[str, Any]
+    ) -> Dict[str, Any]:
         """Calculate statistics from variant data (for tests).
-        
+
         Args:
-            variant_data: Dict with variant names as keys, 
+            variant_data: Dict with variant names as keys,
                          values have 'conversions' and 'total' keys
-        
+
         Returns:
             Dict with p_value and significance info
         """
         from scipy import stats
-        
+
         # Build contingency table for chi-square test
         table = []
         for variant_name, data in variant_data.items():
@@ -359,10 +369,10 @@ class CampaignABTest:
             total = data.get("total", 0)
             non_conversions = total - conversions
             table.append([conversions, non_conversions])
-        
+
         if len(table) < 2:
             return {"p_value": None, "significant": False}
-        
+
         try:
             chi2, p_value, dof, expected = stats.chi2_contingency(table)
             return {
@@ -378,7 +388,7 @@ class CampaignABTest:
     async def _calculate_chi_square(self, test_id: str) -> Optional[Dict[str, Any]]:
         """Calculate chi-square test for statistical significance."""
         test_uuid = _ensure_uuid(test_id)
-        
+
         result = await self.session.execute(
             select(
                 ABTestVariant.id,
@@ -417,31 +427,33 @@ class CampaignABTest:
             logger.warning(f"Chi-square calculation failed: {e}")
             return None
 
-    def _select_winner(self, results: Dict[str, Any], confidence_threshold: float = 0.95) -> Optional[str]:
+    def _select_winner(
+        self, results: Dict[str, Any], confidence_threshold: float = 0.95
+    ) -> Optional[str]:
         """Select winning variant from results.
-        
+
         Args:
             results: Dict with variant names as keys, values have 'conversion_rate' and 'total'
             confidence_threshold: Minimum confidence level (default 0.95)
-            
+
         Returns:
             Name of winning variant or None if no clear winner
         """
         if not results or len(results) < 2:
             return None
-            
+
         # Find variant with highest conversion rate
         winner = max(results.items(), key=lambda x: x[1].get("conversion_rate", 0))
         winner_name = winner[0]
         winner_rate = winner[1].get("conversion_rate", 0)
-        
+
         # Check if winner beats second best by confidence threshold
         for name, data in results.items():
             if name != winner_name:
                 other_rate = data.get("conversion_rate", 0)
                 if winner_rate - other_rate < 0.01:  # Too close to call
                     return None
-                    
+
         return winner_name
 
     async def check_statistical_significance(self, test_id: str) -> Optional[str]:
@@ -493,7 +505,7 @@ class CampaignABTest:
         try:
             test_uuid = _ensure_uuid(test_id)
             variant_uuid = _ensure_uuid(variant_id)
-            
+
             test = await self.session.get(ABTest, test_uuid)
             if not test:
                 return False
@@ -524,7 +536,7 @@ class CampaignABTest:
             Test ID
         """
         business_uuid = _ensure_uuid(business_id)
-        
+
         test = ABTest(
             id=uuid.uuid4(),
             name=name,
@@ -562,9 +574,9 @@ class CampaignABTest:
             Variant ID if assigned, None otherwise
         """
         from sqlalchemy import select
-        
+
         test_uuid = _ensure_uuid(test_id)
-        
+
         # Check for existing assignment
         stmt = (
             select(ABTestEvent)
@@ -573,17 +585,17 @@ class CampaignABTest:
         )
         result = await self.session.execute(stmt)
         existing = result.scalar_one_or_none()
-        
+
         if existing:
             return str(existing.variant_id)
-        
+
         # No existing assignment - create new one
         assignment = await self.assign_variant(
             business_id=str(test_uuid),  # Use test_id as business_id for lookup
             test_id=test_id,
-            user_id=user_id
+            user_id=user_id,
         )
-        
+
         return assignment.get("variant_id")
 
     async def end_test(
@@ -600,23 +612,25 @@ class CampaignABTest:
         """
         try:
             test_uuid = _ensure_uuid(test_id)
-            
+
             # Get test
             test = await self.session.get(ABTest, test_uuid)
             if not test:
                 return {"success": False, "error": "Test not found"}
-            
+
             # Get final statistics
             stats = await self.get_test_statistics(test_id)
-            
+
             # Select winner if provided
             if winner_variant:
                 await self.select_winner(test_id, winner_variant)
-                winner_info = await self.session.get(ABTestVariant, _ensure_uuid(winner_variant))
+                winner_info = await self.session.get(
+                    ABTestVariant, _ensure_uuid(winner_variant)
+                )
             else:
                 # Auto-select from stats if available
                 winner_info = None
-            
+
             return {
                 "success": True,
                 "test_id": test_id,

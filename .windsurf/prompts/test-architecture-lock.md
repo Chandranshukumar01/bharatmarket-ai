@@ -5,7 +5,7 @@ You are generating pytest tests under STRICT architecture rules:
 ## 1. Structure (NO EXCEPTIONS)
 - Place tests ONLY under:
   - `tests/unit/services/` - Business logic tests
-  - `tests/unit/domain/` - Domain logic tests  
+  - `tests/unit/domain/` - Domain logic tests
   - `tests/unit/api/` - HTTP contract tests
   - `tests/integration/` - System integration tests
   - `tests/resilience/` - Failure mode tests

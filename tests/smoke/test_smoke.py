@@ -4,11 +4,11 @@ import pytest
 # 2026 FIX: Use async_client fixture instead of sync TestClient
 # This eliminates event loop conflicts with pytest-asyncio strict mode
 
+
 def _headers():
     # Helper for headers if needed, though TEST_MODE should bypass auth
     api_key = os.getenv("API_KEY", "")
     return {"x-api-key": api_key} if api_key else {}
-
 
 
 @pytest.mark.asyncio
@@ -36,7 +36,3 @@ async def test_health_ok(async_client):
 async def test_metrics_ok(async_client):
     r = await async_client.get("/metrics", headers=_headers())
     assert r.status_code == 200
-
-
-
-

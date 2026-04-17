@@ -40,6 +40,7 @@ class APIKeyMiddleware:
     """
     2026 ASGI Rewrite: Bypassed BaseHTTPMiddleware.
     """
+
     def __init__(
         self, app, api_key: str, protected_prefixes: Optional[set[str]] = None
     ):
@@ -54,7 +55,7 @@ class APIKeyMiddleware:
         # 2026 Best Practice: TEST_MODE bypass for integration tests
         if os.environ.get("TEST_MODE", "").lower() == "true":
             return await self.app(scope, receive, send)
-        
+
         if not self.api_key:
             return await self.app(scope, receive, send)
 
@@ -74,11 +75,16 @@ class APIKeyMiddleware:
 
         if not provided or not secrets.compare_digest(provided, self.api_key):
             body = b'{"error": "Unauthorized"}'
-            await send({
-                "type": "http.response.start", 
-                "status": 401,
-                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode("utf-8"))]
-            })
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 401,
+                    "headers": [
+                        (b"content-type", b"application/json"),
+                        (b"content-length", str(len(body)).encode("utf-8")),
+                    ],
+                }
+            )
             await send({"type": "http.response.body", "body": body})
             return
 
@@ -89,6 +95,7 @@ class BodySizeLimitMiddleware:
     """
     2026 ASGI Rewrite: Pure ASGI stream interception.
     """
+
     def __init__(self, app, max_body_bytes: int = 1024 * 1024):
         self.app = app
         self.max_body_bytes = int(max_body_bytes)
@@ -108,10 +115,16 @@ class BodySizeLimitMiddleware:
                 try:
                     if int(v) > self.max_body_bytes:
                         body = b'{"error": "Request body too large"}'
-                        await send({
-                            "type": "http.response.start", "status": 413,
-                            "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode("utf-8"))]
-                        })
+                        await send(
+                            {
+                                "type": "http.response.start",
+                                "status": 413,
+                                "headers": [
+                                    (b"content-type", b"application/json"),
+                                    (b"content-length", str(len(body)).encode("utf-8")),
+                                ],
+                            }
+                        )
                         await send({"type": "http.response.body", "body": body})
                         return
                 except ValueError:
@@ -120,6 +133,7 @@ class BodySizeLimitMiddleware:
 
         # Override receive to enforce limit while streaming (zero allocation)
         bytes_read = 0
+
         async def limited_receive():
             nonlocal bytes_read
             message = await receive()
@@ -138,6 +152,7 @@ class RateLimitMiddleware:
     """
     2026 ASGI Rewrite: Bypassed BaseHTTPMiddleware and eliminated asyncio.Lock() serialization block.
     """
+
     def __init__(
         self,
         app,
@@ -156,7 +171,11 @@ class RateLimitMiddleware:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
 
-        if scope.get("method") == "OPTIONS" or self.max_requests <= 0 or self.window_seconds <= 0:
+        if (
+            scope.get("method") == "OPTIONS"
+            or self.max_requests <= 0
+            or self.window_seconds <= 0
+        ):
             return await self.app(scope, receive, send)
 
         # 2026 Best Practice: TEST_MODE bypass for integration/load tests
@@ -172,7 +191,7 @@ class RateLimitMiddleware:
             if k == b"x-api-key":
                 api_key = v.decode("latin-1")
                 break
-                
+
         identifier = api_key or _client_identifier_asgi(scope)
         window_id = int(time.time() // self.window_seconds)
 
@@ -184,13 +203,23 @@ class RateLimitMiddleware:
                 count = await client.incr(key)
                 if count == 1:
                     await client.expire(key, self.window_seconds)
-                    
+
                 if count > self.max_requests:
                     body = b'{"error": "Rate limit exceeded"}'
-                    await send({
-                        "type": "http.response.start", "status": 429,
-                        "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode("utf-8")), (b"retry-after", str(self.window_seconds).encode("utf-8"))]
-                    })
+                    await send(
+                        {
+                            "type": "http.response.start",
+                            "status": 429,
+                            "headers": [
+                                (b"content-type", b"application/json"),
+                                (b"content-length", str(len(body)).encode("utf-8")),
+                                (
+                                    b"retry-after",
+                                    str(self.window_seconds).encode("utf-8"),
+                                ),
+                            ],
+                        }
+                    )
                     await send({"type": "http.response.body", "body": body})
                     return
                 # Redis check passed
@@ -211,10 +240,17 @@ class RateLimitMiddleware:
 
         if count > self.max_requests:
             body = b'{"error": "Rate limit exceeded"}'
-            await send({
-                "type": "http.response.start", "status": 429,
-                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode("utf-8")), (b"retry-after", str(self.window_seconds).encode("utf-8"))]
-            })
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 429,
+                    "headers": [
+                        (b"content-type", b"application/json"),
+                        (b"content-length", str(len(body)).encode("utf-8")),
+                        (b"retry-after", str(self.window_seconds).encode("utf-8")),
+                    ],
+                }
+            )
             await send({"type": "http.response.body", "body": body})
             return
 
@@ -225,25 +261,26 @@ class CloudflareCacheControlMiddleware:
     """
     2026 ASGI Rewrite: Replaced BaseHTTPMiddleware with pure ASGI implementation.
     """
+
     def __init__(self, app):
         self.app = app
 
     NEVER_CACHE_PATTERNS = [
-        "/webhooks/",           
-        "/campaigns/stream",    
-        "/segments",           
-        "/attribution",        
-        "/analytics",          
-        "/optimization",       
-        "/privacy",            
-        "/evaluation",         
-        "/admin",              
-        "/api/v1/campaigns",   
-        "/api/v1/emails",      
-        "/api/v1/pdf",         
-        "/developer",          
-        "/competitive",        
-        "/prompt-analytics",   
+        "/webhooks/",
+        "/campaigns/stream",
+        "/segments",
+        "/attribution",
+        "/analytics",
+        "/optimization",
+        "/privacy",
+        "/evaluation",
+        "/admin",
+        "/api/v1/campaigns",
+        "/api/v1/emails",
+        "/api/v1/pdf",
+        "/developer",
+        "/competitive",
+        "/prompt-analytics",
     ]
 
     STATIC_PATTERNS = [
@@ -252,8 +289,8 @@ class CloudflareCacheControlMiddleware:
     ]
 
     CACHEABLE_PUBLIC_GET = [
-        "/api/v1/predictions",  
-        "/api/v1/forecasting",  
+        "/api/v1/predictions",
+        "/api/v1/forecasting",
     ]
 
     async def __call__(self, scope, receive, send):
@@ -262,7 +299,7 @@ class CloudflareCacheControlMiddleware:
 
         path = scope.get("path", "").lower()
         method = scope.get("method", "")
-        
+
         has_auth = any(k == b"authorization" for k, v in scope.get("headers", []))
 
         async def send_wrapper(message):
@@ -271,16 +308,23 @@ class CloudflareCacheControlMiddleware:
                 headers_dict = {k: v for k, v in message.get("headers", [])}
                 if b"cache-control" not in headers_dict:
                     headers = MutableHeaders(scope=message)
-                    
+
                     if any(path.startswith(p) for p in self.STATIC_PATTERNS):
-                        headers.append("Cache-Control", "public, s-maxage=31536000, max-age=86400")
+                        headers.append(
+                            "Cache-Control", "public, s-maxage=31536000, max-age=86400"
+                        )
                         headers.append("CDN-Cache-Control", "max-age=31536000")
                     elif "/webhooks/" in path:
-                        headers.append("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate")
+                        headers.append(
+                            "Cache-Control",
+                            "no-store, no-cache, must-revalidate, proxy-revalidate",
+                        )
                         headers.append("Pragma", "no-cache")
                         headers.append("Expires", "0")
                     elif "/campaigns/stream" in path:
-                        headers.append("Cache-Control", "no-store, no-cache, must-revalidate")
+                        headers.append(
+                            "Cache-Control", "no-store, no-cache, must-revalidate"
+                        )
                         headers.append("X-Accel-Buffering", "no")
                     elif has_auth:
                         headers.append("Cache-Control", "no-store, no-cache, private")
@@ -288,8 +332,12 @@ class CloudflareCacheControlMiddleware:
                         headers.append("Cache-Control", "no-store, no-cache")
                     elif any(path.startswith(p) for p in self.NEVER_CACHE_PATTERNS):
                         headers.append("Cache-Control", "no-store, no-cache, private")
-                    elif method == "GET" and any(path.startswith(p) for p in self.CACHEABLE_PUBLIC_GET):
-                        headers.append("Cache-Control", "public, s-maxage=3600, max-age=3600")
+                    elif method == "GET" and any(
+                        path.startswith(p) for p in self.CACHEABLE_PUBLIC_GET
+                    ):
+                        headers.append(
+                            "Cache-Control", "public, s-maxage=3600, max-age=3600"
+                        )
                     else:
                         headers.append("Cache-Control", "no-store, no-cache")
             await send(message)
@@ -302,32 +350,34 @@ class SecurityHeadersMiddleware:
     2026 Security Hardening: Add comprehensive security headers to all responses.
     Pure ASGI implementation for maximum performance.
     """
-    
+
     def __init__(self, app):
         self.app = app
-    
+
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
-        
+
         async def send_wrapper(message):
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
-                
+
                 # Security headers
                 headers["X-Content-Type-Options"] = "nosniff"
                 headers["X-Frame-Options"] = "DENY"
                 headers["X-XSS-Protection"] = "1; mode=block"
                 headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-                headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
+                headers["Permissions-Policy"] = (
+                    "camera=(), microphone=(), geolocation=(), payment=()"
+                )
                 headers["X-DNS-Prefetch-Control"] = "on"
-                
+
                 # Remove server fingerprinting headers
                 if "server" in headers:
                     del headers["server"]
                 if "x-powered-by" in headers:
                     del headers["x-powered-by"]
-            
+
             await send(message)
-        
+
         return await self.app(scope, receive, send_wrapper)

@@ -62,7 +62,7 @@ async def list_segments(
     offset: int = 0,
 ):
     """List all segments for the current business.
-    
+
     Args:
         limit: Maximum number of segments to return (default 20, max 100)
         offset: Number of segments to skip for pagination
@@ -74,7 +74,7 @@ async def list_segments(
         limit = 100
     if offset < 0:
         offset = 0
-    
+
     try:
         # For simplicity in MVP, we just trigger auto_segment if none exist
         segments = await service.auto_segment_business(business_id)
@@ -84,8 +84,8 @@ async def list_segments(
 
         # Apply pagination
         total_segments = len(segments)
-        paginated_segments = segments[offset:offset + limit]
-        
+        paginated_segments = segments[offset : offset + limit]
+
         return list(paginated_segments)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

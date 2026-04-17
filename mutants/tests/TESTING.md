@@ -32,7 +32,7 @@
 def test_validate_gst_valid():
     assert validate_gst("22AAAAA0000A1Z5") is True
 
-# ❌ WRONG  
+# ❌ WRONG
 # tests/unit/test_api.py (touches API → should be integration/)
 ```
 

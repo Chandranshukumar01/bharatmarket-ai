@@ -8,9 +8,8 @@ Provides isolated FastAPI app instances with:
 
 import os
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator, Optional
+from typing import AsyncGenerator
 
-import httpx
 import pytest_asyncio
 from fastapi import FastAPI
 
@@ -31,39 +30,38 @@ def create_test_app(
     mock_llm: bool = True,
 ) -> FastAPI:
     """Create FastAPI app configured for testing.
-    
+
     Args:
         db_session: Optional DB session to wire into dependencies
         override_auth: If True, bypass Clerk auth middleware
         mock_llm: If True, use fake LLM responses
-        
+
     Returns:
         Configured FastAPI application
     """
     # Import here to ensure TEST_MODE is set first
     from backend.api.main import app
-    
+
     # Store original lifespan
     original_lifespan = app.router.lifespan_context
-    
+
     # Override lifespan for tests (lighter weight)
     app.router.lifespan_context = _test_lifespan
-    
+
     # Override auth if requested
     if override_auth:
         _setup_auth_override(app)
-    
+
     # Override DB if session provided
     if db_session is not None:
         _setup_db_override(app, db_session)
-    
+
     return app
 
 
 def _setup_auth_override(app: FastAPI) -> None:
     """Configure app to accept test tokens without Clerk validation."""
-    from backend.api.clerk_auth import ClerkAuthMiddleware
-    
+
     # The existing ClerkAuthMiddleware already checks for TEST_MODE + x-test-token
     # We just need to ensure the middleware allows test tokens through
     # This happens automatically when TEST_MODE=true and x-test-token header matches
@@ -73,27 +71,28 @@ def _setup_auth_override(app: FastAPI) -> None:
 def _setup_db_override(app: FastAPI, session) -> None:
     """Override database dependencies to use test session."""
     from backend.db.session_unified import get_db_session
-    
+
     async def _override_get_db():
         yield session
-    
+
     app.dependency_overrides[get_db_session] = _override_get_db
 
 
 @pytest_asyncio.fixture
 async def app_factory(db_session=None):
     """Factory fixture for creating configured test apps.
-    
+
     Usage:
         async def test_something(app_factory):
             app = app_factory(db_session=db_session)
             client = httpx.AsyncClient(transport=httpx.ASGITransport(app))
             ...
     """
+
     def _make(**kwargs):
         # Merge provided db_session with kwargs
-        if db_session is not None and 'db_session' not in kwargs:
-            kwargs['db_session'] = db_session
+        if db_session is not None and "db_session" not in kwargs:
+            kwargs["db_session"] = db_session
         return create_test_app(**kwargs)
-    
+
     return _make

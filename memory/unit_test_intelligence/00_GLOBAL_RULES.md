@@ -195,6 +195,6 @@ Before marking complete:
 
 ---
 
-**VERSION**: 1.0.0  
-**LOCKED**: 2026-04-17  
+**VERSION**: 1.0.0
+**LOCKED**: 2026-04-17
 **MUTATION**: Requires system admin approval

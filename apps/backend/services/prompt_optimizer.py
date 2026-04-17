@@ -251,7 +251,9 @@ GOAL: Make customer feel SMART for choosing this over competitors.
                 ctr = clicks / max(impressions, 1)
 
                 if PromptTestResult is None:
-                    logger.warning("PromptTestResult model not available, skipping record")
+                    logger.warning(
+                        "PromptTestResult model not available, skipping record"
+                    )
                     return None
 
                 result = PromptTestResult(
@@ -276,9 +278,11 @@ GOAL: Make customer feel SMART for choosing this over competitors.
 
                 # Industrial Harden: Defensive check for autoincrement ID in mock/test environments
                 if result.id is None:
-                    logger.warning("PromptTestResult.id is None after refresh. Using dummy ID for test compatibility.")
+                    logger.warning(
+                        "PromptTestResult.id is None after refresh. Using dummy ID for test compatibility."
+                    )
                     return 999
-                
+
                 return int(result.id)
 
         except Exception as e:

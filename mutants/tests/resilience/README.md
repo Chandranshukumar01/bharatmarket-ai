@@ -39,13 +39,13 @@ class TestFailureScenario:
     """
     FAILURE_PROTECTED: Domain - Failure description
     FAILURE_MODE: FAILURE-XXX
-    
+
     Tests [specific failure scenario].
-    
+
     Failure Scenario:
     - [What can go wrong]
     - [Business impact]
-    
+
     Success Criteria:
     1. [Criterion 1]
     2. [Criterion 2]
@@ -63,7 +63,7 @@ class TestFailureScenario:
             # Act: Trigger failure
             with pytest.raises(Exception) as exc_info:
                 await operation()
-            
+
             # Assert: Protection activated
             assert protection_triggered()
 ```
@@ -199,7 +199,7 @@ class TestYourFailure:
     FAILURE_PROTECTED: Domain - Failure description
     FAILURE_MODE: YOUR-001
     """
-    
+
     @pytest.mark.asyncio
     async def test_your_failure_protection(self):
         # Implement test with fault injection
@@ -234,7 +234,7 @@ failure_matrix.append({
 
 ```
 ✅ All Score >= 18 failures have passing tests
-✅ All Score >= 12 failures have at least basic tests  
+✅ All Score >= 12 failures have at least basic tests
 ✅ 90%+ risk coverage achieved
 ✅ CI includes risk coverage gate
 ✅ Tests run in < 2 minutes total
@@ -278,6 +278,6 @@ failure_matrix.append({
 
 ---
 
-**Maintained By**: BharatMarket AI Engineering Team  
-**Last Updated**: 2026-04-06  
+**Maintained By**: BharatMarket AI Engineering Team
+**Last Updated**: 2026-04-06
 **Risk Coverage Target**: 90%+

@@ -17,13 +17,18 @@ import logging
 import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional
+from typing import Dict, List, Optional
 
 import anyio
 import httpx
 import numpy as np
 
-from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+from tenacity import (
+    retry,
+    stop_after_attempt,
+    wait_exponential,
+    retry_if_exception_type,
+)
 
 try:
     import pandas as pd
@@ -41,8 +46,8 @@ except ImportError:
     NixtlaClient = None
 
 from backend.core.config.settings import get_settings
+
 # 2026 FIX: Import from services.ai_cache for backward compatibility
-from backend.core.cache.ai import generate_cache_key, ai_cache_manager
 from backend.core.cache.manager import intelligent_cache
 # 2026 FIX: Removed unused get_container import - explicit singleton pattern used
 
@@ -86,7 +91,9 @@ class TimeGPTService:
     ) -> str:
         """Generate cache key from forecast parameters."""
         key_data = {
-            "avg_sales": round(historical_avg_daily_sales, 2) if historical_avg_daily_sales is not None else 0,
+            "avg_sales": round(historical_avg_daily_sales, 2)
+            if historical_avg_daily_sales is not None
+            else 0,
             "horizon": horizon_days,
             "series_len": len(historical_series) if historical_series else 0,
         }
@@ -142,12 +149,13 @@ class TimeGPTService:
     def _increment_call_count(self) -> None:
         """Increment API call counter."""
         self.calls_this_month += 1
-        logger.info(
-            f"TimeGPT API call {self.calls_this_month}/{self.rate_limit_calls}"
-        )
+        logger.info(f"TimeGPT API call {self.calls_this_month}/{self.rate_limit_calls}")
 
     def _build_synthetic_series(
-        self, avg_daily_sales: float, days: int = 30, historical_series: Optional[List[Dict]] = None
+        self,
+        avg_daily_sales: float,
+        days: int = 30,
+        historical_series: Optional[List[Dict]] = None,
     ) -> Optional[pd.DataFrame]:
         """Build synthetic time series data when historical data not available."""
         if pd is None:
@@ -159,7 +167,9 @@ class TimeGPTService:
                 df = pd.DataFrame(historical_series)
                 if "ds" in df.columns and "y" in df.columns:
                     return df
-                logger.warning("Invalid historical series format for synthetic fallback")
+                logger.warning(
+                    "Invalid historical series format for synthetic fallback"
+                )
             except Exception:
                 logger.warning("Failed to convert historical series to DataFrame")
 
@@ -261,7 +271,7 @@ class TimeGPTService:
         cache_key = self._get_cache_key(
             historical_avg_daily_sales, horizon_days, historical_series
         )
-        
+
         # Try 3-tier cache first (L1 memory, L2 Redis, L3 SQLite)
         tier_cached = await intelligent_cache.get(f"timegpt:{cache_key}")
         if tier_cached:
@@ -280,7 +290,9 @@ class TimeGPTService:
             )
             if result:
                 self._cache_result(cache_key, result)
-                await intelligent_cache.set(f"timegpt:{cache_key}", result, 300, 3600, 21600)
+                await intelligent_cache.set(
+                    f"timegpt:{cache_key}", result, 300, 3600, 21600
+                )
             return result
 
         if not self.api_key:
@@ -290,7 +302,9 @@ class TimeGPTService:
             )
             if result:
                 self._cache_result(cache_key, result)
-                await intelligent_cache.set(f"timegpt:{cache_key}", result, 300, 3600, 21600)
+                await intelligent_cache.set(
+                    f"timegpt:{cache_key}", result, 300, 3600, 21600
+                )
             return result
 
         if not self._check_rate_limit():
@@ -300,7 +314,9 @@ class TimeGPTService:
             )
             if result:
                 self._cache_result(cache_key, result)
-                await intelligent_cache.set(f"timegpt:{cache_key}", result, 300, 3600, 21600)
+                await intelligent_cache.set(
+                    f"timegpt:{cache_key}", result, 300, 3600, 21600
+                )
             return result
 
         try:
@@ -312,7 +328,9 @@ class TimeGPTService:
                 self._increment_call_count()
                 self._cache_result(cache_key, forecast_result)
                 # Also cache in 3-tier system (L1:5min, L2:1hr, L3:6hr)
-                await intelligent_cache.set(f"timegpt:{cache_key}", forecast_result, 300, 3600, 21600)
+                await intelligent_cache.set(
+                    f"timegpt:{cache_key}", forecast_result, 300, 3600, 21600
+                )
                 return {**forecast_result, "model_used": "timegpt"}
 
         except Exception as e:
@@ -324,14 +342,16 @@ class TimeGPTService:
         )
         if result:
             self._cache_result(cache_key, result)
-            await intelligent_cache.set(f"timegpt:{cache_key}", result, 300, 3600, 21600)
+            await intelligent_cache.set(
+                f"timegpt:{cache_key}", result, 300, 3600, 21600
+            )
         return result
 
     @retry(
         stop=stop_after_attempt(3),
         wait=wait_exponential(multiplier=1, min=2, max=10),
         retry=retry_if_exception_type((httpx.HTTPError, ConnectionError, Exception)),
-        reraise=True
+        reraise=True,
     )
     async def _call_timegpt_api(
         self,
@@ -354,9 +374,7 @@ class TimeGPTService:
             df["unique_id"] = "series_1"
             df = df[["unique_id", "ds", "y"]]
         else:
-            df = self._build_synthetic_series(
-                historical_avg_daily_sales, days=30
-            )
+            df = self._build_synthetic_series(historical_avg_daily_sales, days=30)
             if df is None:
                 return None
             df["ds"] = pd.to_datetime(df["ds"])
@@ -418,7 +436,7 @@ class TimeGPTService:
         # Lazy imports to avoid import-time side effects
         from backend.domain.prediction.market_calibration import IndianMarketCalendar
         from backend.domain.prediction.forecast_tracker import get_forecast_tracker
-        
+
         # Use default if no historical data provided
         if historical_avg_daily_sales is None:
             historical_avg_daily_sales = 50000.0  # Default ₹50K/day
@@ -522,18 +540,18 @@ _timegpt_client = _timegpt_service
 
 def get_timegpt_service(container=None) -> TimeGPTService:
     """Get or create TimeGPT service instance.
-    
+
     Args:
         container: Optional container for test isolation.
                 If None, uses global singleton for backward compatibility.
-    
+
     Returns:
         TimeGPTService instance
     """
     if container is not None:
         # Test mode: get from container
         return container.get("timegpt_service")
-    
+
     # Production mode: maintain backward compatibility with global singleton
     global _timegpt_service
     if _timegpt_service is None:

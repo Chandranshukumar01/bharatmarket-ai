@@ -21,10 +21,14 @@ class WhatsAppService:
         self.settings = get_settings()
         self.api_key = self.settings.whatsapp_api_key
         self.phone_number_id = self.settings.whatsapp_phone_number_id
-        
-        if self.settings.app_env == "production" and (not self.api_key or not self.phone_number_id):
-            raise ValueError("WhatsApp API credentials missing in production environment")
-            
+
+        if self.settings.app_env == "production" and (
+            not self.api_key or not self.phone_number_id
+        ):
+            raise ValueError(
+                "WhatsApp API credentials missing in production environment"
+            )
+
         self.enabled = bool(self.api_key)
 
     async def send_template_message(

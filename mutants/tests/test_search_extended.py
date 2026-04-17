@@ -2,11 +2,11 @@
 
 import pytest
 from unittest.mock import patch, MagicMock, AsyncMock
-import numpy as np
 
 try:
     from backend.services.search_service import SemanticSearchService
     from backend.services.vector_store.embeddings import get_embedding_service
+
     HAS_SEARCH = True
 except ImportError as e:
     print(f"Warning: Cannot import search service: {e}")
@@ -25,7 +25,9 @@ class TestSemanticSearchExtended:
         service = SemanticSearchService()
 
         # When initialization fails, search should handle it gracefully
-        with patch.object(service, '_ensure_initialized', side_effect=Exception("Connection failed")):
+        with patch.object(
+            service, "_ensure_initialized", side_effect=Exception("Connection failed")
+        ):
             try:
                 results = await service.search("Diwali", city="Mumbai")
                 # If no exception, should return empty list
@@ -79,8 +81,8 @@ class TestSearchErrorHandling:
         """Test search when embedding generation fails."""
         service = SemanticSearchService()
 
-        with patch.object(service, '_ensure_initialized', new_callable=AsyncMock):
-            with patch.object(service, 'embedding_model') as mock_model:
+        with patch.object(service, "_ensure_initialized", new_callable=AsyncMock):
+            with patch.object(service, "embedding_model") as mock_model:
                 mock_model.encode = MagicMock(side_effect=Exception("Embedding failed"))
 
                 results = await service.search("Diwali", city="Mumbai")
@@ -88,7 +90,6 @@ class TestSearchErrorHandling:
                 # Should return empty results
                 assert isinstance(results, list)
                 assert len(results) == 0
-
 
 
 @pytest.mark.skipif(not HAS_SEARCH, reason="Search service not available")
@@ -102,11 +103,11 @@ class TestSearchServiceInitialization:
 
         assert not service._initialized
 
-        with patch.object(service, '_initialize', new_callable=AsyncMock) as mock_init:
+        with patch.object(service, "_initialize", new_callable=AsyncMock) as mock_init:
             mock_init.return_value = None
 
             # First call should trigger initialization
-            with patch.object(service, 'collection', None):
+            with patch.object(service, "collection", None):
                 try:
                     await service.search("test", city="Mumbai")
                 except:
@@ -120,6 +121,6 @@ class TestSearchServiceInitialization:
         """Test graceful handling of initialization failure."""
         service = SemanticSearchService()
 
-        with patch.object(service, '_initialize', side_effect=Exception("Init failed")):
+        with patch.object(service, "_initialize", side_effect=Exception("Init failed")):
             with pytest.raises(Exception):
                 await service._ensure_initialized()

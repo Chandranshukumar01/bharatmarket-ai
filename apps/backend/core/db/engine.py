@@ -31,16 +31,19 @@ def _register_sqlite_functions(sync_engine_or_conn):
     def on_connect(dbapi_conn, connection_record):
         if isinstance(dbapi_conn, sqlite3.Connection):
             dbapi_conn.create_function(
-                "stddev", 1,
-                lambda x: stddev_func([x]) if isinstance(x, (int, float)) else 0.0
+                "stddev",
+                1,
+                lambda x: stddev_func([x]) if isinstance(x, (int, float)) else 0.0,
             )
 
             class StdDevAggregate:
                 def __init__(self):
                     self.values = []
+
                 def step(self, value):
                     if value is not None:
                         self.values.append(value)
+
                 def finalize(self):
                     return stddev_func(self.values)
 
@@ -131,6 +134,7 @@ def register_db_services():
 @asynccontextmanager
 async def get_async_session() -> AsyncIterator[Any]:
     import warnings
+
     warnings.warn(
         "get_async_session() from backend.core.db.engine is deprecated. "
         "Use get_db_session() from backend.core.db instead.",
@@ -139,6 +143,7 @@ async def get_async_session() -> AsyncIterator[Any]:
     )
     try:
         from backend.core.db.session import get_db_session
+
         async with get_db_session() as session:
             yield session
     except Exception:

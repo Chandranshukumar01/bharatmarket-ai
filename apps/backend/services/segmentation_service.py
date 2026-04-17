@@ -135,33 +135,32 @@ class SegmentationService:
         for segment in segments:
             await self._calculate_segment_memberships(business_id, segment)
 
-        logger.info( f"Auto-segmentation complete for {business_id}: {len(segments)} segments" )
+        logger.info(
+            f"Auto-segmentation complete for {business_id}: {len(segments)} segments"
+        )
         return segments
 
     async def recalculate_customer_rfm(self, customer_id: UUID):
         """Recalculate RFM statistics for a single customer based on their orders."""
         from backend.services.db_models import Order
-        
+
         logger.debug(f"Recalculating RFM for customer {customer_id}")
-        
+
         # Aggregate order data
-        stats_query = (
-            select(
-                func.count(Order.id).label("total_orders"),
-                func.sum(Order.amount).label("total_revenue"),
-                func.avg(Order.amount).label("avg_order_value"),
-                func.max(Order.created_at).label("last_order_at"),
-                func.min(Order.created_at).label("first_order_at"),
-                func.sum(Order.discount_amount).label("total_discount")
-            )
-            .where(Order.customer_id == customer_id)
-        )
+        stats_query = select(
+            func.count(Order.id).label("total_orders"),
+            func.sum(Order.amount).label("total_revenue"),
+            func.avg(Order.amount).label("avg_order_value"),
+            func.max(Order.created_at).label("last_order_at"),
+            func.min(Order.created_at).label("first_order_at"),
+            func.sum(Order.discount_amount).label("total_discount"),
+        ).where(Order.customer_id == customer_id)
         result = await self.db.execute(stats_query)
         stats = result.one()
-        
+
         if not stats.total_orders:
             return
-            
+
         # Update customer record
         customer = await self.db.get(Customer, customer_id)
         if customer:
@@ -170,22 +169,26 @@ class SegmentationService:
             customer.avg_order_value = float(stats.avg_order_value or 0)
             customer.last_order_at = stats.last_order_at
             customer.first_order_at = stats.first_order_at
-            
+
             # Calculate discount rates
             if customer.total_revenue > 0:
-                customer.discount_usage_rate = float((stats.total_discount or 0) / customer.total_revenue)
-                
+                customer.discount_usage_rate = float(
+                    (stats.total_discount or 0) / customer.total_revenue
+                )
+
             await self.db.commit()
-            logger.info(f"RFM updated for customer {customer_id}: {customer.total_orders} orders")
+            logger.info(
+                f"RFM updated for customer {customer_id}: {customer.total_orders} orders"
+            )
 
     async def recalculate_business_rfm(self, business_id: UUID):
         """Batch recalculate RFM for all customers of a business."""
         from backend.services.db_models import Customer
-        
+
         query = select(Customer.id).where(Customer.business_id == business_id)
         result = await self.db.execute(query)
         customer_ids = [row[0] for row in result.all()]
-        
+
         for cid in customer_ids:
             # We use a separate transaction per customer to avoid large lock hold times
             # In a production system, this could be a Celery/background task

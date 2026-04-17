@@ -2,21 +2,23 @@
 
 Failure modes:
 - LLM timeout → request hangs → thread exhaustion
-- API rate limit → retry storm → cascading failure  
+- API rate limit → retry storm → cascading failure
 - Invalid response → parsing error → system crash
 - Network failure → no fallback → feature unavailable
 """
 
 import pytest
 import asyncio
-from unittest.mock import Mock, patch, AsyncMock, MagicMock
+from unittest.mock import patch, AsyncMock, MagicMock
 
 
 # Prevent real API calls during tests
 @pytest.fixture(autouse=True)
 def mock_google_genai():
     """Mock google genai to prevent real API calls."""
-    with patch.dict('sys.modules', {'google': MagicMock(), 'google.genai': MagicMock()}):
+    with patch.dict(
+        "sys.modules", {"google": MagicMock(), "google.genai": MagicMock()}
+    ):
         yield
 
 
@@ -56,8 +58,8 @@ class TestGeminiServiceCritical:
         service = GeminiService()
 
         # Simulate ImportError
-        with patch.dict('sys.modules', {'google': None}):
-            with patch('backend.domain.ai.llm.logger') as mock_logger:
+        with patch.dict("sys.modules", {"google": None}):
+            with patch("backend.domain.ai.llm.logger") as mock_logger:
                 genai = service._get_genai()
 
                 assert genai is None
@@ -76,7 +78,9 @@ class TestGeminiServiceCritical:
 
         # Mock model that never returns
         mock_model = AsyncMock()
-        mock_model.generate_content_async.side_effect = asyncio.TimeoutError("LLM timeout")
+        mock_model.generate_content_async.side_effect = asyncio.TimeoutError(
+            "LLM timeout"
+        )
         service._model = mock_model
 
         with pytest.raises(asyncio.TimeoutError):
@@ -97,12 +101,12 @@ class TestGeminiServiceCritical:
         mock_model = AsyncMock()
         mock_model.generate_content_async.side_effect = [
             Exception("API Error"),  # First call fails
-            MagicMock(text="Success")  # Second call succeeds
+            MagicMock(text="Success"),  # Second call succeeds
         ]
         service._model = mock_model
 
         # Should retry and eventually succeed
-        with patch.object(service, '_get_model', return_value=mock_model):
+        with patch.object(service, "_get_model", return_value=mock_model):
             result = await service.generate_content("test prompt")
 
         assert mock_model.generate_content_async.call_count == 2
@@ -159,12 +163,11 @@ class TestLLMResiliencePatterns:
     async def test_circuit_breaker_on_repeated_failures(self):
         """P0: Should trigger circuit breaker after repeated failures."""
         from backend.domain.ai.llm import GeminiService
-        from backend.utils.circuit_breaker import CircuitBreakerOpenError
 
         service = GeminiService()
 
         # Simulate repeated failures that should open circuit
-        with patch.object(service, 'generate_content_async') as mock_gen:
+        with patch.object(service, "generate_content_async") as mock_gen:
             mock_gen.side_effect = Exception("LLM Error")
 
             # Multiple failures
@@ -189,15 +192,16 @@ class TestLLMResiliencePatterns:
     @pytest.mark.unit
     @pytest.mark.asyncio
     async def test_rate_limit_backoff(self):
-        """P1: Should use exponential backoff on rate limit.
-        """
+        """P1: Should use exponential backoff on rate limit."""
         from backend.domain.ai.llm import GeminiService
 
         service = GeminiService()
 
         # Mock rate limit error
         mock_model = AsyncMock()
-        mock_model.generate_content_async.side_effect = Exception("429 Rate limit exceeded")
+        mock_model.generate_content_async.side_effect = Exception(
+            "429 Rate limit exceeded"
+        )
         service._model = mock_model
 
         start_time = asyncio.get_event_loop().time()

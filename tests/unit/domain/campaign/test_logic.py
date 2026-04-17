@@ -4,19 +4,20 @@ Merges:
 - test_campaign_evaluation.py (Cultural Safety)
 - test_critic.py (Campaign Quality/Critic)
 """
+
 import pytest
-import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 from backend.domain.campaign.evaluation import (
     _normalize_key,
     cultural_safety_score,
-    compare_campaign_to_experts
+    compare_campaign_to_experts,
 )
 from backend.domain.campaign.critic import (
     ValidationSeverity,
     ValidationIssue,
-    CampaignCritic
+    CampaignCritic,
 )
+
 
 @pytest.mark.unit
 class TestCulturalEvaluation:
@@ -29,19 +30,30 @@ class TestCulturalEvaluation:
 
     def test_cultural_safety_score_calculation(self):
         """Test cultural safety score triggers underlying evaluation."""
-        with patch('backend.domain.campaign.evaluation.evaluate_cultural_safety') as mock_eval:
+        with patch(
+            "backend.domain.campaign.evaluation.evaluate_cultural_safety"
+        ) as mock_eval:
             mock_eval.return_value = {"score": 0.85, "safe": True}
-            result = cultural_safety_score(text="text", city="mumbai", cta="cta", offer="offer")
+            result = cultural_safety_score(
+                text="text", city="mumbai", cta="cta", offer="offer"
+            )
             assert result["score"] == 0.85
 
     def test_compare_campaign_to_experts_no_data(self):
         """Should handle missing expert data gracefully."""
-        with patch('backend.domain.campaign.evaluation.load_expert_campaigns', return_value=[]):
+        with patch(
+            "backend.domain.campaign.evaluation.load_expert_campaigns", return_value=[]
+        ):
             result = compare_campaign_to_experts(
-                text="text", city="mumbai", festival="diwali", business_type="jewelry", language="hindi"
+                text="text",
+                city="mumbai",
+                festival="diwali",
+                business_type="jewelry",
+                language="hindi",
             )
             assert result["similarity_score"] == 0.0
             assert "No expert campaigns available" in result["warnings"][0]
+
 
 @pytest.mark.unit
 class TestCampaignCritic:
@@ -66,9 +78,10 @@ class TestCampaignCritic:
             severity=ValidationSeverity.WARNING,
             category="length",
             message="Too short",
-            suggestion="Add text"
+            suggestion="Add text",
         )
         assert issue.severity == ValidationSeverity.WARNING
+
 
 @pytest.mark.unit
 class TestExpertMatching:
@@ -76,6 +89,12 @@ class TestExpertMatching:
 
     def test_matches_filters_exact_logic(self):
         from backend.domain.campaign.evaluation import _matches_filters
-        example = {"city": "mumbai", "festival": "diwali", "business_type": "jewelry", "language": "hindi"}
+
+        example = {
+            "city": "mumbai",
+            "festival": "diwali",
+            "business_type": "jewelry",
+            "language": "hindi",
+        }
         assert _matches_filters(example, "mumbai", "diwali", "jewelry", "hindi") is True
         assert _matches_filters(example, "delhi", "diwali", "jewelry", "hindi") is False

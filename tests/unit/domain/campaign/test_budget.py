@@ -1,7 +1,6 @@
 """Tests for BudgetManager - free tier resource tracking."""
 
-import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 
 class TestBudgetManager:
@@ -9,7 +8,9 @@ class TestBudgetManager:
 
     def test_budget_manager_init(self):
         """BudgetManager should initialize with LIMITS defined."""
-        with patch("backend.services.budget_manager.get_redis_client", return_value=None):
+        with patch(
+            "backend.services.budget_manager.get_redis_client", return_value=None
+        ):
             from backend.services.budget_manager import BudgetManager
 
             manager = BudgetManager()
@@ -19,7 +20,9 @@ class TestBudgetManager:
 
     def test_get_status_returns_list(self):
         """get_status should return a list of service statuses."""
-        with patch("backend.services.budget_manager.get_redis_client", return_value=None):
+        with patch(
+            "backend.services.budget_manager.get_redis_client", return_value=None
+        ):
             from backend.services.budget_manager import BudgetManager
 
             manager = BudgetManager()
@@ -38,7 +41,9 @@ class TestBudgetManager:
 
     def test_check_and_increment_at_limit(self):
         """Should return False when at limit."""
-        with patch("backend.services.budget_manager.get_redis_client", return_value=None):
+        with patch(
+            "backend.services.budget_manager.get_redis_client", return_value=None
+        ):
             from backend.services.budget_manager import BudgetManager
 
             manager = BudgetManager()
@@ -54,7 +59,9 @@ class TestBudgetManager:
 
     def test_check_and_increment_unknown_service(self):
         """Unknown services should always pass (not tracked)."""
-        with patch("backend.services.budget_manager.get_redis_client", return_value=None):
+        with patch(
+            "backend.services.budget_manager.get_redis_client", return_value=None
+        ):
             from backend.services.budget_manager import BudgetManager
 
             manager = BudgetManager()
@@ -63,7 +70,9 @@ class TestBudgetManager:
 
     def test_status_percentage_calculation(self):
         """Percentage should be correct after some usage."""
-        with patch("backend.services.budget_manager.get_redis_client", return_value=None):
+        with patch(
+            "backend.services.budget_manager.get_redis_client", return_value=None
+        ):
             from backend.services.budget_manager import BudgetManager
 
             manager = BudgetManager()
@@ -78,7 +87,9 @@ class TestBudgetManager:
 
     def test_status_color_levels(self):
         """Status level should be color-coded based on percentage."""
-        with patch("backend.services.budget_manager.get_redis_client", return_value=None):
+        with patch(
+            "backend.services.budget_manager.get_redis_client", return_value=None
+        ):
             from backend.services.budget_manager import BudgetManager
 
             manager = BudgetManager()
@@ -89,7 +100,9 @@ class TestBudgetManager:
 
     def test_get_budget_manager_singleton(self):
         """get_budget_manager should return a singleton."""
-        with patch("backend.services.budget_manager.get_redis_client", return_value=None):
+        with patch(
+            "backend.services.budget_manager.get_redis_client", return_value=None
+        ):
             from backend.services.budget_manager import get_budget_manager
 
             m1 = get_budget_manager()
@@ -98,7 +111,9 @@ class TestBudgetManager:
 
     def test_get_key_generates_time_windowed_key(self):
         """_get_key should create time-based keys."""
-        with patch("backend.services.budget_manager.get_redis_client", return_value=None):
+        with patch(
+            "backend.services.budget_manager.get_redis_client", return_value=None
+        ):
             from backend.services.budget_manager import BudgetManager
 
             manager = BudgetManager()

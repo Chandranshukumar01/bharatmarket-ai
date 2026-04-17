@@ -61,11 +61,18 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
             re.compile(r"<\s*script\b", re.IGNORECASE),
             re.compile(r"javascript\s*:", re.IGNORECASE),
             # SQL injection - requires FROM/INTO/TABLE context (medium confidence)
-            re.compile(r"\b(select|insert|update|delete|drop)\b\s+.+\b(from|into|table)\b", re.IGNORECASE),
+            re.compile(
+                r"\b(select|insert|update|delete|drop)\b\s+.+\b(from|into|table)\b",
+                re.IGNORECASE,
+            ),
             # SQL comment-based attacks with execution context (high confidence)
-            re.compile(r"(%3B|;)\s*(--|#|/\*|\*/|\bshutdown\b|\bexec\b)", re.IGNORECASE),
+            re.compile(
+                r"(%3B|;)\s*(--|#|/\*|\*/|\bshutdown\b|\bexec\b)", re.IGNORECASE
+            ),
             # Command injection - requires shell/command context (high confidence)
-            re.compile(r"[|;`$()]\s*(sh|bash|powershell|cmd|python|perl)\b", re.IGNORECASE),
+            re.compile(
+                r"[|;`$()]\s*(sh|bash|powershell|cmd|python|perl)\b", re.IGNORECASE
+            ),
             # Suspicious double pipes with command execution (medium confidence)
             re.compile(r"(\|\||&&)\s*[a-zA-Z_-]+\s*", re.IGNORECASE),
         ]
@@ -260,6 +267,8 @@ class SecurityEventLogger:
                 }
             )
         )
+
+
 def _get_client_ip(scope) -> str:
     for k, v in scope.get("headers", []):
         if k in (b"x-forwarded-for", b"x-real-ip"):
@@ -269,16 +278,20 @@ def _get_client_ip(scope) -> str:
         return client[0]
     return "unknown"
 
+
 def _mask_sensitive_data(data):
     if not isinstance(data, dict):
         if isinstance(data, list):
             return [_mask_sensitive_data(item) for item in data]
         return data
     from backend.api.middleware.cache_control import SENSITIVE_FIELDS
-    return {k: '***' if k in SENSITIVE_FIELDS else v for k, v in data.items()}
+
+    return {k: "***" if k in SENSITIVE_FIELDS else v for k, v in data.items()}
+
 
 def _should_log_path(path: str) -> bool:
-    return not any(p in path for p in ['/health', '/metrics', '/ready'])
+    return not any(p in path for p in ["/health", "/metrics", "/ready"])
+
 
 def _get_user_id(scope) -> str:
     state = scope.get("state", {})
@@ -289,15 +302,16 @@ def _get_user_id(scope) -> str:
         return user.get("id", "anonymous")
     return "anonymous"
 
+
 def _sanitize_body(body: bytes, content_type: str = "") -> dict:
     if not body:
         return {}
     if "application/json" in content_type:
         import json
+
         try:
             data = json.loads(body.decode("utf-8"))
             return _mask_sensitive_data(data)
         except json.JSONDecodeError:
             return {"type": "invalid-json", "size": len(body)}
     return {"type": "non-json", "size": len(body)}
-

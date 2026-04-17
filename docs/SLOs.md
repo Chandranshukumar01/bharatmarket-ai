@@ -1,7 +1,7 @@
 # BharatMarket AI - Service Level Objectives (SLOs)
 
-**Version**: 1.0  
-**Date**: April 4, 2026  
+**Version**: 1.0
+**Date**: April 4, 2026
 **Status**: Production Ready
 
 ---

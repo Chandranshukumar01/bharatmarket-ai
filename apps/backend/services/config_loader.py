@@ -11,11 +11,7 @@ from typing import Any, Dict, Optional
 import yaml
 import logging
 
-from backend.models.config_schemas import (
-    CitiesData, 
-    FestivalsData, 
-    DataValidationError
-)
+from backend.models.config_schemas import CitiesData, FestivalsData
 
 # 2026 FIX: Removed get_container import - using explicit singletons
 
@@ -38,7 +34,7 @@ def _load_cities_data() -> Dict[str, Any]:
         return {}
     with open(path, "r", encoding="utf-8") as f:
         data = yaml.safe_load(f) or {}
-    
+
     # Validate with Pydantic schema - lenient mode
     try:
         validated = CitiesData(**data)
@@ -52,7 +48,7 @@ def _load_cities_data() -> Dict[str, Any]:
 
 def load_cities() -> Dict[str, Any]:
     """Load and validate cities configuration via explicit singleton.
-    
+
     2026 FIX: Replaced DI container with explicit module-level singleton.
     Benefits:
     - Explicit dependency (no Service Locator anti-pattern)
@@ -73,7 +69,7 @@ def _load_festivals_data() -> Dict[str, Any]:
         return {}
     with open(path, "r", encoding="utf-8") as f:
         data = yaml.safe_load(f) or {}
-    
+
     # Validate with Pydantic schema - lenient mode
     try:
         validated = FestivalsData(**data)
@@ -90,7 +86,7 @@ def _load_festivals_data() -> Dict[str, Any]:
 
 def load_festivals() -> Dict[str, Any]:
     """Load and validate festivals configuration via explicit singleton.
-    
+
     2026 FIX: Replaced DI container with explicit module-level singleton.
     """
     global _festivals_data
@@ -101,7 +97,7 @@ def load_festivals() -> Dict[str, Any]:
 
 def reset_config_loader() -> None:
     """Reset config loader singletons for testing.
-    
+
     2026 FIX: Explicit reset for test isolation.
     """
     global _cities_data, _festivals_data

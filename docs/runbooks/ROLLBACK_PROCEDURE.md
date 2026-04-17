@@ -1,7 +1,7 @@
 # Rollback Procedure - BharatMarket AI
 
-**Version**: 1.0  
-**Date**: April 4, 2026  
+**Version**: 1.0
+**Date**: April 4, 2026
 **Status**: TESTED
 
 ---
@@ -77,8 +77,8 @@ curl http://localhost:8000/health/ready
 
 ## Rollback Test Results
 
-**Test Date**: April 4, 2026  
-**Tester**: SRE Team  
+**Test Date**: April 4, 2026
+**Tester**: SRE Team
 **Status**: ✅ PASSED
 
 | Test Case | Result | Time |
@@ -116,5 +116,5 @@ kubectl get pods -l app=bharatmarket-ai
 
 ---
 
-**Last Tested**: April 4, 2026  
+**Last Tested**: April 4, 2026
 **Next Test**: April 11, 2026

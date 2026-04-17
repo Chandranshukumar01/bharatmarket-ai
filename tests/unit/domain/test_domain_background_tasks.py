@@ -2,9 +2,9 @@
 
 Background task manager with retries and reliability.
 """
+
 import pytest
 from datetime import datetime, timezone
-from unittest.mock import MagicMock, AsyncMock, AsyncMock
 
 from backend.domain.common.background_tasks import (
     TaskPriority,
@@ -36,7 +36,7 @@ def test_task_status_enum():
 def test_background_task_config_defaults():
     """Test BackgroundTaskConfig default values."""
     config = BackgroundTaskConfig()
-    
+
     assert config.max_concurrent == 10
     assert config.default_max_retries == 3
     assert config.default_retry_delay == 5
@@ -48,11 +48,9 @@ def test_background_task_config_defaults():
 def test_background_task_config_custom():
     """Test BackgroundTaskConfig with custom values."""
     config = BackgroundTaskConfig(
-        max_concurrent=20,
-        default_max_retries=5,
-        test_mode=True
+        max_concurrent=20, default_max_retries=5, test_mode=True
     )
-    
+
     assert config.max_concurrent == 20
     assert config.default_max_retries == 5
     assert config.test_mode is True
@@ -61,9 +59,10 @@ def test_background_task_config_custom():
 @pytest.mark.unit
 def test_background_task_creation():
     """Test BackgroundTask creation."""
+
     async def dummy_coro():
         return "done"
-    
+
     task = BackgroundTask(
         task_id="task-123",
         name="test_task",
@@ -72,9 +71,9 @@ def test_background_task_creation():
         max_retries=3,
         retry_delay=5,
         status=TaskStatus.PENDING,
-        created_at=datetime.now(timezone.utc)
+        created_at=datetime.now(timezone.utc),
     )
-    
+
     assert task.task_id == "task-123"
     assert task.name == "test_task"
     assert task.priority == TaskPriority.HIGH
@@ -84,9 +83,10 @@ def test_background_task_creation():
 @pytest.mark.unit
 def test_background_task_with_optional_fields():
     """Test BackgroundTask with optional datetime fields."""
+
     async def dummy_coro():
         return "done"
-    
+
     now = datetime.now(timezone.utc)
     task = BackgroundTask(
         task_id="task-456",
@@ -98,8 +98,8 @@ def test_background_task_with_optional_fields():
         status=TaskStatus.RUNNING,
         created_at=now,
         started_at=now,
-        completed_at=now
+        completed_at=now,
     )
-    
+
     assert task.started_at == now
     assert task.completed_at == now

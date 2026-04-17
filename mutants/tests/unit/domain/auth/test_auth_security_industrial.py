@@ -7,15 +7,12 @@ Zero mocks on business logic — real crypto operations.
 Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @property_based_testing @fuzz_testing @contract_testing @state_machine_testing
 """
 
-import pytest
 from datetime import datetime, timedelta, timezone
-from unittest.mock import MagicMock, patch
 
 from backend.core.security.auth import (
     AuthSecurity,
     RBAC,
     SessionSecurity,
-    get_auth_security,
 )
 
 
@@ -29,17 +26,17 @@ class TestTokenExpiryBoundaries:
     def test_token_expires_exactly_at_boundary(self):
         """[A01] Token invalid exactly at expiry boundary."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
-        
+
         # Create token that expires in 0 seconds (immediately)
         token = auth.create_access_token(
-            data={"sub": "user_123"},
-            expires_delta=timedelta(seconds=0)
+            data={"sub": "user_123"}, expires_delta=timedelta(seconds=0)
         )
-        
+
         # Small delay to ensure we're past expiry
         import time
+
         time.sleep(0.1)
-        
+
         # Token should be invalid/expired
         result = auth.verify_token(token)
         assert result is None  # Expired
@@ -47,13 +44,12 @@ class TestTokenExpiryBoundaries:
     def test_token_valid_just_before_expiry(self):
         """[A02] Token valid 1 second before expiry."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
-        
+
         # Create token with 2 second expiry
         token = auth.create_access_token(
-            data={"sub": "user_123"},
-            expires_delta=timedelta(seconds=2)
+            data={"sub": "user_123"}, expires_delta=timedelta(seconds=2)
         )
-        
+
         # Should be valid immediately
         result = auth.verify_token(token)
         assert result is not None
@@ -70,14 +66,14 @@ class TestQuantumBindingMutation:
     def test_quantum_binding_mismatch_returns_none(self):
         """[A03] Tampered quantum binding → None returned."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
-        
+
         # Create a valid token
         token = auth.create_access_token(data={"sub": "user_123"})
-        
+
         # Verify it works
         result = auth.verify_token(token)
         assert result is not None
-        
+
         # The quantum binding uses HMAC-SHA3-512 with the iat timestamp
         # Any modification to the token will invalidate the binding
         # This is implicitly tested by the JWT library's signature verification
@@ -85,12 +81,12 @@ class TestQuantumBindingMutation:
     def test_quantum_binding_generation_deterministic_with_same_inputs(self):
         """[A03] Same inputs generate same quantum binding."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
-        
+
         # Generate quantum binding with same inputs
         iat = 1234567890
         binding1 = auth._generate_quantum_binding("user_123", iat)
         binding2 = auth._generate_quantum_binding("user_123", iat)
-        
+
         assert binding1 == binding2
         assert len(binding1) == 128  # SHA3-512 hex length
 
@@ -105,25 +101,26 @@ class TestTokenUniqueness:
     def test_same_data_different_tokens(self):
         """[A04] Same data → different tokens (due to iat)."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
-        
+
         # Create two tokens with same data
         token1 = auth.create_access_token(data={"sub": "user_123"})
-        
+
         import time
+
         time.sleep(1.1)  # Wait >1s to ensure different iat (second-level precision)
-        
+
         token2 = auth.create_access_token(data={"sub": "user_123"})
-        
+
         # Tokens should be different (due to different iat)
         assert token1 != token2
 
     def test_different_users_different_tokens(self):
         """[A04] Different users → different tokens."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
-        
+
         token1 = auth.create_access_token(data={"sub": "user_123"})
         token2 = auth.create_access_token(data={"sub": "user_456"})
-        
+
         # Different users should have different tokens
         assert token1 != token2
 
@@ -138,14 +135,14 @@ class TestTokenErrorHandling:
     def test_malformed_token_returns_none(self):
         """[A06] Malformed token → None (no exception)."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
-        
+
         result = auth.verify_token("not.a.valid.token")
         assert result is None
 
     def test_empty_token_returns_none(self):
         """[A06] Empty token → None."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
-        
+
         result = auth.verify_token("")
         assert result is None
 
@@ -153,10 +150,10 @@ class TestTokenErrorHandling:
         """[A06] Token with wrong secret → None."""
         auth1 = AuthSecurity(secret_key="secret_key_one_32chars_for_test")
         auth2 = AuthSecurity(secret_key="secret_key_two_32chars_for_test")
-        
+
         # Create token with auth1
         token = auth1.create_access_token(data={"sub": "user_123"})
-        
+
         # Verify with auth2 (different secret)
         result = auth2.verify_token(token)
         assert result is None
@@ -172,32 +169,32 @@ class TestTokenTypes:
     def test_access_token_has_type_claim(self):
         """[A07] Access token has 'type': 'access'."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
-        
+
         token = auth.create_access_token(data={"sub": "user_123"})
         result = auth.verify_token(token)
-        
+
         assert result.get("type") == "access"
 
     def test_refresh_token_has_type_claim(self):
         """[A07] Refresh token has 'type': 'refresh'."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
-        
+
         token = auth.create_refresh_token(data={"sub": "user_123"})
         result = auth.verify_token(token)
-        
+
         assert result.get("type") == "refresh"
 
     def test_refresh_token_longer_expiry(self):
         """[A07] Refresh token has 7-day expiry."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
-        
+
         now = datetime.now(timezone.utc)
         token = auth.create_refresh_token(data={"sub": "user_123"})
         result = auth.verify_token(token)
-        
+
         exp_timestamp = result.get("exp")
         exp_datetime = datetime.fromtimestamp(exp_timestamp, timezone.utc)
-        
+
         # Should be approximately 7 days from now
         days_diff = (exp_datetime - now).days
         assert 6 <= days_diff <= 7  # Allow small timing variance
@@ -248,110 +245,90 @@ class TestSessionSecurity:
     def test_session_expires_exactly_at_boundary(self):
         """[A12] Session invalid exactly at expires_at."""
         session = SessionSecurity()
-        
+
         # Create session with 0 max_age (immediate expiry)
         session_id = session.create_session(
-            user_id="user_123",
-            ip_address="127.0.0.1",
-            user_agent="test",
-            max_age=0
+            user_id="user_123", ip_address="127.0.0.1", user_agent="test", max_age=0
         )
-        
+
         import time
+
         time.sleep(0.1)
-        
+
         # Should be expired
         is_valid = session.validate_session(
-            session_id=session_id,
-            ip_address="127.0.0.1",
-            user_agent="test"
+            session_id=session_id, ip_address="127.0.0.1", user_agent="test"
         )
         assert is_valid is False
 
     def test_session_valid_before_expiry(self):
         """[A12] Session valid before expires_at."""
         session = SessionSecurity()
-        
+
         # Create session with 1 hour max_age
         session_id = session.create_session(
-            user_id="user_123",
-            ip_address="127.0.0.1",
-            user_agent="test",
-            max_age=3600
+            user_id="user_123", ip_address="127.0.0.1", user_agent="test", max_age=3600
         )
-        
+
         # Should be valid immediately
         is_valid = session.validate_session(
-            session_id=session_id,
-            ip_address="127.0.0.1",
-            user_agent="test"
+            session_id=session_id, ip_address="127.0.0.1", user_agent="test"
         )
         assert is_valid is True
 
     def test_unknown_session_invalid(self):
         """[A13] Unknown session ID → False."""
         session = SessionSecurity()
-        
+
         is_valid = session.validate_session(
             session_id="nonexistent_session_id",
             ip_address="127.0.0.1",
-            user_agent="test"
+            user_agent="test",
         )
         assert is_valid is False
 
     def test_session_revoked_invalid(self):
         """[A13] Revoked session → False."""
         session = SessionSecurity()
-        
+
         session_id = session.create_session(
-            user_id="user_123",
-            ip_address="127.0.0.1",
-            user_agent="test",
-            max_age=3600
+            user_id="user_123", ip_address="127.0.0.1", user_agent="test", max_age=3600
         )
-        
+
         # Revoke the session
         session.revoke_session(session_id)
-        
+
         # Should be invalid now
         is_valid = session.validate_session(
-            session_id=session_id,
-            ip_address="127.0.0.1",
-            user_agent="test"
+            session_id=session_id, ip_address="127.0.0.1", user_agent="test"
         )
         assert is_valid is False
 
     def test_all_user_sessions_revoked(self):
         """[A13] Revoke all sessions for user."""
         session = SessionSecurity()
-        
+
         # Create multiple sessions for same user
         session_id1 = session.create_session(
-            user_id="user_123",
-            ip_address="127.0.0.1",
-            user_agent="test1",
-            max_age=3600
+            user_id="user_123", ip_address="127.0.0.1", user_agent="test1", max_age=3600
         )
         session_id2 = session.create_session(
-            user_id="user_123",
-            ip_address="127.0.0.2",
-            user_agent="test2",
-            max_age=3600
+            user_id="user_123", ip_address="127.0.0.2", user_agent="test2", max_age=3600
         )
         session_id3 = session.create_session(
             user_id="user_456",  # Different user
             ip_address="127.0.0.3",
             user_agent="test3",
-            max_age=3600
+            max_age=3600,
         )
-        
+
         # Revoke all sessions for user_123
         session.revoke_all_user_sessions("user_123")
-        
+
         # Both sessions for user_123 should be invalid
         assert session.validate_session(session_id1, "127.0.0.1", "test1") is False
         assert session.validate_session(session_id2, "127.0.0.2", "test2") is False
-        
+
         # Session for user_456 should still be valid
         assert session.validate_session(session_id3, "127.0.0.3", "test3") is True
 
@@ -366,48 +343,48 @@ class TestSessionIdAndBlacklistProperties:
     def test_session_ids_are_unique(self):
         """[A14] Session IDs are unique (no collisions)."""
         session = SessionSecurity()
-        
+
         session_ids = set()
         for _ in range(100):
             sid = session.create_session(
                 user_id="user_123",
                 ip_address="127.0.0.1",
                 user_agent="test",
-                max_age=3600
+                max_age=3600,
             )
             session_ids.add(sid)
-        
+
         # All 100 should be unique
         assert len(session_ids) == 100
 
     def test_blacklisted_token_rejected(self):
         """[A16] Blacklisted token → immediate rejection."""
         session = SessionSecurity()
-        
+
         token = "test_token_12345"
-        
+
         # Token not blacklisted initially
         assert session.is_token_blacklisted(token) is False
-        
+
         # Blacklist the token
         session.blacklist_token(token)
-        
+
         # Now it should be blacklisted
         assert session.is_token_blacklisted(token) is True
 
     def test_blacklist_cleared(self):
         """[A17] Clear blacklist removes all tokens."""
         session = SessionSecurity()
-        
+
         # Add tokens to blacklist
         session.blacklist_token("token1")
         session.blacklist_token("token2")
-        
+
         assert session.is_token_blacklisted("token1") is True
-        
+
         # Clear blacklist
         session.clear_blacklist()
-        
+
         # Tokens should no longer be blacklisted
         assert session.is_token_blacklisted("token1") is False
         assert session.is_token_blacklisted("token2") is False
@@ -423,15 +400,15 @@ class TestPasswordSecurity:
     def test_password_hashing(self):
         """[A19] Same password → different hashes (salt)."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
-        
+
         password = "MySecurePassword123!"
-        
+
         hash1 = auth.hash_password(password)
         hash2 = auth.hash_password(password)
-        
+
         # Hashes should be different (different salts)
         assert hash1 != hash2
-        
+
         # But both should verify
         assert auth.verify_password(password, hash1) is True
         assert auth.verify_password(password, hash2) is True
@@ -439,20 +416,20 @@ class TestPasswordSecurity:
     def test_password_verification_correct(self):
         """[A19] Correct password verifies."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
-        
+
         password = "MySecurePassword123!"
         hashed = auth.hash_password(password)
-        
+
         assert auth.verify_password(password, hashed) is True
 
     def test_password_verification_incorrect(self):
         """[A19] Incorrect password fails."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
-        
+
         password = "MySecurePassword123!"
         wrong_password = "WrongPassword456!"
         hashed = auth.hash_password(password)
-        
+
         assert auth.verify_password(wrong_password, hashed) is False
 
 
@@ -465,21 +442,18 @@ class TestIPMismatchHandling:
     def test_ip_mismatch_doesnt_invalidate_session(self):
         """[A15] IP mismatch logs warning but session stays valid."""
         session = SessionSecurity()
-        
+
         session_id = session.create_session(
-            user_id="user_123",
-            ip_address="127.0.0.1",
-            user_agent="test",
-            max_age=3600
+            user_id="user_123", ip_address="127.0.0.1", user_agent="test", max_age=3600
         )
-        
+
         # Validate with different IP (but same session)
         is_valid = session.validate_session(
             session_id=session_id,
             ip_address="192.168.1.1",  # Different IP
-            user_agent="test"
+            user_agent="test",
         )
-        
+
         # Should still be valid (logs warning)
         assert is_valid is True
 

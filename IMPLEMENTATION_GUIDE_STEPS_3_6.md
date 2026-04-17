@@ -1,7 +1,7 @@
 # IMPLEMENTATION GUIDE - Steps 3-6
 ## BharatMarket AI - Test Suite Remediation
 
-**Status**: Step 2 Complete (7 Critical Failure Mode Tests Written)  
+**Status**: Step 2 Complete (7 Critical Failure Mode Tests Written)
 **Next**: Steps 3-6 (Review, Delete, CI Integration, Exit Criteria)
 
 ---
@@ -50,13 +50,13 @@ import re
 def review_test(test_file):
     with open(test_file, 'r') as f:
         content = f.read()
-    
+
     # Extract test functions
     test_functions = re.findall(r'def (test_\w+)', content)
-    
+
     # Determine what failures this might protect
     protected_failures = []
-    
+
     if 'auth' in test_file.lower():
         protected_failures.extend(['AUTH-001', 'AUTH-002', 'AUTH-003'])
     if 'db' in test_file.lower() or 'session' in test_file.lower():
@@ -67,17 +67,17 @@ def review_test(test_file):
         protected_failures.extend(['CAMPAIGN-001', 'CAMPAIGN-002', 'CAMPAIGN-003'])
     if 'security' in test_file.lower():
         protected_failures.extend(['SECURITY-001', 'SECURITY-002', 'SECURITY-003'])
-    
+
     # Determine if test exercises real failure or just happy path
     has_failure_injection = any(word in content for word in [
         'side_effect', 'Mock', 'patch', 'Exception', 'TimeoutError',
         'failure', 'error', 'rollback', 'timeout', 'reject'
     ])
-    
+
     has_happy_path_only = all(word not in content for word in [
         'side_effect', 'Exception', 'error', 'failure', 'reject'
     ])
-    
+
     # Classification
     if protected_failures and has_failure_injection:
         classification = "PROTECT"
@@ -85,7 +85,7 @@ def review_test(test_file):
         classification = "REVIEW_MANUAL"
     else:
         classification = "UNKNOWN"
-    
+
     return {
         'file': test_file,
         'test_count': len(test_functions),
@@ -134,7 +134,7 @@ for test in tests/unit/test_auth*.py; do
     echo '# FAILURE_PROTECTED: AUTH' >> $test
 done
 
-# Tag medium-value tests  
+# Tag medium-value tests
 for test in tests/db/test_*_repository.py; do
     echo '# FAILURE_PROTECTED: DATABASE' >> $test
 done
@@ -267,13 +267,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-      
+
       - name: Run Tests
         run: pytest tests/failure_protection/ -v
-      
+
       - name: Calculate Risk Coverage
         run: python risk_coverage.py
-        
+
       - name: Comment Risk Coverage
         uses: actions/github-script@v6
         with:
@@ -385,41 +385,41 @@ def check_criteria():
     # Load failure modes
     with open('failure_modes.json') as f:
         modes = json.load(f)
-    
+
     # Criterion 1: Critical failures protected
     critical_unprotected = [
-        m for m in modes 
+        m for m in modes
         if m['score'] >= 18 and not m.get('has_test', False)
     ]
     high_unprotected = [
-        m for m in modes 
+        m for m in modes
         if m['score'] >= 12 and not m.get('has_test', False)
     ]
-    
+
     protected = sum(1 for m in modes if m.get('has_test', False))
     total = len(modes)
     risk_coverage = protected / total
-    
+
     # Check results
     all_pass = True
-    
+
     if critical_unprotected:
         print(f"❌ FAIL: {len(critical_unprotected)} critical failures unprotected")
         all_pass = False
     else:
         print("✅ PASS: All critical failures protected")
-    
+
     if high_unprotected:
         print(f"⚠️  WARN: {len(high_unprotected)} high failures unprotected")
     else:
         print("✅ PASS: All high failures protected")
-    
+
     if risk_coverage < 0.90:
         print(f"❌ FAIL: Risk coverage {risk_coverage:.1%} < 90%")
         all_pass = False
     else:
         print(f"✅ PASS: Risk coverage {risk_coverage:.1%}")
-    
+
     return all_pass
 
 if __name__ == "__main__":
@@ -493,6 +493,6 @@ if __name__ == "__main__":
 
 ---
 
-**Document Version**: 1.0  
-**Last Updated**: 2026-04-06  
+**Document Version**: 1.0
+**Last Updated**: 2026-04-06
 **Next Review**: After Step 3 completion

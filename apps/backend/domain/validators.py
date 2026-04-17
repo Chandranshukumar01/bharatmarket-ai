@@ -1,45 +1,141 @@
-﻿"""
+"""
 Domain layer validators - Pure business logic with no external dependencies.
 """
 
 from __future__ import annotations
 
 import re
-from typing import Iterable, List, Set
+from typing import Set
 
 _DEFAULT_CITIES: Set[str] = {
-    "delhi", "mumbai", "bangalore", "hyderabad", "ahmedabad",
-    "chennai", "kolkata", "surat", "pune", "jaipur",
-    "lucknow", "kanpur", "nagpur", "indore", "thane",
-    "bhopal", "visakhapatnam", "vadodara", "firozabad", "ludhiana",
-    "patna", "agra", "nashik", "faridabad", "meerut",
-    "rajkot", "kalyan", "vasai", "varanasi", "srinagar",
-    "aurangabad", "dhanbad", "amritsar", "navi mumbai", "allahabad",
-    "ranchi", "howrah", "coimbatore", "jabalpur", "gwalior",
-    "vijayawada", "jodhpur", "madurai", "raipur", "kota",
-    "guwahati", "chandigarh", "solapur", "hubli", "tiruchirappalli",
-    "tiruppur", "gorakhpur", "mysore", "trivandrum", "bareilly",
-    "kozhikode", "salem", "tirunelveli", "malappuram", "thoothukudi",
-    "ujjain", "bhubaneswar", "kochi", "jamshedpur", "guntur",
+    "delhi",
+    "mumbai",
+    "bangalore",
+    "hyderabad",
+    "ahmedabad",
+    "chennai",
+    "kolkata",
+    "surat",
+    "pune",
+    "jaipur",
+    "lucknow",
+    "kanpur",
+    "nagpur",
+    "indore",
+    "thane",
+    "bhopal",
+    "visakhapatnam",
+    "vadodara",
+    "firozabad",
+    "ludhiana",
+    "patna",
+    "agra",
+    "nashik",
+    "faridabad",
+    "meerut",
+    "rajkot",
+    "kalyan",
+    "vasai",
+    "varanasi",
+    "srinagar",
+    "aurangabad",
+    "dhanbad",
+    "amritsar",
+    "navi mumbai",
+    "allahabad",
+    "ranchi",
+    "howrah",
+    "coimbatore",
+    "jabalpur",
+    "gwalior",
+    "vijayawada",
+    "jodhpur",
+    "madurai",
+    "raipur",
+    "kota",
+    "guwahati",
+    "chandigarh",
+    "solapur",
+    "hubli",
+    "tiruchirappalli",
+    "tiruppur",
+    "gorakhpur",
+    "mysore",
+    "trivandrum",
+    "bareilly",
+    "kozhikode",
+    "salem",
+    "tirunelveli",
+    "malappuram",
+    "thoothukudi",
+    "ujjain",
+    "bhubaneswar",
+    "kochi",
+    "jamshedpur",
+    "guntur",
 }
 
 _DEFAULT_FESTIVALS: Set[str] = {
-    "diwali", "holi", "eid", "christmas", "durga puja",
-    "ganesh chaturthi", "navratri", "dussehra", "janmashtami",
-    "shivaratri", "pongal", "onam", "bihu", "baisakhi",
-    "raksha bandhan", "karwa chauth", "teej", "lohri",
-    "makar sankranti", "gudi padwa", "ugadi", "vishu",
-    "new year", "independence day", "republic day", "gandhi jayanti",
+    "diwali",
+    "holi",
+    "eid",
+    "christmas",
+    "durga puja",
+    "ganesh chaturthi",
+    "navratri",
+    "dussehra",
+    "janmashtami",
+    "shivaratri",
+    "pongal",
+    "onam",
+    "bihu",
+    "baisakhi",
+    "raksha bandhan",
+    "karwa chauth",
+    "teej",
+    "lohri",
+    "makar sankranti",
+    "gudi padwa",
+    "ugadi",
+    "vishu",
+    "new year",
+    "independence day",
+    "republic day",
+    "gandhi jayanti",
 }
 
 _DEFAULT_BUSINESS_TYPES: Set[str] = {
-    "retail", "food", "fashion", "electronics", "services",
-    "healthcare", "education", "automotive", "entertainment",
-    "travel", "hospitality", "finance", "real estate", "technology",
-    "jewelry", "textiles",
+    "retail",
+    "food",
+    "fashion",
+    "electronics",
+    "services",
+    "healthcare",
+    "education",
+    "automotive",
+    "entertainment",
+    "travel",
+    "hospitality",
+    "finance",
+    "real estate",
+    "technology",
+    "jewelry",
+    "textiles",
 }
 
-_DEFAULT_LANGUAGES: Set[str] = {"hindi", "english", "tamil", "telugu", "marathi", "gujarati", "bengali", "kannada", "malayalam", "punjabi", "urdu"}
+_DEFAULT_LANGUAGES: Set[str] = {
+    "hindi",
+    "english",
+    "tamil",
+    "telugu",
+    "marathi",
+    "gujarati",
+    "bengali",
+    "kannada",
+    "malayalam",
+    "punjabi",
+    "urdu",
+}
 _ALLOWED_CHANNELS: Set[str] = {"whatsapp", "sms"}
 
 
@@ -82,7 +178,9 @@ def validate_business_type(business_type: str, allowed_types=None) -> str:
 
 
 def validate_languages(languages, allowed_languages=None, default="hindi"):
-    normalized = [normalize_key(lang) for lang in (languages or []) if normalize_key(lang)]
+    normalized = [
+        normalize_key(lang) for lang in (languages or []) if normalize_key(lang)
+    ]
     if not normalized:
         normalized = [default]
     allowed = allowed_languages or _DEFAULT_LANGUAGES
@@ -107,6 +205,7 @@ def validate_channels(channels, allowed_channels=None, default="whatsapp"):
 # Indian Business Compliance Validators
 # Added: April 2026 - GST Act 2017, Income Tax Act 1961, DPDPA 2023
 # ============================================================================
+
 
 def validate_gst(gst_number: str) -> bool:
     """Validate Indian GST number. Format: 22AAAAA0000A1Z5"""

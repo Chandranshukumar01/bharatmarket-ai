@@ -4,11 +4,9 @@ Agentic AI system for hyperlocal marketing intelligence.
 
 import asyncio
 import os
-import httpx
 from sqlalchemy import text
 import time
 from contextlib import asynccontextmanager
-from typing import Optional
 
 try:
     from fastapi.responses import ORJSONResponse
@@ -23,7 +21,6 @@ from fastapi import FastAPI, HTTPException, APIRouter, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
 
 from backend.api.routes import (
     analytics,
@@ -57,15 +54,11 @@ from backend.api.middleware import (
     RateLimitMiddleware,
 )
 from backend.api.security_middleware import (
-    AdversarialShieldMiddleware,
     SecurityHeadersMiddleware,
-    SemanticFirewallMiddleware,
 )
 from backend.api.middleware.consolidated.usage_tracker import UsageTracker
-from backend.api.middleware.consolidated.audit_logging import AuditLogMiddleware
 from backend.api.middleware.metrics_auth import MetricsAuthMiddleware
 from backend.observability.middleware import LoggingMiddleware, RequestIDMiddleware
-from backend.core.clients import get_redis_client
 from backend.core.observability.glitchtip_config import init_glitchtip
 from backend.core.config.logging_config import configure_logging
 from backend.core.config.settings import get_settings
@@ -103,6 +96,7 @@ async def loop_monitor():
             loop_monitor_logger.warning(f"EVENT LOOP BLOCKED: {delay:.2f}ms")
         # Record metric regardless (even if 0, for continuous monitoring)
         from backend.observability.metrics import record_event_loop_lag
+
         record_event_loop_lag(max(0, delay / 1000.0))
 
 
@@ -110,21 +104,21 @@ async def loop_monitor():
 async def lifespan(app: FastAPI):
     """Application lifespan manager - 2026 FINAL: Engine in app.state."""
     import os
-    
+
     # 2026 FINAL ARCHITECTURE: Engine created here, stored in app.state
     from backend.db.session_app_scoped import create_engine_from_settings
     from backend.core.db.models import Base
-    
+
     # Create engine and store in app state (ZERO globals)
     settings = get_settings()
     if not hasattr(app.state, "engine") or app.state.engine is None:
         app.state.engine = create_engine_from_settings(settings)
     else:
         logger.info("Using existing engine in app.state")
-    
+
     # 🚨 FAIL-FAST: Verify single engine source of truth
     assert app.state.engine is not None, "Engine must be created in app.state"
-    
+
     # TEST MODE: Skip heavy initialization and DB connection
     if os.getenv("TEST_MODE") == "true":
         logger.info("TEST MODE: Skip DB connection and heavy init")
@@ -143,7 +137,7 @@ async def lifespan(app: FastAPI):
             # In development, we allow starting even if DB is down (for health checks)
             if settings.environment == "test":
                 raise
-    
+
     # Initialize error tracking safely
     try:
         sentry_sdk = init_glitchtip()
@@ -152,56 +146,59 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning(f"Failed to initialize error tracking: {e}")
         sentry_sdk = None
-    
+
     # Start event loop monitor (SKIP IN TEST_MODE to prevent hangs)
     if not settings.test_mode:
         asyncio.create_task(loop_monitor())
         logger.info("Event loop monitor started")
-    
+
     # Rest of production startup...
     reset_singletons()
-    
+
     # Start self-healing monitor if enabled (SKIP IN TEST_MODE)
     if settings.enable_self_healing and not settings.test_mode:
         from backend.core.common.self_healing import self_healing_manager
+
         await self_healing_manager.start()
-    
+
     from backend.models.langgraph_workflow import setup_checkpointer, close_checkpointer
+
     await setup_checkpointer()
-    
+
     # Start auto-optimizer if enabled (SKIP IN TEST/DEMO MODE to prevent event loop blocks)
     if not settings.test_mode and not settings.demo_mode:
         from backend.domain.analytics.auto_optimizer import start_auto_optimizer
         from backend.domain.analytics.competitive import start_competitive_intelligence
-        
+
         await start_auto_optimizer()
         await start_competitive_intelligence()
     else:
         logger.info("TEST/DEMO MODE: Skipping heavy background intelligence tasks")
-    
+
     _STARTUP_TOTAL = time.time() - _STARTUP_START
     logger.info(f"Startup completed in {_STARTUP_TOTAL:.2f}s")
-    
+
     yield
-    
+
     # SHUTDOWN
     logger.info("Initiating graceful shutdown...")
     shutdown_errors = []
-    
+
     # Stop services...
     try:
         await close_checkpointer()
     except Exception as e:
         shutdown_errors.append(f"close_checkpointer: {e}")
-    
+
     if settings.enable_self_healing:
         try:
             from backend.core.common.self_healing import self_healing_manager
+
             with anyio.move_on_after(3):
                 await self_healing_manager.stop()
         except Exception as e:
             shutdown_errors.append(f"self_healing: {e}")
-    
+
     # Dispose engine from app.state (CLEAN)
     try:
         with anyio.move_on_after(5):
@@ -210,7 +207,7 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         shutdown_errors.append(f"engine: {e}")
         logger.error(f"Failed to dispose engine: {e}")
-    
+
     if shutdown_errors:
         logger.warning(f"Shutdown completed with errors: {shutdown_errors}")
     else:
@@ -222,6 +219,7 @@ async def lifespan(app: FastAPI):
 def get_app_settings():
     """Lazy settings loader for module-level configuration."""
     return get_settings()
+
 
 settings = get_app_settings()
 
@@ -250,7 +248,7 @@ health_app = FastAPI(
 @health_app.get("/metrics/custom")
 async def custom_metrics(request: Request):
     """Custom Prometheus metrics endpoint.
-    
+
     Exposes application-specific metrics:
     - event_loop_lag_seconds
     - redis_latency_ms
@@ -258,33 +256,35 @@ async def custom_metrics(request: Request):
     - queue_wait_time_ms
     - db_query_latency_ms
     - cache_operations_total
-    
+
     SECURITY: Requires Bearer token authentication (same as /metrics).
     """
     # P0 SECURITY FIX: Validate bearer token (health_app has no middleware)
     auth_header = request.headers.get("authorization", "")
     expected_token = settings.metrics_secret_token.get_secret_value()
-    
+
     if not auth_header or not auth_header.startswith("Bearer "):
         from fastapi.responses import JSONResponse
+
         return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
-    
+
     token = auth_header[7:]  # "Bearer " is 7 characters
-    
+
     # Constant-time comparison to prevent timing attacks
     import hmac
-    if len(token) != len(expected_token) or not hmac.compare_digest(token.encode(), expected_token.encode()):
+
+    if len(token) != len(expected_token) or not hmac.compare_digest(
+        token.encode(), expected_token.encode()
+    ):
         from fastapi.responses import JSONResponse
+
         return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
-    
+
     from backend.observability.metrics import generate_metrics, CONTENT_TYPE_LATEST
     from starlette.responses import Response
-    
+
     metrics_data = generate_metrics()
-    return Response(
-        content=metrics_data,
-        media_type=CONTENT_TYPE_LATEST
-    )
+    return Response(content=metrics_data, media_type=CONTENT_TYPE_LATEST)
 
 
 # Profiling endpoints removed - moved to debug_router with production gate
@@ -310,10 +310,7 @@ async def liveness_probe():
     Returns 200 OK as long as the FastAPI event loop is running.
     Does NOT check external dependencies to prevent cascading restart loops.
     """
-    return {
-        "status": "alive",
-        "timestamp": time.time()
-    }
+    return {"status": "alive", "timestamp": time.time()}
 
 
 @health_app.api_route("/ready", methods=["GET", "HEAD"], tags=["Health"])
@@ -322,7 +319,7 @@ async def readiness_probe(fail_on_degraded: bool = True):
     Readiness probe for Kubernetes / Load Balancers.
     Checks external dependencies to determine if the pod can accept traffic.
     Returns 503 Service Unavailable if critical dependencies (Postgres/Redis) are down.
-    
+
     Args:
         fail_on_degraded: If True (default), return 503 when critical services are down.
                           If False, return 200 with degraded status (legacy behavior).
@@ -339,14 +336,20 @@ async def readiness_probe(fail_on_degraded: bool = True):
     # Determine overall status - Postgres and Redis are critical, Neo4j is optional
     # 2026 TEST_MODE FIX: Allow not_configured in test environments to pass health checks
     is_test = os.getenv("TEST_MODE") == "true"
-    
-    postgres_ok = postgres_status == "ok" or (is_test and postgres_status == "not_configured")
-    redis_ok = redis_status == "ok" or (is_test and redis_status == "not_configured")
-    
-    critical_healthy = postgres_ok and redis_ok
-    all_healthy = critical_healthy and (neo4j_status in ("ok", "not_configured") or is_test)
 
-    status = "healthy" if all_healthy else ("degraded" if critical_healthy else "unhealthy")
+    postgres_ok = postgres_status == "ok" or (
+        is_test and postgres_status == "not_configured"
+    )
+    redis_ok = redis_status == "ok" or (is_test and redis_status == "not_configured")
+
+    critical_healthy = postgres_ok and redis_ok
+    all_healthy = critical_healthy and (
+        neo4j_status in ("ok", "not_configured") or is_test
+    )
+
+    status = (
+        "healthy" if all_healthy else ("degraded" if critical_healthy else "unhealthy")
+    )
     simulation_mode = neo4j_status != "ok"
 
     result = {
@@ -363,10 +366,7 @@ async def readiness_probe(fail_on_degraded: bool = True):
 
     if not critical_healthy and fail_on_degraded:
         # Return 503 so Kubernetes removes this pod from the service endpoint list
-        raise HTTPException(
-            status_code=503,
-            detail=result
-        )
+        raise HTTPException(status_code=503, detail=result)
 
     return result
 
@@ -412,6 +412,7 @@ async def debug_db_ping():
     if settings.is_production:
         raise HTTPException(status_code=404, detail="Not Found")
     from backend.core.clients import get_postgres_pool
+
     pool = await get_postgres_pool()
     if not pool:
         return {"error": "DB not configured"}
@@ -430,7 +431,6 @@ async def debug_redis_ping():
     # Defense in depth: runtime production check (before any Redis operation)
     if settings.is_production:
         raise HTTPException(status_code=404, detail="Not Found")
-    from backend.core.clients import get_redis_client
     redis = get_redis_client()
     if not redis:
         return {"error": "Redis not configured"}
@@ -449,7 +449,7 @@ async def debug_full():
     if settings.is_production:
         raise HTTPException(status_code=404, detail="Not Found")
     # Simulate a real endpoint: DB + Redis + some logic
-    from backend.core.clients import get_postgres_pool, get_redis_client
+    from backend.core.clients import get_postgres_pool
     import random
 
     results = {}
@@ -472,7 +472,13 @@ async def debug_full():
     # Business logic simulation (serialization + dict building)
     cities = ["jaipur", "lucknow", "surat", "mumbai"]
     businesses = ["jewelry", "textiles", "electronics", "retail", "food"]
-    festivals = ["diwali_2024", "dhanteras_2024", "navratri_2024", "holi_2025", "eid_2025"]
+    festivals = [
+        "diwali_2024",
+        "dhanteras_2024",
+        "navratri_2024",
+        "holi_2025",
+        "eid_2025",
+    ]
 
     results["data"] = {
         "city": random.choice(cities),
@@ -496,6 +502,7 @@ async def debug_raw():
         raise HTTPException(status_code=404, detail="Not Found")
     from starlette.responses import Response
     import orjson
+
     # Manual JSON with orjson - bypasses Pydantic validation
     body = orjson.dumps({"msg": "ok", "timestamp": time.time()})
     return Response(content=body, media_type="application/json")
@@ -510,11 +517,16 @@ async def pprof_index():
         raise HTTPException(status_code=404, detail="Not Found")
     from backend.observability.profiling import profiling_manager, get_pprof_endpoints
     from starlette.responses import PlainTextResponse
-    
+
     endpoints = get_pprof_endpoints()
-    links = [f'<li><a href="{path}">{path}</a> ({method})</li>' for path, method, _ in endpoints if path != "/debug/pprof/"]
-    
-    return PlainTextResponse(content=f"""
+    links = [
+        f'<li><a href="{path}">{path}</a> ({method})</li>'
+        for path, method, _ in endpoints
+        if path != "/debug/pprof/"
+    ]
+
+    return PlainTextResponse(
+        content=f"""
     <html>
     <head><title>BharatMarket AI Profiling</title></head>
     <body>
@@ -526,7 +538,8 @@ async def pprof_index():
     <p>Pod: {profiling_manager.get_stats()['pod_name']}</p>
     </body>
     </html>
-    """)
+    """
+    )
 
 
 @debug_router.get("/pprof/heap")
@@ -537,7 +550,7 @@ async def pprof_heap():
         raise HTTPException(status_code=404, detail="Not Found")
     from backend.observability.profiling import profiling_manager
     from starlette.responses import PlainTextResponse
-    
+
     data = profiling_manager.get_memory_profile()
     return PlainTextResponse(content=data.decode() if isinstance(data, bytes) else data)
 
@@ -550,7 +563,7 @@ async def pprof_cpu():
         raise HTTPException(status_code=404, detail="Not Found")
     from backend.observability.profiling import profiling_manager
     from starlette.responses import Response
-    
+
     data = profiling_manager.get_cpu_profile()
     return Response(content=data, media_type="application/octet-stream")
 
@@ -580,7 +593,15 @@ class TimeoutMiddleware:
             return await self.app(scope, receive, send)
 
         # Skip timeout for health checks and streaming endpoints
-        if scope["path"] in ("/health", "/health/", "/api/v1/health", "/api/v1/health/", "/health/live", "/health/ready", "/api/v1/campaigns/stream"):
+        if scope["path"] in (
+            "/health",
+            "/health/",
+            "/api/v1/health",
+            "/api/v1/health/",
+            "/health/live",
+            "/health/ready",
+            "/api/v1/campaigns/stream",
+        ):
             return await self.app(scope, receive, send)
 
         start_time = time.time()
@@ -615,30 +636,33 @@ app.add_middleware(CloudflareCacheControlMiddleware)
 # without interfering with security header injection.
 # Note: Sampling 1% to reduce overhead (previously 100%)
 from prometheus_fastapi_instrumentator import Instrumentator
-Instrumentator(excluded_handlers=["/health", "/health/.*", "/ping", "/api/v1/campaigns/stream"]).instrument(app).expose(app)
+
+Instrumentator(
+    excluded_handlers=["/health", "/health/.*", "/ping", "/api/v1/campaigns/stream"]
+).instrument(app).expose(app)
 
 if settings.enable_observability and FastAPIInstrumentor:
     # Initialize comprehensive auto-instrumentation
     from backend.observability.auto_instrumentation import auto_instrumentation
-    
+
     auto_instrumentation.initialize(
         service_name="bharatmarket-ai",
         service_version="0.1.0",
         environment=settings.environment,
-        sample_rate=0.1  # 10% sampling for production
+        sample_rate=0.1,  # 10% sampling for production
     )
     auto_instrumentation.instrument_all(app)
-    
+
     # Legacy FastAPI instrumentation as fallback
-    FastAPIInstrumentor.instrument_app(app, excluded_urls="/health,/health/.*,/ping,/metrics,/api/v1/campaigns/stream")
+    FastAPIInstrumentor.instrument_app(
+        app, excluded_urls="/health,/health/.*,/ping,/metrics,/api/v1/campaigns/stream"
+    )
 
 # Observability middleware - MUST be early to capture full request lifecycle
 app.add_middleware(RequestIDMiddleware)
 app.add_middleware(LoggingMiddleware)
 
-app.add_middleware(
-    BodyBufferMiddleware, max_body_bytes=settings.max_request_body_bytes
-)
+app.add_middleware(BodyBufferMiddleware, max_body_bytes=settings.max_request_body_bytes)
 
 # 2026 FIX: Security middlewares removed from global stack
 # These are now applied route-level only to reduce per-request overhead
@@ -658,15 +682,26 @@ app.add_middleware(
 
 app.add_middleware(
     ClerkAuthMiddleware,
-    public_paths=["/", "/health", "/health/", "/health/live", "/health/ready", "/api/v1/health/ready", "/docs", "/openapi.json", "/api/v1/public", "/ping", "/metrics"],
+    public_paths=[
+        "/",
+        "/health",
+        "/health/",
+        "/health/live",
+        "/health/ready",
+        "/api/v1/health/ready",
+        "/docs",
+        "/openapi.json",
+        "/api/v1/public",
+        "/ping",
+        "/metrics",
+    ],
 )
 
 # Metrics authentication middleware - validates Bearer token for /metrics endpoint
 # Placed after Clerk so Clerk skips auth (public path), then we check the token
 # CVSS Note: Prevents unauthorized access to system metrics (memory, DB connections, RPS)
 app.add_middleware(
-    MetricsAuthMiddleware,
-    secret_token=settings.metrics_secret_token.get_secret_value()
+    MetricsAuthMiddleware, secret_token=settings.metrics_secret_token.get_secret_value()
 )
 
 # 2026 FIX: TimeoutMiddleware positioned to protect auth endpoints from slowloris
@@ -711,7 +746,7 @@ app.add_middleware(
 async def _check_redis() -> str:
     """Async Redis health check - 2026 Fix: Eliminates thread pool contention"""
     import os
-    from backend.core.clients import get_redis_client
+
     client = get_redis_client()
     if not client:
         return "not_configured"
@@ -730,6 +765,7 @@ async def _check_neo4j() -> str:
     """Async Neo4j health check - 2026 OPTIMAL: Native async driver, no thread pool."""
     # 2026: Use async driver directly for better performance
     from backend.core.clients import get_async_neo4j_driver
+
     driver = get_async_neo4j_driver()
     if not driver:
         return "not_configured"
@@ -748,10 +784,12 @@ async def _check_neo4j() -> str:
 async def _check_postgres() -> str:
     """Check PostgreSQL using connection pool - 2026 Fix: Eliminates connection churn"""
     import os
+
     if not settings.database_url or not settings.database_url.startswith("postgres"):
         return "not_configured"
     try:
         from backend.core.clients import get_postgres_pool
+
         pool_res = get_postgres_pool()
         pool = await pool_res if asyncio.iscoroutine(pool_res) else pool_res
         if not pool:
@@ -761,7 +799,7 @@ async def _check_postgres() -> str:
     try:
         # Robust handling of both sync and async acquire()
         acq_res = pool.acquire()
-        async with (await acq_res if asyncio.iscoroutine(acq_res) else acq_res) as conn:
+        async with await acq_res if asyncio.iscoroutine(acq_res) else acq_res as conn:
             await conn.execute(text("SELECT 1"))
         return "ok"
     except Exception:
@@ -784,9 +822,7 @@ app.include_router(
     prompt_analytics_router, prefix="/prompt-analytics", tags=["Prompt Optimization"]
 )
 
-app.include_router(
-    demo_router, prefix="/api/v1/demo", tags=["Demo"]
-)
+app.include_router(demo_router, prefix="/api/v1/demo", tags=["Demo"])
 
 app.include_router(
     predictions.router, prefix="/api/v1/predictions", tags=["Festival Predictions"]
@@ -832,6 +868,7 @@ app.include_router(search.router, prefix="/api/v1", tags=["Semantic Search"])
 
 # DPDPA Privacy Rights (Real Production Routes)
 from backend.api.routes.privacy import router as privacy_router
+
 app.include_router(privacy_router)
 
 
@@ -839,32 +876,27 @@ app.include_router(privacy_router)
 @app.get("/", tags=["Root"])
 async def root():
     """Root endpoint returning API status."""
-    return {
-        "status": "running",
-        "message": "BharatMarket AI API",
-        "version": "0.1.0"
-    }
+    return {"status": "running", "message": "BharatMarket AI API", "version": "0.1.0"}
 
 
 # Global exception handlers
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request, exc):
     """Return 422 for validation errors (Standard FastAPI behavior).
-    
-    2026 Deep Insight: DPDP 2025 Rules require machine-readable, granular 
-    validation errors for consent payloads. Structured 422 errors provide 
+
+    2026 Deep Insight: DPDP 2025 Rules require machine-readable, granular
+    validation errors for consent payloads. Structured 422 errors provide
     this transparency.
     """
-    return DEFAULT_RESPONSE_CLASS(
-        status_code=422,
-        content={"detail": exc.errors()}
-    )
+    return DEFAULT_RESPONSE_CLASS(status_code=422, content={"detail": exc.errors()})
 
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request, exc):
     logger.error(f"HTTP error: {exc.detail}")
-    return DEFAULT_RESPONSE_CLASS(status_code=exc.status_code, content={"error": exc.detail})
+    return DEFAULT_RESPONSE_CLASS(
+        status_code=exc.status_code, content={"error": exc.detail}
+    )
 
 
 @app.exception_handler(Exception)
@@ -875,8 +907,8 @@ async def general_exception_handler(request, exc):
         status_code=500,
         content={
             "error": "Internal server error",
-            "detail": "An unexpected error occurred. Please try again later."
-        }
+            "detail": "An unexpected error occurred. Please try again later.",
+        },
     )
 
 
@@ -885,8 +917,7 @@ async def value_error_handler(request, exc):
     """Handle validation errors gracefully."""
     logger.warning(f"Validation error: {exc}")
     return DEFAULT_RESPONSE_CLASS(
-        status_code=400,
-        content={"error": "Bad request", "detail": str(exc)}
+        status_code=400, content={"error": "Bad request", "detail": str(exc)}
     )
 
 
@@ -896,7 +927,10 @@ async def timeout_error_handler(request, exc):
     logger.warning(f"Request timeout: {exc}")
     return DEFAULT_RESPONSE_CLASS(
         status_code=504,
-        content={"error": "Gateway timeout", "detail": "Request timed out. Please try again."}
+        content={
+            "error": "Gateway timeout",
+            "detail": "Request timed out. Please try again.",
+        },
     )
 
 

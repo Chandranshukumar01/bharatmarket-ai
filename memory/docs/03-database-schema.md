@@ -1,6 +1,6 @@
 # 03 - DATABASE SCHEMA & MODELS
 
-**Purpose**: Complete database structure before reorganization  
+**Purpose**: Complete database structure before reorganization
 **Snapshot Date**: April 3, 2026
 
 ---

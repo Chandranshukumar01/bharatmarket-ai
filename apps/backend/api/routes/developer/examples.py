@@ -4,6 +4,7 @@ from .models import CodeExample
 
 router = APIRouter(tags=["developer-examples"])
 
+
 @router.get("/examples")
 async def get_code_examples(
     language: Optional[str] = Query(None, description="Filter by language"),
@@ -25,8 +26,8 @@ async def get_code_examples(
 
 client = BharatMarketClient(api_key="{YOUR_API_KEY}")
 campaign = client.generate_campaign(
-    city="Mumbai", 
-    business_type="jewelry", 
+    city="Mumbai",
+    business_type="jewelry",
     budget=25000
 )
 print(campaign["templates"]["whatsapp"]["en"])
@@ -49,7 +50,7 @@ tasks = [
         business_type="fashion",
         budget=50000,
         festival="Diwali"
-    ) 
+    )
     for city in cities
 ]
 
@@ -74,7 +75,7 @@ async function getForecast() {
     days: 30,
     festival: 'Diwali'
   });
-  
+
   console.log('Expected uplift:', forecast.expected_uplift_percent + '%');
   console.log('Confidence:', forecast.confidence);
 }
@@ -133,7 +134,10 @@ if ($result['is_appropriate']) {
         examples = [
             e
             for e in examples
-            if any(kw.lower() in e.title.lower() or kw.lower() in e.description.lower() for kw in keywords)
+            if any(
+                kw.lower() in e.title.lower() or kw.lower() in e.description.lower()
+                for kw in keywords
+            )
         ]
 
     return {

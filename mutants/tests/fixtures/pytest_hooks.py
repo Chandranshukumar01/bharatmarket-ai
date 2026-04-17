@@ -3,7 +3,6 @@
 Provides pytest collection hooks and CLI options for test execution control.
 """
 
-import shutil
 import pytest
 import os
 
@@ -30,7 +29,9 @@ def pytest_collection_modifyitems(config, items):
     Run them explicitly with: --run-slow or --run-e2e
     """
     run_slow = config.getoption("--run-slow", default=False)
-    run_e2e = config.getoption("--run-e2e", default=False) or os.environ.get("RUN_E2E") == "1"
+    run_e2e = (
+        config.getoption("--run-e2e", default=False) or os.environ.get("RUN_E2E") == "1"
+    )
 
     skip_slow = pytest.mark.skip(reason="Use --run-slow to run")
     skip_e2e = pytest.mark.skip(reason="Use --run-e2e to run (requires live servers)")

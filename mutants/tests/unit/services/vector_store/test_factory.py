@@ -13,6 +13,7 @@ class TestVectorStoreFactory:
     def reset_singleton(self):
         """Reset the module-level singleton before each test."""
         import apps.backend.domain.ai.vector_store.factory as factory_mod
+
         factory_mod._vector_store_instance = None
         yield
         factory_mod._vector_store_instance = None
@@ -23,7 +24,9 @@ class TestVectorStoreFactory:
         import apps.backend.domain.ai.vector_store.factory as factory_mod
 
         mock_store = MagicMock()
-        with patch.object(factory_mod, '_create_vector_store', return_value=mock_store) as mock_create:
+        with patch.object(
+            factory_mod, "_create_vector_store", return_value=mock_store
+        ) as mock_create:
             store = factory_mod.get_vector_store()
             assert store is mock_store
             mock_create.assert_called_once()
@@ -34,7 +37,9 @@ class TestVectorStoreFactory:
         import apps.backend.domain.ai.vector_store.factory as factory_mod
 
         mock_store = MagicMock()
-        with patch.object(factory_mod, '_create_vector_store', return_value=mock_store) as mock_create:
+        with patch.object(
+            factory_mod, "_create_vector_store", return_value=mock_store
+        ) as mock_create:
             store1 = factory_mod.get_vector_store()
             store2 = factory_mod.get_vector_store()
             assert store1 is store2
@@ -47,7 +52,9 @@ class TestVectorStoreFactory:
 
         mock_store = MagicMock()
         with patch.dict(os.environ, {"VECTOR_STORE_TYPE": "memory"}):
-            with patch.object(factory_mod, 'MemoryVectorStore', return_value=mock_store) as mock_cls:
+            with patch.object(
+                factory_mod, "MemoryVectorStore", return_value=mock_store
+            ) as mock_cls:
                 store = factory_mod._create_vector_store()
                 assert store is mock_store
                 mock_cls.assert_called_once()
@@ -60,8 +67,13 @@ class TestVectorStoreFactory:
         mock_store = MagicMock()
         with patch.dict(os.environ, {"VECTOR_STORE_TYPE": "chroma"}):
             # Make the lazy import of ChromaVectorStore fail
-            with patch.dict('sys.modules', {'apps.backend.domain.ai.vector_store.chroma_store': None}):
-                with patch.object(factory_mod, 'MemoryVectorStore', return_value=mock_store):
+            with patch.dict(
+                "sys.modules",
+                {"apps.backend.domain.ai.vector_store.chroma_store": None},
+            ):
+                with patch.object(
+                    factory_mod, "MemoryVectorStore", return_value=mock_store
+                ):
                     store = factory_mod._create_vector_store()
                     assert store is mock_store
 
@@ -72,8 +84,13 @@ class TestVectorStoreFactory:
 
         mock_store = MagicMock()
         with patch.dict(os.environ, {"VECTOR_STORE_TYPE": "auto"}):
-            with patch.dict('sys.modules', {'apps.backend.domain.ai.vector_store.chroma_store': None}):
-                with patch.object(factory_mod, 'MemoryVectorStore', return_value=mock_store):
+            with patch.dict(
+                "sys.modules",
+                {"apps.backend.domain.ai.vector_store.chroma_store": None},
+            ):
+                with patch.object(
+                    factory_mod, "MemoryVectorStore", return_value=mock_store
+                ):
                     store = factory_mod._create_vector_store()
                     assert store is mock_store
 
@@ -85,7 +102,9 @@ class TestVectorStoreFactory:
         mock_store1 = MagicMock()
         mock_store2 = MagicMock()
 
-        with patch.object(factory_mod, '_create_vector_store', side_effect=[mock_store1, mock_store2]):
+        with patch.object(
+            factory_mod, "_create_vector_store", side_effect=[mock_store1, mock_store2]
+        ):
             s1 = factory_mod.get_vector_store()
             assert s1 is mock_store1
 
@@ -103,7 +122,9 @@ class TestVectorStoreFactory:
         mock_store1 = MagicMock()
         mock_store2 = MagicMock()
 
-        with patch.object(factory_mod, '_create_vector_store', side_effect=[mock_store1, mock_store2]):
+        with patch.object(
+            factory_mod, "_create_vector_store", side_effect=[mock_store1, mock_store2]
+        ):
             s1 = factory_mod.get_vector_store()
             factory_mod.get_vector_store.cache_clear()
             s2 = factory_mod.get_vector_store()
@@ -114,6 +135,6 @@ class TestVectorStoreFactory:
         """Test factory logs on reset."""
         import apps.backend.domain.ai.vector_store.factory as factory_mod
 
-        with patch.object(factory_mod, 'logger') as mock_logger:
+        with patch.object(factory_mod, "logger") as mock_logger:
             factory_mod.reset_vector_store()
             mock_logger.debug.assert_called_with("Vector store singleton reset")

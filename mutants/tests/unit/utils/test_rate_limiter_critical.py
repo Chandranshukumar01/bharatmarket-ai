@@ -9,7 +9,7 @@ Failure modes:
 import pytest
 import time
 import asyncio
-from unittest.mock import Mock, patch, AsyncMock
+from unittest.mock import patch, AsyncMock
 
 
 @pytest.mark.unit
@@ -21,6 +21,7 @@ class TestRateLimiterCriticalPaths:
     async def test_rate_limiter_allows_under_limit(self):
         """P0: Should allow requests when under max_requests."""
         from backend.utils.rate_limiter import RateLimiter
+
         limiter = RateLimiter(max_requests=5, window_seconds=60)
 
         results = [await limiter.allow_request("user_1") for _ in range(5)]
@@ -32,6 +33,7 @@ class TestRateLimiterCriticalPaths:
     async def test_rate_limiter_blocks_over_limit(self):
         """P0: Should block requests when over max_requests."""
         from backend.utils.rate_limiter import RateLimiter
+
         limiter = RateLimiter(max_requests=3, window_seconds=60)
 
         # Exhaust limit
@@ -50,6 +52,7 @@ class TestRateLimiterCriticalPaths:
         at start of new window to get 2x capacity.
         """
         from backend.utils.rate_limiter import RateLimiter
+
         limiter = RateLimiter(max_requests=3, window_seconds=1)
 
         # Exhaust limit at end of window
@@ -73,10 +76,11 @@ class TestRateLimiterCriticalPaths:
         during Redis outages → complete protection loss.
         """
         from backend.utils.rate_limiter import RateLimiter
+
         limiter = RateLimiter(max_requests=2, window_seconds=60)
 
         # Simulate Redis failure
-        with patch('backend.utils.rate_limiter.get_redis_client', return_value=None):
+        with patch("backend.utils.rate_limiter.get_redis_client", return_value=None):
             results = [await limiter.allow_request("user_1") for _ in range(3)]
 
         assert results[0], "Request 1 should be allowed (fallback)"
@@ -91,12 +95,15 @@ class TestRateLimiterCriticalPaths:
         Tests the except block at line 38-40.
         """
         from backend.utils.rate_limiter import RateLimiter
+
         limiter = RateLimiter(max_requests=2, window_seconds=60)
 
         mock_redis = AsyncMock()
         mock_redis.incr.side_effect = Exception("Redis connection lost")
 
-        with patch('backend.utils.rate_limiter.get_redis_client', return_value=mock_redis):
+        with patch(
+            "backend.utils.rate_limiter.get_redis_client", return_value=mock_redis
+        ):
             results = [await limiter.allow_request("user_1") for _ in range(3)]
 
         assert results[0], "Request 1 allowed despite Redis error"
@@ -108,6 +115,7 @@ class TestRateLimiterCriticalPaths:
     async def test_rate_limiter_different_users_isolated(self):
         """P1: User A hitting limit should not block User B."""
         from backend.utils.rate_limiter import RateLimiter
+
         limiter = RateLimiter(max_requests=2, window_seconds=60)
 
         # User A exhausts limit
@@ -127,6 +135,7 @@ class TestRateLimiterCriticalPaths:
         Tests line 23-24.
         """
         from backend.utils.rate_limiter import RateLimiter
+
         limiter = RateLimiter(max_requests=0, window_seconds=60)
 
         # Should allow unlimited
@@ -139,6 +148,7 @@ class TestRateLimiterCriticalPaths:
     async def test_rate_limiter_concurrent_race_condition(self):
         """P1: Concurrent requests should not exceed limit due to race."""
         from backend.utils.rate_limiter import RateLimiter
+
         limiter = RateLimiter(max_requests=5, window_seconds=60)
 
         # Spawn 10 concurrent requests
@@ -166,6 +176,7 @@ class TestRateLimiterIntegration:
     async def test_rate_limiter_memory_cleanup(self):
         """Integration: Memory fallback should not leak over time."""
         from backend.utils.rate_limiter import RateLimiter
+
         limiter = RateLimiter(max_requests=2, window_seconds=0.1)
 
         # Create entries

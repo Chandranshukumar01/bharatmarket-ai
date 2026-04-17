@@ -9,7 +9,9 @@ from typing import Any, List, Optional
 class CampaignGenerationRequest(BaseModel):
     """Request model for campaign generation."""
 
-    user_id: Optional[str] = Field(None, description="Optional user ID for consent tracking")
+    user_id: Optional[str] = Field(
+        None, description="Optional user ID for consent tracking"
+    )
     city: str = Field(..., min_length=1, max_length=64, description="Target city")
     business_type: str = Field(
         ..., min_length=1, max_length=64, description="Business type"

@@ -22,13 +22,13 @@ os.environ["TEST_MODE"] = "true"
 class TestInputValidationBypass:
     """
     Tests input validation and sanitization.
-    
+
     Failure Scenario:
     - Attacker sends malicious input
     - Validation bypassed due to weak checks
     - SQL injection, XSS, or command injection executed
     - Result: Data breach, system compromise
-    
+
     Success Criteria:
     1. All user input validated and sanitized
     2. Injection attempts blocked
@@ -48,7 +48,7 @@ class TestInputValidationBypass:
             "1' UNION SELECT * FROM passwords --",
             "admin'--",
         ]
-        
+
         def sanitize_input(value):
             # Remove SQL special characters
             dangerous = ["'", ";", "--", "/*", "*/", "UNION", "DROP", "SELECT"]
@@ -56,11 +56,13 @@ class TestInputValidationBypass:
             for char in dangerous:
                 result = result.replace(char, "")
             return result
-        
+
         for pattern in sql_injection_patterns:
             sanitized = sanitize_input(pattern)
             # Should not contain dangerous SQL
-            assert "'" not in sanitized or sanitized == "", f"Quotes should be removed: {pattern}"
+            assert (
+                "'" not in sanitized or sanitized == ""
+            ), f"Quotes should be removed: {pattern}"
 
     def test_xss_attempts_blocked(self):
         """
@@ -72,7 +74,7 @@ class TestInputValidationBypass:
             "<img src=x onerror=alert('xss')>",
             "javascript:alert('xss')",
         ]
-        
+
         def sanitize_html(value):
             # Basic HTML sanitization
             value = value.replace("<", "&lt;").replace(">", "&gt;")
@@ -81,11 +83,15 @@ class TestInputValidationBypass:
             # Handle javascript: URLs
             value = value.replace("javascript:", "#blocked:")
             return value
-        
+
         for payload in xss_payloads:
             sanitized = sanitize_html(payload)
-            assert "<script>" not in sanitized, f"Script tag should be encoded: {payload}"
-            assert "javascript:" not in sanitized.lower(), f"javascript: should be encoded"
+            assert (
+                "<script>" not in sanitized
+            ), f"Script tag should be encoded: {payload}"
+            assert (
+                "javascript:" not in sanitized.lower()
+            ), "javascript: should be encoded"
 
     def test_command_injection_blocked(self):
         """
@@ -98,14 +104,14 @@ class TestInputValidationBypass:
             "`whoami`",
             "$(cat /etc/passwd)",
         ]
-        
+
         def sanitize_filename(filename):
             # Remove dangerous characters
             dangerous = [";", "|", "`", "$", "&", "<", ">"]
             for char in dangerous:
                 filename = filename.replace(char, "_")
             return filename
-        
+
         for cmd in command_injection:
             sanitized = sanitize_filename(cmd)
             assert ";" not in sanitized, f"Semicolon should be removed: {cmd}"
@@ -121,13 +127,13 @@ class TestInputValidationBypass:
             "..\\..\\windows\\system32\\config\\sam",
             "....//....//etc/passwd",
         ]
-        
+
         def normalize_path(path):
             # Remove traversal attempts
             while ".." in path or "//" in path:
                 path = path.replace("..", "").replace("//", "/")
             return path
-        
+
         for path in path_traversal:
             normalized = normalize_path(path)
             assert ".." not in normalized, f"Traversal should be removed: {path}"
@@ -139,10 +145,10 @@ class TestInputValidationBypass:
         """
         max_length = 1000
         oversized_input = "A" * 5000
-        
+
         # Should be rejected or truncated
         assert len(oversized_input) > max_length, "Test input should be oversized"
-        
+
         # Validation should catch this
         is_valid = len(oversized_input) <= max_length
         assert not is_valid, "Oversized input should be rejected"
@@ -154,10 +160,12 @@ class TestInputValidationBypass:
         """
         # Error messages should not reveal implementation details
         error_message = "Invalid input provided"
-        
+
         # Should not contain sensitive info
         assert "SQL" not in error_message.upper(), "Error shouldn't mention SQL"
-        assert "database" not in error_message.lower(), "Error shouldn't mention database"
+        assert (
+            "database" not in error_message.lower()
+        ), "Error shouldn't mention database"
         assert "table" not in error_message.lower(), "Error shouldn't mention table"
 
 
@@ -174,7 +182,7 @@ class TestInputTypeValidation:
         Expected: Rejected with validation error
         """
         user_input = "not_a_number"
-        
+
         # Should fail numeric validation
         try:
             value = int(user_input)
@@ -193,9 +201,9 @@ class TestInputTypeValidation:
             "@nodomain.com",
             "spaces in@email.com",
         ]
-        
-        email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
-        
+
+        email_pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+
         for email in invalid_emails:
             is_valid = re.match(email_pattern, email) is not None
             assert not is_valid, f"Should reject invalid email: {email}"

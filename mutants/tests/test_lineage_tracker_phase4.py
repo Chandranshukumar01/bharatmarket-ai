@@ -4,9 +4,7 @@ Targets: lineage_tracker.py (441 lines, 0% coverage -> 80%+ target)
 """
 
 import pytest
-import hashlib
-from datetime import datetime
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 from backend.services.lineage_tracker import (
     OPENLINEAGE_SCHEMA_URL,
@@ -25,6 +23,7 @@ from backend.services.lineage_tracker import (
 # Facet Tests
 # ============================================================================
 
+
 class TestEmbeddingProvenanceFacet:
     """Tests for EmbeddingProvenanceFacet dataclass."""
 
@@ -34,7 +33,7 @@ class TestEmbeddingProvenanceFacet:
             model="text-embedding-004",
             dimensions=768,
             version="2026-01",
-            provider="google"
+            provider="google",
         )
         assert facet.model == "text-embedding-004"
         assert facet.dimensions == 768
@@ -47,12 +46,15 @@ class TestEmbeddingProvenanceFacet:
             model="text-embedding-004",
             dimensions=768,
             version="2026-01",
-            provider="google"
+            provider="google",
         )
         result = facet.to_dict()
-        
+
         assert result["_producer"] == PRODUCER_URL
-        assert result["_schemaURL"] == f"{OPENLINEAGE_SCHEMA_URL}#/definitions/EmbeddingProvenanceFacet"
+        assert (
+            result["_schemaURL"]
+            == f"{OPENLINEAGE_SCHEMA_URL}#/definitions/EmbeddingProvenanceFacet"
+        )
         assert result["model"] == "text-embedding-004"
         assert result["dimensions"] == 768
         assert result["version"] == "2026-01"
@@ -68,7 +70,7 @@ class TestPromptVersionFacet:
             prompt_id="prompt-123",
             template_hash="abc123",
             version="1.0",
-            variables={"city": "Mumbai"}
+            variables={"city": "Mumbai"},
         )
         assert facet.prompt_id == "prompt-123"
         assert facet.template_hash == "abc123"
@@ -78,9 +80,7 @@ class TestPromptVersionFacet:
     def test_default_variables(self):
         """Test default empty variables."""
         facet = PromptVersionFacet(
-            prompt_id="prompt-123",
-            template_hash="abc123",
-            version="1.0"
+            prompt_id="prompt-123", template_hash="abc123", version="1.0"
         )
         assert facet.variables == {}
 
@@ -90,10 +90,10 @@ class TestPromptVersionFacet:
             prompt_id="prompt-123",
             template_hash="abc123",
             version="1.0",
-            variables={"city": "Mumbai"}
+            variables={"city": "Mumbai"},
         )
         result = facet.to_dict()
-        
+
         assert result["_producer"] == PRODUCER_URL
         assert result["promptId"] == "prompt-123"
         assert result["templateHash"] == "abc123"
@@ -110,7 +110,7 @@ class TestModelVersionFacet:
             model_name="gemini-2.5-pro",
             model_version="2026-01",
             provider="google",
-            confidence_score=0.95
+            confidence_score=0.95,
         )
         assert facet.model_name == "gemini-2.5-pro"
         assert facet.confidence_score == 0.95
@@ -118,9 +118,7 @@ class TestModelVersionFacet:
     def test_default_parameters(self):
         """Test default empty parameters."""
         facet = ModelVersionFacet(
-            model_name="gemini-2.5-pro",
-            model_version="2026-01",
-            provider="google"
+            model_name="gemini-2.5-pro", model_version="2026-01", provider="google"
         )
         assert facet.parameters == {}
         assert facet.confidence_score == 0.0
@@ -132,10 +130,10 @@ class TestModelVersionFacet:
             model_version="2026-01",
             provider="google",
             confidence_score=0.95,
-            parameters={"temperature": 0.7}
+            parameters={"temperature": 0.7},
         )
         result = facet.to_dict()
-        
+
         assert result["modelName"] == "gemini-2.5-pro"
         assert result["confidenceScore"] == 0.95
         assert result["parameters"] == {"temperature": 0.7}
@@ -150,7 +148,7 @@ class TestConfidenceScoreFacet:
             score=0.95,
             threshold=0.70,
             classification="high",
-            explanation="Strong match"
+            explanation="Strong match",
         )
         assert facet.score == 0.95
         assert facet.classification == "high"
@@ -159,9 +157,7 @@ class TestConfidenceScoreFacet:
     def test_facet_without_explanation(self):
         """Test facet without optional explanation."""
         facet = ConfidenceScoreFacet(
-            score=0.85,
-            threshold=0.70,
-            classification="medium"
+            score=0.85, threshold=0.70, classification="medium"
         )
         assert facet.explanation is None
 
@@ -171,10 +167,10 @@ class TestConfidenceScoreFacet:
             score=0.95,
             threshold=0.70,
             classification="high",
-            explanation="Strong match"
+            explanation="Strong match",
         )
         result = facet.to_dict()
-        
+
         assert result["score"] == 0.95
         assert result["threshold"] == 0.70
         assert result["classification"] == "high"
@@ -185,6 +181,7 @@ class TestConfidenceScoreFacet:
 # LineageEvent Tests
 # ============================================================================
 
+
 class TestLineageEvent:
     """Tests for LineageEvent class."""
 
@@ -194,7 +191,7 @@ class TestLineageEvent:
             run_id="run-123",
             job_name="test-job",
             inputs={"input1": {"name": "test"}},
-            outputs={"output1": {"name": "result"}}
+            outputs={"output1": {"name": "result"}},
         )
         assert event.run_id == "run-123"
         assert event.job_name == "test-job"
@@ -209,7 +206,7 @@ class TestLineageEvent:
             job_name="test-job",
             inputs={},
             outputs={},
-            context={"user_id": "user-123"}
+            context={"user_id": "user-123"},
         )
         assert event.context == {"user_id": "user-123"}
 
@@ -219,15 +216,15 @@ class TestLineageEvent:
             model="text-embedding-004",
             dimensions=768,
             version="2026-01",
-            provider="google"
+            provider="google",
         )
-        
+
         event = LineageEvent(
             run_id="run-123",
             job_name="test-job",
             inputs={},
             outputs={},
-            facets={"embedding": facet}
+            facets={"embedding": facet},
         )
         assert "embedding" in event.facets
 
@@ -237,10 +234,10 @@ class TestLineageEvent:
             run_id="run-123",
             job_name="test-job",
             inputs={"input1": {"name": "test"}},
-            outputs={"output1": {"name": "result"}}
+            outputs={"output1": {"name": "result"}},
         )
         result = event.to_dict()
-        
+
         assert result["eventType"] == "COMPLETE"
         assert result["run"]["runId"] == "run-123"
         assert result["job"]["name"] == "test-job"
@@ -254,18 +251,18 @@ class TestLineageEvent:
             model="text-embedding-004",
             dimensions=768,
             version="2026-01",
-            provider="google"
+            provider="google",
         )
-        
+
         event = LineageEvent(
             run_id="run-123",
             job_name="test-job",
             inputs={},
             outputs={},
-            facets={"embedding": facet}
+            facets={"embedding": facet},
         )
         result = event.to_dict()
-        
+
         assert "facets" in result
         assert "embedding" in result["facets"]
         assert result["facets"]["embedding"]["model"] == "text-embedding-004"
@@ -274,6 +271,7 @@ class TestLineageEvent:
 # ============================================================================
 # LineageTracker Tests
 # ============================================================================
+
 
 class TestLineageTrackerInit:
     """Tests for LineageTracker initialization."""
@@ -302,7 +300,7 @@ class TestGenerateRunId:
         """Test run ID generation."""
         lineage_tracker = LineageTracker()
         run_id = lineage_tracker._generate_run_id("input1", "input2")
-        
+
         assert isinstance(run_id, str)
         assert len(run_id) == 32  # SHA-256 truncated to 32 chars
 
@@ -311,7 +309,7 @@ class TestGenerateRunId:
         lineage_tracker = LineageTracker()
         run_id1 = lineage_tracker._generate_run_id("input")
         run_id2 = lineage_tracker._generate_run_id("input")
-        
+
         assert run_id1 != run_id2  # Different timestamps make them unique
 
 
@@ -322,21 +320,21 @@ class TestTrackEmbeddingGeneration:
     async def test_track_embedding(self):
         """Test tracking embedding generation."""
         lineage_tracker = LineageTracker()
-        
+
         event = await lineage_tracker.track_embedding_generation(
             embedding_model="text-embedding-004",
             dimensions=768,
             source_data="raw-data",
             output_dataset="embeddings-v1",
             version="2026-01",
-            provider="google"
+            provider="google",
         )
-        
+
         assert event.job_name == "embedding-generation"
         assert "source_data" in event.inputs
         assert "embeddings" in event.outputs
         assert "embeddingProvenance" in event.facets
-        
+
         # Verify event was stored
         assert len(lineage_tracker.events) == 1
 
@@ -344,14 +342,14 @@ class TestTrackEmbeddingGeneration:
     async def test_track_embedding_default_version(self):
         """Test tracking with default version."""
         lineage_tracker = LineageTracker()
-        
+
         event = await lineage_tracker.track_embedding_generation(
             embedding_model="text-embedding-004",
             dimensions=768,
             source_data="raw-data",
-            output_dataset="embeddings-v1"
+            output_dataset="embeddings-v1",
         )
-        
+
         facet = event.facets["embeddingProvenance"]
         assert facet.version == "2026-01"
         assert facet.provider == "google"
@@ -364,22 +362,22 @@ class TestTrackPromptUsage:
     async def test_track_prompt(self):
         """Test tracking prompt usage."""
         lineage_tracker = LineageTracker()
-        
+
         event = await lineage_tracker.track_prompt_usage(
             prompt_id="prompt-123",
             prompt_template="Generate campaign for {city}",
             variables={"city": "Mumbai"},
             campaign_id="campaign-456",
             model_name="gemini-2.5-pro",
-            confidence_score=0.95
+            confidence_score=0.95,
         )
-        
+
         assert event.job_name == "campaign-generation"
         assert event.run_id == "campaign-456"
         assert "promptVersion" in event.facets
         assert "modelVersion" in event.facets
         assert "confidenceScore" in event.facets
-        
+
         # Verify confidence classification
         confidence_facet = event.facets["confidenceScore"]
         assert confidence_facet.classification == "high"
@@ -388,16 +386,16 @@ class TestTrackPromptUsage:
     async def test_track_prompt_medium_confidence(self):
         """Test tracking with medium confidence."""
         lineage_tracker = LineageTracker()
-        
+
         event = await lineage_tracker.track_prompt_usage(
             prompt_id="prompt-123",
             prompt_template="Generate campaign for {city}",
             variables={"city": "Mumbai"},
             campaign_id="campaign-456",
             model_name="gemini-2.5-pro",
-            confidence_score=0.80  # Below 0.90 threshold
+            confidence_score=0.80,  # Below 0.90 threshold
         )
-        
+
         confidence_facet = event.facets["confidenceScore"]
         assert confidence_facet.classification == "medium"
 
@@ -409,18 +407,16 @@ class TestTrackYamlToNeo4j:
     async def test_track_yaml_ingestion(self):
         """Test tracking YAML to Neo4j ingestion."""
         lineage_tracker = LineageTracker()
-        
+
         event = await lineage_tracker.track_yaml_to_neo4j(
-            cities_version="v1.2",
-            festivals_version="v2.0",
-            records_seeded=150
+            cities_version="v1.2", festivals_version="v2.0", records_seeded=150
         )
-        
+
         assert event.job_name == "yaml-to-neo4j-seeding"
         assert "cities_yaml" in event.inputs
         assert "festivals_yaml" in event.inputs
         assert "neo4j_graph" in event.outputs
-        
+
         # Check output facets
         output_facets = event.outputs["neo4j_graph"]["facets"]
         assert output_facets["records_seeded"] == 150
@@ -433,20 +429,20 @@ class TestTrackCampaignGeneration:
     async def test_track_campaign(self):
         """Test tracking campaign generation."""
         lineage_tracker = LineageTracker()
-        
+
         event = await lineage_tracker.track_campaign_generation(
             user_id="user-123",
             campaign_id="campaign-456",
             llm_model="gemini-2.5-pro",
-            tokens_used=1500
+            tokens_used=1500,
         )
-        
+
         assert event.job_name == "campaign-generation"
         assert event.run_id == "campaign-456"
         assert "user_request" in event.inputs
         assert "llm_model" in event.inputs
         assert "campaign" in event.outputs
-        
+
         # Check output facets
         output_facets = event.outputs["campaign"]["facets"]
         assert output_facets["tokens_used"] == 1500
@@ -457,6 +453,7 @@ class TestTrackCampaignGeneration:
 # Emit and Storage Tests
 # ============================================================================
 
+
 class TestEmit:
     """Tests for _emit method."""
 
@@ -464,16 +461,13 @@ class TestEmit:
     async def test_emit_stores_event(self):
         """Test that emit stores event locally."""
         lineage_tracker = LineageTracker()
-        
+
         event = LineageEvent(
-            run_id="run-123",
-            job_name="test-job",
-            inputs={},
-            outputs={}
+            run_id="run-123", job_name="test-job", inputs={}, outputs={}
         )
-        
+
         await lineage_tracker._emit(event)
-        
+
         assert len(lineage_tracker.events) == 1
         assert lineage_tracker.events[0]["job"]["name"] == "test-job"
 
@@ -481,18 +475,15 @@ class TestEmit:
     async def test_emit_dedupe(self):
         """Test that duplicate events are deduplicated."""
         lineage_tracker = LineageTracker()
-        
+
         event = LineageEvent(
-            run_id="run-123",
-            job_name="test-job",
-            inputs={},
-            outputs={}
+            run_id="run-123", job_name="test-job", inputs={}, outputs={}
         )
-        
+
         # Emit same event twice
         await lineage_tracker._emit(event)
         await lineage_tracker._emit(event)
-        
+
         # Should only have one event (dedupe)
         assert len(lineage_tracker.events) == 1
 
@@ -501,17 +492,14 @@ class TestEmit:
         """Test max events limit."""
         lineage_tracker = LineageTracker()
         lineage_tracker._max_events = 3
-        
+
         # Add more events than limit
         for i in range(5):
             event = LineageEvent(
-                run_id=f"run-{i}",
-                job_name="test-job",
-                inputs={},
-                outputs={}
+                run_id=f"run-{i}", job_name="test-job", inputs={}, outputs={}
             )
             await lineage_tracker._emit(event)
-        
+
         # Should only keep last 3
         assert len(lineage_tracker.events) == 3
 
@@ -520,6 +508,7 @@ class TestEmit:
 # HTTP Client Tests
 # ============================================================================
 
+
 class TestHttpClient:
     """Tests for HTTP client functionality."""
 
@@ -527,22 +516,19 @@ class TestHttpClient:
     async def test_http_client_post(self, monkeypatch):
         """Test HTTP client post."""
         lineage_tracker = LineageTracker()
-        
+
         # Mock the httpx client
         mock_response = MagicMock()
         mock_client = AsyncMock()
         mock_client.post = AsyncMock(return_value=mock_response)
         lineage_tracker._client = mock_client
-        
+
         event = LineageEvent(
-            run_id="run-123",
-            job_name="test-job",
-            inputs={},
-            outputs={}
+            run_id="run-123", job_name="test-job", inputs={}, outputs={}
         )
-        
+
         await lineage_tracker._emit(event)
-        
+
         # Verify HTTP POST was called
         mock_client.post.assert_called_once()
 
@@ -550,22 +536,19 @@ class TestHttpClient:
     async def test_http_client_exception(self, monkeypatch):
         """Test HTTP client exception handling."""
         lineage_tracker = LineageTracker()
-        
+
         # Mock client that raises exception
         mock_client = AsyncMock()
         mock_client.post = AsyncMock(side_effect=Exception("Connection error"))
         lineage_tracker._client = mock_client
-        
+
         event = LineageEvent(
-            run_id="run-123",
-            job_name="test-job",
-            inputs={},
-            outputs={}
+            run_id="run-123", job_name="test-job", inputs={}, outputs={}
         )
-        
+
         # Should not raise - should log and continue
         await lineage_tracker._emit(event)
-        
+
         # Event should still be stored locally
         assert len(lineage_tracker.events) == 1
 
@@ -574,6 +557,7 @@ class TestHttpClient:
 # Integration Tests
 # ============================================================================
 
+
 class TestLineageIntegration:
     """Integration tests for LineageTracker."""
 
@@ -581,15 +565,15 @@ class TestLineageIntegration:
     async def test_full_lineage_workflow(self):
         """Test full lineage tracking workflow."""
         lineage_tracker = LineageTracker()
-        
+
         # Track embedding generation
         embedding_event = await lineage_tracker.track_embedding_generation(
             embedding_model="text-embedding-004",
             dimensions=768,
             source_data="raw-campaigns",
-            output_dataset="campaign-embeddings"
+            output_dataset="campaign-embeddings",
         )
-        
+
         # Track prompt usage (different campaign ID to avoid dedupe)
         prompt_event = await lineage_tracker.track_prompt_usage(
             prompt_id="campaign-generator",
@@ -597,20 +581,20 @@ class TestLineageIntegration:
             variables={"city": "Mumbai", "festival": "Diwali"},
             campaign_id="campaign-123",
             model_name="gemini-2.5-pro",
-            confidence_score=0.92
+            confidence_score=0.92,
         )
-        
+
         # Track campaign generation (different campaign ID to avoid dedupe with prompt event)
         campaign_event = await lineage_tracker.track_campaign_generation(
             user_id="user-456",
             campaign_id="campaign-456",  # Different ID from prompt event
             llm_model="gemini-2.5-pro",
-            tokens_used=2000
+            tokens_used=2000,
         )
-        
+
         # Verify all events stored (3 unique events)
         assert len(lineage_tracker.events) == 3
-        
+
         # Verify event contents
         event_dicts = lineage_tracker.events
         job_names = [e["job"]["name"] for e in event_dicts]
@@ -623,33 +607,27 @@ class TestLineageIntegration:
             model="text-embedding-004",
             dimensions=768,
             version="2026-01",
-            provider="google"
+            provider="google",
         )
-        
+
         prompt = PromptVersionFacet(
-            prompt_id="test-prompt",
-            template_hash="abc123",
-            version="1.0"
+            prompt_id="test-prompt", template_hash="abc123", version="1.0"
         )
-        
+
         model = ModelVersionFacet(
-            model_name="gemini-2.5-pro",
-            model_version="2026-01",
-            provider="google"
+            model_name="gemini-2.5-pro", model_version="2026-01", provider="google"
         )
-        
+
         confidence = ConfidenceScoreFacet(
-            score=0.95,
-            threshold=0.70,
-            classification="high"
+            score=0.95, threshold=0.70, classification="high"
         )
-        
+
         # All should have to_dict method
-        assert hasattr(embedding, 'to_dict')
-        assert hasattr(prompt, 'to_dict')
-        assert hasattr(model, 'to_dict')
-        assert hasattr(confidence, 'to_dict')
-        
+        assert hasattr(embedding, "to_dict")
+        assert hasattr(prompt, "to_dict")
+        assert hasattr(model, "to_dict")
+        assert hasattr(confidence, "to_dict")
+
         # All should return dictionaries
         assert isinstance(embedding.to_dict(), dict)
         assert isinstance(prompt.to_dict(), dict)

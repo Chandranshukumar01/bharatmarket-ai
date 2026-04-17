@@ -5,6 +5,7 @@ from backend.domain.common.sdk_generator_templates import SDK_TEMPLATES
 
 router = APIRouter(tags=["developer-sdk"])
 
+
 @router.post("/sdk", response_model=SDKInfo)
 async def generate_sdk(request: SDKDownloadRequest):
     """
@@ -29,7 +30,7 @@ async def generate_sdk(request: SDKDownloadRequest):
     # Embed API key if provided (for copy-paste convenience)
     if request.api_key:
         # Prevent client-side code injection by allowing only alphanumeric and basic chars
-        sanitized_key = re.sub(r'[^a-zA-Z0-9_\-]', '', request.api_key)
+        sanitized_key = re.sub(r"[^a-zA-Z0-9_\-]", "", request.api_key)
         if sanitized_key:
             code = code.replace("your_api_key_here", sanitized_key)
             code = code.replace("your_key", sanitized_key)

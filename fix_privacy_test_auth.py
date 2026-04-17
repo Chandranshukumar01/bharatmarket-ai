@@ -1,25 +1,27 @@
 import re
 
-with open('tests/api/test_privacy_routes_quality.py', 'r', encoding='utf-8') as f:
+with open("tests/api/test_privacy_routes_quality.py", "r", encoding="utf-8") as f:
     content = f.read()
 
 # Add get_current_user import
-if 'get_current_user' not in content:
+if "get_current_user" not in content:
     content = content.replace(
         "client = TestClient(app)",
-        "from backend.api.dependencies import get_current_user\nclient = TestClient(app)"
+        "from backend.api.dependencies import get_current_user\nclient = TestClient(app)",
     )
+
 
 # Replace “with patch(..., return_value="xxx"):” with “app.dependency_overrides[get_current_user] = lambda: "xxx"”
 def replacer(match):
     indent = match.group(1)
     user_id = match.group(2)
-    return f"{indent}app.dependency_overrides[get_current_user] = lambda: \"{user_id}\"\n{indent}try:"
+    return f'{indent}app.dependency_overrides[get_current_user] = lambda: "{user_id}"\n{indent}try:'
+
 
 content = re.sub(
     r"(\s+)with patch\('backend\.api\.routes\.privacy\.get_current_user', return_value=\"([^\"]+)\"\):",
     replacer,
-    content
+    content,
 )
 
 # And we have to fix the indentation of the inner block or just run unindent ?

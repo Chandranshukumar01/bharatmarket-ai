@@ -14,33 +14,39 @@ CB-004 Fix: Critical security gap - no resource ownership verification
 import pytest
 import asyncio
 from datetime import datetime
-from sqlalchemy import select
-from backend.services.db import get_async_session
 from backend.services.db_models import CampaignRun as Campaign
 
 # Windows event loop fix
 import sys
-if sys.platform == 'win32':
+
+if sys.platform == "win32":
     import asyncio
+
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 
 @pytest.fixture
 def test_user_1():
     """Return test user 1 ID."""
-    return type('User', (), {'id': 'user_1_test', 'clerk_id': 'user_1_test', 'role': 'user'})()
+    return type(
+        "User", (), {"id": "user_1_test", "clerk_id": "user_1_test", "role": "user"}
+    )()
 
 
 @pytest.fixture
 def test_user_2():
     """Return test user 2 ID."""
-    return type('User', (), {'id': 'user_2_test', 'clerk_id': 'user_2_test', 'role': 'user'})()
+    return type(
+        "User", (), {"id": "user_2_test", "clerk_id": "user_2_test", "role": "user"}
+    )()
 
 
 @pytest.fixture
 def test_admin():
     """Return test admin ID."""
-    return type('User', (), {'id': 'admin_test', 'clerk_id': 'admin_test', 'role': 'admin'})()
+    return type(
+        "User", (), {"id": "admin_test", "clerk_id": "admin_test", "role": "admin"}
+    )()
 
 
 @pytest.fixture
@@ -54,7 +60,7 @@ async def user_1_campaign(db_session, test_user_1):
         budget=50000,
         language="hindi",
         status="active",
-        created_at=datetime.utcnow()
+        created_at=datetime.utcnow(),
     )
     db_session.add(campaign)
     await db_session.commit()
@@ -72,7 +78,7 @@ async def user_2_campaign(db_session, test_user_2):
         budget=75000,
         language="hindi",
         status="active",
-        created_at=datetime.utcnow()
+        created_at=datetime.utcnow(),
     )
     db_session.add(campaign)
     await db_session.commit()
@@ -85,10 +91,9 @@ async def test_user_can_access_own_campaign(
 ):
     """User should be able to access their own campaign."""
     response = await client.get(
-        f"/api/v1/campaigns/{user_1_campaign.id}",
-        headers=auth_headers_user1
+        f"/api/v1/campaigns/{user_1_campaign.id}", headers=auth_headers_user1
     )
-    
+
     assert response.status_code == 200
     data = response.json()
     assert data["id"] == str(user_1_campaign.id)
@@ -101,16 +106,18 @@ async def test_user_cannot_access_other_user_campaign(
 ):
     """User should NOT be able to access another user's campaign."""
     response = await client.get(
-        f"/api/v1/campaigns/{user_2_campaign.id}",
-        headers=auth_headers_user1
+        f"/api/v1/campaigns/{user_2_campaign.id}", headers=auth_headers_user1
     )
-    
+
     # Should get 403 Forbidden or 404 Not Found
     assert response.status_code in [403, 404]
-    
+
     if response.status_code == 403:
         data = response.json()
-        assert "access" in data.get("detail", "").lower() or "forbidden" in data.get("detail", "").lower()
+        assert (
+            "access" in data.get("detail", "").lower()
+            or "forbidden" in data.get("detail", "").lower()
+        )
 
 
 @pytest.mark.asyncio
@@ -121,9 +128,9 @@ async def test_user_cannot_modify_other_user_campaign(
     response = await client.put(
         f"/api/v1/campaigns/{user_2_campaign.id}",
         headers=auth_headers_user1,
-        json={"budget": 100000}
+        json={"budget": 100000},
     )
-    
+
     # Should get 403 Forbidden
     assert response.status_code == 403
 
@@ -134,10 +141,9 @@ async def test_user_cannot_delete_other_user_campaign(
 ):
     """User should NOT be able to delete another user's campaign."""
     response = await client.delete(
-        f"/api/v1/campaigns/{user_2_campaign.id}",
-        headers=auth_headers_user1
+        f"/api/v1/campaigns/{user_2_campaign.id}", headers=auth_headers_user1
     )
-    
+
     # Should get 403 Forbidden
     assert response.status_code == 403
 
@@ -148,10 +154,9 @@ async def test_admin_can_access_any_campaign(
 ):
     """Admin should be able to access any user's campaign."""
     response = await client.get(
-        f"/api/v1/campaigns/{user_1_campaign.id}",
-        headers=auth_headers_admin
+        f"/api/v1/campaigns/{user_1_campaign.id}", headers=auth_headers_admin
     )
-    
+
     assert response.status_code == 200
     data = response.json()
     assert data["id"] == str(user_1_campaign.id)
@@ -165,9 +170,9 @@ async def test_admin_can_modify_any_campaign(
     response = await client.put(
         f"/api/v1/campaigns/{user_1_campaign.id}",
         headers=auth_headers_admin,
-        json={"budget": 200000}
+        json={"budget": 200000},
     )
-    
+
     assert response.status_code == 200
     data = response.json()
     assert data["budget"] == 200000
@@ -178,14 +183,11 @@ async def test_list_campaigns_only_returns_own(
     client, test_user_1, user_1_campaign, user_2_campaign, auth_headers_user1
 ):
     """List campaigns should only return campaigns owned by the user."""
-    response = await client.get(
-        "/api/v1/campaigns",
-        headers=auth_headers_user1
-    )
-    
+    response = await client.get("/api/v1/campaigns", headers=auth_headers_user1)
+
     assert response.status_code == 200
     data = response.json()
-    
+
     # Should only see own campaign
     campaign_ids = [c["id"] for c in data.get("items", [])]
     assert str(user_1_campaign.id) in campaign_ids
@@ -196,34 +198,37 @@ async def test_list_campaigns_only_returns_own(
 async def test_unauthorized_access_returns_401(client, user_1_campaign):
     """Requests without auth should return 401."""
     response = await client.get(f"/api/v1/campaigns/{user_1_campaign.id}")
-    
+
     assert response.status_code == 401
 
 
 @pytest.mark.asyncio
 async def test_resource_ownership_enforced_in_analytics(
-    client, test_user_1, test_user_2, user_1_campaign, user_2_campaign,
-    auth_headers_user1, auth_headers_user2
+    client,
+    test_user_1,
+    test_user_2,
+    user_1_campaign,
+    user_2_campaign,
+    auth_headers_user1,
+    auth_headers_user2,
 ):
     """Analytics should only include data from user's own campaigns."""
     # User 1 gets analytics
     response_1 = await client.get(
-        "/api/v1/analytics/overview",
-        headers=auth_headers_user1
+        "/api/v1/analytics/overview", headers=auth_headers_user1
     )
-    
+
     assert response_1.status_code == 200
     data_1 = response_1.json()
-    
+
     # User 2 gets analytics
     response_2 = await client.get(
-        "/api/v1/analytics/overview",
-        headers=auth_headers_user2
+        "/api/v1/analytics/overview", headers=auth_headers_user2
     )
-    
+
     assert response_2.status_code == 200
     data_2 = response_2.json()
-    
+
     # Analytics should be different for different users
     # (assuming they have different campaigns with different metrics)
     # This is a basic check - in reality you'd verify the data is actually isolated
@@ -238,12 +243,12 @@ async def test_ownership_check_in_bulk_operations(
     response = await client.post(
         "/api/v1/campaigns/bulk-delete",
         headers=auth_headers_user1,
-        json={"campaign_ids": [str(user_1_campaign.id), str(user_2_campaign.id)]}
+        json={"campaign_ids": [str(user_1_campaign.id), str(user_2_campaign.id)]},
     )
-    
+
     # Should fail because one campaign is not owned
     assert response.status_code in [403, 400]
-    
+
     # Verify user_2_campaign still exists
     # (would need to check database directly in real implementation)
 
@@ -256,15 +261,12 @@ async def test_ownership_middleware_adds_user_filter(
     """Verify middleware adds user_id filter to queries."""
     # This would test that the middleware properly filters
     # all database queries by the current user's ID
-    
+
     # Make a request that should trigger the middleware
-    response = await client.get(
-        "/api/v1/campaigns",
-        headers=auth_headers_user1
-    )
-    
+    response = await client.get("/api/v1/campaigns", headers=auth_headers_user1)
+
     assert response.status_code == 200
-    
+
     # The actual middleware behavior would be verified by:
     # 1. Checking query logs
     # 2. Verifying only user's data is returned
@@ -279,14 +281,13 @@ async def test_idor_prevention_incremental_ids(
     """Test that incremental ID guessing doesn't work (IDOR prevention)."""
     # Try to access campaign with ID+1, ID-1 (guessing other user's IDs)
     campaign_id_int = int(user_2_campaign.id)
-    
+
     for guess_id in [campaign_id_int - 1, campaign_id_int + 1]:
         if guess_id > 0:
             response = await client.get(
-                f"/api/v1/campaigns/{guess_id}",
-                headers=auth_headers_user1
+                f"/api/v1/campaigns/{guess_id}", headers=auth_headers_user1
             )
-            
+
             # Should not reveal if campaign exists
             assert response.status_code in [403, 404]
 
@@ -296,12 +297,11 @@ async def test_idor_prevention_incremental_ids(
 async def test_expired_token_cannot_access_resources(client, user_1_campaign):
     """Expired JWT should not allow resource access."""
     expired_headers = {"Authorization": "Bearer expired_token_12345"}
-    
+
     response = await client.get(
-        f"/api/v1/campaigns/{user_1_campaign.id}",
-        headers=expired_headers
+        f"/api/v1/campaigns/{user_1_campaign.id}", headers=expired_headers
     )
-    
+
     assert response.status_code == 401
 
 
@@ -309,12 +309,11 @@ async def test_expired_token_cannot_access_resources(client, user_1_campaign):
 async def test_invalid_token_format(client, user_1_campaign):
     """Invalid token format should return 401."""
     invalid_headers = {"Authorization": "InvalidFormat token"}
-    
+
     response = await client.get(
-        f"/api/v1/campaigns/{user_1_campaign.id}",
-        headers=invalid_headers
+        f"/api/v1/campaigns/{user_1_campaign.id}", headers=invalid_headers
     )
-    
+
     assert response.status_code == 401
 
 
@@ -326,14 +325,12 @@ async def test_rate_limiting_on_auth_endpoints(client):
     # Make multiple requests with invalid tokens
     for i in range(10):
         response = await client.get(
-            "/api/v1/campaigns",
-            headers={"Authorization": f"Bearer invalid_{i}"}
+            "/api/v1/campaigns", headers={"Authorization": f"Bearer invalid_{i}"}
         )
-    
+
     # After N attempts, should get rate limited
     response = await client.get(
-        "/api/v1/campaigns",
-        headers={"Authorization": "Bearer another_invalid"}
+        "/api/v1/campaigns", headers={"Authorization": "Bearer another_invalid"}
     )
-    
+
     assert response.status_code == 429  # Too Many Requests

@@ -3,7 +3,6 @@
 import pytest
 from unittest.mock import AsyncMock, Mock, patch
 from starlette.requests import Request
-from starlette.responses import JSONResponse
 
 
 class TestAPIKeyMiddleware:

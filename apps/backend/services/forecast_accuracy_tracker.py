@@ -346,13 +346,15 @@ class ForecastAccuracyTracker:
                             past_dates.append(date_str)
 
                     if past_dates:
-                        pending.append({
-                            "id": pred.id,
-                            "city": pred.city,
-                            "business_type": pred.business_type,
-                            "metric": pred.metric,
-                            "dates_to_record": past_dates,
-                        })
+                        pending.append(
+                            {
+                                "id": pred.id,
+                                "city": pred.city,
+                                "business_type": pred.business_type,
+                                "metric": pred.metric,
+                                "dates_to_record": past_dates,
+                            }
+                        )
 
                 return pending
 

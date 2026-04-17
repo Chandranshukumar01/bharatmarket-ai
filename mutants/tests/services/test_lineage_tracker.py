@@ -8,9 +8,7 @@ import pytest
 # Mark all tests in this file as unit tests
 pytestmark = pytest.mark.unit
 
-from datetime import datetime
-from unittest.mock import patch, MagicMock
-import json
+from unittest.mock import patch
 
 from backend.services.lineage_tracker import (
     LineageTracker,
@@ -29,7 +27,7 @@ class TestLineageEvent:
             job_name="test-job",
             inputs={"input1": {"name": "source1"}},
             outputs={"output1": {"name": "dest1"}},
-            context={"user": "test_user"}
+            context={"user": "test_user"},
         )
 
     def test_event_creation(self, sample_event):
@@ -62,10 +60,7 @@ class TestLineageEvent:
         """Test event with default empty context."""
         # Arrange & Act
         event = LineageEvent(
-            run_id="run_002",
-            job_name="test-job-2",
-            inputs={},
-            outputs={}
+            run_id="run_002", job_name="test-job-2", inputs={}, outputs={}
         )
 
         # Assert
@@ -132,11 +127,9 @@ class TestLineageTracker:
     def test_track_yaml_to_neo4j(self, tracker):
         """Test tracking YAML to Neo4j ingestion."""
         # Act
-        with patch.object(tracker, '_emit') as mock_emit:
+        with patch.object(tracker, "_emit") as mock_emit:
             event = tracker.track_yaml_to_neo4j(
-                cities_version="1.0.0",
-                festivals_version="2.0.0",
-                records_seeded=150
+                cities_version="1.0.0", festivals_version="2.0.0", records_seeded=150
             )
 
             # Assert
@@ -150,9 +143,7 @@ class TestLineageTracker:
         """Test YAML tracking creates unique run ID."""
         # Act
         event = tracker.track_yaml_to_neo4j(
-            cities_version="1.0.0",
-            festivals_version="2.0.0",
-            records_seeded=100
+            cities_version="1.0.0", festivals_version="2.0.0", records_seeded=100
         )
 
         # Assert
@@ -166,12 +157,12 @@ class TestLineageTracker:
     def test_track_campaign_generation(self, tracker):
         """Test tracking campaign generation."""
         # Act
-        with patch.object(tracker, '_emit') as mock_emit:
+        with patch.object(tracker, "_emit") as mock_emit:
             event = tracker.track_campaign_generation(
                 user_id="user_001",
                 campaign_id="camp_123",
                 llm_model="gemini-1.5-pro",
-                tokens_used=250
+                tokens_used=250,
             )
 
             # Assert
@@ -186,18 +177,18 @@ class TestLineageTracker:
     def test_track_campaign_generation_multiple(self, tracker):
         """Test tracking multiple campaigns creates separate events."""
         # Act
-        with patch.object(tracker, '_emit'):
+        with patch.object(tracker, "_emit"):
             event1 = tracker.track_campaign_generation(
                 user_id="user_001",
                 campaign_id="camp_001",
                 llm_model="gemini-1.5-pro",
-                tokens_used=100
+                tokens_used=100,
             )
             event2 = tracker.track_campaign_generation(
                 user_id="user_002",
                 campaign_id="camp_002",
                 llm_model="gemini-1.5-flash",
-                tokens_used=200
+                tokens_used=200,
             )
 
         # Assert
@@ -213,14 +204,11 @@ class TestLineageTracker:
         """Test event is stored locally."""
         # Arrange
         event = LineageEvent(
-            run_id="run_test",
-            job_name="test-job",
-            inputs={},
-            outputs={}
+            run_id="run_test", job_name="test-job", inputs={}, outputs={}
         )
 
         # Act
-        with patch('requests.post') as mock_post:
+        with patch("requests.post") as mock_post:
             tracker._emit(event)
 
         # Assert
@@ -231,14 +219,11 @@ class TestLineageTracker:
         """Test event is sent to endpoint."""
         # Arrange
         event = LineageEvent(
-            run_id="run_test",
-            job_name="test-job",
-            inputs={},
-            outputs={}
+            run_id="run_test", job_name="test-job", inputs={}, outputs={}
         )
 
         # Act
-        with patch('requests.post') as mock_post:
+        with patch("requests.post") as mock_post:
             tracker._emit(event)
 
             # Assert
@@ -251,15 +236,14 @@ class TestLineageTracker:
         """Test emission continues even if endpoint fails."""
         # Arrange
         event = LineageEvent(
-            run_id="run_test",
-            job_name="test-job",
-            inputs={},
-            outputs={}
+            run_id="run_test", job_name="test-job", inputs={}, outputs={}
         )
 
         # Act
-        with patch('requests.post', side_effect=Exception("Connection error")) as mock_post:
-            with patch('backend.services.lineage_tracker.logger') as mock_logger:
+        with patch(
+            "requests.post", side_effect=Exception("Connection error")
+        ) as mock_post:
+            with patch("backend.services.lineage_tracker.logger") as mock_logger:
                 tracker._emit(event)
 
                 # Assert - Should not raise, should log debug
@@ -269,15 +253,12 @@ class TestLineageTracker:
         """Test emission logs the event."""
         # Arrange
         event = LineageEvent(
-            run_id="run_test",
-            job_name="test-job",
-            inputs={},
-            outputs={}
+            run_id="run_test", job_name="test-job", inputs={}, outputs={}
         )
 
         # Act
-        with patch('requests.post'):
-            with patch('backend.services.lineage_tracker.logger') as mock_logger:
+        with patch("requests.post"):
+            with patch("backend.services.lineage_tracker.logger") as mock_logger:
                 tracker._emit(event)
 
                 # Assert
@@ -294,9 +275,7 @@ class TestLineageTracker:
         """Test events include OpenLineage schema URL."""
         # Act
         event = tracker.track_yaml_to_neo4j(
-            cities_version="1.0.0",
-            festivals_version="2.0.0",
-            records_seeded=100
+            cities_version="1.0.0", festivals_version="2.0.0", records_seeded=100
         )
 
         # Assert
@@ -308,9 +287,7 @@ class TestLineageTracker:
         """Test events include producer field."""
         # Act
         event = tracker.track_yaml_to_neo4j(
-            cities_version="1.0.0",
-            festivals_version="2.0.0",
-            records_seeded=100
+            cities_version="1.0.0", festivals_version="2.0.0", records_seeded=100
         )
 
         # Assert
@@ -325,7 +302,7 @@ class TestLineageTracker:
             user_id="user_001",
             campaign_id="camp_123",
             llm_model="gemini-1.5-pro",
-            tokens_used=100
+            tokens_used=100,
         )
 
         # Assert
@@ -339,12 +316,12 @@ class TestLineageTracker:
     def test_multiple_events_stored(self, tracker):
         """Test multiple events are stored."""
         # Act
-        with patch('requests.post'):
+        with patch("requests.post"):
             for i in range(5):
                 tracker.track_yaml_to_neo4j(
                     cities_version=f"1.{i}.0",
                     festivals_version="2.0.0",
-                    records_seeded=100
+                    records_seeded=100,
                 )
 
         # Assert
@@ -353,15 +330,21 @@ class TestLineageTracker:
     def test_events_preserved_order(self, tracker):
         """Test events are stored in order."""
         # Act
-        with patch('requests.post'):
+        with patch("requests.post"):
             tracker.track_yaml_to_neo4j("1.0.0", "2.0.0", 100)
             tracker.track_yaml_to_neo4j("1.1.0", "2.0.0", 200)
             tracker.track_yaml_to_neo4j("1.2.0", "2.0.0", 300)
 
         # Assert
-        assert tracker.events[0]["inputs"]["cities_yaml"]["facets"]["version"] == "1.0.0"
-        assert tracker.events[1]["inputs"]["cities_yaml"]["facets"]["version"] == "1.1.0"
-        assert tracker.events[2]["inputs"]["cities_yaml"]["facets"]["version"] == "1.2.0"
+        assert (
+            tracker.events[0]["inputs"]["cities_yaml"]["facets"]["version"] == "1.0.0"
+        )
+        assert (
+            tracker.events[1]["inputs"]["cities_yaml"]["facets"]["version"] == "1.1.0"
+        )
+        assert (
+            tracker.events[2]["inputs"]["cities_yaml"]["facets"]["version"] == "1.2.0"
+        )
 
     # ============================================================================
     # 8. Edge Cases
@@ -370,11 +353,9 @@ class TestLineageTracker:
     def test_empty_inputs_outputs(self, tracker):
         """Test tracking with empty inputs/outputs."""
         # Act
-        with patch('requests.post'):
+        with patch("requests.post"):
             event = tracker.track_yaml_to_neo4j(
-                cities_version="",
-                festivals_version="",
-                records_seeded=0
+                cities_version="", festivals_version="", records_seeded=0
             )
 
         # Assert
@@ -384,11 +365,11 @@ class TestLineageTracker:
     def test_large_records_count(self, tracker):
         """Test tracking with large records count."""
         # Act
-        with patch('requests.post'):
+        with patch("requests.post"):
             event = tracker.track_yaml_to_neo4j(
                 cities_version="1.0.0",
                 festivals_version="2.0.0",
-                records_seeded=1000000
+                records_seeded=1000000,
             )
 
         # Assert
@@ -397,11 +378,11 @@ class TestLineageTracker:
     def test_special_characters_in_version(self, tracker):
         """Test tracking with special characters in version."""
         # Act
-        with patch('requests.post'):
+        with patch("requests.post"):
             event = tracker.track_yaml_to_neo4j(
                 cities_version="1.0.0-beta+exp.sha.5114f85",
                 festivals_version="2.0.0-alpha.1",
-                records_seeded=100
+                records_seeded=100,
             )
 
         # Assert

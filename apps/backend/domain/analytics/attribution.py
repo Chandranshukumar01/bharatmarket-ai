@@ -176,6 +176,7 @@ class AttributionService:
         MATCH (ca:Campaign {id: $campaign_id})<-[r:SAW]-(c:Customer)-[:MADE]->(pu:Purchase)
         RETURN SUM(pu.amount) as total_potential_revenue
         """
+
         def _run_impact_query() -> float:
             with self.driver.session() as session:
                 result = session.run(query, campaign_id=str(campaign_id)).single()

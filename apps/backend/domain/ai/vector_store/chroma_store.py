@@ -3,7 +3,10 @@ from typing import Any, Dict, List, Optional
 
 from backend.core.clients import get_chroma_client
 from backend.domain.ai.vector_store.base import VectorDocument, VectorStore
-from backend.domain.ai.vector_store.embeddings import get_embedding_service, UnifiedEmbeddingService
+from backend.domain.ai.vector_store.embeddings import (
+    get_embedding_service,
+    UnifiedEmbeddingService,
+)
 from backend.core.config.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -13,7 +16,7 @@ class ChromaVectorStore(VectorStore):
     def __init__(
         self,
         chroma_client=None,
-        embedding_service: Optional[UnifiedEmbeddingService] = None
+        embedding_service: Optional[UnifiedEmbeddingService] = None,
     ):
         # Use injected dependencies or fall back to global getters
         self.client = chroma_client or get_chroma_client()
@@ -27,7 +30,7 @@ class ChromaVectorStore(VectorStore):
         class ChromaEmbeddingWrapper:
             def name(self) -> str:
                 return "default"
-            
+
             def __call__(self, input: List[str]) -> List[List[float]]:
                 svc = embedding_service or get_embedding_service()
                 return svc.embed_documents_sync(input)
@@ -57,13 +60,13 @@ class ChromaVectorStore(VectorStore):
         filters: Optional[Dict[str, Any]] = None,
     ) -> List[VectorDocument]:
         """Query vector store with optional pre-computed embedding.
-        
+
         Args:
             query_text: Text to search (ignored if query_embedding provided)
             query_embedding: Pre-computed embedding vector (optional)
             n_results: Maximum number of results
             filters: Optional metadata filters
-            
+
         Returns:
             List of matching documents sorted by relevance
         """
@@ -77,7 +80,9 @@ class ChromaVectorStore(VectorStore):
                 )
             else:
                 if query_text is None or not str(query_text).strip():
-                    logger.warning("Chroma query missing both query_embedding and query_text")
+                    logger.warning(
+                        "Chroma query missing both query_embedding and query_text"
+                    )
                     return []
                 # Fall back to text-based query
                 results = self.collection.query(

@@ -26,7 +26,7 @@ PostgresPool = Any
 
 class PostgresPoolFactory:
     """Factory that delegates to SQLAlchemy async engine.
-    
+
     2026 FIX: No longer creates a separate asyncpg pool.
     Uses SQLAlchemy's managed connection pool instead.
     """
@@ -38,6 +38,7 @@ class PostgresPoolFactory:
         """Get SQLAlchemy async engine (lazy, singleton)."""
         if cls._engine is None:
             from backend.core.db import get_async_engine
+
             cls._engine = get_async_engine()
         return cls._engine
 
@@ -70,22 +71,22 @@ class PostgresPoolFactory:
 
 class _EnginePoolProxy:
     """Proxy that makes SQLAlchemy engine behave like asyncpg pool.
-    
+
     Provides acquire() context manager for backward compatibility
     with code that expected asyncpg.Pool.acquire().
     """
-    
+
     def __init__(self, engine):
         self._engine = engine
-    
+
     def acquire(self):
         """Acquire a connection (delegates to engine.connect()).
-        
-        Returns an async context manager for compatibility with 
+
+        Returns an async context manager for compatibility with
         asyncwith pool.acquire() as conn: pattern.
         """
         return self._engine.connect()
-    
+
     async def close(self):
         """Dispose the engine."""
         await self._engine.dispose()
@@ -93,9 +94,9 @@ class _EnginePoolProxy:
 
 async def get_postgres_pool() -> Optional[Any]:
     """Get PostgreSQL pool instance.
-    
+
     2026 FIX: Returns a proxy around the SQLAlchemy engine pool
-    instead of a separate asyncpg pool. This eliminates dual 
+    instead of a separate asyncpg pool. This eliminates dual
     connection allocation that could exhaust PostgreSQL max_connections.
     """
     engine = await PostgresPoolFactory.get()

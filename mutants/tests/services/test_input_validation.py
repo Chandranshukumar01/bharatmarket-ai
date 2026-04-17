@@ -8,7 +8,6 @@ import pytest
 # Mark all tests in this file as unit tests
 pytestmark = [pytest.mark.unit, pytest.mark.security]
 
-from datetime import datetime
 from unittest.mock import patch
 
 from backend.services.input_validation import (
@@ -46,7 +45,16 @@ class TestCampaignGenerationInput:
 
     def test_valid_input_all_languages(self):
         """Test valid input with all supported languages."""
-        languages = ['hindi', 'english', 'marathi', 'gujarati', 'punjabi', 'bengali', 'tamil', 'telugu']
+        languages = [
+            "hindi",
+            "english",
+            "marathi",
+            "gujarati",
+            "punjabi",
+            "bengali",
+            "tamil",
+            "telugu",
+        ]
 
         for lang in languages:
             data = CampaignGenerationInput(
@@ -60,7 +68,15 @@ class TestCampaignGenerationInput:
 
     def test_valid_input_all_business_types(self):
         """Test valid input with all supported business types."""
-        types = ['retail', 'food', 'services', 'electronics', 'textiles', 'jewelry', 'healthcare']
+        types = [
+            "retail",
+            "food",
+            "services",
+            "electronics",
+            "textiles",
+            "jewelry",
+            "healthcare",
+        ]
 
         for biz_type in types:
             data = CampaignGenerationInput(
@@ -549,7 +565,7 @@ class TestInputSanitizer:
         text = "SELECT * FROM users"
 
         # Act & Assert
-        with patch('backend.services.input_validation.logger') as mock_logger:
+        with patch("backend.services.input_validation.logger") as mock_logger:
             with pytest.raises(ValidationError):
                 InputSanitizer.validate_input(text, "city")
             mock_logger.warning.assert_called_once()
@@ -561,7 +577,7 @@ class TestInputSanitizer:
         text = "<script>alert(1)</script>"
 
         # Act & Assert
-        with patch('backend.services.input_validation.logger') as mock_logger:
+        with patch("backend.services.input_validation.logger") as mock_logger:
             with pytest.raises(ValidationError):
                 InputSanitizer.validate_input(text, "description")
             mock_logger.warning.assert_called_once()

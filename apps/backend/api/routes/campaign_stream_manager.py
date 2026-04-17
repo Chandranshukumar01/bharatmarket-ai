@@ -42,7 +42,12 @@ class CampaignStreamManager:
     No global state. No hidden side effects. Deterministic tests.
     """
 
-    def __init__(self, queue_maxsize: int = 100, cleanup_interval: float = 30.0, task_manager = None):
+    def __init__(
+        self,
+        queue_maxsize: int = 100,
+        cleanup_interval: float = 30.0,
+        task_manager=None,
+    ):
         self._generators: Dict[str, asyncio.Queue] = {}
         self._last_access: Dict[str, float] = {}
         self._lock = asyncio.Lock()  # Thread safety
@@ -66,14 +71,12 @@ class CampaignStreamManager:
         # 2026 FIX: Use injected TaskManager if available, otherwise use asyncio.create_task directly
         if self._task_manager:
             self._cleanup_task = self._task_manager.create_task(
-                self._cleanup_loop(),
-                name="campaign_stream_cleanup"
+                self._cleanup_loop(), name="campaign_stream_cleanup"
             )
         else:
             # Fallback: CampaignStreamManager manages its own task lifecycle
             self._cleanup_task = asyncio.create_task(
-                self._cleanup_loop(),
-                name="campaign_stream_cleanup"
+                self._cleanup_loop(), name="campaign_stream_cleanup"
             )
         self._started = True
         logger.info("CampaignStreamManager started")
@@ -128,7 +131,9 @@ class CampaignStreamManager:
         async with self._lock:
             if campaign_id not in self._generators:
                 # Bounded queue with backpressure
-                self._generators[campaign_id] = asyncio.Queue(maxsize=self._queue_maxsize)
+                self._generators[campaign_id] = asyncio.Queue(
+                    maxsize=self._queue_maxsize
+                )
 
             self._last_access[campaign_id] = time.time()
             return self._generators[campaign_id]
@@ -157,7 +162,9 @@ class CampaignStreamManager:
         # Bounded queue - will block if full (backpressure)
         await queue.put(update)
 
-    async def campaign_status_generator(self, campaign_id: str) -> AsyncGenerator[str, None]:
+    async def campaign_status_generator(
+        self, campaign_id: str
+    ) -> AsyncGenerator[str, None]:
         """
         Generate SSE events for campaign status with guaranteed cleanup.
 
@@ -225,7 +232,8 @@ class CampaignStreamManager:
 
         async with self._lock:
             stale_ids = [
-                cid for cid, last in self._last_access.items()
+                cid
+                for cid, last in self._last_access.items()
                 if now - last > stale_threshold
             ]
 

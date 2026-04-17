@@ -9,13 +9,12 @@ Reduces startup time by 1000-1500ms by deferring imports until first use.
 """
 
 import logging
-from typing import Any, List, Optional
+from typing import List, Optional
 
 import anyio
 
 from config.settings import get_settings
 # 2026 FIX: Removed DI container dependency - using explicit singletons
-from backend.infrastructure import get_neo4j_driver
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +26,7 @@ class GeminiEmbeddingService:
 
     Uses Google's text-embedding-004 model (free tier).
     Supports batching up to 100 texts per call.
-    
+
     2026 FIX: Lazy loading for google.generativeai (500-800ms startup reduction).
     """
 
@@ -43,11 +42,14 @@ class GeminiEmbeddingService:
         if self._genai is None:
             try:
                 import google.generativeai as genai
+
                 if self.settings.google_api_key:
                     genai.configure(api_key=self.settings.google_api_key)
                 self._genai = genai
             except ImportError:
-                logger.warning("google-generativeai not installed. Gemini embeddings disabled.")
+                logger.warning(
+                    "google-generativeai not installed. Gemini embeddings disabled."
+                )
                 self._genai = False  # Mark as unavailable
         return self._genai
 
@@ -55,7 +57,9 @@ class GeminiEmbeddingService:
         """Check if Gemini API is available (lazy)."""
         if self._available is None:
             if not self.settings.google_api_key:
-                logger.warning("Google API key not configured. Gemini embeddings disabled.")
+                logger.warning(
+                    "Google API key not configured. Gemini embeddings disabled."
+                )
                 self._available = False
             else:
                 genai = self._get_genai()
@@ -66,19 +70,21 @@ class GeminiEmbeddingService:
     def _available(self):
         """Property to check availability lazily."""
         return self._check_availability()
-    
+
     @_available.setter
     def _available(self, value):
         self.__available = value
 
     async def embed_documents(self, texts: List[str]) -> List[List[float]]:
         """Generate embeddings for multiple documents with batching.
-        
+
         Raises:
             RuntimeError: If embedding service is not available or generation fails.
         """
         if not self._check_availability():
-            raise RuntimeError("Gemini embedding service not available. Check GOOGLE_API_KEY configuration.")
+            raise RuntimeError(
+                "Gemini embedding service not available. Check GOOGLE_API_KEY configuration."
+            )
 
         if not texts:
             return []
@@ -107,11 +113,15 @@ class GeminiEmbeddingService:
                 try:
                     batch_embeddings = await anyio.to_thread.run_sync(_embed_batch)
                     all_embeddings.extend(batch_embeddings)
-                    logger.debug(f"Embedded batch {batch_num}/{total_batches}: {len(batch)} texts")
+                    logger.debug(
+                        f"Embedded batch {batch_num}/{total_batches}: {len(batch)} texts"
+                    )
                 except Exception as batch_err:
                     logger.error(f"Batch {batch_num} failed: {batch_err}")
                     if not all_embeddings:
-                        raise RuntimeError("Gemini embedding batch failed with no recoverable results") from batch_err
+                        raise RuntimeError(
+                            "Gemini embedding batch failed with no recoverable results"
+                        ) from batch_err
                     break
 
             return all_embeddings
@@ -122,18 +132,21 @@ class GeminiEmbeddingService:
 
     async def embed_query(self, text: str) -> List[float]:
         """Generate embedding for a single query.
-        
+
         Raises:
             RuntimeError: If embedding service is not available or generation fails.
         """
         if not self._check_availability():
-            raise RuntimeError("Gemini embedding service not available. Check GOOGLE_API_KEY configuration.")
+            raise RuntimeError(
+                "Gemini embedding service not available. Check GOOGLE_API_KEY configuration."
+            )
 
         genai = self._get_genai()
         if genai is False or genai is None:
             raise RuntimeError("Gemini embedding service not available.")
 
         try:
+
             def _embed():
                 result = genai.embed_content(
                     model=self.model,
@@ -152,7 +165,7 @@ class GeminiEmbeddingService:
 
 class EmbeddingService:
     """Sentence Transformers embedding service (async-compatible fallback).
-    
+
     2026 FIX: Lazy loading for sentence_transformers (1000-1500ms startup reduction).
     """
 
@@ -166,11 +179,14 @@ class EmbeddingService:
         if self._model is None:
             try:
                 from sentence_transformers import SentenceTransformer
+
                 self._model = SentenceTransformer(self.model_name)
                 self._available = True
                 logger.info(f"Loaded sentence-transformers model: {self.model_name}")
             except ImportError:
-                logger.warning("sentence-transformers not installed. Embeddings disabled.")
+                logger.warning(
+                    "sentence-transformers not installed. Embeddings disabled."
+                )
                 self._model = False
                 self._available = False
             except Exception as e:
@@ -188,17 +204,19 @@ class EmbeddingService:
 
     def embed_documents(self, texts: List[str]) -> List[List[float]]:
         """Generate embeddings for multiple documents (synchronous).
-        
+
         Raises:
             RuntimeError: If embedding service is not available or generation fails.
         """
         if not texts:
             return []
-        
+
         model = self._get_model()
         if model is False or model is None:
-            raise RuntimeError("Embedding service not available. Check sentence-transformers installation.")
-        
+            raise RuntimeError(
+                "Embedding service not available. Check sentence-transformers installation."
+            )
+
         try:
             embeddings = model.encode(texts)
             return embeddings.tolist()
@@ -296,7 +314,9 @@ class UnifiedEmbeddingService:
                 if embedding:
                     return embedding if isinstance(embedding, list) else [embedding]
             except Exception as e:
-                logger.warning(f"Gemini sync query embedding failed, using fallback: {e}")
+                logger.warning(
+                    f"Gemini sync query embedding failed, using fallback: {e}"
+                )
 
         return self.fallback.embed_query(text)
 
@@ -304,7 +324,7 @@ class UnifiedEmbeddingService:
     def is_available(self) -> bool:
         """Check if any embedding service is available."""
         return self._use_gemini or self.fallback._available
-    
+
     def close(self) -> None:
         """Release model resources for container cleanup."""
         self._gemini_client = None
@@ -320,7 +340,7 @@ _gemini_embedding_service_instance: Optional[GeminiEmbeddingService] = None
 # 2026 FIX: Explicit singleton factory functions (replaces DI container)
 def get_embedding_service() -> UnifiedEmbeddingService:
     """Get embedding service via explicit singleton.
-    
+
     2026 FIX: Replaced DI container with explicit module-level singleton.
     Benefits:
     - Explicit dependency (no Service Locator anti-pattern)
@@ -334,7 +354,7 @@ def get_embedding_service() -> UnifiedEmbeddingService:
 
 def get_gemini_embedding_service() -> GeminiEmbeddingService:
     """Get Gemini embedding service via explicit singleton.
-    
+
     2026 FIX: Replaced DI container with explicit module-level singleton.
     """
     global _gemini_embedding_service_instance
@@ -345,7 +365,7 @@ def get_gemini_embedding_service() -> GeminiEmbeddingService:
 
 def reset_embedding_services() -> None:
     """Reset embedding service singletons for testing.
-    
+
     2026 FIX: Explicit reset for test isolation.
     """
     global _embedding_service_instance, _gemini_embedding_service_instance

@@ -27,18 +27,16 @@ logger = logging.getLogger(__name__)
 
 class SemanticSearchService:
     """Semantic search service with indexing and hybrid search capabilities.
-    
+
     Phase 5: Refactored for dependency injection.
     Dependencies are now injected via constructor for testability.
     """
 
     def __init__(
-        self,
-        vector_store: Optional[ChromaVectorStore] = None,
-        embedding_service=None
+        self, vector_store: Optional[ChromaVectorStore] = None, embedding_service=None
     ):
         """Initialize search service with optional dependencies.
-        
+
         Args:
             vector_store: ChromaDB vector store instance. If None, creates new.
             embedding_service: Embedding service instance. If None, uses default.
@@ -51,19 +49,19 @@ class SemanticSearchService:
         self.embedding_model = self._embedding_service  # Mock-compatibility
         self.enabled = False  # Set during _initialize based on actual availability
         self._initialized = False
-    
+
     @property
     def store(self):
         """Lazy-loaded store property."""
         if self._store is None and self._vector_store is not None:
             self._store = self._vector_store
         return self._store
-    
+
     @store.setter
     def store(self, value):
         """Allow setting the store (for testing/DI)."""
         self._store = value
-    
+
     @property
     def embedding_service(self):
         """Lazy-loaded embedding service property."""
@@ -90,7 +88,7 @@ class SemanticSearchService:
             and self.embedding_service.is_available
             and self._store is not None
         )
-        
+
         self._initialized = True
         logger.info(f"SemanticSearchService initialized: enabled={self.enabled}")
 
@@ -104,23 +102,21 @@ class SemanticSearchService:
         await self._ensure_initialized()
         if not self.enabled:
             return 0
-        
+
         vector_docs = []
         for i, d in enumerate(documents):
             text = d.get("text", "")
             if not text:
                 continue
-            
+
             # Simple conversion for test/generic usage
             metadata = d.copy()
             metadata.pop("text", None)
-            
-            vector_docs.append(VectorDocument(
-                id=d.get("id", f"doc_{i}"),
-                text=text,
-                metadata=metadata
-            ))
-        
+
+            vector_docs.append(
+                VectorDocument(id=d.get("id", f"doc_{i}"), text=text, metadata=metadata)
+            )
+
         return await self._add_documents_async(vector_docs)
 
     async def index_festivals(self) -> int:
@@ -341,15 +337,15 @@ class SemanticSearchService:
             List of matching documents sorted by relevance
         """
         await self._ensure_initialized()
-        
+
         # Handle compatibility with tests
         if "n_results" in kwargs:
             limit = kwargs["n_results"]
-        
+
         if "city" in kwargs and kwargs["city"]:
             filters = filters or {}
             filters["city"] = kwargs["city"]
-            
+
         if not self.enabled:
             logger.warning("Vector search disabled")
             return []
@@ -402,7 +398,7 @@ class SemanticSearchService:
         # Handle compatibility
         if "n_results" in kwargs:
             limit = kwargs["n_results"]
-        
+
         if "city" in kwargs and kwargs["city"]:
             filters = filters or {}
             filters["city"] = kwargs["city"]

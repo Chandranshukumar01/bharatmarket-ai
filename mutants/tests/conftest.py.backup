@@ -77,7 +77,7 @@ def _test_environment_reset(monkeypatch):
 
     monkeypatch.setattr("redis.asyncio.Redis", lambda **kwargs: mock_client, raising=False)
     monkeypatch.setattr("redis.asyncio.from_url", lambda *a, **kw: mock_client, raising=False)
-    
+
     # 2026 CRITICAL FIX: Proper synchronous mock for synchronous Redis
     mock_sync_client = MagicMock()
     mock_sync_client.get.return_value = None
@@ -94,7 +94,7 @@ def _test_environment_reset(monkeypatch):
     mock_sync_client.pipeline.return_value.__enter__ = lambda s: s
     mock_sync_client.pipeline.return_value.__exit__ = MagicMock(return_value=False)
     mock_sync_client.pipeline.return_value.execute.return_value = []
-    
+
     monkeypatch.setattr("redis.Redis", lambda **kwargs: mock_sync_client, raising=False)
     monkeypatch.setattr("redis.from_url", lambda *a, **kw: mock_sync_client, raising=False)
     try:
@@ -102,7 +102,7 @@ def _test_environment_reset(monkeypatch):
         monkeypatch.setattr(redis.Redis, "from_url", lambda *a, **kw: mock_sync_client, raising=False)
     except ImportError:
         pass
-        
+
     mock_get_redis = MagicMock(return_value=mock_sync_client)
     mock_get_redis.cache_clear = MagicMock()
     monkeypatch.setattr("backend.services.clients.get_redis_client", mock_get_redis, raising=False)
@@ -148,7 +148,7 @@ def _test_environment_reset(monkeypatch):
 async def _global_analytics_reset():
     """
     Reset analytics store state before each test.
-    
+
     2026 Fix: Prevents actor leaks and event loop cross-contamination
     by ensuring all per-tenant actors are stopped and cleared.
     """
@@ -168,16 +168,16 @@ async def _global_analytics_reset():
 @pytest_asyncio.fixture
 async def async_client():
     """Async HTTP client for testing FastAPI endpoints.
-    
+
     2026 Fix: Uses httpx.AsyncClient with ASGIApp transport instead of
     sync TestClient. This eliminates event loop conflicts with pytest-asyncio.
-    
+
     Benefits:
     - Single shared event loop (no anyio thread conflicts)
     - Proper lifespan event handling (startup/shutdown)
     - Compatible with pytest-asyncio strict mode
     - ~20% faster for async operations
-    
+
     Usage:
         async def test_endpoint(async_client):
             response = await async_client.get("/api/health")
@@ -185,13 +185,13 @@ async def async_client():
     """
     import httpx
     from backend.api.main import app
-    
+
     # Set test mode
     old_mode = os.environ.get("TEST_MODE")
     old_token = os.environ.get("TEST_AUTH_TOKEN")
     os.environ["TEST_MODE"] = "true"
     os.environ["TEST_AUTH_TOKEN"] = TEST_AUTH_TOKEN
-    
+
     try:
         # Use ASGIApp transport for proper lifespan support
         async with httpx.AsyncClient(
@@ -206,7 +206,7 @@ async def async_client():
             os.environ.pop("TEST_MODE", None)
         else:
             os.environ["TEST_MODE"] = old_mode
-        
+
         if old_token is None:
             os.environ.pop("TEST_AUTH_TOKEN", None)
         else:
@@ -289,10 +289,10 @@ def fake_neo4j_driver():
 @pytest_asyncio.fixture
 async def client_with_mocks(async_client, fake_chroma_store, fake_llm):
     """Async test client with all external dependencies mocked.
-    
+
     2026 Fix: Uses async_client instead of sync client for compatibility
     with pytest-asyncio strict mode.
-    
+
     Usage:
         async def test_api_endpoint(client_with_mocks):
             response = await client_with_mocks.get("/api/search")
@@ -300,21 +300,21 @@ async def client_with_mocks(async_client, fake_chroma_store, fake_llm):
     """
     from backend.api.dependencies import get_vector_store, get_search_service
     from backend.services.search_service import SemanticSearchService
-    
+
     # Create search service with mocked dependencies
     mock_search_service = SemanticSearchService(
         vector_store=fake_chroma_store,
         embedding_service=fake_gemini
     )
-    
+
     # Override FastAPI dependencies
     original_overrides = async_client.app.dependency_overrides.copy()
-    
+
     async_client.app.dependency_overrides[get_vector_store] = lambda: fake_chroma_store
     async_client.app.dependency_overrides[get_search_service] = lambda: mock_search_service
-    
+
     yield async_client
-    
+
     # Cleanup - restore original overrides
     async_client.app.dependency_overrides = original_overrides
 
@@ -327,7 +327,7 @@ async def client_with_fake_llm(async_client, fake_llm):
 
 # =============================================================================
 # Phase 4: External Dependency Mocks (Preserved)
-# Uses: @deep-thinker, @hallucination-validator, @api-integration-specialist, 
+# Uses: @deep-thinker, @hallucination-validator, @api-integration-specialist,
 # @retry-dependency-resolver, @senior-backend-dev
 # =============================================================================
 
@@ -335,7 +335,7 @@ async def client_with_fake_llm(async_client, fake_llm):
 @pytest.fixture
 def mock_chroma_store():
     """Mock ChromaDB vector store for search tests.
-    
+
     Uses: @deep-thinker, @api-integration-specialist, @hallucination-validator
     """
     with patch('backend.services.vector_store.chroma_store.ChromaVectorStore') as mock:
@@ -356,14 +356,14 @@ def mock_chroma_store():
 @pytest.fixture
 def mock_neo4j_driver():
     """Mock Neo4j driver for graph tests.
-    
+
     Uses: @deep-thinker, @api-integration-specialist, @data-engineer, @senior-backend-dev
     """
     with patch('backend.services.clients.get_neo4j_driver') as mock:
         driver = MagicMock()
         session = MagicMock()
         result = MagicMock()
-        
+
         # Mock Neo4j query result for festival graph context
         result.single.return_value = {
             "city": "Jaipur",
@@ -372,7 +372,7 @@ def mock_neo4j_driver():
             "impact": 4,
             "angle": "Celebrate with tradition and light"
         }
-        
+
         session.run.return_value = result
         driver.session.return_value.__enter__ = lambda s: session
         driver.session.return_value.__exit__ = MagicMock(return_value=False)
@@ -383,13 +383,13 @@ def mock_neo4j_driver():
 @pytest.fixture
 def mock_prophet():
     """Mock Prophet for time series forecasting tests.
-    
+
     Uses: @deep-thinker, @data-engineer, @retry-dependency-resolver, @hallucination-validator
     """
     with patch('backend.services.timegpt_service.prophet') as mock:
         model = MagicMock()
         model.fit.return_value = None
-        
+
         # Generate realistic forecast data
         future_dates = pd.date_range('2026-01-01', periods=7)
         model.predict.return_value = pd.DataFrame({
@@ -398,7 +398,7 @@ def mock_prophet():
             'yhat_lower': [90.0, 100.0, 95.0, 110.0, 105.0, 120.0, 115.0],
             'yhat_upper': [110.0, 120.0, 115.0, 130.0, 125.0, 140.0, 135.0]
         })
-        
+
         mock.Prophet.return_value = model
         yield mock
 
@@ -406,13 +406,13 @@ def mock_prophet():
 @pytest.fixture
 def mock_chromadb_client():
     """Mock ChromaDB HTTP client for direct API calls.
-    
+
     Uses: @api-integration-specialist, @hallucination-validator
     """
     with patch('chromadb.HttpClient') as mock:
         client = MagicMock()
         collection = MagicMock()
-        
+
         # Mock collection query
         collection.query.return_value = {
             "ids": [["doc1", "doc2"]],
@@ -420,10 +420,10 @@ def mock_chromadb_client():
             "metadatas": [[{"city": "Mumbai"}, {"city": "Mumbai"}]],
             "distances": [[0.1, 0.2]]
         }
-        
+
         # Mock collection add
         collection.add.return_value = None
-        
+
         client.get_or_create_collection.return_value = collection
         mock.return_value = client
         yield mock
@@ -432,7 +432,7 @@ def mock_chromadb_client():
 @pytest.fixture
 def mock_requests_post():
     """Mock requests.post for external API calls.
-    
+
     Uses: @api-integration-specialist, @micro-security-auditor
     """
     with patch('requests.post') as mock:
@@ -520,10 +520,10 @@ def pytest_sessionstart(session):
 def reset_di_container():
     """
     Reset DI container before each test to prevent singleton caching issues.
-    
+
     2026 Critical Fix: When tests override DATABASE_URL, the cached async_engine
     singleton may point to the wrong database. This fixture ensures fresh state.
-    
+
     Prevents: 'database url mismatch' errors in deep tests using file-based SQLite.
     """
     from backend.di import get_container
@@ -541,7 +541,7 @@ def reset_di_container():
 def reset_lazy_loaders():
     """
     Reset lazy-loading wrappers before each test.
-    
+
     2026 Industrial Fix: Ensures heavy modules (observability, runnables, hydra)
     are re-initialized for each test, preventing state leakage across tests.
     Uses unified LazyModuleLoader for dynamic module management.
@@ -555,7 +555,7 @@ def reset_lazy_loaders():
 @pytest.fixture(scope="function")
 def event_loop():
     """Create event loop for async tests (function-scoped).
-    
+
     WINDOWS FIX: Uses ProactorEventLoop (IOCP) instead of SelectorEventLoop
     to avoid select.select hangs on leaked sockets/file descriptors.
     """
@@ -577,7 +577,7 @@ def event_loop():
 @pytest.fixture(scope="session", autouse=True)
 def cleanup_sockets_and_connections():
     """Cleanup lingering sockets and connections after all tests.
-    
+
     WINDOWS FIX: Force-close all async clients and sockets to prevent
     cumulative resource leaks causing hangs at ~78% test completion.
     """
@@ -585,7 +585,7 @@ def cleanup_sockets_and_connections():
     # Cleanup after all tests
     import gc
     gc.collect()
-    
+
     # Close any lingering httpx clients
     try:
         import httpx
@@ -598,7 +598,7 @@ def cleanup_sockets_and_connections():
                     pass
     except ImportError:
         pass
-    
+
     # Flush pending async tasks
     try:
         loop = asyncio.get_event_loop()
@@ -634,7 +634,7 @@ def pytest_sessionfinish(session, exitstatus):
 @pytest_asyncio.fixture
 async def async_sqlite_engine():
     """Create async SQLite in-memory engine for ORM testing.
-    
+
     2026 Fix: Uses NullPool + shared connection to prevent:
     1. Connection pool exhaustion hangs
     2. In-memory database isolation issues (each connection = separate DB)
@@ -642,27 +642,27 @@ async def async_sqlite_engine():
     from sqlalchemy.ext.asyncio import create_async_engine
     from sqlalchemy.pool import NullPool
     from backend.services.db_models import Base
-    
+
     # Use file-based SQLite in /tmp for shared state across connections
     # with unique filename per test (function-scoped)
     import tempfile
     import uuid
     db_path = tempfile.mktemp(suffix='.db', prefix=f'test_{uuid.uuid4().hex}_')
     url = f"sqlite+aiosqlite:///{db_path}"
-    
+
     engine = create_async_engine(
         url,
         echo=False,
         future=True,
         poolclass=NullPool,
     )
-    
+
     # Create all tables
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    
+
     yield engine
-    
+
     # Cleanup: Close engine and delete temp file
     await engine.dispose()
     try:
@@ -674,10 +674,10 @@ async def async_sqlite_engine():
 @pytest_asyncio.fixture
 async def db_session(async_sqlite_engine):
     """Create fresh async session with transaction rollback after test.
-    
+
     2026 Fix: Explicit rollback + close prevents state leakage and
     connection pool exhaustion that causes test hangs.
-    
+
     Usage:
         async def test_with_session(db_session):
             result = await db_session.execute(select(...))
@@ -685,13 +685,13 @@ async def db_session(async_sqlite_engine):
     """
     from sqlalchemy.ext.asyncio import AsyncSession
     from sqlalchemy.orm import sessionmaker
-    
+
     async_session = sessionmaker(
         async_sqlite_engine,
         class_=AsyncSession,
         expire_on_commit=False,
     )
-    
+
     session = async_session()
     try:
         yield session
@@ -703,7 +703,7 @@ async def db_session(async_sqlite_engine):
 @pytest.fixture(scope="session")
 def sync_sqlite_engine():
     """Create sync SQLite in-memory engine for non-async ORM testing.
-    
+
     Usage:
         def test_with_sync_db(sync_sqlite_engine):
             with sync_sqlite_engine.connect() as conn:
@@ -711,15 +711,15 @@ def sync_sqlite_engine():
     """
     from sqlalchemy import create_engine
     from backend.services.db_models import Base
-    
+
     # Create sync SQLite in-memory engine
     engine = create_engine("sqlite:///:memory", echo=False, future=True)
-    
+
     # Create all tables
     Base.metadata.create_all(engine)
-    
+
     yield engine
-    
+
     # Cleanup
     Base.metadata.drop_all(engine)
     engine.dispose()
@@ -728,14 +728,14 @@ def sync_sqlite_engine():
 @pytest.fixture
 def sync_db_session(sync_sqlite_engine):
     """Create fresh sync session with transaction rollback after test.
-    
+
     Usage:
         def test_with_sync_session(sync_db_session):
             result = sync_db_session.execute(select(...))
             # Session automatically rolls back after test
     """
     from sqlalchemy.orm import Session
-    
+
     with Session(sync_sqlite_engine) as session:
         yield session
         session.rollback()
@@ -744,9 +744,9 @@ def sync_db_session(sync_sqlite_engine):
 @pytest_asyncio.fixture
 async def ab_test_models(db_session):
     """Create ABTest models for testing.
-    
+
     Provides pre-configured ABTest, ABTestVariant, and ABTestEvent instances.
-    
+
     Usage:
         async def test_ab_test(ab_test_models):
             test = ab_test_models["test"]
@@ -756,7 +756,7 @@ async def ab_test_models(db_session):
     from backend.services.db_models import ABTest, ABTestVariant, ABTestEvent
     from datetime import datetime, timedelta
     import uuid
-    
+
     # Create test
     test_id = str(uuid.uuid4())
     test = ABTest(
@@ -771,7 +771,7 @@ async def ab_test_models(db_session):
     )
     db_session.add(test)
     await db_session.flush()
-    
+
     # Create variants
     variant_a = ABTestVariant(
         id=str(uuid.uuid4()),
@@ -792,7 +792,7 @@ async def ab_test_models(db_session):
     db_session.add(variant_a)
     db_session.add(variant_b)
     await db_session.flush()
-    
+
     # Create some events
     event1 = ABTestEvent(
         id=str(uuid.uuid4()),
@@ -805,7 +805,7 @@ async def ab_test_models(db_session):
     )
     db_session.add(event1)
     await db_session.flush()
-    
+
     yield {
         "test": test,
         "variant_a": variant_a,
@@ -821,7 +821,7 @@ async def ab_test_models(db_session):
 @pytest_asyncio.fixture
 async def campaign_run_models(db_session):
     """Create CampaignRun and CampaignOutcome models for testing.
-    
+
     Usage:
         async def test_campaign(campaign_run_models):
             campaign = campaign_run_models["campaign"]
@@ -831,7 +831,7 @@ async def campaign_run_models(db_session):
     from backend.services.db_models import CampaignRun, CampaignOutcome
     from datetime import datetime, timedelta
     import uuid
-    
+
     # Create campaign
     campaign = CampaignRun(
         id=1,
@@ -845,7 +845,7 @@ async def campaign_run_models(db_session):
     )
     db_session.add(campaign)
     await db_session.flush()
-    
+
     # Create outcomes
     outcomes = []
     for i in range(5):
@@ -863,7 +863,7 @@ async def campaign_run_models(db_session):
         outcomes.append(outcome)
         db_session.add(outcome)
     await db_session.flush()
-    
+
     yield {
         "campaign": campaign,
         "outcomes": outcomes,
@@ -881,23 +881,23 @@ async def campaign_run_models(db_session):
 @pytest.fixture
 def make_container():
     """Factory fixture for creating isolated containers.
-    
+
     Returns a factory function that creates fresh containers.
     Enables multiple containers in single test if needed.
     """
     from backend.di import create_test_container
     from backend.di.registry import register_all_services
-    
+
     created_containers = []
-    
+
     def _make(namespace: str | None = None):
         container = create_test_container(namespace)
         register_all_services(container)
         created_containers.append(container)
         return container
-    
+
     yield _make
-    
+
     # Cleanup all created containers
     for container in created_containers:
         container.reset(graceful=True)
@@ -908,17 +908,17 @@ def test_container():
     """Fresh container for each test - foundation of isolation."""
     from backend.di import create_test_container
     from backend.di.registry import register_all_services
-    
+
     container = create_test_container()
     register_all_services(container)
-    
+
     yield container
-    
+
     # Verify clean state after test
     if not container.is_empty():
         keys = container.get_instantiated_keys()
         print(f"\n⚠️  Container not empty: {keys}")
-    
+
     container.reset(graceful=True)
 
 
@@ -1037,31 +1037,31 @@ def mock_lineage_requests(monkeypatch):
 @pytest.fixture(autouse=True)
 def fake_infrastructure_layer(monkeypatch):
     """Global fake infrastructure - eliminates external service coupling.
-    
+
     2026 Industrial Fix: Provides deterministic stubs for:
     - Redis (in-memory async)
     - ChromaDB (in-memory vector store)
     - PDF generation (WeasyPrint stub)
     - Database sessions (fake async sessions)
-    
+
     This ensures 100% deterministic test execution with zero external calls.
     """
     from tests.fixtures.infrastructure import (
         get_fake_redis, get_fake_chromadb, fake_weasyprint_html,
         FakeAsyncSession, reset_fake_infrastructure
     )
-    
+
     # Reset all fake infrastructure before test
     reset_fake_infrastructure()
-    
+
     fake_redis = get_fake_redis()
     fake_chroma = get_fake_chromadb()
-    
+
     # Override Redis globally - create a callable with cache_clear for lru_cache compatibility
     def mock_get_redis_client():
         return fake_redis
     mock_get_redis_client.cache_clear = lambda: None  # For lru_cache compatibility
-    
+
     monkeypatch.setattr(
         "backend.services.clients.get_redis_client",
         mock_get_redis_client,
@@ -1077,7 +1077,7 @@ def fake_infrastructure_layer(monkeypatch):
         lambda *a, **kw: fake_redis,
         raising=False
     )
-    
+
     # Override ChromaDB globally
     monkeypatch.setattr(
         "chromadb.HttpClient",
@@ -1089,7 +1089,7 @@ def fake_infrastructure_layer(monkeypatch):
         lambda *a, **kw: fake_chroma,
         raising=False
     )
-    
+
     # Override WeasyPrint globally (if available)
     try:
         import weasyprint
@@ -1100,7 +1100,7 @@ def fake_infrastructure_layer(monkeypatch):
         )
     except ImportError:
         pass
-    
+
     # Override async session factory
     fake_session = FakeAsyncSession()
     monkeypatch.setattr(
@@ -1108,7 +1108,7 @@ def fake_infrastructure_layer(monkeypatch):
         lambda: fake_session,
         raising=False
     )
-    
+
     # Patch WHERE it's used, not just where it's defined (modules with top-level imports)
     monkeypatch.setattr(
         "backend.services.consent_manager.get_async_session",
@@ -1120,13 +1120,13 @@ def fake_infrastructure_layer(monkeypatch):
         lambda: fake_session,
         raising=False
     )
-    
+
     yield {
         'redis': fake_redis,
         'chromadb': fake_chroma,
         'session': fake_session
     }
-    
+
     # Cleanup after test
     reset_fake_infrastructure()
 
@@ -1134,17 +1134,17 @@ def fake_infrastructure_layer(monkeypatch):
 @pytest.fixture(autouse=True)
 def mock_consent_persistence(monkeypatch):
     """Mock consent persistence to prevent DB errors in tests.
-    
+
     2026 Industrial Fix: ConsentManager tests fail because save_consent_audit
     requires real DB session. This fixture mocks all persistence calls and
     tracks consent state in memory for test isolation.
     """
     from unittest.mock import AsyncMock, MagicMock, patch
     from datetime import datetime, timedelta
-    
+
     # In-memory consent store for test isolation
     consent_store = {}  # key: (user_id, purpose) -> consent_record
-    
+
     # Create a mock ConsentAudit record class
     class MockConsentRecord:
         def __init__(self, **kwargs):
@@ -1167,13 +1167,13 @@ def mock_consent_persistence(monkeypatch):
                 withdrawn_at = withdrawn_at.replace(tzinfo=timezone.utc)
             self.withdrawn_at = withdrawn_at
             self.ip_address = kwargs.get('ip_address', '')
-    
+
     # Mock save_consent_audit to track consents in memory
     async def mock_save_consent_audit(*args, **kwargs):
         user_id = kwargs.get('user_id', args[0] if args else 'unknown')
         purpose = kwargs.get('purpose', args[1] if len(args) > 1 else 'unknown')
         status = kwargs.get('status', 'granted')
-        
+
         key = (user_id, purpose)
         consent_store[key] = MockConsentRecord(
             id=f"consent_{user_id}_{purpose}",
@@ -1185,62 +1185,62 @@ def mock_consent_persistence(monkeypatch):
             ip_address=kwargs.get('ip_address', '')
         )
         return True
-    
+
     monkeypatch.setattr(
         "backend.services.persistence.save_consent_audit",
         mock_save_consent_audit,
         raising=False
     )
-    
+
     # CRITICAL: Also patch where it's imported in consent_manager module
     monkeypatch.setattr(
         "backend.services.consent_manager.save_consent_audit",
         mock_save_consent_audit,
         raising=False
     )
-    
+
     # Create mock session that queries the consent_store
     fake_session = MagicMock()
-    
+
     async def mock_execute(stmt):
         # Extract WHERE clause values from SQLAlchemy statement object
         user_id = None
         purpose = None
         status_filter = None
         check_expiration = False  # True if query checks expires_at > now
-        
+
         # Access the where clause criteria from the statement
         if hasattr(stmt, 'whereclause') and stmt.whereclause is not None:
             whereclause = stmt.whereclause
-            
+
             # Walk through the where clause to find comparisons
             def extract_values(clause):
                 nonlocal user_id, purpose, status_filter, check_expiration
-                
+
                 # Handle AND/OR clauses
                 if hasattr(clause, 'clauses'):
                     for sub in clause.clauses:
                         extract_values(sub)
-                
+
                 # Handle binary comparisons (==)
                 if hasattr(clause, 'left') and hasattr(clause, 'right'):
                     left = clause.left
                     right = clause.right
-                    
+
                     # Get column name
                     col_name = None
                     if hasattr(left, 'name'):
                         col_name = left.name
                     elif hasattr(left, 'key'):
                         col_name = left.key
-                    
+
                     # Get value - handle bind parameters
                     value = None
                     if hasattr(right, 'value'):
                         value = right.value
                     elif hasattr(right, 'effective_value'):
                         value = right.effective_value
-                    
+
                     if col_name and value:
                         if col_name == 'user_id':
                             user_id = str(value)
@@ -1248,22 +1248,22 @@ def mock_consent_persistence(monkeypatch):
                             purpose = str(value)
                         elif col_name == 'status':
                             status_filter = str(value)
-                
+
                 # Check for OR clause with expires_at conditions
                 if hasattr(clause, 'clauses') and len(list(clause.clauses)) == 2:
                     # This might be the OR(expires_at.is_(None), expires_at > now)
                     check_expiration = True
-            
+
             extract_values(whereclause)
-        
+
         # Look up consent in store
         key = (user_id, purpose)
         record = consent_store.get(key)
-        
+
         # Filter by status if specified
         if status_filter and record and record.status != status_filter:
             record = None
-        
+
         # Handle expiration check for verify_consent
         if check_expiration and record and record.expires_at:
             # Check if expired - use potentially patched datetime
@@ -1275,46 +1275,46 @@ def mock_consent_persistence(monkeypatch):
                 now = utcnow_func()
             else:
                 now = dt_module.datetime.now(dt_module.timezone.utc) if hasattr(dt_module.datetime, 'timezone') else dt_module.datetime.utcnow()
-            
+
             # Make expires_at timezone-aware for comparison
             if record.expires_at.tzinfo is None:
                 from datetime import timezone
                 expires_at = record.expires_at.replace(tzinfo=timezone.utc)
             else:
                 expires_at = record.expires_at
-            
+
             # Make now timezone-aware
             if hasattr(now, 'tzinfo') and now.tzinfo is None:
                 from datetime import timezone
                 now = now.replace(tzinfo=timezone.utc)
-            
+
             if expires_at <= now:
                 record = None  # Expired
-        
+
         # Create mock result
         mock_result = MagicMock()
         mock_result.scalar = MagicMock(return_value=record)
-        
+
         # For scalars().all() pattern - return all records or filtered
         if user_id and not purpose:
             # Querying all consents for a user
             all_records = [r for r in consent_store.values() if r.user_id == user_id]
         else:
             all_records = list(consent_store.values())
-            
+
         mock_result.scalars = MagicMock(return_value=MagicMock(all=MagicMock(return_value=all_records)))
-        
+
         return mock_result
-    
+
     fake_session.execute = mock_execute
     fake_session.commit = AsyncMock()
     fake_session.rollback = AsyncMock()
     fake_session.__aenter__ = AsyncMock(return_value=fake_session)
     fake_session.__aexit__ = AsyncMock(return_value=None)
-    
+
     # Make the consent store accessible for debugging
     fake_session._consent_store = consent_store
-    
+
     # Patch get_async_session to return our mock
     monkeypatch.setattr(
         "backend.services.consent_manager.get_async_session",
@@ -1326,9 +1326,9 @@ def mock_consent_persistence(monkeypatch):
         lambda: fake_session,
         raising=False
     )
-    
+
     yield fake_session
-    
+
     # Cleanup
     consent_store.clear()
 
@@ -1362,7 +1362,7 @@ def mock_async_db_session():
 def mock_pdf_generation(monkeypatch):
     """Stub PDF generation to avoid WeasyPrint dependencies."""
     from tests.fixtures.infrastructure import fake_weasyprint_html
-    
+
     # Only mock if weasyprint is available
     try:
         import weasyprint
@@ -1378,7 +1378,7 @@ def mock_pdf_generation(monkeypatch):
         )
     except ImportError:
         pass
-    
+
     yield
 
 @pytest_asyncio.fixture(autouse=True)
@@ -1396,13 +1396,13 @@ async def reset_caching_infrastructure():
     # --- BEFORE TEST ---
     try:
         from backend.services.prediction_cache import semantic_prediction_cache
-        
+
         # Use public API if available, fallback to internal clear
         if hasattr(semantic_prediction_cache, "clear"):
             semantic_prediction_cache.clear()
         elif hasattr(semantic_prediction_cache, "_semantic_entries"):
             semantic_prediction_cache._semantic_entries.clear()
-        
+
         # Reset stats safely
         if hasattr(semantic_prediction_cache, "stats"):
             semantic_prediction_cache.stats = {
@@ -1453,7 +1453,7 @@ async def reset_caching_infrastructure():
 @pytest.fixture
 def event_loop():
     """Function-scoped event loop for test isolation.
-    
+
     2026 Standard: Required for pytest-asyncio strict mode.
     Each test gets a fresh loop to prevent cross-test contamination.
     """

@@ -34,7 +34,9 @@ class DashboardPage:
 
     def get_campaigns_count(self) -> int:
         """Get number of campaigns in list."""
-        campaigns = self.page.query_selector_all(".campaign-row, [data-testid='campaign-item']")
+        campaigns = self.page.query_selector_all(
+            ".campaign-row, [data-testid='campaign-item']"
+        )
         return len(campaigns)
 
     def is_dashboard_loaded(self) -> bool:
@@ -47,7 +49,9 @@ class DashboardPage:
 
     def get_charts_count(self) -> int:
         """Get number of rendered charts."""
-        charts = self.page.query_selector_all(".recharts-wrapper, [data-testid='chart']")
+        charts = self.page.query_selector_all(
+            ".recharts-wrapper, [data-testid='chart']"
+        )
         return len(charts)
 
     def click_logout(self) -> None:
@@ -58,7 +62,7 @@ class DashboardPage:
         """Wait for offline mode indicator."""
         self.page.wait_for_selector(
             ".offline-message, [data-testid='offline'], .offline-indicator",
-            timeout=5000
+            timeout=5000,
         )
 
     def is_offline_indicator_visible(self) -> bool:

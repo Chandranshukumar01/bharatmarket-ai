@@ -1,6 +1,6 @@
 # 01 - COMPLETE FILE INVENTORY
 
-**Purpose**: Every single file in the project with location and purpose  
+**Purpose**: Every single file in the project with location and purpose
 **Snapshot Date**: April 3, 2026 (Post-cleanup, Pre-reorganization)
 
 ---

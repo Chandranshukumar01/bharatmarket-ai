@@ -337,7 +337,7 @@ High-level metrics for leadership:
 
 ---
 
-**Document:** RELIABILITY_KPIS.md  
-**Owner:** SRE Team + QA Lead  
-**Review:** Weekly  
+**Document:** RELIABILITY_KPIS.md
+**Owner:** SRE Team + QA Lead
+**Review:** Weekly
 **Last Updated:** 2026-04-07

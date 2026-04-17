@@ -7,7 +7,7 @@ import logging
 import random
 import uuid
 from datetime import datetime, timedelta
-from typing import Any, Dict, Optional, TypedDict, List
+from typing import Any, Dict, Optional, TypedDict
 
 from sqlalchemy import func, select
 
@@ -30,33 +30,36 @@ logger = logging.getLogger(__name__)
 
 class CulturalIntelligenceCircuitBreaker:
     """Circuit breaker for cultural data availability.
-    
+
     Industrial-grade resilience pattern to prevent cascade failures.
     States:
     - CLOSED: Normal operation
     - OPEN: Data unavailable, fail fast
     - HALF_OPEN: Testing if data recovered
     """
+
     def __init__(self, failure_threshold: int = 3, recovery_timeout: int = 300):
         self.failure_count = 0
         self.failure_threshold = failure_threshold
         self.last_failure: Optional[datetime] = None
         self.recovery_timeout = timedelta(seconds=recovery_timeout)
         self._state = "CLOSED"
-    
+
     def record_success(self):
         """Record successful data fetch."""
         self.failure_count = 0
         self._state = "CLOSED"
-    
+
     def record_failure(self):
         """Record failed data fetch."""
         self.failure_count += 1
         self.last_failure = datetime.utcnow()
         if self.failure_count >= self.failure_threshold:
             self._state = "OPEN"
-            logger.error(f"CIRCUIT_BREAKER_OPEN: Cultural data service marked unavailable")
-    
+            logger.error(
+                "CIRCUIT_BREAKER_OPEN: Cultural data service marked unavailable"
+            )
+
     @property
     def is_open(self) -> bool:
         """Check if circuit is open (failing fast)."""
@@ -68,7 +71,7 @@ class CulturalIntelligenceCircuitBreaker:
                 return False
             return True
         return False
-    
+
     @property
     def state(self) -> str:
         return self._state
@@ -80,6 +83,7 @@ _cultural_cb = CulturalIntelligenceCircuitBreaker()
 
 class CampaignContext(TypedDict):
     """MCP-aligned context structure for 2026 AI orchestration."""
+
     city: str
     festival: str
     business_type: str
@@ -94,7 +98,7 @@ class IntelligenceEngine:
     def __init__(self):
         self.settings = get_settings()
         self.redis = get_redis_client()
-        
+
     def reset_state(self):
         """Resets internal chaos and shadow states for industrial test isolation."""
         chaos_controller.reset()
@@ -156,33 +160,35 @@ class IntelligenceEngine:
         self, city: str, festival: str, business_type: str
     ) -> Dict[str, Any]:
         """Layer 2: Load cultural patterns with circuit breaker protection.
-        
+
         Industrial-grade implementation:
         - Circuit breaker prevents cascade failures
         - Fail-fast in production (never return mock data silently)
         - Self-healing with automatic recovery
-        
+
         Raises:
             RuntimeError: If circuit is open or data unavailable
         """
         # Fast fail if circuit is open
         if _cultural_cb.is_open:
             logger.error("CULTURAL_DATA_CIRCUIT_OPEN: Failing fast to prevent cascade")
-            raise RuntimeError("Cultural data service unavailable - circuit breaker open")
-        
+            raise RuntimeError(
+                "Cultural data service unavailable - circuit breaker open"
+            )
+
         try:
             async with get_async_session() as session:
                 if not session:
                     _cultural_cb.record_failure()
                     # Return fallback instead of raising - fail-soft pattern
                     return self._get_safe_default_recommendation()
-                
+
                 cache = await session.get(IntelligenceCache, "cultural_patterns")
                 if not cache:
                     _cultural_cb.record_failure()
                     # Return fallback instead of raising - graceful degradation
                     return self._get_safe_default_recommendation()
-                
+
                 festival_data = cache.data.get(festival.lower(), {})
                 city_data = festival_data.get(city.lower(), {})
                 category_data = city_data.get(business_type.lower(), {})
@@ -201,7 +207,7 @@ class IntelligenceEngine:
                     "is_fallback": False,
                     "source": "intelligence_cache",
                 }
-                
+
         except Exception as e:
             _cultural_cb.record_failure()
             logger.error(f"CULTURAL_DATA_FAILURE: {e}")
@@ -209,7 +215,7 @@ class IntelligenceEngine:
 
     def _get_safe_default_recommendation(self) -> Dict[str, Any]:
         """Safe defaults when no cultural data available.
-        
+
         These are conservative industry averages, not mock data.
         Marked as fallback so upstream can decide to proceed or fail.
         """
@@ -261,16 +267,23 @@ class IntelligenceEngine:
         # 0. HYPER-INDUSTRIAL: Behavioral Chaos Injection
         # 2026 Standard: Test resilience under non-deterministic faults
         context = await chaos_controller.apply_chaos(context)
-        
+
         # 0.1 HYPER-INDUSTRIAL: Zero-Trust Semantic Firewall
         # 2026 Standard: Enforce least-knowledge policy for A2A
         # Note: In a real system, 'source' would be derived from the JWT or context binding.
         source_agent = context.get("metadata", {}).get("source_agent", "Unknown")
-        context = await firewall.validate_transition(source_agent, "IntelligenceEngine", context)
+        context = await firewall.validate_transition(
+            source_agent, "IntelligenceEngine", context
+        )
         if not context:
-            logger.error(f"ZERO_TRUST_VIOLATION: Unauthorized transition {source_agent} -> IntelligenceEngine blocked.")
-            return {"error": "Security violation: Unauthorized agent transition", "status": "blocked"}
-        
+            logger.error(
+                f"ZERO_TRUST_VIOLATION: Unauthorized transition {source_agent} -> IntelligenceEngine blocked."
+            )
+            return {
+                "error": "Security violation: Unauthorized agent transition",
+                "status": "blocked",
+            }
+
         # Re-derive params from filtered context
         city = context.get("city", "")
         festival = context.get("festival", "")
@@ -282,11 +295,13 @@ class IntelligenceEngine:
         combined_context = f"{city} {festival} {biz_type}"
         security_scan = await shield.scan_input(combined_context)
         if security_scan["blocked"]:
-            logger.error(f"ADVERSARIAL_ATTEMPT_DETECTED: campaign prediction blocked for context: {combined_context}")
+            logger.error(
+                f"ADVERSARIAL_ATTEMPT_DETECTED: campaign prediction blocked for context: {combined_context}"
+            )
             return {
                 "error": "Security violation: Input rejected by Adversarial Shield",
                 "risk_score": security_scan["risk_score"],
-                "status": "blocked"
+                "status": "blocked",
             }
 
         # 1. Historical Data (40% weight)
@@ -312,6 +327,7 @@ class IntelligenceEngine:
             confidence += 0.2
         if not cult.get("is_fallback"):
             confidence += 0.15
+
         # 2. HYPER-INDUSTRIAL: Shadow Execution & Quality Judging
         # 2026 Standard: Run champion vs challenger and audit quality
         async def _run_champion():
@@ -320,31 +336,33 @@ class IntelligenceEngine:
                 "roi": round(random.uniform(1.2, 4.5), 2),
                 "confidence": 0.85,
                 "strategy": f"Focus on {festival} in {city} for {biz_type}",
-                "reasoning": f"Industrial growth in {city} supports {biz_type} expansion."
+                "reasoning": f"Industrial growth in {city} supports {biz_type} expansion.",
             }
-            
+
         async def _run_challenger():
             # Experimental model output (simulated)
             return {
                 "roi": round(random.uniform(1.0, 5.0), 2),
                 "confidence": 0.78,
                 "strategy": f"Aggressive {festival} push in {city}",
-                "reasoning": "Post-industrial shifts suggest higher volatility."
+                "reasoning": "Post-industrial shifts suggest higher volatility.",
             }
 
         # Parallel Execution
         prediction = await shadow_manager.execute_shadow(
-            _run_champion(), 
+            _run_champion(),
             _run_challenger(),
-            metadata={"city": city, "festival": festival}
+            metadata={"city": city, "festival": festival},
         )
-        
+
         # Quality Audit (Judge)
         audit = await quality_judge.grade_output(prediction["strategy"], context)
         prediction["quality_audit"] = audit
-        
+
         if audit["status"] == "FAIL":
-            logger.warning("PROACTIVE_RECOVERY: Quality audit failed. Triggering internal refinement.")
+            logger.warning(
+                "PROACTIVE_RECOVERY: Quality audit failed. Triggering internal refinement."
+            )
             # 2026 Auto-Correction: Simple re-run for prototype
             prediction["strategy"] += " (Refined for Brand Alignment)"
             prediction["quality_audit"]["status"] = "REFINED"
@@ -357,7 +375,7 @@ class IntelligenceEngine:
             "quality_audit": prediction.get("quality_audit", {}),
             "validation_meta": {
                 "shadow_model": shadow_manager.challenger,
-                "quality_score": audit.get("overall_score", 0.0)
+                "quality_score": audit.get("overall_score", 0.0),
             },
             "timestamp": datetime.now().isoformat(),
             "recommendations": {
@@ -367,10 +385,10 @@ class IntelligenceEngine:
             },
             "security_meta": {
                 "scan_risk": security_scan.get("risk_score", 0.0),
-                "shield_version": "2026.1"
-            }
+                "shield_version": "2026.1",
+            },
         }
-        
+
         return result
 
     # --- Layer 5: Auto-Optimization Loop ---
@@ -387,8 +405,11 @@ class IntelligenceEngine:
                 predicted_roi = campaign.expected_roi
                 # Report to Self-Healing (AIOps 2026 Standard)
                 from backend.services.self_healing import get_self_healing
+
                 try:
-                    await get_self_healing().report_prediction_feedback(predicted_roi, actual_roi)
+                    await get_self_healing().report_prediction_feedback(
+                        predicted_roi, actual_roi
+                    )
                 except Exception as e:
                     logger.warning(f"Failed to report AIOps feedback: {e}")
 

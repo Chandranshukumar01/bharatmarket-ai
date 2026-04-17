@@ -44,7 +44,7 @@ def _create_campaign_workflow():
 
 def build_campaign_workflow():
     """Assemble modular nodes into a StateGraph via ServiceContainer.
-    
+
     2026 Migration: Replaced @lru_cache with container-managed singleton.
     Benefits:
     - Proper lifecycle with cleanup
@@ -53,8 +53,11 @@ def build_campaign_workflow():
     """
     container = get_container()
     if "campaign_workflow" not in container._app_scope:
-        container.register("campaign_workflow", factory=_create_campaign_workflow, singleton=True)
+        container.register(
+            "campaign_workflow", factory=_create_campaign_workflow, singleton=True
+        )
     return container.get("campaign_workflow", scope="app")
+
 
 async def generate_campaign_with_langgraph(
     city: str,
@@ -66,9 +69,9 @@ async def generate_campaign_with_langgraph(
 ):
     """Entry point for the modular campaign generation workflow."""
     logger.info("Executing Modular LangGraph Workflow")
-    
+
     app = build_campaign_workflow()
-    
+
     initial_state = {
         "city": city,
         "festival": festival,
@@ -81,5 +84,5 @@ async def generate_campaign_with_langgraph(
 
     config = {"configurable": {"thread_id": str(uuid.uuid4())}}
     result = await app.ainvoke(initial_state, config=config)
-    
+
     return result.get("final_campaign")

@@ -4,10 +4,10 @@ import pytest
 # 2026 FIX: Use async_client fixture instead of sync TestClient
 # This eliminates event loop conflicts with pytest-asyncio strict mode
 
+
 def _headers():
     api_key = os.getenv("API_KEY", "")
     return {"x-api-key": api_key} if api_key else {}
-
 
 
 @pytest.mark.asyncio
@@ -22,7 +22,9 @@ async def test_compare_campaign_ok(async_client):
         "offer": "20% छूट",
     }
 
-    response = await async_client.post("/api/v1/evaluation/compare", json=payload, headers=_headers())
+    response = await async_client.post(
+        "/api/v1/evaluation/compare", json=payload, headers=_headers()
+    )
     assert response.status_code == 200
     data = response.json()
     assert "similarity_score" in data
@@ -42,5 +44,7 @@ async def test_compare_campaign_invalid_city(async_client):
         "language": "hindi",
     }
 
-    response = await async_client.post("/api/v1/evaluation/compare", json=payload, headers=_headers())
+    response = await async_client.post(
+        "/api/v1/evaluation/compare", json=payload, headers=_headers()
+    )
     assert response.status_code == 400

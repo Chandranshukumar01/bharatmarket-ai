@@ -3,18 +3,14 @@
 import pytest
 import asyncio
 from unittest.mock import MagicMock, AsyncMock, patch
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from backend.domain.common.self_healing import (
     ConfidenceMonitor,
     HierarchicalFallbackManager,
     SelfHealingManager,
-    RemediationPolicy,
     CircuitBreakerState,
-    CONFIDENCE_HIGH,
-    CONFIDENCE_MEDIUM,
-    CONFIDENCE_LOW,
-    get_self_healing
+    get_self_healing,
 )
 
 
@@ -106,10 +102,10 @@ class TestHierarchicalFallbackManager:
         prov1 = fallback_manager.fallback()
         assert prov1["name"] == "secondary"
         assert fallback_manager.current_level == 1
-        
+
         prov2 = fallback_manager.fallback()
         assert prov2["name"] == "tertiary"
-        
+
         prov3 = fallback_manager.fallback()
         assert prov3 is None
 
@@ -139,7 +135,7 @@ class TestSelfHealingManager:
         await sh_manager.start()
         assert sh_manager._running is True
         assert sh_manager._task is not None
-        
+
         await sh_manager.stop()
         assert sh_manager._running is False
         assert sh_manager._task is None
@@ -147,16 +143,19 @@ class TestSelfHealingManager:
         # Start again and stop without tasks to ensure safe edge cases
         await sh_manager.start()
         # Mock already running
-        await sh_manager.start() 
+        await sh_manager.start()
         await sh_manager.stop()
 
     @pytest.mark.asyncio
     async def test_check_database_healthy(self, sh_manager):
-        with patch("backend.domain.common.self_healing.get_async_session", return_value=AsyncMock()) as mock_get_sess:
+        with patch(
+            "backend.domain.common.self_healing.get_async_session",
+            return_value=AsyncMock(),
+        ) as mock_get_sess:
             mock_sess = AsyncMock()
             mock_sess.__aenter__.return_value = mock_sess
             mock_get_sess.return_value = mock_sess
-            
+
             sh_manager.failure_counts["database"] = 1
             await sh_manager._check_database()
             assert "database" not in sh_manager.failure_counts
@@ -164,34 +163,43 @@ class TestSelfHealingManager:
     @pytest.mark.asyncio
     async def test_check_database_failure(self, sh_manager):
         # Patch the local name in the module
-        with patch("backend.domain.common.self_healing.get_async_session", side_effect=Exception("DB fail")):
+        with patch(
+            "backend.domain.common.self_healing.get_async_session",
+            side_effect=Exception("DB fail"),
+        ):
             await sh_manager._check_database()
             assert sh_manager.failure_counts["database"] == 1
 
     @pytest.mark.asyncio
     async def test_check_redis_healthy(self, sh_manager):
-        with patch("backend.domain.common.self_healing.get_redis_client") as mock_get_redis:
+        with patch(
+            "backend.domain.common.self_healing.get_redis_client"
+        ) as mock_get_redis:
             mock_client = AsyncMock()
             mock_get_redis.return_value = mock_client
-            
+
             sh_manager.failure_counts["redis"] = 1
             await sh_manager._check_redis()
             assert "redis" not in sh_manager.failure_counts
 
     @pytest.mark.asyncio
     async def test_check_redis_failure(self, sh_manager):
-        with patch("backend.domain.common.self_healing.get_redis_client") as mock_get_redis:
+        with patch(
+            "backend.domain.common.self_healing.get_redis_client"
+        ) as mock_get_redis:
             mock_client = AsyncMock()
             mock_client.ping.side_effect = Exception("Redis fail")
             mock_get_redis.return_value = mock_client
-            
+
             await sh_manager._check_redis()
             assert sh_manager.failure_counts["redis"] == 1
 
     @pytest.mark.asyncio
     async def test_check_redis_exception(self, sh_manager):
         # Patch at source to handle local imports
-        with patch("backend.core.clients.get_redis_client", side_effect=Exception("Hard fail")):
+        with patch(
+            "backend.core.clients.get_redis_client", side_effect=Exception("Hard fail")
+        ):
             await sh_manager._check_redis()
 
     @pytest.mark.asyncio
@@ -206,7 +214,7 @@ class TestSelfHealingManager:
     async def test_check_memory_high(self, sh_manager):
         with patch("psutil.virtual_memory") as mock_mem:
             mock_mem.return_value.percent = 90.0
-            sh_manager.heal_cooldown = timedelta(seconds=0) # ready to heal
+            sh_manager.heal_cooldown = timedelta(seconds=0)  # ready to heal
             with patch.object(sh_manager, "_heal_memory") as mock_heal:
                 await sh_manager._check_memory()
                 mock_heal.assert_called_once()
@@ -214,14 +222,17 @@ class TestSelfHealingManager:
     @pytest.mark.asyncio
     async def test_check_lazy_services(self, sh_manager):
         from backend.core.common.lazy_loader import loader
+
         # Inject fake loaded and failed service
         loader._factories["fake_service"] = lambda: None
         loader._initialized.add("fake_service")
-        loader._services["fake_service"] = None # Simulated missing/deleted service (failure)
-        
+        loader._services["fake_service"] = (
+            None  # Simulated missing/deleted service (failure)
+        )
+
         await sh_manager._check_lazy_services()
         assert sh_manager.failure_counts.get("service:fake_service", 0) > 0
-        
+
         # Cleanup
         loader._factories.pop("fake_service", None)
         loader._initialized.discard("fake_service")
@@ -259,14 +270,16 @@ class TestSelfHealingManager:
             mock_sess = AsyncMock()
             mock_sess.__aenter__.return_value = mock_sess
             mock_get_sess.return_value = mock_sess
-            
+
             await sh_manager._persist_incident("db", "heal", True)
             mock_sess.add.assert_called()
             mock_sess.commit.assert_called()
 
     @pytest.mark.asyncio
     async def test_persist_incident_exception(self, sh_manager):
-        with patch("backend.core.db.get_async_session", side_effect=Exception("Sess fail")):
+        with patch(
+            "backend.core.db.get_async_session", side_effect=Exception("Sess fail")
+        ):
             await sh_manager._persist_incident("db", "heal", True)
 
     @pytest.mark.asyncio
@@ -280,20 +293,26 @@ class TestSelfHealingManager:
 
     @pytest.mark.asyncio
     async def test_heal_database_exception(self, sh_manager):
-        with patch("backend.core.db.get_async_engine", side_effect=Exception("Eng fail")):
+        with patch(
+            "backend.core.db.get_async_engine", side_effect=Exception("Eng fail")
+        ):
             with pytest.raises(Exception):
                 await sh_manager._heal_database()
 
     @pytest.mark.asyncio
     async def test_heal_redis(self, sh_manager):
         with patch("backend.core.clients.get_redis_client", return_value=AsyncMock()):
-            with patch("backend.core.clients.clear_redis_cache_global", new_callable=AsyncMock) as mock_clear:
+            with patch(
+                "backend.core.clients.clear_redis_cache_global", new_callable=AsyncMock
+            ) as mock_clear:
                 await sh_manager._heal_redis()
                 mock_clear.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_heal_redis_exception(self, sh_manager):
-        with patch("backend.core.clients.get_redis_client", side_effect=Exception("R fail")):
+        with patch(
+            "backend.core.clients.get_redis_client", side_effect=Exception("R fail")
+        ):
             with pytest.raises(Exception, match="R fail"):
                 await sh_manager._heal_redis()
 
@@ -305,13 +324,17 @@ class TestSelfHealingManager:
 
     @pytest.mark.asyncio
     async def test_heal_service_exception(self, sh_manager):
-        with patch("backend.core.common.lazy_loader.loader.reset", side_effect=Exception("S Fail")):
+        with patch(
+            "backend.core.common.lazy_loader.loader.reset",
+            side_effect=Exception("S Fail"),
+        ):
             with pytest.raises(Exception):
                 await sh_manager._heal_service("some_svc")
 
     @pytest.mark.asyncio
     async def test_heal_memory(self, sh_manager):
         from backend.core.common.lazy_loader import loader
+
         loader._initialized.add("dummy_svc")
         with patch.object(sh_manager, "_heal_redis", new_callable=AsyncMock) as mock_hr:
             with patch("backend.core.common.lazy_loader.loader.reset") as mock_reset:
@@ -330,14 +353,16 @@ class TestSelfHealingManager:
 
     @pytest.mark.asyncio
     async def test_heal_with_fallback(self, sh_manager):
-        with patch.object(sh_manager, "_persist_incident", new_callable=AsyncMock) as mock_persist:
+        with patch.object(
+            sh_manager, "_persist_incident", new_callable=AsyncMock
+        ) as mock_persist:
             res = await sh_manager.heal_with_fallback("ml_service", 0.4)
             assert res is True
             mock_persist.assert_called()
 
     @pytest.mark.asyncio
     async def test_heal_with_fallback_no_fallback_avail(self, sh_manager):
-        sh_manager.fallback_manager.current_level = 2 # At tertiary
+        sh_manager.fallback_manager.current_level = 2  # At tertiary
         with patch.object(sh_manager, "_persist_incident", new_callable=AsyncMock):
             res = await sh_manager.heal_with_fallback("ml_service", 0.4)
             assert res is False
@@ -363,7 +388,10 @@ class TestSelfHealingManager:
 
     def test_reset_circuit_breaker(self, sh_manager):
         sh_manager.reset_circuit_breaker("primary")
-        assert sh_manager.fallback_manager.circuit_states["primary"] == CircuitBreakerState.CLOSED
+        assert (
+            sh_manager.fallback_manager.circuit_states["primary"]
+            == CircuitBreakerState.CLOSED
+        )
 
     def test_get_status(self, sh_manager):
         status = sh_manager.get_status()
@@ -377,29 +405,40 @@ class TestSelfHealingManager:
     @pytest.mark.asyncio
     async def test_run_security_audit(self, sh_manager):
         sh_manager.red_team = MagicMock()
-        sh_manager.red_team.run_audit_cycle = AsyncMock(return_value={"status": "vulnerable", "bypass_rate": 0.5})
+        sh_manager.red_team.run_audit_cycle = AsyncMock(
+            return_value={"status": "vulnerable", "bypass_rate": 0.5}
+        )
         await sh_manager._run_security_audit()
 
-        sh_manager.red_team.run_audit_cycle = AsyncMock(return_value={"status": "secure", "bypass_rate": 0.0})
+        sh_manager.red_team.run_audit_cycle = AsyncMock(
+            return_value={"status": "secure", "bypass_rate": 0.0}
+        )
         await sh_manager._run_security_audit()
 
     @pytest.mark.asyncio
     async def test_report_prediction_feedback(self, sh_manager):
         sh_manager.drift_monitor = MagicMock()
-        sh_manager.drift_monitor.detect_drift.return_value = {"drift_detected": True, "mae": 0.6}
+        sh_manager.drift_monitor.detect_drift.return_value = {
+            "drift_detected": True,
+            "mae": 0.6,
+        }
         with patch.object(sh_manager.fallback_manager, "fallback") as mock_fallback:
             await sh_manager.report_prediction_feedback(1.0, 2.0)
             mock_fallback.assert_called_once()
-            
-        sh_manager.drift_monitor.detect_drift.return_value = {"drift_detected": False, "mae": 0.1}
+
+        sh_manager.drift_monitor.detect_drift.return_value = {
+            "drift_detected": False,
+            "mae": 0.1,
+        }
         await sh_manager.report_prediction_feedback(1.0, 1.0)
 
     @pytest.mark.asyncio
     async def test_monitor_loop(self, sh_manager):
         # We want to test that it loops and catches exception
         sh_manager._running = True
-        
+
         call_count = 0
+
         async def mock_check():
             nonlocal call_count
             call_count += 1
@@ -409,8 +448,10 @@ class TestSelfHealingManager:
                 raise Exception("Test error loop")
             if call_count == 3:
                 raise asyncio.CancelledError()
-                
-        with patch.object(sh_manager, "_check_and_heal", new_callable=AsyncMock) as mock_cah:
+
+        with patch.object(
+            sh_manager, "_check_and_heal", new_callable=AsyncMock
+        ) as mock_cah:
             mock_cah.side_effect = mock_check
             # The async sleep should be patched so we don't actually wait
             with patch("asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
@@ -419,17 +460,23 @@ class TestSelfHealingManager:
 
     @pytest.mark.asyncio
     async def test_check_and_heal_with_audit(self, sh_manager):
-        sh_manager.last_audit = datetime.now() - timedelta(hours=2) # Force audit
-        
-        with patch.object(sh_manager, "_check_database", AsyncMock()) as mock_db, \
-             patch.object(sh_manager, "_check_redis", AsyncMock()) as mock_redis, \
-             patch.object(sh_manager, "_check_memory", AsyncMock()) as mock_mem, \
-             patch.object(sh_manager, "_check_lazy_services", AsyncMock()) as mock_lazy, \
-             patch.object(sh_manager, "_run_security_audit", AsyncMock()) as mock_audit, \
-             patch.object(sh_manager, "_analyze_root_causes", AsyncMock()) as mock_rca:
-            
+        sh_manager.last_audit = datetime.now() - timedelta(hours=2)  # Force audit
+
+        with patch.object(
+            sh_manager, "_check_database", AsyncMock()
+        ) as mock_db, patch.object(
+            sh_manager, "_check_redis", AsyncMock()
+        ) as mock_redis, patch.object(
+            sh_manager, "_check_memory", AsyncMock()
+        ) as mock_mem, patch.object(
+            sh_manager, "_check_lazy_services", AsyncMock()
+        ) as mock_lazy, patch.object(
+            sh_manager, "_run_security_audit", AsyncMock()
+        ) as mock_audit, patch.object(
+            sh_manager, "_analyze_root_causes", AsyncMock()
+        ) as mock_rca:
             await sh_manager._check_and_heal()
-            
+
             mock_db.assert_called()
             mock_redis.assert_called()
             mock_mem.assert_called()
@@ -442,16 +489,24 @@ class TestSelfHealingManager:
         # Trigger the outermost exception block (lines 353-354)
         # This occurs if something within the outer try fails.
         # We'll mock _handle_failure to raise.
-        with patch.object(sh_manager, "_handle_failure", side_effect=Exception("Outer Fail")):
-             # We need is_healthy to be False to reach line 348
-             with patch("backend.domain.common.self_healing.get_async_session", side_effect=Exception("DB fail")):
-                 with pytest.raises(Exception, match="Outer Fail"):
-                     await sh_manager._check_database()
+        with patch.object(
+            sh_manager, "_handle_failure", side_effect=Exception("Outer Fail")
+        ):
+            # We need is_healthy to be False to reach line 348
+            with patch(
+                "backend.domain.common.self_healing.get_async_session",
+                side_effect=Exception("DB fail"),
+            ):
+                with pytest.raises(Exception, match="Outer Fail"):
+                    await sh_manager._check_database()
 
     @pytest.mark.asyncio
     async def test_check_redis_outer_exception(self, sh_manager):
         # Trigger line 368
-        with patch("backend.domain.common.self_healing.get_redis_client", side_effect=Exception("Redis Outer Fail")):
+        with patch(
+            "backend.domain.common.self_healing.get_redis_client",
+            side_effect=Exception("Redis Outer Fail"),
+        ):
             await sh_manager._check_redis()
 
     @pytest.mark.asyncio
@@ -460,11 +515,11 @@ class TestSelfHealingManager:
         # Create a mock that is actually awaitable
         async def mock_coro():
             await asyncio.sleep(100)
-            
+
         task = asyncio.create_task(mock_coro())
         sh_manager._running = True
         sh_manager._task = task
-        
+
         # Cancel it and stop
         await sh_manager.stop()
         assert sh_manager._task is None
@@ -472,10 +527,15 @@ class TestSelfHealingManager:
 
     @pytest.mark.asyncio
     async def test_check_database_truly_outer_fail(self, sh_manager):
-        with patch.object(sh_manager, "_handle_failure", side_effect=Exception("Handle fail")):
-            with patch.object(sh_manager, "_clear_failure", side_effect=Exception("Clear fail")):
+        with patch.object(
+            sh_manager, "_handle_failure", side_effect=Exception("Handle fail")
+        ):
+            with patch.object(
+                sh_manager, "_clear_failure", side_effect=Exception("Clear fail")
+            ):
                 with pytest.raises(Exception, match="Handle fail"):
                     await sh_manager._check_database()
+
 
 def test_get_self_healing():
     sm1 = get_self_healing()

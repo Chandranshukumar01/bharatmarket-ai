@@ -36,7 +36,7 @@ def is_postgres_configured() -> bool:
 
 def _create_async_engine():
     """Factory function for creating the async engine.
-    
+
     2026 Migration: This factory is registered in ServiceContainer.
     Benefits:
     - Proper lifecycle with async cleanup
@@ -65,18 +65,17 @@ def _create_async_engine():
     kwargs = {
         "pool_pre_ping": True,
         "connect_args": connect_args,
-        
         # 2026 CORRECTED: Explicit conservative pool sizing for 1000 RPS target
         # Previous: pool_size=5 (default) caused collapse at C=5
         # Fixed: pool_size=10, max_overflow=5 per worker
         # Total: 8 workers × 15 = 120 connections (safe for PostgreSQL max=150)
-        "pool_size": 5,           # Base connections maintained in pool
-        "max_overflow": 0,       # Extra burst connections allowed
-        "pool_timeout": 5,        # Wait up to 5s for available connection
-        "pool_recycle": 1800,       # Recycle connections after 30 min idle
-        "pool_use_lifo": True,     # LIFO improves connection locality
+        "pool_size": 5,  # Base connections maintained in pool
+        "max_overflow": 0,  # Extra burst connections allowed
+        "pool_timeout": 5,  # Wait up to 5s for available connection
+        "pool_recycle": 1800,  # Recycle connections after 30 min idle
+        "pool_use_lifo": True,  # LIFO improves connection locality
     }
-    
+
     # 2026 Fix: Use NullPool in test mode to prevent pool exhaustion
     test_mode = os.environ.get("TEST_MODE") == "true"
     if test_mode:
@@ -89,13 +88,13 @@ def _create_async_engine():
     elif not url.startswith("sqlite"):
         # Production PostgreSQL: pool settings already configured above
         pass
-    
+
     return create_async_engine(url, **kwargs)
 
 
 def get_async_engine():
     """Get database engine via explicit singleton.
-    
+
     2026 FIX: Replaced DI container with explicit module-level singleton.
     Benefits:
     - Explicit dependency (no Service Locator anti-pattern)
@@ -110,7 +109,7 @@ def get_async_engine():
 
 def reset_async_engine() -> None:
     """Reset async engine singleton for testing.
-    
+
     2026 FIX: Explicit reset for test isolation.
     """
     global _async_engine
@@ -119,7 +118,7 @@ def reset_async_engine() -> None:
 
 def register_db_services():
     """Register database services - NOOP with explicit singleton pattern.
-    
+
     2026 FIX: Kept for backward compatibility but does nothing.
     The singleton is created lazily in get_async_engine().
     """
@@ -130,9 +129,9 @@ def register_db_services():
 async def get_async_session() -> AsyncIterator[Any]:
     """
     Get a database session for background tasks and scripts.
-    
-    This function leverages the module-level singleton engine and should only be used 
-    when an explicit app/request context is unavailable. For API route handlers, 
+
+    This function leverages the module-level singleton engine and should only be used
+    when an explicit app/request context is unavailable. For API route handlers,
     use `backend.db.session_app_scoped.get_db_session` instead.
     """
     engine = get_async_engine()
@@ -141,12 +140,13 @@ async def get_async_session() -> AsyncIterator[Any]:
 
     try:
         from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession
+
         session_factory = async_sessionmaker(
             engine,
             class_=AsyncSession,
             expire_on_commit=False,
             autoflush=False,
-            autocommit=False
+            autocommit=False,
         )
     except Exception:
         yield None

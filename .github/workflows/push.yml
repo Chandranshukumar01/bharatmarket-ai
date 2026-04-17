@@ -130,7 +130,7 @@ jobs:
             -e DATABASE_URL=sqlite:///test.db \
             -e TEST_MODE=true \
             bharatmarket-ai:${{ github.sha }}
-          
+
           sleep 5
           docker ps | grep test-container && echo "✅ Container runs"
           docker stop test-container

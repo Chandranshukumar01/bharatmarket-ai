@@ -4,6 +4,7 @@ from backend.core.security.validation import evaluate_cultural_safety
 
 logger = logging.getLogger(__name__)
 
+
 def cultural_validator(state: CampaignState) -> CampaignState:
     """Validate cultural appropriateness."""
     logger.info(f"✅ Validating campaign (iteration {state.get('iteration_count', 1)})")
@@ -17,6 +18,7 @@ def cultural_validator(state: CampaignState) -> CampaignState:
     )
     state["validation_result"] = validation
     return state
+
 
 def should_regenerate(state: CampaignState) -> str:
     """Decide whether to regenerate campaign or finalize."""

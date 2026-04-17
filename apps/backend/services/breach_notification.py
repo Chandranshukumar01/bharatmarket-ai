@@ -3,7 +3,7 @@
 import json
 import os
 from datetime import datetime
-from typing import List, Dict, Optional
+from typing import List, Dict
 from enum import Enum
 import logging
 import asyncio
@@ -23,7 +23,7 @@ class BreachSeverity(Enum):
 
 class DataBreachEvent:
     """Represents a data breach incident."""
-    
+
     def __init__(
         self,
         breach_id: str,
@@ -31,7 +31,7 @@ class DataBreachEvent:
         data_types: List[str],
         severity: BreachSeverity,
         discovery_time: datetime,
-        description: str
+        description: str,
     ):
         self.breach_id = breach_id
         self.affected_users = affected_users
@@ -42,7 +42,7 @@ class DataBreachEvent:
         self.notified_board = False
         self.notified_users = False
         self.reported_at = None
-    
+
     async def notify_data_protection_board(self) -> bool:
         """Notify DPBI within 72 hours as per DPDP Section 8."""
         max_retries = 3
@@ -70,94 +70,100 @@ class DataBreachEvent:
                     return False
                 await asyncio.sleep(0.5 * (2 ** (attempt - 1)))
         return False
-    
+
     async def notify_affected_users(self) -> bool:
         """Notify affected users as per DPDP Rules."""
         for user_id in self.affected_users[:100]:  # Limit to first 100 for demo
             await self._send_user_notification(user_id)
-        
+
         if len(self.affected_users) > 100:
-            logger.warning(f"BREACH: Only notified first 100 of {len(self.affected_users)} users")
-        
+            logger.warning(
+                f"BREACH: Only notified first 100 of {len(self.affected_users)} users"
+            )
+
         self.notified_users = True
         return True
-    
+
     async def _send_user_notification(self, user_id: str):
         """Send breach notification to user."""
         max_retries = 3
         for attempt in range(1, max_retries + 1):
             try:
                 # Implementation would send email/SMS
-                logger.info(f"BREACH_NOTIFICATION_SENT: user={user_id}, breach={self.breach_id}")
+                logger.info(
+                    f"BREACH_NOTIFICATION_SENT: user={user_id}, breach={self.breach_id}"
+                )
                 return
             except Exception as exc:
                 if attempt >= max_retries:
                     logger.error("User notification failed for %s: %s", user_id, exc)
                     return
                 await asyncio.sleep(0.25 * (2 ** (attempt - 1)))
-    
+
     def _get_mitigation_measures(self) -> List[str]:
         """Get list of mitigation measures taken."""
         return [
             "Immediate containment of breach",
             "Investigation initiated",
             "Security measures enhanced",
-            "Affected users being notified"
+            "Affected users being notified",
         ]
 
 
 class BreachNotificationService:
     """Handle DPDP-compliant breach notifications."""
-    
+
     def __init__(self):
         # Minimal durable-in-process register until DB-backed storage is wired.
         self._breach_log: List[Dict] = []
         self._load_breach_log()
-    
+
     def _load_breach_log(self) -> None:
         """Load breach log from persistent storage."""
         try:
             if os.path.exists(BREACH_LOG_PATH):
-                with open(BREACH_LOG_PATH, 'r', encoding='utf-8') as f:
+                with open(BREACH_LOG_PATH, "r", encoding="utf-8") as f:
                     self._breach_log = json.load(f)
-                logger.info(f"Loaded {len(self._breach_log)} breach records from {BREACH_LOG_PATH}")
+                logger.info(
+                    f"Loaded {len(self._breach_log)} breach records from {BREACH_LOG_PATH}"
+                )
         except Exception as e:
             logger.error(f"Failed to load breach log: {e}")
             self._breach_log = []
-    
+
     def _persist_breach_log(self) -> None:
         """Persist breach log to disk."""
         try:
             # Ensure directory exists
             os.makedirs(os.path.dirname(BREACH_LOG_PATH), exist_ok=True)
-            with open(BREACH_LOG_PATH, 'w', encoding='utf-8') as f:
+            with open(BREACH_LOG_PATH, "w", encoding="utf-8") as f:
                 json.dump(self._breach_log, f, indent=2, default=str)
         except Exception as e:
             logger.error(f"Failed to persist breach log: {e}")
-    
+
     async def handle_breach(self, event: DataBreachEvent) -> Dict:
         """Handle breach notification workflow."""
         # 1. Immediate internal logging
         logger.critical(f"DATA_BREACH_DETECTED: {event.breach_id}")
-        
+
         # 2. Notify Data Protection Board within 72 hours (for high/critical)
         if event.severity in [BreachSeverity.HIGH, BreachSeverity.CRITICAL]:
             await event.notify_data_protection_board()
-        
+
         # 3. Notify affected users
         await event.notify_affected_users()
-        
+
         # 4. Document everything
         await self._document_breach(event)
-        
+
         return {
             "breach_id": event.breach_id,
             "dpbi_notified": event.notified_board,
             "users_notified": event.notified_users,
             "compliance_status": "fulfilled" if event.notified_board else "pending",
-            "hours_elapsed": self._hours_since_discovery(event.discovery_time)
+            "hours_elapsed": self._hours_since_discovery(event.discovery_time),
         }
-    
+
     async def _document_breach(self, event: DataBreachEvent):
         """Document breach for records."""
         record = {
@@ -174,7 +180,7 @@ class BreachNotificationService:
         self._breach_log.append(record)
         self._persist_breach_log()
         logger.info(f"BREACH_DOCUMENTED: {event.breach_id}")
-    
+
     def _hours_since_discovery(self, discovery_time: datetime) -> float:
         """Calculate hours since breach discovery."""
         return (datetime.utcnow() - discovery_time).total_seconds() / 3600

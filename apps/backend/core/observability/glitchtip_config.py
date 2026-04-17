@@ -16,28 +16,32 @@ from typing import Optional
 
 class GlitchTipConfig:
     """GlitchTip configuration helper."""
-    
+
     @staticmethod
     def get_dsn() -> Optional[str]:
         """Get GlitchTip DSN from environment."""
         return os.getenv("GLITCHTIP_DSN") or os.getenv("SENTRY_DSN")
-    
+
     @staticmethod
     def is_configured() -> bool:
         """Check if GlitchTip/Sentry DSN is configured."""
         return bool(GlitchTipConfig.get_dsn())
-    
+
     @staticmethod
     def get_sdk_config() -> dict:
         """Get SDK configuration for Sentry/GlitchTip compatibility."""
         dsn = GlitchTipConfig.get_dsn()
         if not dsn:
             return {}
-        
+
         return {
             "dsn": dsn,
-            "traces_sample_rate": float(os.getenv("GLITCHTIP_TRACES_SAMPLE_RATE", "0.1")),
-            "profiles_sample_rate": float(os.getenv("GLITCHTIP_PROFILES_SAMPLE_RATE", "0.1")),
+            "traces_sample_rate": float(
+                os.getenv("GLITCHTIP_TRACES_SAMPLE_RATE", "0.1")
+            ),
+            "profiles_sample_rate": float(
+                os.getenv("GLITCHTIP_PROFILES_SAMPLE_RATE", "0.1")
+            ),
             "environment": os.getenv("APP_ENV", "development"),
             "release": os.getenv("VERSION", "0.1.0"),
         }
@@ -48,11 +52,11 @@ def init_glitchtip():
     import sentry_sdk
     from sentry_sdk.integrations.fastapi import FastApiIntegration
     from sentry_sdk.integrations.starlette import StarletteIntegration
-    
+
     config = GlitchTipConfig.get_sdk_config()
     if not config:
         return None
-    
+
     sentry_sdk.init(
         dsn=config["dsn"],
         integrations=[
@@ -64,7 +68,7 @@ def init_glitchtip():
         environment=config["environment"],
         release=config["release"],
     )
-    
+
     return sentry_sdk
 
 

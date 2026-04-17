@@ -5,20 +5,20 @@ Merges:
 - test_security_complete.py
 - test_secrets.py (Security components)
 """
+
 import pytest
 import os
-import json
 from datetime import datetime, timedelta
-from unittest.mock import MagicMock, AsyncMock, patch, mock_open
+from unittest.mock import AsyncMock, patch, mock_open
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from backend.api.middleware.security import (
     SecurityHeadersMiddleware,
     AdversarialShieldMiddleware,
-    SemanticFirewallMiddleware
 )
 from backend.security.secrets import SecretsManager, SecretStatus
+
 
 @pytest.mark.unit
 class TestSecurityMiddleware:
@@ -28,13 +28,14 @@ class TestSecurityMiddleware:
         """Verify that SecurityHeadersMiddleware adds mandatory 2026 headers."""
         app = FastAPI()
         app.add_middleware(SecurityHeadersMiddleware)
-        
+
         @app.get("/test")
-        def route(): return {"ok": True}
-        
+        def route():
+            return {"ok": True}
+
         client = TestClient(app)
         response = client.get("/test")
-        
+
         assert response.status_code == 200
         assert response.headers["X-Content-Type-Options"] == "nosniff"
         assert "X-Frame-Options" in response.headers
@@ -46,6 +47,7 @@ class TestSecurityMiddleware:
             app = AsyncMock()
             middleware = AdversarialShieldMiddleware(app)
             assert middleware.app == app
+
 
 @pytest.mark.unit
 class TestSecretsManager:
@@ -68,7 +70,7 @@ class TestSecretsManager:
             manager.initialize_from_env()
             meta = manager._metadata["GOOGLE_API_KEY"]
             meta.last_rotated = datetime.utcnow() - timedelta(days=95)
-            
+
             alerts = manager.check_rotation_status()
             assert len(alerts) == 1
             assert alerts[0]["severity"] == "CRITICAL"
@@ -81,11 +83,13 @@ class TestSecretsManager:
             assert len(violations) == 1
             assert violations[0]["pattern"] == "API_KEY"
 
+
 @pytest.mark.unit
 class TestSecurityIntegrity:
     """Integrity checks for the security module."""
 
     def test_module_structure(self):
         from backend.api.middleware import security
-        assert hasattr(security, 'SecurityHeadersMiddleware')
-        assert hasattr(security, 'AdversarialShieldMiddleware')
+
+        assert hasattr(security, "SecurityHeadersMiddleware")
+        assert hasattr(security, "AdversarialShieldMiddleware")

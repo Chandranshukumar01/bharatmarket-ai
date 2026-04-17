@@ -125,9 +125,9 @@ python -m pytest tests/unit -v --tb=no | grep -E "passed|failed"
 - [ ] Deep dive scheduled: YES/NO
 
 ### Action Items
-1. 
-2. 
-3. 
+1.
+2.
+3.
 
 ---
 Reviewed by: _________________
@@ -200,7 +200,7 @@ python -m monitoring.reliability_cli record-incident \
 
 ---
 
-**Document:** WEEKLY_REVIEW_RUNBOOK.md  
-**Owner:** QA Engineering Lead  
-**Frequency:** Weekly (Mondays)  
+**Document:** WEEKLY_REVIEW_RUNBOOK.md
+**Owner:** QA Engineering Lead
+**Frequency:** Weekly (Mondays)
 **Last Updated:** 2026-04-07

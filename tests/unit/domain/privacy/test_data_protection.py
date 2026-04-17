@@ -25,19 +25,23 @@ from backend.domain.privacy.data_protection import (
 class TestEncryptionRoundTrip:
     """[D01-D05] Encryption round-trip properties."""
 
-    @pytest.mark.parametrize("original", [
-        "Sensitive data here 123!",
-        "",
-        "日本語テキスト 🎉 العربية",
-    ], ids=["ascii", "empty", "unicode"])
+    @pytest.mark.parametrize(
+        "original",
+        [
+            "Sensitive data here 123!",
+            "",
+            "日本語テキスト 🎉 العربية",
+        ],
+        ids=["ascii", "empty", "unicode"],
+    )
     def test_encrypt_decrypt_roundtrip(self, original):
         """[D01-D04] decrypt(encrypt(x)) == x for all input types."""
         key = Fernet.generate_key()
         encryptor = DataEncryption(key=key)
-        
+
         encrypted = encryptor.encrypt(original)
         decrypted = encryptor.decrypt(encrypted)
-        
+
         assert decrypted == original
         if original:  # Empty string produces empty encryption
             assert encrypted != original  # Should be different
@@ -46,13 +50,13 @@ class TestEncryptionRoundTrip:
         """[D03] Wrong key → decryption failure."""
         key1 = Fernet.generate_key()
         key2 = Fernet.generate_key()
-        
+
         encryptor1 = DataEncryption(key=key1)
         encryptor2 = DataEncryption(key=key2)
-        
+
         original = "Sensitive data"
         encrypted = encryptor1.encrypt(original)
-        
+
         # Decrypting with wrong key should fail
         with pytest.raises(Exception):
             encryptor2.decrypt(encrypted)
@@ -61,14 +65,14 @@ class TestEncryptionRoundTrip:
         """[D01] Same data → different ciphertext (IV uniqueness)."""
         key = Fernet.generate_key()
         encryptor = DataEncryption(key=key)
-        
+
         original = "Same data"
         encrypted1 = encryptor.encrypt(original)
         encrypted2 = encryptor.encrypt(original)
-        
+
         # Should be different (different IV/nonce)
         assert encrypted1 != encrypted2
-        
+
         # But both decrypt to same value
         assert encryptor.decrypt(encrypted1) == original
         assert encryptor.decrypt(encrypted2) == original
@@ -85,10 +89,10 @@ class TestSensitiveFieldDetection:
         """[D05] 'password' field detected as sensitive."""
         key = Fernet.generate_key()
         encryptor = DataEncryption(key=key)
-        
+
         data = {"password": "secret123", "username": "john"}
         encrypted = encryptor.encrypt_dict(data)
-        
+
         # Password should be encrypted
         assert encrypted["password"] != "secret123"
         # Username should not be encrypted
@@ -98,10 +102,10 @@ class TestSensitiveFieldDetection:
         """[D05] 'api_key' field detected as sensitive."""
         key = Fernet.generate_key()
         encryptor = DataEncryption(key=key)
-        
+
         data = {"api_key": "sk-12345", "endpoint": "/api/v1"}
         encrypted = encryptor.encrypt_dict(data)
-        
+
         assert encrypted["api_key"] != "sk-12345"
         assert encrypted["endpoint"] == "/api/v1"
 
@@ -109,24 +113,24 @@ class TestSensitiveFieldDetection:
         """[D05] Variations like 'user_password', 'secret_token' detected."""
         key = Fernet.generate_key()
         encryptor = DataEncryption(key=key)
-        
+
         data = {
             "user_password": "pass123",
             "secret_token": "tok123",
             "credit_card": "1234567890",
             "email_address": "test@example.com",
             "phone_number": "1234567890",
-            "regular_field": "not secret"
+            "regular_field": "not secret",
         }
         encrypted = encryptor.encrypt_dict(data)
-        
+
         # Sensitive fields should be encrypted
         assert encrypted["user_password"] != "pass123"
         assert encrypted["secret_token"] != "tok123"
         assert encrypted["credit_card"] != "1234567890"
         assert encrypted["email_address"] != "test@example.com"
         assert encrypted["phone_number"] != "1234567890"
-        
+
         # Regular field should not be encrypted
         assert encrypted["regular_field"] == "not secret"
 
@@ -151,7 +155,7 @@ class TestPIIMasking:
             ("test@gmail.com", "t**t@gmail.com"),  # Standard email
             ("verylongusername@domain.com", "v****************e@domain.com"),
         ]
-        
+
         for original, expected_pattern in test_cases:
             masked = PIIProtector.mask_email(original)
             # Verify domain is preserved
@@ -191,7 +195,7 @@ class TestPIIMasking:
         """[D09] Masked data cannot be recovered."""
         original_email = "john.doe@example.com"
         masked = PIIProtector.mask_email(original_email)
-        
+
         # Cannot recover original from masked
         assert "john.doe" not in masked
         assert len(masked) < len(original_email) or "*" in masked
@@ -213,18 +217,18 @@ class TestLogSanitization:
             "password": "secret123",
             "api_secret": "sk-abc123",
             "normal_field": "visible data",
-            "count": 42
+            "count": 42,
         }
-        
+
         sanitized = PIIProtector.sanitize_for_logs(data)
-        
+
         # PII should be masked
         assert sanitized["user_email"] != "test@example.com"
         assert sanitized["user_phone"] != "+91-98765-43210"
         assert sanitized["credit_card"] != "1234-5678-9012-3456"
         assert sanitized["password"] == "*" * len("secret123")
         assert sanitized["api_secret"] == "*" * len("sk-abc123")
-        
+
         # Normal fields should remain
         assert sanitized["normal_field"] == "visible data"
         assert sanitized["count"] == 42
@@ -237,9 +241,9 @@ class TestLogSanitization:
             "active": True,  # Bool, unchanged
             "ratio": 3.14,  # Float, unchanged
         }
-        
+
         sanitized = PIIProtector.sanitize_for_logs(data)
-        
+
         assert sanitized["email"] != "test@example.com"  # Masked
         assert sanitized["count"] == 42
         assert sanitized["active"] is True
@@ -257,28 +261,28 @@ class TestSecureHashing:
         """[D11] verify_hash(hash(x), x) == True."""
         data = "sensitive data to hash"
         hashed = SecureHasher.hash_sensitive_data(data)
-        
+
         assert SecureHasher.verify_hash(data, hashed) is True
 
     def test_hash_verification_incorrect(self):
         """[D12] verify_hash(hash(x), y) == False (y != x)."""
         data1 = "original data"
         data2 = "different data"
-        
+
         hashed1 = SecureHasher.hash_sensitive_data(data1)
-        
+
         assert SecureHasher.verify_hash(data2, hashed1) is False
 
     def test_same_data_different_hashes(self):
         """[D12] Same data → different hashes (different salts)."""
         data = "same data"
-        
+
         hash1 = SecureHasher.hash_sensitive_data(data)
         hash2 = SecureHasher.hash_sensitive_data(data)
-        
+
         # Different salts → different hashes
         assert hash1 != hash2
-        
+
         # But both verify
         assert SecureHasher.verify_hash(data, hash1) is True
         assert SecureHasher.verify_hash(data, hash2) is True
@@ -287,13 +291,14 @@ class TestSecureHashing:
         """[D14] Hash format: salt_b64:key_b64."""
         data = "test data"
         hashed = SecureHasher.hash_sensitive_data(data)
-        
+
         # Should contain exactly one colon separator
         parts = hashed.split(":")
         assert len(parts) == 2
-        
+
         # Both parts should be valid base64
         import base64
+
         try:
             base64.urlsafe_b64decode(parts[0])
             base64.urlsafe_b64decode(parts[1])
@@ -304,7 +309,7 @@ class TestSecureHashing:
         """[D13] Malformed hash → False (no exception)."""
         # Malformed hash without colon
         malformed_hash = "notavalidhash"
-        
+
         result = SecureHasher.verify_hash("data", malformed_hash)
         assert result is False
 
@@ -312,7 +317,7 @@ class TestSecureHashing:
         """[D15] Empty data hashing."""
         data = ""
         hashed = SecureHasher.hash_sensitive_data(data)
-        
+
         # Should still work
         assert SecureHasher.verify_hash(data, hashed) is True
         assert SecureHasher.verify_hash("not empty", hashed) is False
@@ -329,14 +334,14 @@ class TestEnvironmentKeyHandling:
         # Save original env
         original_env = os.environ.get("APP_ENV")
         original_key = os.environ.get("ENCRYPTION_KEY")
-        
+
         try:
             os.environ["APP_ENV"] = "development"
             os.environ.pop("ENCRYPTION_KEY", None)
-            
+
             # Should auto-generate key in development
             encryptor = DataEncryption()
-            
+
             # Should be able to encrypt/decrypt
             test_data = "test"
             encrypted = encryptor.encrypt(test_data)

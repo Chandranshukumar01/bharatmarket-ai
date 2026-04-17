@@ -18,7 +18,7 @@ _vector_store_instance: Optional[VectorStore] = None
 
 def get_vector_store() -> VectorStore:
     """Get vector store via explicit singleton.
-    
+
     2026 FIX: Replaced DI container with explicit module-level singleton.
     Benefits:
     - Explicit dependency (no Service Locator anti-pattern)
@@ -33,7 +33,7 @@ def get_vector_store() -> VectorStore:
 
 def reset_vector_store() -> None:
     """Reset vector store singleton for testing.
-    
+
     2026 FIX: Explicit reset for test isolation.
     """
     global _vector_store_instance
@@ -52,6 +52,7 @@ def _create_vector_store() -> VectorStore:
     if store_type == "chroma":
         try:
             from backend.domain.ai.vector_store.chroma_store import ChromaVectorStore
+
             return ChromaVectorStore()
         except Exception as e:
             logger.warning(f"ChromaDB failed: {e}. Falling back to memory.")
@@ -84,7 +85,7 @@ def _create_vector_store() -> VectorStore:
 
 def register_vector_store():
     """Register vector store - NOOP with explicit singleton pattern.
-    
+
     2026 FIX: Kept for backward compatibility but does nothing.
     Singleton is created lazily in get_vector_store().
     """

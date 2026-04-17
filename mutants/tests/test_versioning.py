@@ -8,7 +8,7 @@ from backend.api.versioning import (
     VersionConfig,
     get_api_version,
     check_version_status,
-    VersionedResponse
+    VersionedResponse,
 )
 
 
@@ -21,7 +21,7 @@ class TestAPIVersioning:
         request.headers = {"x-api-version": "2"}
         request.url = Mock()
         request.url.path = "/api/v1/resource"  # URL says v1, header says v2
-        
+
         version = get_api_version(request)
         assert version == APIVersion.V2
 
@@ -31,7 +31,7 @@ class TestAPIVersioning:
         request.headers = {}
         request.url = Mock()
         request.url.path = "/api/v2/campaigns"
-        
+
         version = get_api_version(request)
         assert version == APIVersion.V2
 
@@ -41,7 +41,7 @@ class TestAPIVersioning:
         request.headers = {}
         request.url = Mock()
         request.url.path = "/api/v1/campaigns"
-        
+
         version = get_api_version(request)
         assert version == APIVersion.V1
 
@@ -51,7 +51,7 @@ class TestAPIVersioning:
         request.headers = {}
         request.url = Mock()
         request.url.path = "/health"
-        
+
         version = get_api_version(request)
         assert version == APIVersion.V1
 
@@ -59,7 +59,7 @@ class TestAPIVersioning:
         """Should raise 400 for unsupported version in header."""
         request = Mock(spec=Request)
         request.headers = {"x-api-version": "99"}
-        
+
         with pytest.raises(HTTPException) as exc:
             get_api_version(request)
         assert exc.value.status_code == 400
@@ -72,7 +72,10 @@ class TestAPIVersioning:
     def test_check_version_status_deprecated(self):
         """Deprecated version should return warning details."""
         # Temporarily mock V1 as deprecated for test
-        with patch.dict(VersionConfig.VERSIONS[APIVersion.V1], {"deprecated": True, "sunset_date": "2026-12-31"}):
+        with patch.dict(
+            VersionConfig.VERSIONS[APIVersion.V1],
+            {"deprecated": True, "sunset_date": "2026-12-31"},
+        ):
             status = check_version_status(APIVersion.V1)
             assert status is not None
             assert "deprecated" in status["warning"]
@@ -82,7 +85,7 @@ class TestAPIVersioning:
         """Should wrap data with version info and links."""
         data = {"id": 123}
         wrapped = VersionedResponse.wrap_response(data, APIVersion.V1)
-        
+
         assert wrapped["api_version"] == "1"
         assert wrapped["data"] == data
         assert "_links" in wrapped

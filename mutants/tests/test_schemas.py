@@ -15,7 +15,7 @@ class TestCampaignDraft:
             "sms_text": "Diwali Sale! 50% off",
             "offer": "50% Discount",
             "cta": "Buy Now",
-            "disclaimer": "T&C Apply"
+            "disclaimer": "T&C Apply",
         }
         draft = CampaignDraft(**data)
         assert draft.whatsapp_text == data["whatsapp_text"]
@@ -30,7 +30,7 @@ class TestCampaignDraft:
             "whatsapp_text": "Check out our Diwali sale!",
             "sms_text": "Diwali Sale! 50% off",
             "offer": "50% Discount",
-            "cta": "Buy Now"
+            "cta": "Buy Now",
         }
         draft = CampaignDraft(**data)
         assert draft.disclaimer == ""
@@ -42,11 +42,6 @@ class TestCampaignDraft:
 
     def test_campaign_draft_empty_strings(self):
         """Should allow empty strings if types match (Pydantic default behavior)."""
-        data = {
-            "whatsapp_text": "",
-            "sms_text": "",
-            "offer": "",
-            "cta": ""
-        }
+        data = {"whatsapp_text": "", "sms_text": "", "offer": "", "cta": ""}
         draft = CampaignDraft(**data)
         assert draft.whatsapp_text == ""

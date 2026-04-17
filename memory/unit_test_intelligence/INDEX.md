@@ -1,7 +1,7 @@
 # UNIT TEST INTELLIGENCE SYSTEM — MASTER INDEX
-**Schema Version:** 2.0  
-**Last Updated:** 2025-01-27  
-**Status:** INFRASTRUCTURE COMPLETE — ANALYSIS PENDING  
+**Schema Version:** 2.0
+**Last Updated:** 2025-01-27
+**Status:** INFRASTRUCTURE COMPLETE — ANALYSIS PENDING
 
 ---
 
@@ -306,12 +306,12 @@ Every folder under `modules/` contains exactly these 6 files:
 
 ## HOW TO RUN ANALYSIS (AI AGENT WORKFLOW)
 
-**Step 1:** Open `MASTER_PROMPT.md` — copy the full prompt  
-**Step 2:** Feed it + ONE test file at a time to your AI agent  
-**Step 3:** Agent outputs 6 JSON blobs  
-**Step 4:** Paste each blob into the corresponding file in `modules/<path>/`  
-**Step 5:** Change `"status": "PENDING_ANALYSIS"` → `"status": "COMPLETE"`  
-**Step 6:** Cross-file duplicate detection: compare DUPLICATE_INDEX.json across files in same module  
+**Step 1:** Open `MASTER_PROMPT.md` — copy the full prompt
+**Step 2:** Feed it + ONE test file at a time to your AI agent
+**Step 3:** Agent outputs 6 JSON blobs
+**Step 4:** Paste each blob into the corresponding file in `modules/<path>/`
+**Step 5:** Change `"status": "PENDING_ANALYSIS"` → `"status": "COMPLETE"`
+**Step 6:** Cross-file duplicate detection: compare DUPLICATE_INDEX.json across files in same module
 
 **NEVER:**
 - Feed multiple test files in one run

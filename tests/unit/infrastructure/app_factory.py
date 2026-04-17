@@ -8,9 +8,8 @@ Provides isolated FastAPI app instances with:
 
 import os
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator, Optional
+from typing import AsyncGenerator
 
-import httpx
 import pytest_asyncio
 from fastapi import FastAPI
 
@@ -29,14 +28,14 @@ async def _test_lifespan(app: FastAPI) -> AsyncGenerator:
     except ImportError:
         from backend.db.session_app_scoped import create_engine_from_settings
         from backend.core.config.settings import get_settings
-    
+
     settings = get_settings()
     app.state.engine = create_engine_from_settings(settings)
-    
+
     yield
-    
+
     # Cleanup
-    if hasattr(app.state, 'engine') and app.state.engine:
+    if hasattr(app.state, "engine") and app.state.engine:
         await app.state.engine.dispose()
 
 
@@ -46,12 +45,12 @@ def create_test_app(
     mock_llm: bool = True,
 ) -> FastAPI:
     """Create FastAPI app configured for testing.
-    
+
     Args:
         db_session: Optional DB session to wire into dependencies
         override_auth: If True, bypass Clerk auth middleware
         mock_llm: If True, use fake LLM responses
-        
+
     Returns:
         Configured FastAPI application
     """
@@ -60,21 +59,21 @@ def create_test_app(
         from apps.backend.api.main import app
     except ImportError:
         from backend.api.main import app
-    
+
     # Store original lifespan
     original_lifespan = app.router.lifespan_context
-    
+
     # Override lifespan for tests (lighter weight)
     app.router.lifespan_context = _test_lifespan
-    
+
     # Override auth if requested
     if override_auth:
         _setup_auth_override(app)
-    
+
     # Override DB if session provided
     if db_session is not None:
         _setup_db_override(app, db_session)
-    
+
     return app
 
 
@@ -83,8 +82,8 @@ def _setup_auth_override(app: FastAPI) -> None:
     try:
         from apps.backend.api.clerk_auth import ClerkAuthMiddleware
     except ImportError:
-        from backend.api.clerk_auth import ClerkAuthMiddleware
-    
+        pass
+
     # The existing ClerkAuthMiddleware already checks for TEST_MODE + x-test-token
     # We just need to ensure the middleware allows test tokens through
     # This happens automatically when TEST_MODE=true and x-test-token header matches
@@ -97,27 +96,28 @@ def _setup_db_override(app: FastAPI, session) -> None:
         from apps.backend.db.session_app_scoped import get_db_session
     except ImportError:
         from backend.db.session_app_scoped import get_db_session
-    
+
     async def _override_get_db():
         yield session
-    
+
     app.dependency_overrides[get_db_session] = _override_get_db
 
 
 @pytest_asyncio.fixture
 async def app_factory(db_session=None):
     """Factory fixture for creating configured test apps.
-    
+
     Usage:
         async def test_something(app_factory):
             app = app_factory(db_session=db_session)
             client = httpx.AsyncClient(transport=httpx.ASGITransport(app))
             ...
     """
+
     def _make(**kwargs):
         # Merge provided db_session with kwargs
-        if db_session is not None and 'db_session' not in kwargs:
-            kwargs['db_session'] = db_session
+        if db_session is not None and "db_session" not in kwargs:
+            kwargs["db_session"] = db_session
         return create_test_app(**kwargs)
-    
+
     return _make

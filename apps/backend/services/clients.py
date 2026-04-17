@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import asyncio
 from typing import Optional
 
 from config.settings import get_settings
@@ -32,6 +31,7 @@ logger = logging.getLogger(__name__)
 # 2026: Re-export functions that delegate to infrastructure layer
 # These maintain backward compatibility while breaking DI God Object pattern
 
+
 def get_postgres_pool():
     """Get PostgreSQL connection pool (delegates to infrastructure)."""
     return _get_postgres_infra()
@@ -53,6 +53,7 @@ def get_async_neo4j_driver():
 
 
 # Cleanup functions
+
 
 def close_redis_client() -> None:
     """Close Redis client."""
@@ -78,27 +79,28 @@ def close_chroma_client() -> None:
 async def close_all_clients() -> None:
     """Close all external service clients."""
     logger.info("Closing all external service clients...")
-    
+
     # Close async clients first
     try:
         await close_async_neo4j_driver()
     except Exception as e:
         logger.error(f"Error closing async Neo4j driver: {e}")
-    
+
     try:
         await _close_postgres_infra()
     except Exception as e:
         logger.error(f"Error closing PostgreSQL pool: {e}")
-    
+
     # Close sync clients
     close_neo4j_driver()
     close_redis_client()
     close_chroma_client()
-    
+
     logger.info("All external service clients closed")
 
 
 # Legacy compatibility functions
+
 
 async def clear_redis_cache_global():
     """Clear all Redis cache across the entire application."""
@@ -107,6 +109,7 @@ async def clear_redis_cache_global():
         try:
             if hasattr(client, "flushdb"):
                 import asyncio
+
                 if asyncio.iscoroutinefunction(client.flushdb):
                     await client.flushdb()
                 else:
@@ -134,6 +137,7 @@ def _make_cache_clear(key: str):
             Neo4jDriverFactory.reset()
         elif key in ("chroma_client_default",):
             pass  # No-op for Chroma
+
     return _clear
 
 
@@ -144,17 +148,18 @@ get_neo4j_driver.cache_clear = _make_cache_clear("neo4j_driver")
 # 2026: Deprecation warnings for old patterns
 import warnings
 
+
 def get_container_client(service_name: str):
     """
     DEPRECATED: Use explicit dependency injection instead.
-    
+
     Old pattern: get_container().get("redis_client")
     New pattern: Inject client via constructor
     """
     warnings.warn(
         "get_container_client is deprecated. Use explicit dependency injection.",
         DeprecationWarning,
-        stacklevel=2
+        stacklevel=2,
     )
     if service_name == "redis_client":
         return get_redis_client()
@@ -172,10 +177,10 @@ def get_chroma_client(persist_directory: Optional[str] = None):
         import chromadb
     except ImportError:
         return None
-    
+
     if not settings.chroma_persist_directory:
         return None
-    
+
     try:
         return chromadb.PersistentClient(
             path=persist_directory or settings.chroma_persist_directory

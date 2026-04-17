@@ -10,15 +10,15 @@ from typing import Callable, Awaitable
 class BodyBufferMiddleware:
     """
     Pure ASGI middleware that buffers the request body and stores it in scope.
-    
+
     CRITICAL: This must be the FIRST middleware in the stack that touches the body.
     All downstream middlewares must access body via:
         - scope["body"] (bytes, synchronous)
         - await request.body() (if using BaseHTTPMiddleware)
-    
+
     2026 Best Practice: Prevents "Unexpected message received: http.request" errors
     caused by multiple middlewares competing to consume the receive() channel.
-    
+
     ASGI Contract: The receive() channel is stateful and consumable only once.
     This middleware provides a replayable cached_receive for downstream consumers.
     """

@@ -1,6 +1,6 @@
 # 02 - BACKEND DEPENDENCIES & IMPORT CHAINS
 
-**Purpose**: Map every import relationship to avoid breaking changes during reorganization  
+**Purpose**: Map every import relationship to avoid breaking changes during reorganization
 **Snapshot Date**: April 3, 2026
 
 ---

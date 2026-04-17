@@ -28,7 +28,7 @@ class PricingEngine:
         self, segment_name: str, business_id: UUID
     ) -> Dict[str, Any]:
         """Get recommended offer based on segment behavior and A/B testing.
-        
+
         2026 FIX: All paths now properly managed within transaction boundaries.
         No early returns that bypass transaction commit.
 
@@ -41,7 +41,7 @@ class PricingEngine:
         async with get_async_session() as session:
             if session is None:
                 return self._get_fallback_offer()
-            
+
             try:
                 result = await self._determine_offer(session, segment_name, business_id)
                 await session.commit()
@@ -50,7 +50,7 @@ class PricingEngine:
                 await session.rollback()
                 logger.error(f"Offer determination failed: {e}")
                 return self._get_fallback_offer()
-    
+
     async def _determine_offer(
         self, session, segment_name: str, business_id: UUID
     ) -> Dict[str, Any]:

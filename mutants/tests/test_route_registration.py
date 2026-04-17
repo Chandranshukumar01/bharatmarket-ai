@@ -1,5 +1,5 @@
 import pytest
-import os
+
 
 @pytest.mark.asyncio
 async def test_campaign_generate_route_with_auth(async_client):
@@ -11,7 +11,7 @@ async def test_campaign_generate_route_with_auth(async_client):
             "business_type": "jewelry",
             "festival": "diwali",
             "budget": 50000,
-            "languages": ["hindi"]
+            "languages": ["hindi"],
         },
     )
     print(f"Status: {response.status_code}")

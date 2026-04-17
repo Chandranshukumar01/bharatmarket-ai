@@ -1,8 +1,8 @@
 # 02 — DIRECTORY MAP (Source of Truth)
 
-> **Version**: 1.0.0  
-> **Last Updated**: 2026-04-16  
-> **Status**: 🔒 LOCKED — Any new file/folder MUST be approved  
+> **Version**: 1.0.0
+> **Last Updated**: 2026-04-16
+> **Status**: 🔒 LOCKED — Any new file/folder MUST be approved
 
 ---
 

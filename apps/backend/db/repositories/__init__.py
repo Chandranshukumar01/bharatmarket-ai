@@ -7,7 +7,7 @@ from typing import TypeVar, Generic, Optional, List, Type, AsyncIterator
 from contextlib import asynccontextmanager
 from sqlalchemy.ext.asyncio import AsyncSession
 
-T = TypeVar('T')
+T = TypeVar("T")
 
 
 class BaseRepository(Generic[T]):

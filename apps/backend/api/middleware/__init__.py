@@ -10,10 +10,8 @@ from backend.api.middleware.cache_control import (
     RateLimitMiddleware,
     CloudflareCacheControlMiddleware,
     SecurityHeadersMiddleware,
-    _client_identifier_asgi,
 )
 from backend.api.middleware.security import (
-    SecurityHeadersMiddleware as SecurityHeadersBaseHTTPMiddleware,
     AdversarialShieldMiddleware,
     SemanticFirewallMiddleware,
 )

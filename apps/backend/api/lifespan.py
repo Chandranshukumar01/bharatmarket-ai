@@ -19,14 +19,14 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def app_lifespan(app: FastAPI):
     """Phase 3 Lifespan - root resource owner.
-    
+
     All resources are:
     - Created on startup
     - Stored in app.state
     - Guaranteed cleanup on shutdown
     """
     logger.info("Application starting up...")
-    
+
     # STARTUP: Create lifespan-managed resources
     limits = httpx.Limits(max_connections=100, max_keepalive_connections=20)
     app.state.http_client = httpx.AsyncClient(
@@ -34,19 +34,19 @@ async def app_lifespan(app: FastAPI):
         timeout=httpx.Timeout(10.0, connect=5.0),
     )
     logger.info("HTTP client initialized")
-    
+
     app.state.supervisor = Supervisor()
     logger.info("Supervisor initialized")
-    
+
     yield  # Application runs here
-    
+
     # SHUTDOWN: Guaranteed cleanup (reverse order)
     logger.info("Application shutting down...")
-    
+
     # Shutdown Supervisor (cancels all background tasks)
     await app.state.supervisor.shutdown(timeout=5.0)
     logger.info("Supervisor shutdown complete")
-    
+
     # Close HTTP client
     await app.state.http_client.aclose()
     logger.info("HTTP client closed")

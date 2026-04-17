@@ -8,7 +8,6 @@ Failure modes:
 """
 
 import pytest
-from unittest.mock import patch, MagicMock
 
 
 @pytest.mark.unit
@@ -19,10 +18,10 @@ class TestInputValidationCritical:
     def test_validate_city_normalizes_case(self):
         """P0: Should normalize city name to lowercase."""
         from backend.core import validate_city
-        
+
         result = validate_city("JaIpUr")
         assert result == "jaipur"
-        
+
         result = validate_city("DELHI")
         assert result == "delhi"
 
@@ -30,7 +29,7 @@ class TestInputValidationCritical:
     def test_validate_city_rejects_invalid(self):
         """P0: Should raise ValueError for invalid city."""
         from backend.core import validate_city
-        
+
         with pytest.raises(ValueError):
             validate_city("invalid_city_xyz")
 
@@ -38,7 +37,7 @@ class TestInputValidationCritical:
     def test_validate_city_rejects_empty(self):
         """P0: Should raise error for empty city."""
         from backend.core import validate_city
-        
+
         with pytest.raises((ValueError, TypeError)):
             validate_city("")
 
@@ -46,7 +45,7 @@ class TestInputValidationCritical:
     def test_validate_festival_normalizes_case(self):
         """P0: Should normalize festival name."""
         from backend.core import validate_festival
-        
+
         result = validate_festival("DiWaLi")
         assert result == "diwali"
 
@@ -54,7 +53,7 @@ class TestInputValidationCritical:
     def test_validate_festival_rejects_invalid(self):
         """P0: Should raise error for invalid festival."""
         from backend.core import validate_festival
-        
+
         with pytest.raises(ValueError):
             validate_festival("not_a_festival")
 
@@ -62,7 +61,7 @@ class TestInputValidationCritical:
     def test_validate_business_type_normalizes(self):
         """P0: Should normalize business type."""
         from backend.core import validate_business_type
-        
+
         result = validate_business_type("JeWeLrY")
         assert result == "jewelry"
 
@@ -70,7 +69,7 @@ class TestInputValidationCritical:
     def test_validate_business_type_rejects_invalid(self):
         """P0: Should raise error for invalid business type."""
         from backend.core import validate_business_type
-        
+
         with pytest.raises(ValueError):
             validate_business_type("not_a_business")
 
@@ -82,11 +81,11 @@ class TestLanguageValidationCritical:
     @pytest.mark.unit
     def test_validate_languages_returns_list(self):
         """P0: Should return list of valid languages.
-        
+
         NOTE: Function expects list input, not string.
         """
         from backend.core import validate_languages
-        
+
         result = validate_languages(["hindi"])
         assert isinstance(result, list)
         assert "hindi" in result
@@ -95,7 +94,7 @@ class TestLanguageValidationCritical:
     def test_validate_languages_handles_multiple(self):
         """P0: Should handle multiple languages."""
         from backend.core import validate_languages
-        
+
         result = validate_languages(["hindi", "english"])
         assert "hindi" in result
         assert "english" in result
@@ -104,18 +103,18 @@ class TestLanguageValidationCritical:
     def test_validate_languages_rejects_invalid(self):
         """P0: Should reject unsupported language."""
         from backend.core import validate_languages
-        
+
         with pytest.raises(ValueError):
             validate_languages(["klingon"])
 
     @pytest.mark.unit
     def test_validate_channels_returns_list(self):
         """P0: Should return list of valid channels.
-        
+
         NOTE: Function expects list input.
         """
         from backend.core import validate_channels
-        
+
         result = validate_channels(["whatsapp"])
         assert isinstance(result, list)
         assert "whatsapp" in result
@@ -124,7 +123,7 @@ class TestLanguageValidationCritical:
     def test_validate_channels_rejects_invalid(self):
         """P0: Should reject unsupported channel."""
         from backend.core import validate_channels
-        
+
         with pytest.raises(ValueError):
             validate_channels(["telepathy"])
 
@@ -137,7 +136,7 @@ class TestInputSanitizerCritical:
     def test_input_sanitizer_creates_instance(self):
         """P0: Should create sanitizer instance."""
         from backend.domain.common.input_validation import InputSanitizer
-        
+
         sanitizer = InputSanitizer()
         assert sanitizer is not None
         assert sanitizer.MAX_INPUT_LENGTH == 10000
@@ -146,16 +145,16 @@ class TestInputSanitizerCritical:
     def test_sanitizer_validates_campaign_input(self):
         """P0: Should validate campaign generation input."""
         from backend.domain.common.input_validation import CampaignGenerationInput
-        
+
         # Valid input
         data = {
             "city": "jaipur",
             "festival": "diwali",
             "business_type": "jewelry",
             "budget": 50000,
-            "language": "hindi"
+            "language": "hindi",
         }
-        
+
         result = CampaignGenerationInput(**data)
         assert result.city == "jaipur"
         assert result.budget == 50000
@@ -165,14 +164,14 @@ class TestInputSanitizerCritical:
         """P0: Should reject negative budget."""
         from backend.domain.common.input_validation import CampaignGenerationInput
         from pydantic import ValidationError
-        
+
         with pytest.raises((ValidationError, ValueError)):
             CampaignGenerationInput(
                 city="jaipur",
                 festival="diwali",
                 business_type="jewelry",
                 budget=-1000,  # Invalid
-                language="hindi"
+                language="hindi",
             )
 
     @pytest.mark.unit
@@ -180,34 +179,34 @@ class TestInputSanitizerCritical:
         """P0: Should reject excessive budget."""
         from backend.domain.common.input_validation import CampaignGenerationInput
         from pydantic import ValidationError
-        
+
         with pytest.raises((ValidationError, ValueError)):
             CampaignGenerationInput(
                 city="jaipur",
                 festival="diwali",
                 business_type="jewelry",
                 budget=100_000_000_000,  # Excessive
-                language="hindi"
+                language="hindi",
             )
 
     @pytest.mark.unit
     def test_sanitizer_handles_unicode(self):
         """P1: Should handle Unicode input (Hindi) - NOTE: Validation rejects non-ASCII.
-        
+
         This test reveals a limitation: festival names with Unicode are rejected.
         TODO: Fix validation to support Unicode festival names.
         """
         from backend.domain.common.input_validation import CampaignGenerationInput
         from pydantic import ValidationError
-        
+
         data = {
             "city": "jaipur",
             "festival": "दीवाली",  # Hindi - currently rejected
             "business_type": "jewelry",
             "budget": 50000,
-            "language": "hindi"
+            "language": "hindi",
         }
-        
+
         # Currently raises ValidationError - update when Unicode support added
         with pytest.raises(ValidationError):
             CampaignGenerationInput(**data)
@@ -216,15 +215,15 @@ class TestInputSanitizerCritical:
     def test_sanitizer_strips_whitespace(self):
         """P1: Should strip whitespace from inputs."""
         from backend.domain.common.input_validation import CampaignGenerationInput
-        
+
         data = {
             "city": "  jaipur  ",
             "festival": "diwali",
             "business_type": "jewelry",
             "budget": 50000,
-            "language": "hindi"
+            "language": "hindi",
         }
-        
+
         result = CampaignGenerationInput(**data)
         assert result.city == "jaipur"
 
@@ -237,17 +236,17 @@ class TestValidationErrorCritical:
     def test_validation_error_raised(self):
         """P0: Should raise ValidationError with message."""
         from backend.domain.common.input_validation import ValidationError
-        
+
         with pytest.raises(ValidationError) as exc_info:
             raise ValidationError("Invalid input")
-        
+
         assert "Invalid input" in str(exc_info.value)
 
     @pytest.mark.unit
     def test_validation_error_inheritance(self):
         """P1: Should inherit from Exception."""
         from backend.domain.common.input_validation import ValidationError
-        
+
         assert issubclass(ValidationError, Exception)
 
 
@@ -259,7 +258,7 @@ class TestBoundaryConditionsCritical:
     def test_empty_string_handling(self):
         """P0: Should handle empty strings appropriately."""
         from backend.core import validate_city
-        
+
         with pytest.raises((ValueError, TypeError)):
             validate_city("")
 
@@ -267,7 +266,7 @@ class TestBoundaryConditionsCritical:
     def test_none_handling(self):
         """P0: Should handle None values appropriately."""
         from backend.core import validate_city
-        
+
         with pytest.raises((ValueError, TypeError)):
             validate_city(None)
 
@@ -275,7 +274,7 @@ class TestBoundaryConditionsCritical:
     def test_whitespace_handling(self):
         """P1: Should handle whitespace appropriately."""
         from backend.core import validate_city
-        
+
         # Should strip whitespace and validate
         result = validate_city("  jaipur  ")
         assert result == "jaipur"

@@ -16,7 +16,7 @@ from typing import AsyncGenerator, Optional
 # import google.genai as genai  # Moved to lazy import in _get_genai()
 from opentelemetry import trace
 
-from backend.core.cache.ai import cache_ai_call, ai_cache_manager
+from backend.core.cache.ai import cache_ai_call
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +41,7 @@ class GeminiService:
         if self._genai is None:
             try:
                 from google import genai
+
                 if self.api_key:
                     self._genai = genai.Client(api_key=self.api_key)
                 else:
@@ -57,11 +58,7 @@ class GeminiService:
 
     @cache_ai_call(prefix="gemini", l2_ttl=3600, l3_ttl=21600)
     async def generate_content(
-        self,
-        prompt: str,
-        temperature: float = 0.4,
-        max_tokens: int = 2048,
-        **kwargs
+        self, prompt: str, temperature: float = 0.4, max_tokens: int = 2048, **kwargs
     ) -> dict:
         """Generate content from a prompt with caching.
 
@@ -83,11 +80,7 @@ class GeminiService:
         if client is False:
             raise RuntimeError("Gemini AI service not available (google-genai missing)")
 
-        config = {
-            "temperature": temperature,
-            "max_output_tokens": max_tokens,
-            **kwargs
-        }
+        config = {"temperature": temperature, "max_output_tokens": max_tokens, **kwargs}
 
         # Retry with exponential backoff
         max_retries = 3
@@ -95,31 +88,37 @@ class GeminiService:
             try:
                 # Initialize OTel trace inside retry loop
                 span_name = "gen_ai.generate"
-                with trace.get_tracer("bharatmarket.genai").start_as_current_span(span_name) as span:
-                    span.set_attributes({
-                        "gen_ai.system": "google",
-                        "gen_ai.request.model": self.model_name
-                    })
-                    
+                with trace.get_tracer("bharatmarket.genai").start_as_current_span(
+                    span_name
+                ) as span:
+                    span.set_attributes(
+                        {
+                            "gen_ai.system": "google",
+                            "gen_ai.request.model": self.model_name,
+                        }
+                    )
+
                     # 2026: Use client.models.generate_content
                     response = await asyncio.to_thread(
                         client.models.generate_content,
                         model=self.model_name,
                         contents=prompt,
-                        config=config
+                        config=config,
                     )
-    
+
                     if response.text:
                         metadata = {
-                            "ai_generated": True, 
-                            "model": self.model_name, 
-                            "labeled_per": "IN-IT-Rules-2026"
+                            "ai_generated": True,
+                            "model": self.model_name,
+                            "labeled_per": "IN-IT-Rules-2026",
                         }
-                        
+
                         # Add token usage to OTel span (estimated)
                         output_tokens = len(response.text.split()) * 1.3
-                        span.set_attribute("gen_ai.usage.output_tokens", int(output_tokens))
-                        
+                        span.set_attribute(
+                            "gen_ai.usage.output_tokens", int(output_tokens)
+                        )
+
                         return {"text": response.text, "metadata": metadata}
                     else:
                         logger.warning("Gemini returned empty response")
@@ -128,20 +127,18 @@ class GeminiService:
             except Exception as e:
                 logger.warning(f"Gemini generation attempt {attempt + 1} failed: {e}")
                 if attempt < max_retries - 1:
-                    wait_time = 2 ** attempt  # 1, 2, 4 seconds
+                    wait_time = 2**attempt  # 1, 2, 4 seconds
                     await asyncio.sleep(wait_time)
                 else:
-                    logger.error(f"Gemini generation failed after {max_retries} attempts: {e}")
+                    logger.error(
+                        f"Gemini generation failed after {max_retries} attempts: {e}"
+                    )
                     raise RuntimeError(f"Failed to generate content: {e}") from e
 
         return {"text": "", "metadata": {}}  # Should never reach here
 
     async def stream_content(
-        self,
-        prompt: str,
-        temperature: float = 0.4,
-        max_tokens: int = 2048,
-        **kwargs
+        self, prompt: str, temperature: float = 0.4, max_tokens: int = 2048, **kwargs
     ) -> AsyncGenerator[str, None]:
         """Stream content generation from a prompt.
 
@@ -156,7 +153,7 @@ class GeminiService:
         """
         client = self._get_genai()
         if client is False:
-             raise RuntimeError("Gemini AI service not available")
+            raise RuntimeError("Gemini AI service not available")
 
         try:
             # 2026: Use client.models.generate_content with stream=True
@@ -167,17 +164,17 @@ class GeminiService:
                 config={
                     "temperature": temperature,
                     "max_output_tokens": max_tokens,
-                    **kwargs
-                }
+                    **kwargs,
+                },
             )
 
             # In google.genai SDK, generate_content returns an iterable/generator if stream=True
             # Wait, the SDK usage for streaming is actually:
             # for chunk in client.models.generate_content_stream(model=..., contents=...):
-            
+
             # Actually, I'll use generate_content_stream for clarity
             # Note: client.models.generate_content_stream is the preferred 2026 method
-            
+
             def _stream_gen():
                 return client.models.generate_content_stream(
                     model=self.model_name,
@@ -185,8 +182,8 @@ class GeminiService:
                     config={
                         "temperature": temperature,
                         "max_output_tokens": max_tokens,
-                        **kwargs
-                    }
+                        **kwargs,
+                    },
                 )
 
             for chunk in _stream_gen():
@@ -198,11 +195,7 @@ class GeminiService:
             raise RuntimeError(f"Streaming failed: {e}") from e
 
     async def generate_structured(
-        self,
-        prompt: str,
-        output_schema: dict,
-        temperature: float = 0.4,
-        **kwargs
+        self, prompt: str, output_schema: dict, temperature: float = 0.4, **kwargs
     ) -> dict:
         """Generate structured JSON output.
 
@@ -225,9 +218,7 @@ Please respond with valid JSON matching this schema:
 Return ONLY the JSON object, no markdown formatting, no explanation."""
 
         response = await self.generate_content(
-            structured_prompt,
-            temperature=temperature,
-            **kwargs
+            structured_prompt, temperature=temperature, **kwargs
         )
         response_text = response.get("text", "")
 

@@ -2,21 +2,20 @@
 
 import json
 import logging
-from typing import Any, Optional, Callable
+from typing import Any, Optional
 
 import redis.asyncio as redis
 from config.settings import get_settings
-from fastapi import Depends
 
 logger = logging.getLogger(__name__)
 
 
 class CacheService:
     """Production-grade Redis cache with TTL and serialization."""
-    
+
     def __init__(self, redis_client: redis.Redis):
         self.redis = redis_client
-    
+
     async def get(self, key: str) -> Optional[Any]:
         """Get value from cache with JSON deserialization."""
         try:
@@ -27,7 +26,7 @@ class CacheService:
         except Exception as e:
             logger.warning(f"Cache get error: {e}")
             return None
-    
+
     async def set(self, key: str, value: Any, ttl: int = 300) -> bool:
         """Store value in cache with JSON serialization."""
         try:
@@ -37,7 +36,7 @@ class CacheService:
         except Exception as e:
             logger.warning(f"Cache set error: {e}")
             return False
-    
+
     async def delete(self, key: str) -> bool:
         """Delete key from cache."""
         try:
@@ -46,7 +45,7 @@ class CacheService:
         except Exception as e:
             logger.warning(f"Cache delete error: {e}")
             return False
-    
+
     async def delete_pattern(self, pattern: str) -> int:
         """Delete keys by pattern."""
         try:

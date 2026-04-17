@@ -9,7 +9,9 @@ from backend.api.main import app
 @pytest_asyncio.fixture
 async def client():
     """Async test client fixture."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         yield ac
 
 
@@ -31,11 +33,8 @@ async def test_email_endpoints_exist(client):
 @pytest.mark.asyncio
 async def test_pdf_export_endpoint(client):
     """Test PDF export endpoint."""
-    payload = {
-        "campaign_id": "test-123",
-        "format": "pdf"
-    }
-    
+    payload = {"campaign_id": "test-123", "format": "pdf"}
+
     response = await client.post("/api/v1/pdf/export", json=payload)
     # May return 200, 404, or 422 depending on implementation
     assert response.status_code in [200, 404, 422]
@@ -44,11 +43,7 @@ async def test_pdf_export_endpoint(client):
 @pytest.mark.asyncio
 async def test_forecasting_endpoint(client):
     """Test forecasting endpoint."""
-    payload = {
-        "city": "delhi",
-        "business_type": "retail",
-        "forecast_days": 30
-    }
-    
+    payload = {"city": "delhi", "business_type": "retail", "forecast_days": 30}
+
     response = await client.post("/api/v1/forecasting/calibrated", json=payload)
     assert response.status_code in [200, 404, 422]

@@ -48,29 +48,29 @@ if (API_KEY) {
 // Test scenarios
 export function healthCheck() {
   const response = http.get(`${BASE_URL}/health/ready`, { headers });
-  
+
   const success = check(response, {
     'health check status is 200': (r) => r.status === 200,
     'health check response time < 100ms': (r) => r.timings.duration < 100,
   });
-  
+
   errorRate.add(!success);
   latencyTrend.add(response.timings.duration);
-  
+
   sleep(1);
 }
 
 export function debugEcho() {
   const response = http.get(`${BASE_URL}/debug/echo`, { headers });
-  
+
   const success = check(response, {
     'echo status is 200': (r) => r.status === 200,
     'echo response time < 50ms': (r) => r.timings.duration < 50,
   });
-  
+
   errorRate.add(!success);
   latencyTrend.add(response.timings.duration);
-  
+
   sleep(1);
 }
 
@@ -82,21 +82,21 @@ export function campaignGeneration() {
     budget: 25000,
     languages: ['hindi'],
   });
-  
+
   const response = http.post(
     `${BASE_URL}/api/v1/campaigns/generate`,
     payload,
     { headers }
   );
-  
+
   const success = check(response, {
     'campaign generation status is 200': (r) => r.status === 200,
     'campaign generation time < 5000ms': (r) => r.timings.duration < 5000,
   });
-  
+
   errorRate.add(!success);
   latencyTrend.add(response.timings.duration);
-  
+
   sleep(5); // Longer sleep for slow endpoint
 }
 
@@ -105,15 +105,15 @@ export function analyticsOverview() {
     `${BASE_URL}/api/v1/analytics/metrics/overview`,
     { headers }
   );
-  
+
   const success = check(response, {
     'analytics status is 200': (r) => r.status === 200,
     'analytics time < 200ms': (r) => r.timings.duration < 200,
   });
-  
+
   errorRate.add(!success);
   latencyTrend.add(response.timings.duration);
-  
+
   sleep(1);
 }
 
@@ -121,7 +121,7 @@ export function analyticsOverview() {
 export default function() {
   // Weighted mix of requests
   const rand = Math.random();
-  
+
   if (rand < 0.5) {
     // 50% health checks
     healthCheck();
@@ -141,13 +141,13 @@ export default function() {
 export function setup() {
   console.log(`Starting load test against: ${BASE_URL}`);
   console.log(`Target: 10,000 RPS`);
-  
+
   // Verify health before starting
   const response = http.get(`${BASE_URL}/health/ready`);
   if (response.status !== 200) {
     throw new Error('API health check failed before test start');
   }
-  
+
   return { startTime: Date.now() };
 }
 

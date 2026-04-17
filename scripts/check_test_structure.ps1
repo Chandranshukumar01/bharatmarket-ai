@@ -4,7 +4,7 @@
 $rootTests = Get-ChildItem -Path . -Filter "test_*.py" -File 2>$null
 $forbiddenPatterns = @(
     "test_*_coverage.py",
-    "test_*_extended.py", 
+    "test_*_extended.py",
     "test_*_boundary.py"
 )
 

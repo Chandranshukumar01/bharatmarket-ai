@@ -66,7 +66,9 @@ class OrderService:
 
             await self.db.refresh(order)
 
-            logger.info(f"Order {order.id} recorded for customer {customer_id}: ₹{amount}")
+            logger.info(
+                f"Order {order.id} recorded for customer {customer_id}: ₹{amount}"
+            )
 
             # Trigger RFM recalculation in background
             def create_rfm_task():
@@ -74,12 +76,13 @@ class OrderService:
                     async with get_async_session() as session:
                         service = SegmentationService(session)
                         await service.recalculate_customer_rfm(customer_id)
+
                 return _task()
 
             await task_manager.submit(
                 name=f"rfm_update_{customer_id}",
                 coro_factory=create_rfm_task,
-                priority=TaskPriority.MEDIUM
+                priority=TaskPriority.MEDIUM,
             )
 
             return order

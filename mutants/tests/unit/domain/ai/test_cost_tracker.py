@@ -5,12 +5,13 @@ Pricing verified for 2026 rates.
 """
 
 import pytest
-from datetime import datetime
-from backend.domain.ai.cost_tracker import LLMCostTracker, LLMUsage
+from backend.domain.ai.cost_tracker import LLMCostTracker
+
 
 @pytest.fixture
 def tracker():
     return LLMCostTracker()
+
 
 @pytest.mark.unit
 class TestLLMCostTracker:
@@ -42,9 +43,11 @@ class TestLLMCostTracker:
         """Test that 2x surcharge is applied above 200k tokens."""
         # Exactly 200k (boundary - no surcharge)
         cost_200k = tracker.calculate_cost("gemini-2.5-flash", 100_000, 100_000)
-        base_expected = (100_000 * 0.3 / 1_000_000) + (100_000 * 2.5 / 1_000_000) # 0.03 + 0.25 = 0.28
+        base_expected = (100_000 * 0.3 / 1_000_000) + (
+            100_000 * 2.5 / 1_000_000
+        )  # 0.03 + 0.25 = 0.28
         assert cost_200k == pytest.approx(base_expected, rel=1e-6)
-        
+
         # 200,001 tokens (above threshold - surcharge applies)
         cost_200k_plus = tracker.calculate_cost("gemini-2.5-flash", 100_001, 100_000)
         base_up = (100_001 * 0.3 / 1_000_000) + (100_000 * 2.5 / 1_000_000)
@@ -74,7 +77,7 @@ class TestLLMCostTracker:
         """Test cost summary aggregation."""
         tracker.record_usage("gemini-1.5-flash", 1000, 1000, user_id="u1")
         tracker.record_usage("gemini-2.5-flash", 2000, 2000, user_id="u1")
-        
+
         summary = tracker.get_cost_summary()
         assert summary["total_calls"] == 2
         assert len(summary["by_model"]) == 2
@@ -85,18 +88,18 @@ class TestLLMCostTracker:
         tracker.record_cache_hit()
         tracker.record_cache_hit()
         tracker.record_cache_miss()
-        
+
         rate = tracker._get_cache_hit_rate()
         assert rate == pytest.approx(0.6667, abs=1e-4)
 
     def test_roi_and_ceai(self, tracker):
         """Test 2026 KPI calculations."""
         # Use 50k tokens to avoid surcharge
-        cost = tracker.record_usage("gemini-2.5-flash", 50_000, 50_000) # $0.14
-        
+        cost = tracker.record_usage("gemini-2.5-flash", 50_000, 50_000)  # $0.14
+
         ceai = tracker.calculate_ceai()
         assert ceai == pytest.approx(cost, rel=1e-6)
-        
+
         roi = tracker.calculate_roi_per_token(total_revenue=1.0)
         # Revenue 1.0, Cost 0.14, Profit 0.86
         # Tokens 100k. ROI per 1k = 0.86 / 100 = 0.0086

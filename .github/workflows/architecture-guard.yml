@@ -3,7 +3,7 @@
 # =============================================================================
 # Purpose: Prevent architecture degradation
 # Enforces: Clean Architecture + Ports & Adapters pattern
-# 
+#
 # Fails if:
 #   - backend.services imports exist (layer is dead)
 #   - domain imports infrastructure directly
@@ -42,35 +42,35 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      
+
       - name: Check for backend.services imports
         run: |
           echo "Checking for backend.services imports..."
-          
+
           # Find all Python files except __pycache__
           FILES=$(find apps/backend -name "*.py" -not -path "*/__pycache__/*" 2>/dev/null)
-          
+
           VIOLATIONS=0
           for file in $FILES; do
             # Skip __init__.py in services/ (our tombstone)
             if [[ "$file" == *"services/__init__.py"* ]]; then
               continue
             fi
-            
+
             # Check for imports (not in try blocks)
             if grep -n "from backend.services\|import backend.services" "$file" 2>/dev/null | grep -v "except\|try:" | grep -v "#"; then
               echo "❌ VIOLATION: $file"
               VIOLATIONS=$((VIOLATIONS + 1))
             fi
           done
-          
+
           if [ $VIOLATIONS -gt 0 ]; then
             echo ""
             echo "❌ ARCHITECTURE GUARD FAILED"
             echo "backend.services layer has been deleted. Import from backend.domain or backend.core"
             exit 1
           fi
-          
+
           echo "✓ No backend.services imports found"
 
   # ============================================================================
@@ -84,11 +84,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      
+
       - name: Check domain doesn't import infrastructure
         run: |
           echo "Checking domain layer purity..."
-          
+
           # Forbidden patterns at top level
           FORBIDDEN=(
             "from backend.infrastructure"
@@ -100,7 +100,7 @@ jobs:
             "from sentence_transformers"
             "import sentence_transformers"
           )
-          
+
           VIOLATIONS=0
           for file in $(find apps/backend/domain -name "*.py" -not -path "*/__pycache__/*" 2>/dev/null); do
             for pattern in "${FORBIDDEN[@]}"; do
@@ -111,7 +111,7 @@ jobs:
               fi
             done
           done
-          
+
           if [ $VIOLATIONS -gt 0 ]; then
             echo ""
             echo "❌ ARCHITECTURE GUARD FAILED"
@@ -119,7 +119,7 @@ jobs:
             echo "Use lazy imports inside methods or dependency injection"
             exit 1
           fi
-          
+
           echo "✓ Domain layer is pure"
 
   # ============================================================================
@@ -133,24 +133,24 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      
+
       - name: Check DI registry only imports domain/core
         run: |
           echo "Checking DI registry purity..."
-          
+
           REGISTRY="apps/backend/di/registry.py"
-          
+
           # Check for forbidden imports
           if grep -n "from backend.services\|import backend.services" "$REGISTRY" 2>/dev/null; then
             echo "❌ DI registry imports from backend.services"
             exit 1
           fi
-          
+
           if grep -n "from backend.infrastructure\|import backend.infrastructure" "$REGISTRY" 2>/dev/null; then
             echo "❌ DI registry imports from backend.infrastructure"
             exit 1
           fi
-          
+
           echo "✓ DI registry is pure (only domain/core imports)"
 
   # ============================================================================
@@ -164,19 +164,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      
+
       - name: Check services/ directory state
         run: |
           echo "Checking backend/services/ directory..."
-          
+
           SERVICES_DIR="apps/backend/services"
-          
+
           # List all files (excluding __pycache__)
           FILES=$(find "$SERVICES_DIR" -type f -not -path "*/__pycache__/*" -not -name ".gitkeep" 2>/dev/null)
-          
+
           # Should only have __init__.py
           UNEXPECTED=$(echo "$FILES" | grep -v "__init__.py" || true)
-          
+
           if [ -n "$UNEXPECTED" ]; then
             echo "❌ Unexpected files in services/:"
             echo "$UNEXPECTED"
@@ -184,5 +184,5 @@ jobs:
             echo "backend/services/ should only contain __init__.py (tombstone)"
             exit 1
           fi
-          
+
           echo "✓ services/ directory is correctly tombstoned"

@@ -12,13 +12,13 @@ from typing import Dict, Any, Optional, List
 class BharatMarketClient:
     """
     Official Python client for BharatMarket AI API.
-    
+
     Features:
     - Campaign generation with cultural intelligence
     - Festival-based forecasting
     - Multi-language support
     - Real-time analytics
-    
+
     Example:
         client = BharatMarketClient(api_key="{YOUR_API_KEY}")
         campaign = client.generate_campaign(
@@ -27,7 +27,7 @@ class BharatMarketClient:
             budget=25000
         )
     """
-    
+
     def __init__(self, api_key: str, base_url: str = "https://api.bharatmarket.ai"):
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
@@ -39,7 +39,7 @@ class BharatMarketClient:
             },
             timeout=30.0
         )
-    
+
     def generate_campaign(
         self,
         city: str,
@@ -51,7 +51,7 @@ class BharatMarketClient:
     ) -> Dict[str, Any]:
         """
         Generate AI-powered marketing campaign.
-        
+
         Args:
             city: Target city (e.g., "Mumbai", "Delhi")
             business_type: Type of business (e.g., "jewelry", "fashion")
@@ -59,7 +59,7 @@ class BharatMarketClient:
             festival: Optional festival context
             languages: Languages for campaign (default: ["en"])
             tone: Tone of campaign ("professional", "festive", "casual")
-        
+
         Returns:
             Campaign plan with templates for multiple channels
         """
@@ -71,14 +71,14 @@ class BharatMarketClient:
             "languages": languages or ["en"],
             "tone": tone
         }
-        
+
         response = self.client.post(
             f"{self.base_url}/api/v1/campaigns/generate",
             json=payload
         )
         response.raise_for_status()
         return response.json()
-    
+
     def get_forecast(
         self,
         city: str,
@@ -88,13 +88,13 @@ class BharatMarketClient:
     ) -> Dict[str, Any]:
         """
         Get AI-powered sales forecast.
-        
+
         Args:
             city: Target city
             metric: Metric to forecast ("sales", "traffic", "engagement")
             days: Forecast horizon in days
             festival: Optional festival to include in forecast
-        
+
         Returns:
             Forecast with confidence intervals
         """
@@ -104,14 +104,14 @@ class BharatMarketClient:
             "days": days,
             "festival": festival
         }
-        
+
         response = self.client.post(
             f"{self.base_url}/api/v1/predictions",
             json=payload
         )
         response.raise_for_status()
         return response.json()
-    
+
     def validate_cultural(
         self,
         city: str,
@@ -120,12 +120,12 @@ class BharatMarketClient:
     ) -> Dict[str, Any]:
         """
         Validate content for cultural appropriateness.
-        
+
         Args:
             city: Target city
             festival: Festival context
             content: Content to validate
-        
+
         Returns:
             Validation score and recommendations
         """
@@ -134,14 +134,14 @@ class BharatMarketClient:
             "festival": festival,
             "content": content
         }
-        
+
         response = self.client.post(
             f"{self.base_url}/api/v1/campaigns/validate-cultural",
             json=payload
         )
         response.raise_for_status()
         return response.json()
-    
+
     def get_analytics(
         self,
         city: Optional[str] = None,
@@ -149,25 +149,25 @@ class BharatMarketClient:
     ) -> Dict[str, Any]:
         """
         Get campaign analytics.
-        
+
         Args:
             city: Optional city filter
             days: Analysis period in days
-        
+
         Returns:
             Aggregated analytics
         """
         params = {"days": days}
         if city:
             params["city"] = city
-        
+
         response = self.client.get(
             f"{self.base_url}/api/v1/analytics/dashboard",
             params=params
         )
         response.raise_for_status()
         return response.json()
-    
+
     def get_templates(
         self,
         city: str,
@@ -175,11 +175,11 @@ class BharatMarketClient:
     ) -> Dict[str, Any]:
         """
         Get pre-built campaign templates.
-        
+
         Args:
             city: Target city
             festival: Festival context
-        
+
         Returns:
             Template collection with cultural insights
         """
@@ -192,7 +192,7 @@ class BharatMarketClient:
 # Usage example
 if __name__ == "__main__":
     client = BharatMarketClient(api_key="{YOUR_API_KEY_HERE}")
-    
+
     # Generate campaign
     campaign = client.generate_campaign(
         city="Mumbai",
@@ -201,7 +201,7 @@ if __name__ == "__main__":
         festival="Diwali"
     )
     print(f"Campaign generated: {campaign}")
-    
+
     # Get forecast
     forecast = client.get_forecast(city="Mumbai", days=30)
     print(f"Sales forecast: {forecast}")
@@ -248,11 +248,11 @@ class BharatMarketClient {
       ...options,
       headers: { ...this.headers, ...options.headers }
     });
-    
+
     if (!response.ok) {
       throw new Error(`API error: ${response.status} ${response.statusText}`);
     }
-    
+
     return response.json();
   }
 
@@ -353,9 +353,9 @@ if (typeof window !== 'undefined') {
     "php": """<?php
 /**
  * BharatMarket AI PHP SDK
- * 
+ *
  * Official PHP client for BharatMarket AI API.
- * 
+ *
  * @example
  * $client = new BharatMarketClient(['api_key' => '{YOUR_API_KEY}']);
  * $campaign = $client->generateCampaign([
@@ -369,10 +369,10 @@ class BharatMarketClient {
     private string $apiKey;
     private string $baseUrl;
     private array $headers;
-    
+
     /**
      * Constructor
-     * 
+     *
      * @param array $config Configuration array with api_key
      */
     public function __construct(array $config) {
@@ -384,10 +384,10 @@ class BharatMarketClient {
             'X-API-Version: 1'
         ];
     }
-    
+
     /**
      * Make API request
-     * 
+     *
      * @param string $endpoint API endpoint
      * @param string $method HTTP method
      * @param array $data Request data
@@ -397,29 +397,29 @@ class BharatMarketClient {
     private function request(string $endpoint, string $method = 'GET', array $data = []): array {
         $url = $this->baseUrl . $endpoint;
         $ch = curl_init($url);
-        
+
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $this->headers);
-        
+
         if ($method === 'POST') {
             curl_setopt($ch, CURLOPT_POST, true);
             curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
         }
-        
+
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
-        
+
         if ($httpCode !== 200) {
             throw new Exception("API error: HTTP $httpCode");
         }
-        
+
         return json_decode($response, true);
     }
-    
+
     /**
      * Generate AI-powered marketing campaign
-     * 
+     *
      * @param array $params Campaign parameters
      * @return array Generated campaign
      */
@@ -430,13 +430,13 @@ class BharatMarketClient {
             'channels' => ['whatsapp', 'sms']
         ];
         $payload = array_merge($defaults, $params);
-        
+
         return $this->request('/api/v1/campaigns/generate', 'POST', $payload);
     }
-    
+
     /**
      * Get sales forecast
-     * 
+     *
      * @param string $city Target city
      * @param string $metric Metric to forecast
      * @param int $days Forecast days
@@ -449,10 +449,10 @@ class BharatMarketClient {
             'days' => $days
         ]);
     }
-    
+
     /**
      * Validate content culturally
-     * 
+     *
      * @param string $city Target city
      * @param string $festival Festival context
      * @param string $content Content to validate
@@ -465,10 +465,10 @@ class BharatMarketClient {
             'content' => $content
         ]);
     }
-    
+
     /**
      * Get campaign templates
-     * 
+     *
      * @param string $city Target city
      * @param string $festival Festival
      * @return array Templates
@@ -520,11 +520,11 @@ func NewClient(apiKey string, opts ...ClientOption) *Client {
             Timeout: 30 * time.Second,
         },
     }
-    
+
     for _, opt := range opts {
         opt(c)
     }
-    
+
     return c
 }
 
@@ -544,7 +544,7 @@ func WithHTTPClient(client *http.Client) ClientOption {
 
 func (c *Client) doRequest(ctx context.Context, method, endpoint string, body interface{}) (*http.Response, error) {
     url := c.baseURL + endpoint
-    
+
     var bodyReader *bytes.Reader
     if body != nil {
         jsonBody, err := json.Marshal(body)
@@ -555,16 +555,16 @@ func (c *Client) doRequest(ctx context.Context, method, endpoint string, body in
     } else {
         bodyReader = bytes.NewReader([]byte{})
     }
-    
+
     req, err := http.NewRequestWithContext(ctx, method, url, bodyReader)
     if err != nil {
         return nil, err
     }
-    
+
     req.Header.Set("Authorization", "Bearer "+c.apiKey)
     req.Header.Set("Content-Type", "application/json")
     req.Header.Set("X-API-Version", "1")
-    
+
     return c.client.Do(req)
 }
 
@@ -603,17 +603,17 @@ func (c *Client) GenerateCampaign(ctx context.Context, req GenerateCampaignReque
         return nil, err
     }
     defer resp.Body.Close()
-    
+
     if resp.StatusCode != http.StatusOK {
         return nil, fmt.Errorf("API error: %s", resp.Status)
     }
-    
+
     var result CampaignResponse
     if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
         return nil, err
     }
-    
+
     return &result, nil
 }
-"""
+""",
 }

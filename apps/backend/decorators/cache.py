@@ -3,9 +3,9 @@
 import inspect
 import json
 from functools import wraps
-from typing import Callable, Any, Optional
+from typing import Callable
 
-from backend.core.cache.manager import IntelligentCache as CacheService, get_cache
+from backend.core.cache.manager import get_cache
 
 
 def _call_key_fn(key_fn: Callable, *args, **kwargs) -> str:
@@ -27,10 +27,11 @@ def _call_key_fn(key_fn: Callable, *args, **kwargs) -> str:
 
 def cached(key_fn: Callable, ttl: int = 300):
     """Cache decorator with custom key function."""
+
     def decorator(func: Callable) -> Callable:
         @wraps(func)
         async def wrapper(*args, **kwargs):
-            cache = kwargs.get('cache')
+            cache = kwargs.get("cache")
             if cache is None:
                 cache = await get_cache()
 
@@ -38,7 +39,7 @@ def cached(key_fn: Callable, ttl: int = 300):
 
             try:
                 cache_get = cache.get(key)
-                if hasattr(cache_get, '__await__'):
+                if hasattr(cache_get, "__await__"):
                     data = await cache_get
                 else:
                     data = cache_get
@@ -57,22 +58,25 @@ def cached(key_fn: Callable, ttl: int = 300):
 
             try:
                 cache_set = cache.set(key, result, ttl)
-                if hasattr(cache_set, '__await__'):
+                if hasattr(cache_set, "__await__"):
                     await cache_set
             except (TypeError, AttributeError):
                 pass
 
             return result
+
         return wrapper
+
     return decorator
 
 
 def invalidate_cache(key_patterns: list):
     """Invalidate cache keys after function execution."""
+
     def decorator(func: Callable) -> Callable:
         @wraps(func)
         async def wrapper(*args, **kwargs):
-            cache = kwargs.get('cache')
+            cache = kwargs.get("cache")
             if cache is None:
                 cache = await get_cache()
             result = await func(*args, **kwargs)
@@ -85,5 +89,7 @@ def invalidate_cache(key_patterns: list):
                 except KeyError:
                     await cache.delete(pattern)
             return result
+
         return wrapper
+
     return decorator

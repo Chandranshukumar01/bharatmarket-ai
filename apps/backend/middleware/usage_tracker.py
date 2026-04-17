@@ -10,11 +10,8 @@ import logging
 import time
 from collections import defaultdict, deque
 from datetime import date, datetime
-from typing import Any, Optional
+from typing import Optional
 
-from fastapi import Request
-from fastapi.responses import JSONResponse
-from starlette.middleware.base import BaseHTTPMiddleware
 
 logger = logging.getLogger(__name__)
 
@@ -25,11 +22,12 @@ _MAX_LATENCY_SAMPLES = 100
 
 from starlette.datastructures import MutableHeaders
 
+
 class UsageTracker:
     """
     Tracks API usage by endpoint, cost, and performance.
     Prevents quota overruns and optimizes spend.
-    
+
     2026 ASGI Rewrite: Bypasses BaseHTTPMiddleware for maximum throughput.
     Uses pure ASGI to avoid object allocations in event loop.
     """
@@ -52,7 +50,7 @@ class UsageTracker:
         }
         self.costs = {
             "gemini_pro": 0.0005,  # $0.0005 per 1K tokens
-            "timegpt": 0.01,       # $0.01 per prediction
+            "timegpt": 0.01,  # $0.01 per prediction
             "openai_gpt4": 0.03,
         }
         # BUG-084 FIX: store the date stats were last reset
@@ -71,7 +69,7 @@ class UsageTracker:
             if self.app is not None:
                 return await self.app(scope, receive, send)
             return
-            
+
         self._reset_daily_stats()
 
         path = scope.get("path", "")
@@ -81,37 +79,43 @@ class UsageTracker:
         service = self._detect_service(path)
         if service and not self._check_quota(service):
             # Pure ASGI 429 response
-            body = (f'{{"detail": "Daily quota exceeded for {service}", '
-                    f'"quota_reset": "00:00 UTC", '
-                    f'"current_usage": {self.daily_stats[service]["calls"]}}}').encode("utf-8")
-            
-            await send({
-                "type": "http.response.start",
-                "status": 429,
-                "headers": [
-                    (b"content-type", b"application/json"),
-                    (b"content-length", str(len(body)).encode("utf-8"))
-                ]
-            })
-            await send({
-                "type": "http.response.body",
-                "body": body,
-            })
+            body = (
+                f'{{"detail": "Daily quota exceeded for {service}", '
+                f'"quota_reset": "00:00 UTC", '
+                f'"current_usage": {self.daily_stats[service]["calls"]}}}'
+            ).encode("utf-8")
+
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 429,
+                    "headers": [
+                        (b"content-type", b"application/json"),
+                        (b"content-length", str(len(body)).encode("utf-8")),
+                    ],
+                }
+            )
+            await send(
+                {
+                    "type": "http.response.body",
+                    "body": body,
+                }
+            )
             return
 
         status_code = [500]
         cost = self._calculate_cost(path)
-        
+
         async def send_wrapper(message):
             if message["type"] == "http.response.start":
                 status_code[0] = message.get("status", 500)
-                
+
                 # Inject usage headers dynamically
                 latency = (time.time() - start_time) * 1000
                 headers = MutableHeaders(scope=message)
                 headers.append("x-api-cost-usd", str(cost))
                 headers.append("x-request-latency-ms", str(int(latency)))
-            
+
             await send(message)
 
         # Process request

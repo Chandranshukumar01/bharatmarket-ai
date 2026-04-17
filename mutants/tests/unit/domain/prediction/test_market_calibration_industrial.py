@@ -9,13 +9,10 @@ Techniques: boundary, equivalence, invariant, metamorphic, chaos, contract.
 """
 
 from datetime import datetime
-from unittest.mock import patch
 
 import pytest
 
 from backend.domain.prediction.market_calibration import (
-    CityData,
-    FestivalData,
     IndianMarketCalendar,
 )
 
@@ -53,13 +50,17 @@ class TestMC03MultiplierCap:
     def test_total_multiplier_capped(self):
         # Behavioral testing: Simulate a massive historical outlier conceptually by updating data configs,
         # forcing the real get_festival_impact logic to execute and naturally exceed 5.0, proving the cap.
-        original_seasonality = IndianMarketCalendar.BUSINESS_SEASONALITY.get("jewelry", {}).copy()
+        original_seasonality = IndianMarketCalendar.BUSINESS_SEASONALITY.get(
+            "jewelry", {}
+        ).copy()
         try:
-            IndianMarketCalendar.BUSINESS_SEASONALITY["jewelry"]["diwali"] = 15.0  # Force > 5.0
-            
+            IndianMarketCalendar.BUSINESS_SEASONALITY["jewelry"]["diwali"] = (
+                15.0  # Force > 5.0
+            )
+
             base_forecast = [100.0]
             dates = [datetime(2026, 11, 12)]
-            
+
             calibrated, factors = IndianMarketCalendar.calibrate_forecast(
                 base_forecast, dates, "mumbai", "jewelry"
             )
@@ -82,11 +83,11 @@ class TestMC04NeverNegative:
         # to ensure the business rule strictly bounds output to >= 0 at the end of the pipeline.
         base_forecast = [-100.0, -500.0, -0.01]
         dates = [datetime(2026, 1, 1), datetime(2026, 11, 12), datetime(2026, 12, 1)]
-        
+
         calibrated, _ = IndianMarketCalendar.calibrate_forecast(
             base_forecast, dates, "mumbai", "jewelry"
         )
-        
+
         for val in calibrated:
             assert val >= 0.0
 
@@ -101,15 +102,15 @@ class TestMC05To08PaydayBoundaries:
     @pytest.mark.parametrize(
         "day, expected",
         [
-            (1, 1.25),   # MC05: Exact payday
-            (2, 1.25),   # MC06: Grace period
+            (1, 1.25),  # MC05: Exact payday
+            (2, 1.25),  # MC06: Grace period
             (14, 1.10),  # Pre-mid payday
             (15, 1.20),  # MC07: Mid-month payday (not 1.25)
             (16, 1.10),  # Post-mid
             (25, 0.90),  # M-MC6: Pre-month-end dip
             (28, 0.85),  # MC08: Month-end dip
             (31, 0.85),  # End over 28
-            (10, 1.0),   # Neutral
+            (10, 1.0),  # Neutral
         ],
     )
     def test_payday_multiplier_boundaries(self, day, expected):
@@ -184,18 +185,43 @@ class TestSpecComplianceMarketCalibration:
     def test_spec_mc1_festival_period_inclusive(self):
         """[SPEC-MC1] Festival applies start to end date inclusive."""
         # Diwali is 2026-11-12, duration 15. End = 27th
-        assert IndianMarketCalendar.get_festival_impact(datetime(2026, 11, 12), "mumbai", "jewelry") > 1.0
-        assert IndianMarketCalendar.get_festival_impact(datetime(2026, 11, 27), "mumbai", "jewelry") > 1.0
-        assert IndianMarketCalendar.get_festival_impact(datetime(2026, 11, 28), "mumbai", "jewelry") == 1.0
+        assert (
+            IndianMarketCalendar.get_festival_impact(
+                datetime(2026, 11, 12), "mumbai", "jewelry"
+            )
+            > 1.0
+        )
+        assert (
+            IndianMarketCalendar.get_festival_impact(
+                datetime(2026, 11, 27), "mumbai", "jewelry"
+            )
+            > 1.0
+        )
+        assert (
+            IndianMarketCalendar.get_festival_impact(
+                datetime(2026, 11, 28), "mumbai", "jewelry"
+            )
+            == 1.0
+        )
 
     def test_spec_mc3_payday_rules_exact(self):
         """[SPEC-MC3] All exact payday rules applied."""
         boosts = {
-            1: 1.25, 2: 1.25, 14: 1.10, 15: 1.20,
-            16: 1.10, 25: 0.90, 27: 0.90, 28: 0.85, 31: 0.85
+            1: 1.25,
+            2: 1.25,
+            14: 1.10,
+            15: 1.20,
+            16: 1.10,
+            25: 0.90,
+            27: 0.90,
+            28: 0.85,
+            31: 0.85,
         }
         for day, expected in boosts.items():
-            assert IndianMarketCalendar.get_payday_boost(datetime(2026, 1, day)) == expected
+            assert (
+                IndianMarketCalendar.get_payday_boost(datetime(2026, 1, day))
+                == expected
+            )
 
     def test_spec_mc4_monsoon_dip_cities(self):
         """[SPEC-MC4] Monsoon applies only to specific cities target."""

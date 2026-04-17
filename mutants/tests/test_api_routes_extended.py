@@ -9,6 +9,7 @@ from unittest.mock import patch, MagicMock, AsyncMock
 
 try:
     from backend.api.main import app
+
     HAS_APP = True
 except ImportError as e:
     print(f"Warning: Cannot import app: {e}")
@@ -34,10 +35,10 @@ class TestCampaignRoutesExtended:
             json={
                 "business_id": "invalid-uuid",
                 "city": "Mumbai",
-                "festival": "Diwali"
+                "festival": "Diwali",
             },
             headers=_headers(),
-            follow_redirects=True
+            follow_redirects=True,
         )
         # Accept 307 redirect or 422 validation error
         assert response.status_code in [307, 422, 400]
@@ -47,11 +48,9 @@ class TestCampaignRoutesExtended:
         """Test campaign generation with missing required fields."""
         response = await async_client.post(
             "/api/v1/campaigns",
-            json={
-                "business_id": "550e8400-e29b-41d4-a716-446655440000"
-            },
+            json={"business_id": "550e8400-e29b-41d4-a716-446655440000"},
             headers=_headers(),
-            follow_redirects=True
+            follow_redirects=True,
         )
         # Accept 307 redirect, 400 bad request, or 422 validation error
         assert response.status_code in [307, 422, 400]
@@ -60,8 +59,7 @@ class TestCampaignRoutesExtended:
     async def test_get_campaign_not_found(self, async_client):
         """Test getting non-existent campaign returns 404."""
         response = await async_client.get(
-            "/api/v1/campaigns/550e8400-e29b-41d4-a716-446655440000",
-            headers=_headers()
+            "/api/v1/campaigns/550e8400-e29b-41d4-a716-446655440000", headers=_headers()
         )
         assert response.status_code in [404, 401]  # Depends on auth
 
@@ -77,11 +75,8 @@ class TestSearchRoutesExtended:
         mock_c = MagicMock()
         mock_c.get.return_value = MagicMock(is_available=True)
         mock_container.return_value = mock_c
-        
-        response = await async_client.get(
-            "/api/v1/search/health",
-            headers=_headers()
-        )
+
+        response = await async_client.get("/api/v1/search/health", headers=_headers())
         assert response.status_code in [200, 503]  # 503 if ChromaDB not available
 
     @pytest.mark.asyncio
@@ -90,7 +85,7 @@ class TestSearchRoutesExtended:
         response = await async_client.post(
             "/api/v1/search/semantic",
             json={"query": "", "city": "Mumbai"},
-            headers=_headers()
+            headers=_headers(),
         )
         assert response.status_code in [400, 422]
 
@@ -98,9 +93,7 @@ class TestSearchRoutesExtended:
     async def test_semantic_search_missing_query(self, async_client):
         """Test semantic search without query field."""
         response = await async_client.post(
-            "/api/v1/search/semantic",
-            json={"city": "Mumbai"},
-            headers=_headers()
+            "/api/v1/search/semantic", json={"city": "Mumbai"}, headers=_headers()
         )
         assert response.status_code in [400, 422]
 
@@ -118,7 +111,7 @@ class TestWebhookRoutesExtended:
         response = await async_client.post(
             "/api/v1/webhooks/resend",
             json={"event": "email.delivered"},
-            headers={"svix-id": "test-123"}  # Missing svix-signature
+            headers={"svix-id": "test-123"},  # Missing svix-signature
         )
         # Should process but log warning
         assert response.status_code == 200
@@ -129,7 +122,7 @@ class TestWebhookRoutesExtended:
         response = await async_client.post(
             "/api/v1/webhooks/resend",
             data="not valid json",
-            headers={"Content-Type": "application/json"}
+            headers={"Content-Type": "application/json"},
         )
         # Accept 400 bad request or 422 validation error
         assert response.status_code in [400, 422]
@@ -144,7 +137,7 @@ class TestCampaignStreamExtended:
         """Test campaign status stream with invalid ID."""
         response = await async_client.get(
             "/api/v1/campaigns/invalid-uuid/status",
-            headers={"Accept": "text/event-stream", **_headers()}
+            headers={"Accept": "text/event-stream", **_headers()},
         )
         assert response.status_code in [404, 422, 401]
 

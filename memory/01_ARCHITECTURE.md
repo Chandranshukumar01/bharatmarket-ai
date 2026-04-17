@@ -1,8 +1,8 @@
 # 01 — ARCHITECTURE (Locked Blueprint)
 
-> **Version**: 1.0.0  
-> **Last Updated**: 2026-04-16  
-> **Status**: 🔒 LOCKED — Derived from actual codebase analysis  
+> **Version**: 1.0.0
+> **Last Updated**: 2026-04-16
+> **Status**: 🔒 LOCKED — Derived from actual codebase analysis
 
 ---
 
@@ -212,7 +212,7 @@ PRODUCTION PATTERN (2026 Final):
 
 LEGACY (still present, migration in progress):
   db/session_unified.py  ← DEPRECATED
-  db/session_v2.py       ← DEPRECATED  
+  db/session_v2.py       ← DEPRECATED
   db/session_routing.py  ← Read/Write routing layer
 ```
 

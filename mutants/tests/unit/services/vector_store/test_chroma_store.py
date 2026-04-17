@@ -29,9 +29,15 @@ class TestChromaVectorStore:
         from backend.domain.ai.vector_store.chroma_store import ChromaVectorStore
 
         with (
-            patch("backend.domain.ai.vector_store.chroma_store.get_chroma_client") as mock_gc,
-            patch("backend.domain.ai.vector_store.chroma_store.get_embedding_service") as mock_ge,
-            patch("backend.domain.ai.vector_store.chroma_store.get_settings") as mock_gs,
+            patch(
+                "backend.domain.ai.vector_store.chroma_store.get_chroma_client"
+            ) as mock_gc,
+            patch(
+                "backend.domain.ai.vector_store.chroma_store.get_embedding_service"
+            ) as mock_ge,
+            patch(
+                "backend.domain.ai.vector_store.chroma_store.get_settings"
+            ) as mock_gs,
         ):
             mock_client = MagicMock()
             mock_gc.return_value = mock_client
@@ -57,7 +63,10 @@ class TestChromaVectorStore:
         """Test RuntimeError when chroma client is None."""
         from backend.domain.ai.vector_store.chroma_store import ChromaVectorStore
 
-        with patch("backend.domain.ai.vector_store.chroma_store.get_chroma_client", return_value=None):
+        with patch(
+            "backend.domain.ai.vector_store.chroma_store.get_chroma_client",
+            return_value=None,
+        ):
             with pytest.raises(RuntimeError, match="ChromaDB client unavailable"):
                 ChromaVectorStore()
 

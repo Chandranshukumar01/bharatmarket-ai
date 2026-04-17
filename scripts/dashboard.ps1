@@ -25,7 +25,7 @@ if ($RunAudit -or -not (Test-Path "test_audit_report.json")) {
 # Load report
 if (Test-Path "test_audit_report.json") {
     $report = Get-Content "test_audit_report.json" | ConvertFrom-Json
-    
+
     Write-Host "`n📊 AUDIT RESULTS" -ForegroundColor Cyan
     Write-Host "   Timestamp: $($report.timestamp)" -ForegroundColor Gray
     Write-Host "   Status: " -NoNewline
@@ -34,7 +34,7 @@ if (Test-Path "test_audit_report.json") {
     } else {
         Write-Host "⚠️  $($report.status)" -ForegroundColor Yellow
     }
-    
+
     Write-Host "`n📈 METRICS" -ForegroundColor Cyan
     $report.metrics.PSObject.Properties | ForEach-Object {
         $color = switch ($_.Name) {
@@ -50,7 +50,7 @@ if (Test-Path "test_audit_report.json") {
         $displayValue = if ($_.Value -is [double]) { "{0:N2}" -f $_.Value } else { $_.Value }
         Write-Host "   $($_.Name): $displayValue" -ForegroundColor $color
     }
-    
+
     if ($report.issues.Count -gt 0) {
         Write-Host "`n⚠️  ISSUES FOUND" -ForegroundColor Yellow
         $report.issues | ForEach-Object { Write-Host "   $_" -ForegroundColor Yellow }
@@ -89,18 +89,18 @@ if ($archived) {
 # Intelligence Signals (Trend-Based)
 if ($report -and $report.metrics.test_to_code_ratio) {
     Write-Host "`n🧠 INTELLIGENCE SIGNALS (Trend-Based)" -ForegroundColor Cyan
-    
+
     $ratio = $report.metrics.test_to_code_ratio
     $ratioStatus = if ($ratio -lt 0.5) { "🚨 RISK: Coverage illusion" } elseif ($ratio -lt 1.0) { "⚠️  WARNING: Below optimal" } else { "✅ HEALTHY" }
     Write-Host "   📊 Test-to-Code Ratio: $ratio $ratioStatus" -ForegroundColor $(if($ratio -lt 0.5){'Red'}elseif($ratio -lt 1.0){'Yellow'}else{'Green'})
-    
+
     if ($report.metrics.ContainsKey('test_growth_weekly') -and $report.metrics.ContainsKey('code_growth_weekly')) {
         $testDelta = $report.metrics.test_growth_weekly
         $codeDelta = $report.metrics.code_growth_weekly
         $growthStatus = if ($testDelta -ge $codeDelta -or $codeDelta -le 0) { "✅ Keeping pace" } else { "🚨 Code outpacing tests" }
         Write-Host "   📈 Weekly Growth: ΔTests=$testDelta ΔCode=$codeDelta $growthStatus" -ForegroundColor $(if($testDelta -ge $codeDelta -or $codeDelta -le 0){'Green'}else{'Red'})
     }
-    
+
     if ($report.metrics.ContainsKey('flaky_rate')) {
         $flakyRate = $report.metrics.flaky_rate
         $flakyStatus = if ($flakyRate -gt 0.1) { "🚨 High instability" } elseif ($flakyRate -gt 0) { "⚠️  Some flakiness" } else { "✅ Stable" }

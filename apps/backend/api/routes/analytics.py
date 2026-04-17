@@ -7,18 +7,21 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from backend.api.dependencies import get_current_user, get_current_business
-from backend.decorators.cache import cached, invalidate_cache
+from backend.decorators.cache import cached
 from backend.core.cache.manager import IntelligentCache as CacheService, get_cache
 
 # Lazy imports for heavy analytics_store module
 _analytics_store = None
 
+
 def _get_analytics_store():
     global _analytics_store
     if _analytics_store is None:
         from backend.domain.analytics import store as analytics_store
+
         _analytics_store = analytics_store
     return _analytics_store
+
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -41,7 +44,9 @@ async def get_overview(
         return await store.get_overview_metrics(str(business_id))
     except Exception as exc:
         logger.exception("Failed to load overview metrics")
-        raise HTTPException(status_code=503, detail="Analytics service unavailable") from exc
+        raise HTTPException(
+            status_code=503, detail="Analytics service unavailable"
+        ) from exc
 
 
 @router.get("/metrics/charts")
@@ -61,11 +66,15 @@ async def get_dashboard_charts_api(
         return await store.get_dashboard_charts(str(business_id))
     except Exception as exc:
         logger.exception("Failed to load dashboard charts")
-        raise HTTPException(status_code=503, detail="Analytics service unavailable") from exc
+        raise HTTPException(
+            status_code=503, detail="Analytics service unavailable"
+        ) from exc
 
 
 @router.get("/metrics/cultural-trend")
-@cached(key_fn=lambda business_id, days: f"analytics:cultural:{business_id}:{days}", ttl=600)
+@cached(
+    key_fn=lambda business_id, days: f"analytics:cultural:{business_id}:{days}", ttl=600
+)
 async def get_cultural_safety_trend_api(
     days: int = 7,
     user_id: str = Depends(get_current_user),
@@ -78,11 +87,15 @@ async def get_cultural_safety_trend_api(
         return store.get_cultural_safety_trend(str(business_id), days)
     except Exception as exc:
         logger.exception("Failed to load cultural safety trend")
-        raise HTTPException(status_code=503, detail="Analytics service unavailable") from exc
+        raise HTTPException(
+            status_code=503, detail="Analytics service unavailable"
+        ) from exc
 
 
 @router.get("/metrics/daily-counts")
-@cached(key_fn=lambda business_id, days: f"analytics:daily:{business_id}:{days}", ttl=300)
+@cached(
+    key_fn=lambda business_id, days: f"analytics:daily:{business_id}:{days}", ttl=300
+)
 async def get_daily_campaign_counts_api(
     days: int = 7,
     user_id: str = Depends(get_current_user),
@@ -95,7 +108,9 @@ async def get_daily_campaign_counts_api(
         return store.get_daily_campaign_counts(str(business_id), days)
     except Exception as exc:
         logger.exception("Failed to load daily campaign counts")
-        raise HTTPException(status_code=503, detail="Analytics service unavailable") from exc
+        raise HTTPException(
+            status_code=503, detail="Analytics service unavailable"
+        ) from exc
 
 
 @router.get("/metrics/model-performance")
@@ -111,7 +126,9 @@ async def get_model_performance_api(
         return await store.get_model_performance(str(business_id))
     except Exception as exc:
         logger.exception("Failed to load model performance")
-        raise HTTPException(status_code=503, detail="Analytics service unavailable") from exc
+        raise HTTPException(
+            status_code=503, detail="Analytics service unavailable"
+        ) from exc
 
 
 @router.get("/metrics/ab-testing")
@@ -146,7 +163,7 @@ async def get_economics_api(
 
     return {
         "ceai": cost_tracker.calculate_ceai(),
-        "economics": cost_tracker.calculate_roi_per_token(total_revenue)
+        "economics": cost_tracker.calculate_roi_per_token(total_revenue),
     }
 
 
@@ -162,7 +179,9 @@ async def get_city_analytics_api(
         return await store.get_city_analytics(str(business_id), city)
     except Exception as exc:
         logger.exception("Failed to load city analytics")
-        raise HTTPException(status_code=503, detail="Analytics service unavailable") from exc
+        raise HTTPException(
+            status_code=503, detail="Analytics service unavailable"
+        ) from exc
 
 
 @router.get("/analytics/business-type/{business_type}")
@@ -177,4 +196,6 @@ async def get_business_analytics_api(
         return await store.get_business_analytics(str(business_id), business_type)
     except Exception as exc:
         logger.exception("Failed to load business analytics")
-        raise HTTPException(status_code=503, detail="Analytics service unavailable") from exc
+        raise HTTPException(
+            status_code=503, detail="Analytics service unavailable"
+        ) from exc

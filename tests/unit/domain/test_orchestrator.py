@@ -8,7 +8,6 @@ Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @chaos
 """
 
 import pytest
-from datetime import datetime
 from unittest.mock import AsyncMock, patch, MagicMock
 
 from backend.domain.prediction.orchestrator import (
@@ -63,7 +62,10 @@ class TestHistoricalSalesBoundaries:
             )
         except PredictionValidationError as e:
             # Should not be a validation error about positive sales
-            assert "positive" not in str(e).lower() or "must be positive" not in str(e).lower()
+            assert (
+                "positive" not in str(e).lower()
+                or "must be positive" not in str(e).lower()
+            )
 
 
 # ============================================================================
@@ -73,12 +75,15 @@ class TestHistoricalSalesBoundaries:
 class TestInputValidationChaos:
     """[O04-O05] Invalid input handling."""
 
-    @pytest.mark.parametrize("invalid_city", [
-        "",  # Empty
-        "   ",  # Whitespace
-        "InvalidCity123",  # Non-existent
-        "<script>alert(1)</script>",  # XSS attempt
-    ])
+    @pytest.mark.parametrize(
+        "invalid_city",
+        [
+            "",  # Empty
+            "   ",  # Whitespace
+            "InvalidCity123",  # Non-existent
+            "<script>alert(1)</script>",  # XSS attempt
+        ],
+    )
     @pytest.mark.anyio
     async def test_invalid_city_raises_validation_error(self, invalid_city):
         """[O04] Invalid city name → ValidationError."""
@@ -116,22 +121,26 @@ class TestAnalyticsAndPersistence:
         # Mock the prediction service to return success
         mock_result = {
             "prediction": {"expected_uplift_percent": 50.0},
-            "confidence": 0.85
+            "confidence": 0.85,
         }
-        
-        with patch('backend.domain.prediction.orchestrator.prediction_service') as mock_pred:
+
+        with patch(
+            "backend.domain.prediction.orchestrator.prediction_service"
+        ) as mock_pred:
             mock_pred.predict_festival_sales = AsyncMock(return_value=mock_result)
-            
-            with patch('backend.domain.prediction.orchestrator.analytics_store') as mock_analytics:
+
+            with patch(
+                "backend.domain.prediction.orchestrator.analytics_store"
+            ) as mock_analytics:
                 mock_analytics.record_prediction = MagicMock()
-                
+
                 result = await orchestrate_festival_prediction(
                     city="delhi",
                     festival="diwali",
                     business_type="retail",
                     historical_avg_daily_sales=1000.0,
                 )
-                
+
                 # Analytics should be recorded
                 mock_analytics.record_prediction.assert_called_once()
 
@@ -140,16 +149,22 @@ class TestAnalyticsAndPersistence:
         """[O07] Analytics failure → still returns result."""
         mock_result = {
             "prediction": {"expected_uplift_percent": 50.0},
-            "confidence": 0.85
+            "confidence": 0.85,
         }
-        
-        with patch('backend.domain.prediction.orchestrator.prediction_service') as mock_pred:
+
+        with patch(
+            "backend.domain.prediction.orchestrator.prediction_service"
+        ) as mock_pred:
             mock_pred.predict_festival_sales = AsyncMock(return_value=mock_result)
-            
-            with patch('backend.domain.prediction.orchestrator.analytics_store') as mock_analytics:
+
+            with patch(
+                "backend.domain.prediction.orchestrator.analytics_store"
+            ) as mock_analytics:
                 # Make analytics recording fail
-                mock_analytics.record_prediction = MagicMock(side_effect=Exception("DB error"))
-                
+                mock_analytics.record_prediction = MagicMock(
+                    side_effect=Exception("DB error")
+                )
+
                 # Should still return result despite analytics failure
                 result = await orchestrate_festival_prediction(
                     city="delhi",
@@ -157,7 +172,7 @@ class TestAnalyticsAndPersistence:
                     business_type="retail",
                     historical_avg_daily_sales=1000.0,
                 )
-                
+
                 assert result is not None
                 assert "prediction" in result
 
@@ -174,25 +189,31 @@ class TestFallbackStateMachine:
         """[O08] Service failure → cache fallback → success."""
         cached_result = {
             "prediction": {"expected_uplift_percent": 45.0},
-            "confidence": 0.80
+            "confidence": 0.80,
         }
-        
-        with patch('backend.domain.prediction.orchestrator.prediction_service') as mock_pred:
+
+        with patch(
+            "backend.domain.prediction.orchestrator.prediction_service"
+        ) as mock_pred:
             # Service fails
-            mock_pred.predict_festival_sales = AsyncMock(side_effect=Exception("Service timeout"))
-            
-            with patch('backend.core.cache.prediction.get_prediction_cache') as mock_cache_get:
+            mock_pred.predict_festival_sales = AsyncMock(
+                side_effect=Exception("Service timeout")
+            )
+
+            with patch(
+                "backend.core.cache.prediction.get_prediction_cache"
+            ) as mock_cache_get:
                 mock_cache = AsyncMock()
                 mock_cache.get_prediction = AsyncMock(return_value=cached_result)
                 mock_cache_get.return_value = mock_cache
-                
+
                 result = await orchestrate_festival_prediction(
                     city="delhi",
                     festival="diwali",
                     business_type="retail",
                     historical_avg_daily_sales=1000.0,
                 )
-                
+
                 # Should use cached result with fallback flag
                 assert result.get("cached_fallback") is True
                 assert "stale_warning" in result
@@ -200,12 +221,18 @@ class TestFallbackStateMachine:
     @pytest.mark.anyio
     async def test_service_failure_no_cache_raises_error(self):
         """[O09] Service failure + no cache → PredictionServiceError."""
-        with patch('backend.domain.prediction.orchestrator.prediction_service') as mock_pred:
-            mock_pred.predict_festival_sales = AsyncMock(side_effect=Exception("Service timeout"))
-            
-            with patch('backend.core.cache.prediction.get_prediction_cache') as mock_cache_get:
+        with patch(
+            "backend.domain.prediction.orchestrator.prediction_service"
+        ) as mock_pred:
+            mock_pred.predict_festival_sales = AsyncMock(
+                side_effect=Exception("Service timeout")
+            )
+
+            with patch(
+                "backend.core.cache.prediction.get_prediction_cache"
+            ) as mock_cache_get:
                 mock_cache_get.return_value = None  # No cache available
-                
+
                 with pytest.raises(PredictionServiceError, match="Prediction failed"):
                     await orchestrate_festival_prediction(
                         city="delhi",
@@ -218,14 +245,20 @@ class TestFallbackStateMachine:
     async def test_fallback_bypass_mutation_caught(self):
         """[O10] Kill: fallback bypass → error propagated."""
         # If the fallback logic is bypassed (mutation), the test should fail
-        with patch('backend.domain.prediction.orchestrator.prediction_service') as mock_pred:
-            mock_pred.predict_festival_sales = AsyncMock(side_effect=Exception("Service down"))
-            
+        with patch(
+            "backend.domain.prediction.orchestrator.prediction_service"
+        ) as mock_pred:
+            mock_pred.predict_festival_sales = AsyncMock(
+                side_effect=Exception("Service down")
+            )
+
             # If fallback is bypassed due to mutation, this would not raise
             # or would raise a different exception
-            with patch('backend.core.cache.prediction.get_prediction_cache') as mock_cache_get:
+            with patch(
+                "backend.core.cache.prediction.get_prediction_cache"
+            ) as mock_cache_get:
                 mock_cache_get.return_value = None
-                
+
                 # This MUST raise PredictionServiceError
                 with pytest.raises(PredictionServiceError):
                     await orchestrate_festival_prediction(
@@ -250,7 +283,7 @@ class TestBatchPredictions:
             cities=[],
             festival="diwali",
         )
-        
+
         assert result["count"] == 0
         assert result["predictions"] == {}
         assert result["errors"] == []
@@ -258,21 +291,27 @@ class TestBatchPredictions:
     @pytest.mark.anyio
     async def test_partial_failure_returns_partial_results(self):
         """[O12] Some cities fail, others succeed → partial results."""
-        with patch('backend.domain.prediction.orchestrator.orchestrate_festival_prediction') as mock_orch:
+        with patch(
+            "backend.domain.prediction.orchestrator.orchestrate_festival_prediction"
+        ) as mock_orch:
+
             async def side_effect(*args, **kwargs):
-                city = kwargs.get('city')
-                if city == 'delhi':
-                    return {"prediction": {"expected_uplift_percent": 50.0}, "confidence": 0.85}
+                city = kwargs.get("city")
+                if city == "delhi":
+                    return {
+                        "prediction": {"expected_uplift_percent": 50.0},
+                        "confidence": 0.85,
+                    }
                 else:
                     raise Exception(f"Failed for {city}")
-            
+
             mock_orch.side_effect = side_effect
-            
+
             result = await batch_predict_festivals(
                 cities=["delhi", "mumbai", "invalid_city"],
                 festival="diwali",
             )
-            
+
             # Delhi should succeed
             assert result["predictions"].get("delhi") is not None
             # Mumbai and invalid should be in errors
@@ -281,14 +320,16 @@ class TestBatchPredictions:
     @pytest.mark.anyio
     async def test_all_cities_fail_populates_errors(self):
         """[O13] All cities fail → errors array populated."""
-        with patch('backend.domain.prediction.orchestrator.orchestrate_festival_prediction') as mock_orch:
+        with patch(
+            "backend.domain.prediction.orchestrator.orchestrate_festival_prediction"
+        ) as mock_orch:
             mock_orch.side_effect = Exception("All fail")
-            
+
             result = await batch_predict_festivals(
                 cities=["city1", "city2", "city3"],
                 festival="diwali",
             )
-            
+
             assert result["count"] == 0
             assert len(result["errors"]) == 3
 
@@ -303,18 +344,18 @@ class TestAPIContract:
     def test_upcoming_festivals_structure(self):
         """[O14] Response has required fields."""
         result = get_upcoming_festivals_for_city("delhi", limit=3)
-        
+
         # Required fields
         assert "city" in result
         assert "upcoming_festivals" in result
         assert "total" in result
-        
+
         # City should be normalized
         assert result["city"] == "delhi"
-        
+
         # Total should match length
         assert result["total"] == len(result["upcoming_festivals"])
-        
+
         # Each festival should have required fields
         for fest in result["upcoming_festivals"]:
             assert "name" in fest

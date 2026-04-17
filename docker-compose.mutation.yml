@@ -23,8 +23,8 @@ services:
     command: >
       sh -c "
         echo '=== MUTATION TESTING: Domain Validators ===' &&
-        mutmut run 
-          --paths-to-mutate=backend/domain/validators.py 
+        mutmut run
+          --paths-to-mutate=backend/domain/validators.py
           --runner='python -m pytest tests/unit/test_validators_industrial.py -x --timeout=60'
           --timeout=60 &&
         echo '' &&
@@ -46,8 +46,8 @@ services:
       - PYTHONPATH=/app
     command: >
       sh -c "
-        mutmut run 
-          --paths-to-mutate=backend/domain/validators.py 
+        mutmut run
+          --paths-to-mutate=backend/domain/validators.py
           --runner='python -m pytest tests/unit/test_validators_industrial.py -x --timeout=60'
           --timeout=60 &&
         mutmut html &&
@@ -68,8 +68,8 @@ services:
     command: >
       sh -c "
         echo 'Quick mutation test (first 50 mutants)...' &&
-        mutmut run 
-          --paths-to-mutate=backend/domain/validators.py 
+        mutmut run
+          --paths-to-mutate=backend/domain/validators.py
           --runner='python -m pytest tests/unit/test_validators_industrial.py -x --timeout=60'
           --timeout=60
           --max-mutation-count=50 &&
@@ -89,8 +89,8 @@ services:
     command: >
       sh -c "
         echo '=== MUTATION TESTING: Privacy Domain ===' &&
-        mutmut run 
-          --paths-to-mutate=backend/domain/privacy/ 
+        mutmut run
+          --paths-to-mutate=backend/domain/privacy/
           --runner='python -m pytest tests/unit/test_consent_industrial.py tests/unit/test_auth_security_industrial.py tests/unit/test_data_protection_industrial.py -x --timeout=60'
           --timeout=60 &&
         mutmut results
@@ -109,8 +109,8 @@ services:
     command: >
       sh -c "
         echo '=== MUTATION TESTING: Prediction Service ===' &&
-        mutmut run 
-          --paths-to-mutate=backend/domain/prediction/ 
+        mutmut run
+          --paths-to-mutate=backend/domain/prediction/
           --runner='python -m pytest tests/unit/test_prediction_service_detailed_industrial.py tests/unit/test_prediction_service_industrial.py tests/unit/test_orchestrator_industrial.py -x --timeout=60'
           --timeout=60 &&
         mutmut results

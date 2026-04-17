@@ -6,12 +6,7 @@ Failure modes:
 - Metrics not checked → promotion on bad data
 """
 
-import pytest
-from backend.quality_control.deployment import (
-    QualitySystemDeployer,
-    DeploymentPhase,
-    DeploymentConfig
-)
+from backend.quality_control.deployment import QualitySystemDeployer, DeploymentPhase
 
 
 class TestDeploymentCriticalPaths:
@@ -108,7 +103,7 @@ class TestDeploymentCriticalPaths:
             "false_positives": 2,
             "pending_reviews": 5,
             "system_errors": 0,
-            "alerts_sent": 1
+            "alerts_sent": 1,
         }
 
         next_phase = deployer.promote_to_next_phase()
@@ -125,7 +120,7 @@ class TestDeploymentCriticalPaths:
         deployer.metrics = {
             "false_positives": 0,
             "pending_reviews": 0,
-            "system_errors": 0
+            "system_errors": 0,
             # Missing "alerts_sent" - means no alerts sent yet
         }
 

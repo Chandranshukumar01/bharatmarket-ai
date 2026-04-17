@@ -1,6 +1,6 @@
 # 10 - COMMON ISSUES & KNOWN PROBLEMS
 
-**Purpose**: Document known issues before they surprise you during reorganization  
+**Purpose**: Document known issues before they surprise you during reorganization
 **Created**: April 3, 2026
 
 ---
@@ -8,8 +8,8 @@
 ## Critical Issues (Fix During Reorganization)
 
 ### Issue #1: Duplicate DB Handling
-**Severity**: 🔴 CRITICAL  
-**Location**: 
+**Severity**: 🔴 CRITICAL
+**Location**:
 - `backend/db/` (7 items)
 - `services/db.py`
 - `services/db_models.py`
@@ -33,7 +33,7 @@ backend/db/ + services/db.py + services/db_models.py
 ---
 
 ### Issue #2: Duplicate Cache Services
-**Severity**: 🔴 CRITICAL  
+**Severity**: 🔴 CRITICAL
 **Location**:
 - `services/cache_manager.py` (16028 B)
 - `services/ai_cache.py` (11245 B)
@@ -55,7 +55,7 @@ services/prediction_cache.py → core/cache/prediction_cache.py
 ---
 
 ### Issue #3: Inconsistent Service Naming
-**Severity**: 🟡 HIGH  
+**Severity**: 🟡 HIGH
 **Examples**:
 - ✅ `email_service.py`, `search_service.py` (with _service)
 - ❌ `ab_testing.py`, `batch_processor.py` (without _service)
@@ -75,7 +75,7 @@ Domain naming:
 ---
 
 ### Issue #4: Scattered Middleware
-**Severity**: 🟡 HIGH  
+**Severity**: 🟡 HIGH
 **Location**:
 - `backend/api/middleware/` (1 item - underused)
 - `backend/api/middleware.py` (12728 B)
@@ -99,7 +99,7 @@ All middleware files → backend/api/middleware/
 ---
 
 ### Issue #5: Examples Mixed with Production
-**Severity**: 🟡 HIGH  
+**Severity**: 🟡 HIGH
 **Location**:
 - `backend/api/demo.py` (4148 B)
 - `backend/api/routes/cache_examples.py` (6319 B)
@@ -120,7 +120,7 @@ backend/api/routes/routing_examples.py → examples/api/routing_examples.py
 ---
 
 ### Issue #6: Root Directory Clutter
-**Severity**: 🟡 MEDIUM  
+**Severity**: 🟡 MEDIUM
 **Files**:
 - `docker-compose.yml`, `docker-compose.test.yml`, `docker-compose.integration.yml`, `docker-compose.override.yml`
 - `.env`, `.env.example`, `.env.production.example`
@@ -147,7 +147,7 @@ root/
 ---
 
 ### Issue #7: Tiny Test Folders
-**Severity**: 🟡 MEDIUM  
+**Severity**: 🟡 MEDIUM
 **Folders with 1 item**:
 - `tests/chaos_lite/` (1)
 - `tests/degradation/` (1)
@@ -167,7 +167,7 @@ tests/smoke/ (1) → tests/integration/smoke/
 ---
 
 ### Issue #8: Duplicate Factories Pattern
-**Severity**: 🟢 LOW  
+**Severity**: 🟢 LOW
 **Location**:
 - `tests/factories.py` (9194 B)
 - `tests/factories/` (1 item folder)
@@ -186,7 +186,7 @@ tests/factories/ → tests/fixtures/factories/
 ## Non-Critical Issues (Can Wait)
 
 ### Issue #9: Large Services Files
-**Severity**: 🟢 LOW  
+**Severity**: 🟢 LOW
 **Files over 20KB**:
 - `analytics_store.py` (55140 B)
 - `auto_optimizer.py` (38119 B)

@@ -10,21 +10,21 @@ jobs:
   mutation-testing:
     name: Weighted Mutation Testing
     runs-on: ubuntu-latest
-    
+
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
-      
+
     - name: Set up Python
       uses: actions/setup-python@v4
       with:
         python-version: '3.11'
-        
+
     - name: Install dependencies
       run: |
         pip install pytest pytest-asyncio
         # Add other dependencies as needed
-        
+
     - name: Load baseline
       id: baseline
       run: |
@@ -35,14 +35,14 @@ jobs:
           echo "No baseline found - will create"
           echo "exists=false" >> $GITHUB_OUTPUT
         fi
-        
+
     - name: Run Weighted Mutation Testing
       id: mutation
       run: |
         python qa_system_validation.py > mutation_output.txt 2>&1
         echo "exit_code=$?" >> $GITHUB_OUTPUT
         cat mutation_output.txt
-        
+
     - name: Check Results
       run: |
         if [ "${{ steps.mutation.outputs.exit_code }}" != "0" ]; then
@@ -50,11 +50,11 @@ jobs:
           exit 1
         fi
         echo "[PASS] All mutation criteria met"
-        
+
     - name: Update Baseline (on main branch push)
       if: github.ref == 'refs/heads/main' && github.event_name == 'push'
       run: python regression_guard.py --sources backend/ --tests tests/unit/ --update-baseline
-        
+
     - name: Comment PR
       if: github.event_name == 'pull_request'
       uses: actions/github-script@v6
@@ -62,15 +62,15 @@ jobs:
         script: |
           const fs = require('fs');
           const output = fs.readFileSync('mutation_output.txt', 'utf8');
-          
+
           github.rest.issues.createComment({
             issue_number: context.issue.number,
             owner: context.repo.owner,
             repo: context.repo.repo,
             body: `## QA Regression Guard Results
-            
+
             ${output}
-            
+
             ${process.env.MUTATION_EXIT_CODE === '0' ? '✅ PR meets quality standards' : '❌ Quality regression detected - fix required'}
             `
           });
@@ -78,16 +78,16 @@ jobs:
   spec-validation:
     name: Business Rule Validation
     runs-on: ubuntu-latest
-    
+
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
-      
+
     - name: Set up Python
       uses: actions/setup-python@v4
       with:
         python-version: '3.11'
-        
+
     - name: Run Spec Validation
       run: python spec_validator.py --module consent
 
@@ -96,10 +96,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: mutation-testing
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    
+
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
-      
+
     - name: Run Test Minimizer
       run: echo "Test minimization analysis would run here"

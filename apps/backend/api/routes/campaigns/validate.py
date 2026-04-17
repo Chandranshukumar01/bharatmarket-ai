@@ -9,7 +9,7 @@ from backend.core import (
     validate_festival,
     validate_languages,
 )
-from backend.core.config.loader import load_cities, load_festivals
+from backend.core.config.loader import load_cities
 from backend.core.security.validation import evaluate_cultural_safety
 from .models import CulturalValidationRequest
 

@@ -1,8 +1,9 @@
 import logging
 from ..state import CampaignState
-from backend.core.config.loader import load_cities, load_festivals
+from backend.core.config.loader import load_cities
 
 logger = logging.getLogger(__name__)
+
 
 def cultural_adapter(state: CampaignState) -> CampaignState:
     """Retrieve cultural nuances using YAML configuration."""

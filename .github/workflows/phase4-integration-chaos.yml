@@ -50,7 +50,7 @@ jobs:
     name: Integration Tests (Docker Services)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    
+
     services:
       postgres:
         image: postgres:15-alpine
@@ -65,7 +65,7 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 5
-      
+
       redis:
         image: redis:7-alpine
         ports:
@@ -75,35 +75,35 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 5
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      
+
       - name: Install Poetry
         uses: snok/install-poetry@v1
         with:
           version: ${{ env.POETRY_VERSION }}
           virtualenvs-create: true
           virtualenvs-in-project: true
-      
+
       - name: Load cached dependencies
         uses: actions/cache@v3
         with:
           path: .venv
           key: venv-${{ runner.os }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('**/poetry.lock') }}
-      
+
       - name: Install dependencies
         run: |
           poetry install --no-interaction --with dev,test
           # Install testcontainers for integration tests
           poetry add --group test testcontainers
-      
+
       - name: Wait for services
         run: |
           # Wait for PostgreSQL
@@ -117,7 +117,7 @@ jobs:
             sleep 1
           done
           echo "All services ready!"
-      
+
       - name: Run integration tests
         run: |
           source .venv/bin/activate
@@ -135,7 +135,7 @@ jobs:
           RUN_INTEGRATION_TESTS: 1
           DATABASE_URL: ${{ env.DATABASE_URL }}
           REDIS_URL: ${{ env.REDIS_URL }}
-      
+
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
         if: always()
@@ -143,7 +143,7 @@ jobs:
           name: integration-coverage
           path: htmlcov_integration/
           retention-days: 7
-      
+
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v4
         if: always()
@@ -159,32 +159,32 @@ jobs:
     name: Critical Infrastructure Tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      
+
       - name: Install Poetry
         uses: snok/install-poetry@v1
         with:
           version: ${{ env.POETRY_VERSION }}
           virtualenvs-create: true
           virtualenvs-in-project: true
-      
+
       - name: Load cached dependencies
         uses: actions/cache@v3
         with:
           path: .venv
           key: venv-${{ runner.os }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('**/poetry.lock') }}
-      
+
       - name: Install dependencies
         run: poetry install --no-interaction --with dev,test
-      
+
       - name: Run critical infrastructure tests
         run: |
           source .venv/bin/activate
@@ -201,7 +201,7 @@ jobs:
             --cov=apps.backend.core.common.batch_processor \
             --cov-report=xml \
             --cov-fail-under=80
-      
+
       - name: Upload critical coverage
         uses: codecov/codecov-action@v4
         with:
@@ -218,7 +218,7 @@ jobs:
     timeout-minutes: 45
     needs: [critical-infrastructure, integration-tests]
     if: github.event_name == 'schedule' || github.event.inputs.test_type == 'chaos' || github.event.inputs.test_type == 'full'
-    
+
     services:
       toxiproxy:
         image: shopify/toxiproxy:latest
@@ -226,7 +226,7 @@ jobs:
           - 8474:8474
           - 5433:5433
           - 6380:6380
-      
+
       postgres:
         image: postgres:15-alpine
         env:
@@ -240,7 +240,7 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 5
-      
+
       redis:
         image: redis:7-alpine
         ports:
@@ -250,28 +250,28 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 5
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      
+
       - name: Install Poetry
         uses: snok/install-poetry@v1
         with:
           version: ${{ env.POETRY_VERSION }}
           virtualenvs-create: true
           virtualenvs-in-project: true
-      
+
       - name: Install dependencies
         run: |
           poetry install --no-interaction --with dev,test
           poetry add --group test toxiproxy-python
-      
+
       - name: Configure Toxiproxy
         run: |
           # Wait for Toxiproxy
@@ -279,19 +279,19 @@ jobs:
             echo "Waiting for Toxiproxy..."
             sleep 1
           done
-          
+
           # Create PostgreSQL proxy
           curl -s -X POST http://localhost:8474/proxies \
             -H 'Content-Type: application/json' \
             -d '{"name": "postgres", "listen": "0.0.0.0:5433", "upstream": "postgres:5432"}'
-          
+
           # Create Redis proxy
           curl -s -X POST http://localhost:8474/proxies \
             -H 'Content-Type: application/json' \
             -d '{"name": "redis", "listen": "0.0.0.0:6380", "upstream": "redis:6379"}'
-          
+
           echo "Toxiproxy configured!"
-      
+
       - name: Run chaos tests
         run: |
           source .venv/bin/activate
@@ -309,7 +309,7 @@ jobs:
           TOXIPROXY_HOST: localhost:8474
           DATABASE_URL: postgresql://chaos_test:chaos_test@localhost:5433/bharatmarket_chaos
           REDIS_URL: redis://localhost:6380/0
-      
+
       - name: Upload chaos test results
         uses: actions/upload-artifact@v4
         if: always()
@@ -328,26 +328,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: [critical-infrastructure, integration-tests]
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      
+
       - name: Install Poetry
         uses: snok/install-poetry@v1
         with:
           version: ${{ env.POETRY_VERSION }}
           virtualenvs-create: true
           virtualenvs-in-project: true
-      
+
       - name: Install dependencies
         run: poetry install --no-interaction --with dev,test
-      
+
       - name: Coverage gate - Critical Infrastructure
         run: |
           source .venv/bin/activate
@@ -357,13 +357,13 @@ jobs:
             --cov=apps.backend.utils.rate_limiter \
             --cov=apps.backend.utils.supervisor \
             --cov-fail-under=80
-      
+
       - name: Security scan - Bandit
         run: |
           source .venv/bin/activate
           pip install bandit
           bandit -r apps/backend/ -f json -o bandit-report.json || true
-      
+
       - name: Type check - mypy
         run: |
           source .venv/bin/activate
@@ -377,26 +377,26 @@ jobs:
     name: Smoke Tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      
+
       - name: Install Poetry
         uses: snok/install-poetry@v1
         with:
           version: ${{ env.POETRY_VERSION }}
           virtualenvs-create: true
           virtualenvs-in-project: true
-      
+
       - name: Install dependencies
         run: poetry install --no-interaction --with dev,test
-      
+
       - name: Run smoke tests
         run: |
           source .venv/bin/activate
@@ -415,7 +415,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [critical-infrastructure, integration-tests, chaos-tests, quality-gates]
     if: always()
-    
+
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@v4
@@ -423,7 +423,7 @@ jobs:
         with:
           path: artifacts/
           pattern: '*-coverage'
-      
+
       - name: Generate test summary
         run: |
           echo "# Phase 4 Test Summary" >> $GITHUB_STEP_SUMMARY

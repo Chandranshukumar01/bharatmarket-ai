@@ -11,8 +11,7 @@ which would result in data loss when replication overwrites them.
 """
 
 import pytest
-import asyncio
-from unittest.mock import Mock, patch, AsyncMock
+from unittest.mock import Mock
 import os
 
 os.environ["TEST_MODE"] = "true"
@@ -23,13 +22,13 @@ os.environ["TEST_MODE"] = "true"
 class TestWriteToReadReplicaPrevention:
     """
     Tests prevention of writes to read replicas.
-    
+
     Failure Scenario:
     - Application accidentally connects to read replica for write
     - Write succeeds (replica accepts it temporarily)
     - Primary replicates, overwrites the write
     - Data lost silently
-    
+
     Success Criteria:
     1. Read replicas reject writes
     2. Connection routing enforces read-only
@@ -46,18 +45,22 @@ class TestWriteToReadReplicaPrevention:
         # Simulate read replica that should reject writes
         replica = Mock()
         replica.is_read_only = True
-        
+
         async def execute_write(sql):
-            if replica.is_read_only and ('INSERT' in sql or 'UPDATE' in sql or 'DELETE' in sql):
+            if replica.is_read_only and (
+                "INSERT" in sql or "UPDATE" in sql or "DELETE" in sql
+            ):
                 raise Exception("Cannot execute write operation on read replica")
             return Mock()
-        
+
         # Act: Attempt write on replica
         with pytest.raises(Exception) as exc_info:
             await execute_write("INSERT INTO campaigns (name) VALUES ('Test')")
-        
+
         # Assert: Write rejected
-        assert "read replica" in str(exc_info.value).lower(), "Should reject writes to replica"
+        assert (
+            "read replica" in str(exc_info.value).lower()
+        ), "Should reject writes to replica"
 
     @pytest.mark.asyncio
     async def test_routing_enforces_read_only(self):
@@ -65,19 +68,20 @@ class TestWriteToReadReplicaPrevention:
         Scenario: Router directs read to replica, write to primary
         Expected: Enforced separation
         """
+
         # Routing logic
         def get_target(operation_type, is_replica_available=True):
-            if operation_type == 'read' and is_replica_available:
-                return 'replica'
-            return 'primary'
-        
+            if operation_type == "read" and is_replica_available:
+                return "replica"
+            return "primary"
+
         # Assert: Reads go to replica
-        assert get_target('read') == 'replica', "Reads should use replica"
-        
+        assert get_target("read") == "replica", "Reads should use replica"
+
         # Assert: Writes go to primary
-        assert get_target('write') == 'primary', "Writes must use primary"
-        assert get_target('insert') == 'primary', "Inserts must use primary"
-        assert get_target('update') == 'primary', "Updates must use primary"
+        assert get_target("write") == "primary", "Writes must use primary"
+        assert get_target("insert") == "primary", "Inserts must use primary"
+        assert get_target("update") == "primary", "Updates must use primary"
 
     @pytest.mark.asyncio
     async def test_write_detection_in_sql(self):
@@ -85,8 +89,8 @@ class TestWriteToReadReplicaPrevention:
         Scenario: SQL contains write operations
         Expected: Detected and routed to primary
         """
-        write_operations = ['INSERT', 'UPDATE', 'DELETE', 'CREATE', 'DROP', 'ALTER']
-        
+        write_operations = ["INSERT", "UPDATE", "DELETE", "CREATE", "DROP", "ALTER"]
+
         for op in write_operations:
             sql = f"{op} ..."
             # Detect write operation
@@ -100,11 +104,14 @@ class TestWriteToReadReplicaPrevention:
         Expected: Contains read-only flags or separate endpoint
         """
         # Simulate replica connection string
-        replica_conn = "postgresql://user:pass@replica-host:5432/db?target_session_attrs=read-only"
-        
+        replica_conn = (
+            "postgresql://user:pass@replica-host:5432/db?target_session_attrs=read-only"
+        )
+
         # Assert: Has read-only indicator
-        assert "replica" in replica_conn.lower() or "read" in replica_conn.lower(), \
-            "Replica connection should be distinguishable"
+        assert (
+            "replica" in replica_conn.lower() or "read" in replica_conn.lower()
+        ), "Replica connection should be distinguishable"
 
 
 @pytest.mark.critical
@@ -122,9 +129,11 @@ class TestReplicaReadOnlyEnforcement:
         """
         # Check hot_standby setting
         settings = {"hot_standby": "on", "default_transaction_read_only": "on"}
-        
+
         assert settings.get("hot_standby") == "on", "Hot standby should be enabled"
-        assert settings.get("default_transaction_read_only") == "on", "Should default to read-only"
+        assert (
+            settings.get("default_transaction_read_only") == "on"
+        ), "Should default to read-only"
 
 
 # =============================================================================

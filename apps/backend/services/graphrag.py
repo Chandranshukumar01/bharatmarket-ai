@@ -10,6 +10,7 @@ logger = structlog.get_logger(__name__)
 
 # Custom Prometheus Metrics
 from prometheus_client import REGISTRY
+
 if "graphrag_queries_total" in REGISTRY._names_to_collectors:
     GRAPHRAG_QUERIES = REGISTRY._names_to_collectors["graphrag_queries_total"]
 else:

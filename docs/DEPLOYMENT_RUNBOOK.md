@@ -262,7 +262,7 @@ Track these per deployment:
 
 ---
 
-**Document:** DEPLOYMENT_RUNBOOK.md  
-**Owner:** SRE Team  
-**Frequency:** Per deployment  
+**Document:** DEPLOYMENT_RUNBOOK.md
+**Owner:** SRE Team
+**Frequency:** Per deployment
 **Last Updated:** 2026-04-07

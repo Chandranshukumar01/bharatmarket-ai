@@ -24,26 +24,29 @@ class TestDataPrincipalRightsService:
     @pytest.fixture(autouse=True)
     def mock_db(self):
         """Mock SQLAlchemy async session for industrial verification."""
-        with patch("backend.services.db.get_async_session") as mock_db_get, \
-             patch("backend.services.persistence.get_async_session", create=True) as mock_pers_get, \
-             patch("backend.services.data_principal_rights.get_async_session", create=True) as mock_rights_get:
-            
+        with patch("backend.services.db.get_async_session") as mock_db_get, patch(
+            "backend.services.persistence.get_async_session", create=True
+        ) as mock_pers_get, patch(
+            "backend.services.data_principal_rights.get_async_session", create=True
+        ) as mock_rights_get:
             session = AsyncMock()
             # Ensure mock_get returns a context manager that actually yields the session
             cm = MagicMock()
             cm.__aenter__ = AsyncMock(return_value=session)
             cm.__aexit__ = AsyncMock(return_value=None)
-            
+
             # Configure default scalar() to return None for negative tests
             session.execute.return_value.scalar.return_value = None
             # FIX: Configure scalar_one_or_none() which is used by production code
             session.execute.return_value.scalar_one_or_none.return_value = None
             session.execute.return_value.scalars.return_value.all.return_value = []
-            
+
             mock_db_get.return_value = cm
-            if mock_pers_get: mock_pers_get.return_value = cm
-            if mock_rights_get: mock_rights_get.return_value = cm
-            
+            if mock_pers_get:
+                mock_pers_get.return_value = cm
+            if mock_rights_get:
+                mock_rights_get.return_value = cm
+
             yield session
 
     @pytest.fixture
@@ -63,13 +66,15 @@ class TestDataPrincipalRightsService:
     async def test_right_to_access(self, rights_service, sample_user_id, mock_db):
         """Test Section 12(1) - Right to obtain confirmation and summary."""
         # Arrange - Mock the return from get_user_data_summary
-        with patch("backend.services.persistence.get_user_data_summary", new_callable=AsyncMock) as mock_summary:
+        with patch(
+            "backend.services.persistence.get_user_data_summary", new_callable=AsyncMock
+        ) as mock_summary:
             mock_summary.return_value = {
                 "user_id": sample_user_id,
-                "campaigns_count": 5, 
+                "campaigns_count": 5,
                 "last_active": datetime.utcnow().isoformat(),
                 "data_retention_days": 365,
-                "analytics_stored": True
+                "analytics_stored": True,
             }
             result = await rights_service.right_to_access(sample_user_id)
 
@@ -84,7 +89,9 @@ class TestDataPrincipalRightsService:
 
     @pytest.mark.asyncio
     @pytest.mark.persistence
-    async def test_right_to_access_processing_purposes(self, rights_service, sample_user_id, mock_db):
+    async def test_right_to_access_processing_purposes(
+        self, rights_service, sample_user_id, mock_db
+    ):
         """Test that processing purposes are documented."""
         # Act
         result = await rights_service.right_to_access(sample_user_id)
@@ -96,7 +103,9 @@ class TestDataPrincipalRightsService:
 
     @pytest.mark.asyncio
     @pytest.mark.persistence
-    async def test_right_to_access_retention_policy(self, rights_service, sample_user_id, mock_db):
+    async def test_right_to_access_retention_policy(
+        self, rights_service, sample_user_id, mock_db
+    ):
         """Test that data retention policy is disclosed."""
         # Act
         result = await rights_service.right_to_access(sample_user_id)
@@ -119,30 +128,38 @@ class TestDataPrincipalRightsService:
         }
 
         # Act
-        with patch.object(rights_service, '_update_user_data', new_callable=AsyncMock) as mock_update:
-            result = await rights_service.right_to_correction(sample_user_id, corrections)
+        with patch.object(
+            rights_service, "_update_user_data", new_callable=AsyncMock
+        ) as mock_update:
+            result = await rights_service.right_to_correction(
+                sample_user_id, corrections
+            )
 
             # Assert
             assert result is True
             assert mock_update.call_count == 2  # Two fields updated
 
     @pytest.mark.asyncio
-    async def test_right_to_correction_audit_logging(self, rights_service, sample_user_id):
+    async def test_right_to_correction_audit_logging(
+        self, rights_service, sample_user_id
+    ):
         """Test that corrections are audit logged."""
         # Arrange
         corrections = {"name": "New Name"}
 
         # Act & Assert
-        with patch('backend.services.data_principal_rights.logger') as mock_logger:
+        with patch("backend.services.data_principal_rights.logger") as mock_logger:
             await rights_service.right_to_correction(sample_user_id, corrections)
-            
+
             assert mock_logger.info.called
             log_calls = [call[0][0] for call in mock_logger.info.call_args_list]
             assert any("DATA_CORRECTED" in call for call in log_calls)
             assert any(sample_user_id in call for call in log_calls)
 
     @pytest.mark.asyncio
-    async def test_right_to_correction_empty_corrections(self, rights_service, sample_user_id):
+    async def test_right_to_correction_empty_corrections(
+        self, rights_service, sample_user_id
+    ):
         """Test correction with empty data."""
         # Act
         result = await rights_service.right_to_correction(sample_user_id, {})
@@ -159,10 +176,15 @@ class TestDataPrincipalRightsService:
     async def test_right_to_erasure(self, rights_service, sample_user_id):
         """Test Section 12(3) - Right to erasure (right to be forgotten)."""
         # Arrange
-        with patch('backend.services.persistence.delete_user_data', new_callable=AsyncMock) as mock_delete_data, \
-             patch('backend.services.analytics_store.delete_user_analytics', new_callable=AsyncMock) as mock_delete_analytics, \
-             patch('backend.services.consent_manager.consent_manager.withdraw_consent', new_callable=AsyncMock) as mock_withdraw:
-
+        with patch(
+            "backend.services.persistence.delete_user_data", new_callable=AsyncMock
+        ) as mock_delete_data, patch(
+            "backend.services.analytics_store.delete_user_analytics",
+            new_callable=AsyncMock,
+        ) as mock_delete_analytics, patch(
+            "backend.services.consent_manager.consent_manager.withdraw_consent",
+            new_callable=AsyncMock,
+        ) as mock_withdraw:
             # Act
             result = await rights_service.right_to_erasure(sample_user_id)
 
@@ -173,16 +195,21 @@ class TestDataPrincipalRightsService:
 
     @pytest.mark.asyncio
     @pytest.mark.persistence
-    async def test_right_to_erasure_withdraws_all_consents(self, rights_service, sample_user_id):
+    async def test_right_to_erasure_withdraws_all_consents(
+        self, rights_service, sample_user_id
+    ):
         """Test that erasure withdraws all consents."""
         # Arrange
-        from backend.services.consent_manager import ConsentPurpose
 
         # Act
-        with patch('backend.services.persistence.delete_user_data', new_callable=AsyncMock), \
-             patch('backend.services.analytics_store.delete_user_analytics', new_callable=AsyncMock), \
-             patch.object(rights_service, '_withdraw_all_consents', new_callable=AsyncMock) as mock_withdraw_all:
-
+        with patch(
+            "backend.services.persistence.delete_user_data", new_callable=AsyncMock
+        ), patch(
+            "backend.services.analytics_store.delete_user_analytics",
+            new_callable=AsyncMock,
+        ), patch.object(
+            rights_service, "_withdraw_all_consents", new_callable=AsyncMock
+        ) as mock_withdraw_all:
             await rights_service.right_to_erasure(sample_user_id)
 
             # Assert
@@ -193,10 +220,12 @@ class TestDataPrincipalRightsService:
     async def test_right_to_erasure_audit_logging(self, rights_service, sample_user_id):
         """Test that erasure is audit logged."""
         # Act & Assert
-        with patch('backend.services.persistence.delete_user_data', new_callable=AsyncMock), \
-             patch('backend.services.analytics_store.delete_user_analytics', new_callable=AsyncMock), \
-             patch('backend.services.data_principal_rights.logger') as mock_logger:
-
+        with patch(
+            "backend.services.persistence.delete_user_data", new_callable=AsyncMock
+        ), patch(
+            "backend.services.analytics_store.delete_user_analytics",
+            new_callable=AsyncMock,
+        ), patch("backend.services.data_principal_rights.logger") as mock_logger:
             await rights_service.right_to_erasure(sample_user_id)
 
             assert mock_logger.info.called
@@ -208,7 +237,9 @@ class TestDataPrincipalRightsService:
     @pytest.mark.persistence
     async def test_erasure_cascading_persistence(self, rights_service, sample_user_id):
         """Test erasure cascades to persistence layer."""
-        with patch('backend.services.persistence.delete_user_data', new_callable=AsyncMock) as mock_persist:
+        with patch(
+            "backend.services.persistence.delete_user_data", new_callable=AsyncMock
+        ) as mock_persist:
             await rights_service.right_to_erasure(sample_user_id)
             mock_persist.assert_called_once_with(sample_user_id)
 
@@ -216,15 +247,27 @@ class TestDataPrincipalRightsService:
     @pytest.mark.persistence
     async def test_erasure_cascading_analytics(self, rights_service, sample_user_id):
         """Test erasure cascades to analytics store."""
-        with patch('backend.services.analytics_store.delete_user_analytics', new_callable=AsyncMock) as mock_analytics:
+        with patch(
+            "backend.services.analytics_store.delete_user_analytics",
+            new_callable=AsyncMock,
+        ) as mock_analytics:
             await rights_service.right_to_erasure(sample_user_id)
             mock_analytics.assert_called_once_with(sample_user_id)
 
     @pytest.mark.asyncio
-    async def test_erasure_partial_failure_handling(self, rights_service, sample_user_id):
+    async def test_erasure_partial_failure_handling(
+        self, rights_service, sample_user_id
+    ):
         """Test graceful degradation when one cascade fails."""
-        with patch('backend.services.persistence.delete_user_data', new_callable=AsyncMock, side_effect=Exception("Persist fail")):
-            with patch('backend.services.analytics_store.delete_user_analytics', new_callable=AsyncMock) as mock_analytics:
+        with patch(
+            "backend.services.persistence.delete_user_data",
+            new_callable=AsyncMock,
+            side_effect=Exception("Persist fail"),
+        ):
+            with patch(
+                "backend.services.analytics_store.delete_user_analytics",
+                new_callable=AsyncMock,
+            ) as mock_analytics:
                 # Should complete despite persistence failure
                 result = await rights_service.right_to_erasure(sample_user_id)
                 mock_analytics.assert_called_once()
@@ -232,11 +275,14 @@ class TestDataPrincipalRightsService:
     @pytest.mark.asyncio
     async def test_erasure_audit_trail(self, rights_service, sample_user_id):
         """Test complete erasure logging for audit."""
-        with patch('backend.services.persistence.delete_user_data', new_callable=AsyncMock), \
-             patch('backend.services.analytics_store.delete_user_analytics', new_callable=AsyncMock), \
-             patch('backend.services.data_principal_rights.logger') as mock_logger:
+        with patch(
+            "backend.services.persistence.delete_user_data", new_callable=AsyncMock
+        ), patch(
+            "backend.services.analytics_store.delete_user_analytics",
+            new_callable=AsyncMock,
+        ), patch("backend.services.data_principal_rights.logger") as mock_logger:
             await rights_service.right_to_erasure(sample_user_id)
-            
+
             # Verify audit trail
             log_calls = [call[0][0] for call in mock_logger.info.call_args_list]
             assert any("ERASE" in call.upper() for call in log_calls)
@@ -258,7 +304,9 @@ class TestDataPrincipalRightsService:
         )
 
         # Act
-        with patch('backend.services.persistence.save_grievance_ticket', new_callable=AsyncMock) as mock_store:
+        with patch(
+            "backend.services.persistence.save_grievance_ticket", new_callable=AsyncMock
+        ) as mock_store:
             mock_store.return_value = True
             grievance_id = await rights_service.right_to_grievance(complaint)
 
@@ -268,7 +316,9 @@ class TestDataPrincipalRightsService:
             mock_store.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_grievance_acknowledgment_within_24h(self, rights_service, sample_user_id):
+    async def test_grievance_acknowledgment_within_24h(
+        self, rights_service, sample_user_id
+    ):
         """Test DPDP requirement: Auto-acknowledgment within 24 hours."""
         # Arrange
         complaint = GrievanceRequest(
@@ -286,7 +336,9 @@ class TestDataPrincipalRightsService:
         # Assert
         assert grievance_id is not None
         # Grievance filed immediately (acknowledgment within 24h requirement met)
-        assert (after_time - before_time).total_seconds() < 1  # Very fast acknowledgment
+        assert (
+            after_time - before_time
+        ).total_seconds() < 1  # Very fast acknowledgment
 
     @pytest.mark.asyncio
     async def test_grievance_categories(self, rights_service, sample_user_id):
@@ -363,6 +415,7 @@ class TestDataPrincipalRightsService:
         """Test DPDP requirement: Access request response within reasonable time."""
         # Act
         import time
+
         start_time = time.time()
         result = await rights_service.right_to_access(sample_user_id)
         end_time = time.time()
@@ -379,8 +432,12 @@ class TestDataPrincipalRightsService:
         corrections = {"name": "Updated Name"}
 
         # Act
-        with patch.object(rights_service, '_update_user_data', new_callable=AsyncMock) as mock_update:
-            result = await rights_service.right_to_correction(sample_user_id, corrections)
+        with patch.object(
+            rights_service, "_update_user_data", new_callable=AsyncMock
+        ) as mock_update:
+            result = await rights_service.right_to_correction(
+                sample_user_id, corrections
+            )
 
             # Assert
             assert result is True
@@ -389,12 +446,17 @@ class TestDataPrincipalRightsService:
 
     @pytest.mark.asyncio
     @pytest.mark.persistence
-    async def test_erasure_cascades_to_all_systems(self, rights_service, sample_user_id):
+    async def test_erasure_cascades_to_all_systems(
+        self, rights_service, sample_user_id
+    ):
         """Test DPDP requirement: Erasure must cascade to all data processors."""
         # Act & Assert
-        with patch('backend.services.persistence.delete_user_data', new_callable=AsyncMock) as mock_campaigns, \
-             patch('backend.services.analytics_store.delete_user_analytics', new_callable=AsyncMock) as mock_analytics:
-
+        with patch(
+            "backend.services.persistence.delete_user_data", new_callable=AsyncMock
+        ) as mock_campaigns, patch(
+            "backend.services.analytics_store.delete_user_analytics",
+            new_callable=AsyncMock,
+        ) as mock_analytics:
             await rights_service.right_to_erasure(sample_user_id)
 
             # Should delete from all systems
@@ -422,6 +484,7 @@ class TestDataPrincipalRightsService:
         grievance_id1 = await rights_service.right_to_grievance(complaint1)
         # Small delay to ensure different timestamp
         import asyncio
+
         await asyncio.sleep(0.01)
         grievance_id2 = await rights_service.right_to_grievance(complaint2)
 
@@ -445,10 +508,10 @@ class TestDataPrincipalRightsService:
         """Test SLA metadata is tracked for each grievance."""
         # Arrange
         officer = GrievanceOfficer()
-        
+
         # Act
         sla_info = officer.get_sla_metadata()
-        
+
         # Assert - Verify SLA metadata structure
         assert "response_sla_days" in sla_info
         assert "escalation_threshold_days" in sla_info
@@ -458,10 +521,10 @@ class TestDataPrincipalRightsService:
         """Test escalation triggers at 80% of SLA."""
         # Arrange
         officer = GrievanceOfficer()
-        
+
         # Act
         threshold = officer.get_escalation_threshold()
-        
+
         # Assert - 80% of 30 days = 24 days
         assert threshold == 24
 
@@ -469,11 +532,11 @@ class TestDataPrincipalRightsService:
         """Test grievance ID format GRV-YYYYMMDD-XXXX."""
         # Arrange
         from datetime import datetime
-        
+
         # Act - Create grievance and check ID format
         officer = GrievanceOfficer()
         grievance_id = officer.generate_grievance_id()
-        
+
         # Assert
         assert grievance_id.startswith("GRV-")
         parts = grievance_id.split("-")
@@ -492,9 +555,9 @@ class TestDataPrincipalRightsService:
     async def test_update_user_data_logging(self, rights_service, sample_user_id):
         """Test that user data updates are logged."""
         # Act & Assert
-        with patch('backend.services.data_principal_rights.logger') as mock_logger:
+        with patch("backend.services.data_principal_rights.logger") as mock_logger:
             await rights_service._update_user_data(sample_user_id, "name", "New Value")
-            
+
             assert mock_logger.info.called
             log_call = mock_logger.info.call_args[0][0]
             assert sample_user_id in log_call
@@ -512,9 +575,9 @@ class TestDataPrincipalRightsService:
         )
 
         # Act & Assert
-        with patch('backend.services.data_principal_rights.logger') as mock_logger:
+        with patch("backend.services.data_principal_rights.logger") as mock_logger:
             await rights_service._store_complaint("GRV-20260101-0001", complaint)
-            
+
             assert mock_logger.info.called
             log_call = mock_logger.info.call_args[0][0]
             assert "GRV-20260101-0001" in log_call

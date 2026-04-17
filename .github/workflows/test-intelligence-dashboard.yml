@@ -41,23 +41,23 @@ jobs:
     needs: architecture-check
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Setup Python
         uses: actions/setup-python@v4
         with:
           python-version: '3.12'
-      
+
       - name: Install Dependencies
         run: |
           pip install pytest pytest-cov pytest-deduplicate pytest-rerunfailures
           pip install -e .
-      
+
       - name: Run Quality Audit
         shell: pwsh
         run: |
           ./scripts/test_quality_audit.ps1 -OutputPath test_audit_report.json
           cat test_audit_report.json
-      
+
       - name: Upload Audit Report
         uses: actions/upload-artifact@v4
         with:
@@ -98,30 +98,30 @@ jobs:
         run: |
           # Run with reruns - if test passes only after rerun, it's flaky
           pytest tests/unit -v --reruns 2 --reruns-delay 1 --tb=short 2>&1 | tee flaky_report.txt
-          
+
           # Calculate flaky rate (reruns / total failures)
           TOTAL_FAILED=$(grep -oP '\d+ failed' flaky_report.txt | grep -oP '\d+' | tail -1 || echo "0")
           FLAKY=$(grep -c "1 rerun" flaky_report.txt || echo "0")
-          
+
           if [ "$TOTAL_FAILED" -gt 0 ]; then
             FLAKY_RATE=$(echo "scale=3; $FLAKY / $TOTAL_FAILED" | bc)
           else
             FLAKY_RATE="0.000"
           fi
-          
+
           echo "📊 Flaky Test Analysis" >> $GITHUB_STEP_SUMMARY
           echo "- Total failures: $TOTAL_FAILED" >> $GITHUB_STEP_SUMMARY
           echo "- Flaky (passed on rerun): $FLAKY" >> $GITHUB_STEP_SUMMARY
           echo "- Flaky rate: ${FLAKY_RATE}%" >> $GITHUB_STEP_SUMMARY
-          
+
           if [ "$FLAKY" -gt 0 ]; then
             echo "⚠️ $FLAKY potentially flaky tests detected (required reruns)"
-            echo "📈 Flaky rate: ${FLAKY_RATE}%" 
+            echo "📈 Flaky rate: ${FLAKY_RATE}%"
             grep "1 rerun" flaky_report.txt | head -5
           else
             echo "✅ No flaky tests detected"
           fi
-          
+
           # Export for later phases
           echo "flaky_rate=$FLAKY_RATE" >> $GITHUB_ENV
           echo "flaky_count=$FLAKY" >> $GITHUB_ENV
@@ -136,7 +136,7 @@ jobs:
         run: |
           pip install pytest pytest-cov
           pip install -e .
-      
+
       - name: Overall Coverage
         run: |
           pytest --cov=backend --cov-fail-under=85 --cov-report=term 2>&1 | tee coverage.txt
@@ -144,7 +144,7 @@ jobs:
           echo "```" >> $GITHUB_STEP_SUMMARY
           tail -20 coverage.txt >> $GITHUB_STEP_SUMMARY
           echo "```" >> $GITHUB_STEP_SUMMARY
-      
+
       - name: Critical Module Coverage
         run: |
           echo "### Critical Module Coverage" >> $GITHUB_STEP_SUMMARY
@@ -189,7 +189,7 @@ jobs:
           echo "| Flaky Detection | ${{ needs.flaky-detection.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Coverage Guard | ${{ needs.coverage-guard.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Full Test Suite | ${{ needs.test-suite.result }} |" >> $GITHUB_STEP_SUMMARY
-          
+
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "## 🧠 Intelligence Signals" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY

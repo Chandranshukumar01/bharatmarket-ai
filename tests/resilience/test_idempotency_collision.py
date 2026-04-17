@@ -12,8 +12,6 @@ causing duplicate operations (payments, charges, etc.).
 
 import pytest
 import asyncio
-from unittest.mock import Mock, patch, AsyncMock
-from datetime import datetime, timedelta
 import hashlib
 import os
 
@@ -25,13 +23,13 @@ os.environ["TEST_MODE"] = "true"
 class TestIdempotencyCollision:
     """
     Tests idempotency key handling.
-    
+
     Failure Scenario:
     - User submits payment request
     - Network timeout, user retries same request
     - Both requests processed (duplicate charge)
     - Result: Customer charged twice
-    
+
     Success Criteria:
     1. Same idempotency key = same result
     2. Duplicate requests detected and deduplicated
@@ -48,16 +46,16 @@ class TestIdempotencyCollision:
         # Arrange: First request processed
         idempotency_key = "pay_12345_67890"
         first_result = {"status": "success", "transaction_id": "txn_abc123"}
-        
+
         # Simulate cache
         idempotency_cache = {idempotency_key: first_result}
-        
+
         # Act: Second request with same key
         if idempotency_key in idempotency_cache:
             second_result = idempotency_cache[idempotency_key]
         else:
             second_result = await self.process_payment()
-        
+
         # Assert: Same result returned
         assert second_result == first_result, "Same key should return same result"
         assert second_result.get("transaction_id") == "txn_abc123"
@@ -70,7 +68,7 @@ class TestIdempotencyCollision:
         """
         key1 = "pay_12345_11111"
         key2 = "pay_12345_22222"
-        
+
         # Different keys = different requests
         assert key1 != key2, "Different keys should be different requests"
 
@@ -95,17 +93,17 @@ class TestIdempotencyCollision:
         idempotency_key = "pay_concurrent_test"
         processing_lock = False
         results_cache = {}
-        
+
         async def process_with_lock(key):
             nonlocal processing_lock
             if key in results_cache:
                 return results_cache[key]
-            
+
             if processing_lock:
                 # Wait for processing to complete
                 await asyncio.sleep(0.1)
                 return results_cache.get(key)
-            
+
             processing_lock = True
             # Simulate processing
             await asyncio.sleep(0.05)
@@ -113,13 +111,13 @@ class TestIdempotencyCollision:
             results_cache[key] = result
             processing_lock = False
             return result
-        
+
         # Simulate concurrent requests
         task1 = asyncio.create_task(process_with_lock(idempotency_key))
         task2 = asyncio.create_task(process_with_lock(idempotency_key))
-        
+
         result1, result2 = await asyncio.gather(task1, task2)
-        
+
         # Assert: Both get same result, no duplicates
         assert result1 == result2, "Concurrent requests should get same result"
         assert result1.get("transaction_id") == "txn_concurrent"
@@ -140,11 +138,11 @@ class TestIdempotencyKeyGeneration:
         user_id = "user_123"
         operation = "payment"
         timestamp = "2026-04-07T10:00:00"
-        
+
         # Generate deterministic key
         key_data = f"{user_id}:{operation}:{timestamp}"
         key = hashlib.sha256(key_data.encode()).hexdigest()[:32]
-        
+
         assert len(key) == 32, "Key should be 32 chars"
         assert key.isalnum(), "Key should be alphanumeric"
 

@@ -59,8 +59,10 @@ class WebhookService:
         """Validate webhook URL to prevent SSRF (OWASP 2026 A10)."""
         parsed = urlparse(url)
         if parsed.scheme != "https" and self.settings.app_env == "production":
-            raise ValueError(f"Only HTTPS webhook URLs allowed in production, got: {parsed.scheme}")
-        
+            raise ValueError(
+                f"Only HTTPS webhook URLs allowed in production, got: {parsed.scheme}"
+            )
+
         hostname = parsed.hostname
         if not hostname:
             raise ValueError("Invalid URL: no hostname")
@@ -68,7 +70,7 @@ class WebhookService:
             resolved_ip = ipaddress.ip_address(socket.gethostbyname(hostname))
         except (socket.gaierror, ValueError):
             raise ValueError(f"Cannot resolve hostname: {hostname}")
-            
+
         BLOCKED_NETWORKS = [
             ipaddress.ip_network("10.0.0.0/8"),
             ipaddress.ip_network("172.16.0.0/12"),
@@ -90,14 +92,16 @@ class WebhookService:
 
         try:
             self._validate_webhook_url(url)
-            
+
             payload_str = json.dumps(payload, default=str)
             signature = self._generate_signature(payload_str)
 
             for attempt in range(1, self.max_retries + 1):
                 try:
                     # Security: follow_redirects=False prevents redirect-based SSRF bypass
-                    async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
+                    async with httpx.AsyncClient(
+                        timeout=30.0, follow_redirects=False
+                    ) as client:
                         response = await client.post(
                             url,
                             json=payload,
@@ -115,8 +119,13 @@ class WebhookService:
                         return True
 
                     # Retry on transient status codes only.
-                    if response.status_code in (408, 425, 429, 500, 502, 503, 504) and attempt < self.max_retries:
-                        await asyncio.sleep(self.base_backoff_seconds * (2 ** (attempt - 1)))
+                    if (
+                        response.status_code in (408, 425, 429, 500, 502, 503, 504)
+                        and attempt < self.max_retries
+                    ):
+                        await asyncio.sleep(
+                            self.base_backoff_seconds * (2 ** (attempt - 1))
+                        )
                         continue
 
                     logger.warning(f"Webhook failed: {response.status_code}")
@@ -124,7 +133,9 @@ class WebhookService:
                     return False
                 except (httpx.TimeoutException, httpx.TransportError) as exc:
                     if attempt < self.max_retries:
-                        await asyncio.sleep(self.base_backoff_seconds * (2 ** (attempt - 1)))
+                        await asyncio.sleep(
+                            self.base_backoff_seconds * (2 ** (attempt - 1))
+                        )
                         continue
                     logger.error(f"Webhook transport error: {exc}")
                     self._record_failure()
@@ -152,7 +163,10 @@ class WebhookService:
         self._failure_count += 1
         if self._failure_count >= self._failure_threshold:
             from datetime import timedelta
-            self._circuit_open_until = datetime.utcnow() + timedelta(seconds=self._circuit_open_seconds)
+
+            self._circuit_open_until = datetime.utcnow() + timedelta(
+                seconds=self._circuit_open_seconds
+            )
 
     async def notify_campaign_created(
         self, webhook_urls: List[str], campaign_data: Dict[str, Any]

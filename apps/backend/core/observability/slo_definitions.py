@@ -1,9 +1,8 @@
 """Service Level Objective (SLO) framework implementation."""
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
 from enum import Enum
-from typing import Dict, List
+from typing import List
 
 
 class RiskLevel(Enum):
@@ -16,6 +15,7 @@ class RiskLevel(Enum):
 @dataclass
 class SLI:
     """Service Level Indicator definition."""
+
     name: str
     description: str
     target_value: float
@@ -25,6 +25,7 @@ class SLI:
 @dataclass
 class SLO:
     """Service Level Objective definition."""
+
     name: str
     slis: List[SLI]
     error_budget: float
@@ -38,7 +39,7 @@ CAMPAIGN_GENERATION_SLO = SLO(
         SLI("latency_p99", "99th percentile response time", 5.0, "30d"),
         SLI("success_rate", "Successful campaign generations", 0.99, "7d"),
     ],
-    error_budget=0.005
+    error_budget=0.005,
 )
 
 API_GATEWAY_SLO = SLO(
@@ -48,7 +49,7 @@ API_GATEWAY_SLO = SLO(
         SLI("latency_p95", "95th percentile response time", 0.5, "30d"),
         SLI("error_rate", "HTTP 5xx error rate", 0.001, "30d"),
     ],
-    error_budget=0.001
+    error_budget=0.001,
 )
 
 LLM_SERVICE_SLO = SLO(
@@ -57,5 +58,5 @@ LLM_SERVICE_SLO = SLO(
         SLI("availability", "LLM API availability", 0.99, "30d"),
         SLI("latency_p99", "LLM response time", 30.0, "30d"),
     ],
-    error_budget=0.01
+    error_budget=0.01,
 )

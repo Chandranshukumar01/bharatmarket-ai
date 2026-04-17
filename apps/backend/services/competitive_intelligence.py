@@ -193,8 +193,7 @@ class CompetitiveMonitor:
         self.running = True
         # 2026 FIX: Use direct asyncio.create_task - CompetitiveMonitor manages its own task lifecycle
         self._task = asyncio.create_task(
-            self._monitoring_loop(),
-            name="competitive_monitor_loop"
+            self._monitoring_loop(), name="competitive_monitor_loop"
         )
         logger.info("Competitive Monitor started (tracked)")
 
@@ -236,7 +235,9 @@ class CompetitiveMonitor:
     async def _scrape_competitor(self, competitor: Dict[str, Any]) -> Dict[str, Any]:
         """Scrape competitor website for pricing and service info."""
         if BeautifulSoup is None:
-            logger.info("Competitive intelligence disabled - BeautifulSoup not installed")
+            logger.info(
+                "Competitive intelligence disabled - BeautifulSoup not installed"
+            )
             return {
                 "timestamp": datetime.now(),
                 "html_hash": 0,
@@ -254,16 +255,18 @@ class CompetitiveMonitor:
             parsed_url = urllib.parse.urlparse(competitor["url"])
             if parsed_url.scheme not in ("http", "https"):
                 raise ValueError(f"Invalid scheme: {parsed_url.scheme}")
-            
+
             # Note: A real-world production app needs continuous DNS pinning, but IP restriction prevents basic SSRF
             try:
                 ip_addr = socket.gethostbyname(parsed_url.hostname)
                 ip = ipaddress.ip_address(ip_addr)
                 if ip.is_private or ip.is_loopback or ip.is_link_local:
-                    logger.warning(f"SSRF Attempt blocked: {competitor['url']} resolved to {ip_addr}")
+                    logger.warning(
+                        f"SSRF Attempt blocked: {competitor['url']} resolved to {ip_addr}"
+                    )
                     return {"error": "Invalid URL destination"}
             except socket.gaierror:
-                pass # Unresolvable, client will fail safely below
+                pass  # Unresolvable, client will fail safely below
         except Exception as e:
             logger.warning(f"Invalid competitor URL {competitor.get('url')}: {e}")
             return {"error": "Invalid URL"}
@@ -271,23 +274,29 @@ class CompetitiveMonitor:
         async with httpx.AsyncClient(timeout=10.0) as client:
             max_bytes = 2 * 1024 * 1024  # 2 MB limit to prevent Parser DoS
             text_content = ""
-            
+
             try:
                 async with client.stream(
                     "GET",
                     competitor["url"],
-                    headers={"User-Agent": "BharatMarket-Research-Bot/1.0 (Research purposes)"},
+                    headers={
+                        "User-Agent": "BharatMarket-Research-Bot/1.0 (Research purposes)"
+                    },
                 ) as response:
                     # Guard Content-Length header
                     content_length = response.headers.get("Content-Length")
                     if content_length and int(content_length) > max_bytes:
-                        logger.warning(f"Target payload size exceeds limit: {competitor['url']}")
+                        logger.warning(
+                            f"Target payload size exceeds limit: {competitor['url']}"
+                        )
                         return {"error": "Payload too large"}
-                        
+
                     async for chunk in response.aiter_text():
                         text_content += chunk
                         if len(text_content.encode("utf-8")) > max_bytes:
-                            logger.warning(f"Truncated large response from {competitor['url']}")
+                            logger.warning(
+                                f"Truncated large response from {competitor['url']}"
+                            )
                             break
             except Exception as e:
                 logger.warning(f"Failed to scrape {competitor['url']}: {e}")
@@ -296,7 +305,10 @@ class CompetitiveMonitor:
             soup = BeautifulSoup(text_content, "html.parser")
 
             import hashlib
-            html_hash = hashlib.md5(text_content.encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
+
+            html_hash = hashlib.md5(
+                text_content.encode("utf-8"), usedforsecurity=False
+            ).hexdigest()[:8]
 
             return {
                 "timestamp": datetime.now(),
@@ -492,16 +504,21 @@ class CompetitiveMonitor:
     async def _send_compliance_alert(self, message: str, level: str = "INFO"):
         """Internal helper to send Slack alerts to the DPO/GRO."""
         import aiohttp
-        
+
         webhook_url = get_settings().slack_webhook_url
         if not webhook_url or webhook_url == "https://hooks.slack.com/services/STUB":
             logger.debug(f"Slack stub: [{level}] {message}")
             return
-            
+
         try:
             payload = {
                 "text": f"*[{level}] DPDP Compliance Alert*",
-                "attachments": [{"text": message, "color": "danger" if level == "CRITICAL" else "warning"}]
+                "attachments": [
+                    {
+                        "text": message,
+                        "color": "danger" if level == "CRITICAL" else "warning",
+                    }
+                ],
             }
             async with aiohttp.ClientSession() as session:
                 async with session.post(webhook_url, json=payload) as resp:
@@ -510,10 +527,14 @@ class CompetitiveMonitor:
         except Exception as e:
             logger.error(f"Failed to send Slack alert: {e}")
 
-    async def alert_dpo_high_risk(self, campaign_id: int, reason: str, risk_score: float):
+    async def alert_dpo_high_risk(
+        self, campaign_id: int, reason: str, risk_score: float
+    ):
         """Standard alert for high-risk AI optimizations."""
         msg = f"High-risk AI optimization detected for campaign {campaign_id}.\nReason: {reason}\nRisk Score: {risk_score}"
-        await self._send_compliance_alert(msg, level="CRITICAL" if risk_score > 0.8 else "WARNING")
+        await self._send_compliance_alert(
+            msg, level="CRITICAL" if risk_score > 0.8 else "WARNING"
+        )
 
     async def alert_gro_grievance(self, ticket_id: str, category: str):
         """Standard alert for new regulatory grievances."""

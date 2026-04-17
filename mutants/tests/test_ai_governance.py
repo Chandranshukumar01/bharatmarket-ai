@@ -1,6 +1,10 @@
-import pytest
 from datetime import datetime
-from backend.services.ai_governance import AIGovernanceFramework, ModelDeployment, RiskLevel
+from backend.services.ai_governance import (
+    AIGovernanceFramework,
+    ModelDeployment,
+    RiskLevel,
+)
+
 
 def test_register_deployment_success():
     """Verify that a model can be registered and appears in audit logs."""
@@ -12,24 +16,28 @@ def test_register_deployment_success():
         risk_level=RiskLevel.LOW,
         owner="test-owner",
         approved_by="test-approver",
-        monitoring_enabled=True
+        monitoring_enabled=True,
     )
-    
+
     gov.register_deployment(deployment)
-    
+
     assert "test-model" in gov.deployments
     assert gov.deployments["test-model"].version == "1.0"
     assert len(gov.audit_log) == 1
     assert gov.audit_log[0]["event"] == "model_registered"
     assert gov.audit_log[0]["model"] == "test-model"
 
+
 def test_risk_assessment_mapping():
     """Verify risk levels are correctly assigned based on failed checks."""
     gov = AIGovernanceFramework()
-    
+
     # Mock checks to simulate different failure counts
-    def mock_check_fail(model_name): return False
-    def mock_check_pass(model_name): return True
+    def mock_check_fail(model_name):
+        return False
+
+    def mock_check_pass(model_name):
+        return True
 
     # 0 fails -> LOW
     gov._check_data_quality = mock_check_pass
@@ -50,19 +58,20 @@ def test_risk_assessment_mapping():
     gov._check_transparency = mock_check_fail
     assert gov.conduct_risk_assessment("m4")["risk_level"] == RiskLevel.CRITICAL.value
 
+
 def test_generate_recommendations():
     """Verify specific recommendations are triggered by check failures."""
     gov = AIGovernanceFramework()
-    
+
     checks = {
         "data_quality": False,
         "robustness": True,
         "transparency": False,
-        "human_oversight": True
+        "human_oversight": True,
     }
-    
+
     recommendations = gov._generate_recommendations(checks)
-    
+
     assert len(recommendations) == 2
     assert "Improve training data quality" in recommendations[0]
     assert "Create model documentation" in recommendations[1]

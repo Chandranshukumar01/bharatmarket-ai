@@ -4,13 +4,14 @@ Based on actual implementation in apps/backend/quality_control/validation/slo_tr
 """
 
 import pytest
-from datetime import datetime, timedelta
 from unittest.mock import MagicMock
 from backend.quality_control.validation.slo_tracker import SLOTracker, SLOResult
+
 
 @pytest.fixture
 def tracker():
     return SLOTracker()
+
 
 @pytest.mark.unit
 class TestSLOTracker:
@@ -29,7 +30,7 @@ class TestSLOTracker:
         tracker.record_availability(True)
         tracker.record_prediction_accuracy(0.12)
         tracker.record_cache_hit(True)
-        
+
         assert len(tracker.latency_window) == 1
         assert len(tracker.error_window) == 1
         assert len(tracker.availability_window) == 1
@@ -41,10 +42,10 @@ class TestSLOTracker:
         # Need 100 samples to trigger check
         for _ in range(100):
             tracker.record_latency(100.0)
-        
+
         results = tracker.check_all_slos()
         latency_result = next(r for r in results if r.slo_name == "latency_p95")
-        
+
         assert latency_result.actual == 100.0
         assert latency_result.compliant is True
 
@@ -52,11 +53,11 @@ class TestSLOTracker:
         """Test error rate SLO checking."""
         for _ in range(1200):
             tracker.record_error(False)
-        tracker.record_error(True) # 1 error out of 1201 requests < 0.001
-        
+        tracker.record_error(True)  # 1 error out of 1201 requests < 0.001
+
         results = tracker.check_all_slos()
         error_result = next(r for r in results if r.slo_name == "error_rate")
-        
+
         assert error_result.actual <= 0.001
         assert error_result.compliant is True
 
@@ -64,13 +65,13 @@ class TestSLOTracker:
         """Test that violation handlers are triggered."""
         handler = MagicMock()
         tracker.register_violation_handler(handler)
-        
+
         # Trigger a violation (latency > 500ms)
         for _ in range(100):
             tracker.record_latency(600.0)
-            
+
         tracker.check_all_slos()
-        
+
         handler.assert_called()
         args, _ = handler.call_args
         result = args[0]
@@ -83,10 +84,10 @@ class TestSLOTracker:
         # Record some errors to consume budget
         for _ in range(100):
             tracker.record_error(True)
-        
+
         tracker.check_all_slos()
         status = tracker.get_error_budget_status()
-        
+
         assert "error_rate" in status
         assert status["error_rate"]["consumed"] > 0
         assert "percent_consumed" in status["error_rate"]
@@ -104,8 +105,8 @@ class TestSLOTracker:
         for _ in range(100):
             tracker.record_error(True)
         tracker.check_all_slos()
-        
+
         assert tracker.error_budget_consumed["error_rate"] > 0
-        
+
         tracker.reset_error_budget()
         assert tracker.error_budget_consumed["error_rate"] == 0.0

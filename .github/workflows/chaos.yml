@@ -69,11 +69,11 @@ jobs:
         working-directory: tests/chaos
         run: |
           docker compose -f docker-compose.chaos.yml -p bharatmarket-chaos up -d --wait
-          
+
           # Verify services
           echo "=== Chaos Environment Status ==="
           docker ps --filter "name=bharatmarket-chaos"
-          
+
           # Wait for API health
           for i in {1..30}; do
             if curl -sf http://localhost:8001/health/live > /dev/null 2>&1; then
@@ -118,13 +118,13 @@ jobs:
           RUN_CHAOS_TESTS: "1"
         run: |
           cd tests/chaos
-          
+
           # Kill PostgreSQL during request
           echo "🔥 Injecting PostgreSQL failure..."
           docker kill bharatmarket-chaos-postgres-1
           sleep 2
           docker start bharatmarket-chaos-postgres-1
-          
+
           # Verify API didn't crash
           response=$(curl -sf http://localhost:8001/health/live -w "%{http_code}" -o /dev/null)
           if [ "$response" = "200" ]; then
@@ -170,7 +170,7 @@ jobs:
           sleep 3
           docker start bharatmarket-chaos-redis-1
           sleep 2
-          
+
           # Verify API survived
           response=$(curl -sf http://localhost:8001/health/live -w "%{http_code}" -o /dev/null)
           if [ "$response" = "200" ]; then
@@ -203,7 +203,7 @@ jobs:
               "listen": "0.0.0.0:5433",
               "upstream": "postgres:5432"
             }'
-          
+
           # Add latency toxic
           curl -X POST http://localhost:8474/proxies/postgres_slow/toxics \
             -H "Content-Type: application/json" \
@@ -212,27 +212,27 @@ jobs:
               "type": "latency",
               "attributes": {"latency": 1000}
             }'
-          
+
           echo "✅ Latency injection configured (1000ms)"
 
       - name: Test circuit breaker activation
         run: |
           echo "Testing circuit breaker under latency..."
-          
+
           # Fire multiple requests, expect fast-fail after circuit opens
           for i in {1..10}; do
             start=$(date +%s%N)
             response=$(curl -sf http://localhost:8001/api/v1/campaigns -w "%{http_code}" -o /dev/null || echo "000")
             end=$(date +%s%N)
             elapsed=$(( (end - start) / 1000000 ))
-            
+
             echo "Request $i: HTTP $response in ${elapsed}ms"
-            
+
             if [ "$response" = "503" ] && [ $elapsed -lt 500 ]; then
               echo "✅ Circuit breaker working: fast-fail detected"
               break
             fi
-            
+
             sleep 0.5
           done
 
@@ -272,21 +272,21 @@ jobs:
             --html=chaos-report.html \
             --self-contained-html \
             --junitxml=chaos-junit.xml || true
-          
+
           # Count test results
           total=$(grep -c 'tests/chaos/test' chaos-junit.xml 2>/dev/null || echo "0")
           failures=$(grep -o 'failures="[0-9]*"' chaos-junit.xml | grep -o '[0-9]*' | head -1 || echo "0")
           errors=$(grep -o 'errors="[0-9]*"' chaos-junit.xml | grep -o '[0-9]*' | head -1 || echo "0")
-          
+
           echo "Total tests: $total"
           echo "Failures: $failures"
           echo "Errors: $errors"
-          
+
           # Calculate failure rate (allow up to 10% flakiness)
           if [ "$total" -gt 0 ]; then
             failure_rate=$(( (failures + errors) * 100 / total ))
             echo "Failure rate: ${failure_rate}%"
-            
+
             if [ "$failure_rate" -gt 10 ]; then
               echo "❌ Chaos test failure rate ${failure_rate}% exceeds 10% threshold"
               exit 1
@@ -314,28 +314,28 @@ jobs:
           script: |
             const fs = require('fs');
             let summary = '## 🔥 Chaos Test Results\n\n';
-            
+
             // Read JUnit XML for basic stats
             try {
               const junitContent = fs.readFileSync('chaos-junit.xml', 'utf8');
               const testsMatch = junitContent.match(/tests="(\d+)"/);
               const failuresMatch = junitContent.match(/failures="(\d+)"/);
               const errorsMatch = junitContent.match(/errors="(\d+)"/);
-              
+
               const total = testsMatch ? testsMatch[1] : '?';
               const failures = failuresMatch ? failuresMatch[1] : '?';
               const errors = errorsMatch ? errorsMatch[1] : '?';
-              const passed = total !== '?' && failures !== '?' && errors !== '?' 
-                ? parseInt(total) - parseInt(failures) - parseInt(errors) 
+              const passed = total !== '?' && failures !== '?' && errors !== '?'
+                ? parseInt(total) - parseInt(failures) - parseInt(errors)
                 : '?';
-              
+
               summary += `| Metric | Count |\n`;
               summary += `|--------|-------|\n`;
               summary += `| ✅ Passed | ${passed} |\n`;
               summary += `| ❌ Failed | ${failures} |\n`;
               summary += `| ⚠️ Errors | ${errors} |\n`;
               summary += `| 📊 Total | ${total} |\n\n`;
-              
+
               if (parseInt(failures) + parseInt(errors) > 0) {
                 summary += `> ⚠️ Some chaos tests found resilience gaps. Review artifacts for details.\n`;
               } else {
@@ -344,7 +344,7 @@ jobs:
             } catch (e) {
               summary += '> ⚠️ Could not parse test results\n';
             }
-            
+
             github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,
@@ -388,7 +388,7 @@ jobs:
           echo "| Redis Failure | ${{ needs.redis-failure.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Latency Injection | ${{ needs.latency-injection.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          
+
           if [[ "${{ needs.db-failure.result }}" == "success" && \
                 "${{ needs.redis-failure.result }}" == "success" && \
                 "${{ needs.latency-injection.result }}" == "success" ]]; then

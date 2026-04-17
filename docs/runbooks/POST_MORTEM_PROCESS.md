@@ -1,7 +1,7 @@
 # Post-Mortem Process
 
-**Version**: 1.0  
-**Date**: April 4, 2026  
+**Version**: 1.0
+**Date**: April 4, 2026
 **Status**: ACTIVE
 
 ---
@@ -138,5 +138,5 @@ Impact: [X users affected, $Y revenue impact]
 
 ---
 
-**Last Updated**: April 4, 2026  
+**Last Updated**: April 4, 2026
 **Next Review**: May 4, 2026

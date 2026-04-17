@@ -10,7 +10,7 @@ Procedures for responding to production alerts.
 - Data loss or corruption
 - Security breach
 
-**Response Time:** 5 minutes  
+**Response Time:** 5 minutes
 **Escalation:** Immediate to SRE Lead + Engineering Manager
 
 ### P1 - High (Page During Business Hours)
@@ -19,7 +19,7 @@ Procedures for responding to production alerts.
 - Circuit breaker stuck OPEN
 - Cache completely unavailable
 
-**Response Time:** 15 minutes  
+**Response Time:** 15 minutes
 **Escalation:** SRE Lead after 30 min
 
 ### P2 - Medium (Slack Notification)
@@ -28,7 +28,7 @@ Procedures for responding to production alerts.
 - Cache hit rate < 50%
 - Elevated circuit breaker transitions
 
-**Response Time:** 1 hour  
+**Response Time:** 1 hour
 **Escalation:** Weekly review
 
 ### P3 - Low (Log Only)
@@ -36,7 +36,7 @@ Procedures for responding to production alerts.
 - Warning thresholds
 - Non-urgent observations
 
-**Response Time:** Next business day  
+**Response Time:** Next business day
 **Escalation:** Monthly review
 
 ## Alert Response Procedures
@@ -63,7 +63,7 @@ Procedures for responding to production alerts.
 
 ### 🔴 Alert: Circuit Breaker Stuck Open
 
-**Severity:** P1  
+**Severity:** P1
 **Symptoms:** All requests rejected, service unavailable
 
 **Immediate Response (5 min):**
@@ -111,7 +111,7 @@ print(f'Last failure: {cb.get_stats()[\"last_failure_time\"]}')
 
 ### 🔴 Alert: High Error Rate
 
-**Severity:** P1 (if >5%), P2 (if >2%)  
+**Severity:** P1 (if >5%), P2 (if >2%)
 **Symptoms:** Multiple request failures
 
 **Immediate Response (5 min):**
@@ -150,7 +150,7 @@ git log --oneline --since="24 hours ago"
 
 ### 🟡 Alert: High Latency (P95 > 200ms)
 
-**Severity:** P2  
+**Severity:** P2
 **Symptoms:** Slow response times
 
 **Investigation (15 min):**
@@ -186,7 +186,7 @@ print(f\"Cache hit rate: {snapshot.cache['hit_rate']:.1%}\")
 
 ### 🟡 Alert: Low Cache Hit Rate (< 50%)
 
-**Severity:** P2  
+**Severity:** P2
 **Symptoms:** Cache inefficiency, increased latency
 
 **Investigation:**
@@ -304,7 +304,7 @@ python -m monitoring.reliability_cli record-incident [args]
 
 ---
 
-**Document:** ALERT_RESPONSE_GUIDE.md  
-**Owner:** SRE Team  
-**On-Call Rotation:** Weekly  
+**Document:** ALERT_RESPONSE_GUIDE.md
+**Owner:** SRE Team
+**On-Call Rotation:** Weekly
 **Last Updated:** 2026-04-07

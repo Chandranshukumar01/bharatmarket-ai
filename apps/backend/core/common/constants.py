@@ -9,8 +9,8 @@ Decision log:
 """
 
 # DPDPA compliance
-SLA_GRIEVANCE_USER_DAYS = 30       # D4 decision: 30 days, user-facing
-SLA_GRIEVANCE_INTERNAL_DAYS = 30   # Internal alerting — matches user-facing
+SLA_GRIEVANCE_USER_DAYS = 30  # D4 decision: 30 days, user-facing
+SLA_GRIEVANCE_INTERNAL_DAYS = 30  # Internal alerting — matches user-facing
 CONSENT_DEFAULT_EXPIRY_DAYS = 365
 
 # Data retention

@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from typing import Any, Dict
 
-from backend.core.config.loader import load_cities, load_festivals
+from backend.core.config.loader import load_festivals
 from backend.domain.prediction.timegpt import forecast_uplift
 from backend.core.config.settings import get_settings
 
@@ -28,7 +28,8 @@ def _coerce_peak_window(value) -> list:
 
 def _estimated_window_days(peak_window: list) -> int:
     if len(peak_window) >= 2 and all(
-        isinstance(v, (int, float)) and not (isinstance(v, float) and (math.isnan(v) or math.isinf(v)))
+        isinstance(v, (int, float))
+        and not (isinstance(v, float) and (math.isnan(v) or math.isinf(v)))
         for v in peak_window[:2]
     ):
         return max(1, int(abs(peak_window[1] - peak_window[0]) + 1))

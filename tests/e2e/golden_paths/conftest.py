@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 # WINDOWS FIX: Force ProactorEventLoop before any asyncio operations
 if sys.platform == "win32":
     import asyncio
+
     asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
 
 # CRITICAL: Set TEST_MODE before any backend imports to prevent import-time blocking
@@ -23,6 +24,7 @@ os.environ["OTEL_SDK_DISABLED"] = "true"
 # Import path compatibility - handle both old and new structures
 try:
     from apps.backend.models.langgraph_workflow import generate_campaign_with_langgraph
+
     BACKEND_PREFIX = "apps.backend"
 except ImportError:
     BACKEND_PREFIX = "backend"
@@ -61,7 +63,9 @@ _mock_result = {
 
 # Create mock module for langgraph_workflow
 _mock_langgraph_module = MagicMock()
-_mock_langgraph_module.generate_campaign_with_langgraph = AsyncMock(return_value=_mock_result)
+_mock_langgraph_module.generate_campaign_with_langgraph = AsyncMock(
+    return_value=_mock_result
+)
 _mock_langgraph_module.setup_checkpointer = AsyncMock()
 _mock_langgraph_module.close_checkpointer = AsyncMock()
 sys.modules[f"{BACKEND_PREFIX}.models.langgraph_workflow"] = _mock_langgraph_module
@@ -81,33 +85,54 @@ _whatsapp_mock = AsyncMock()
 _webhook_mock = AsyncMock()
 _search_mock = AsyncMock()
 
+
 def _get_email_service():
     return _email_mock
+
 
 def _get_whatsapp_service():
     return _whatsapp_mock
 
+
 def _get_webhook_service():
     return _webhook_mock
 
+
 def _get_search_service():
     return _search_mock
+
 
 # Apply patches to the generate module before import
 def _get_patch_target(base_path, name):
     return f"{base_path}.api.routes.campaigns.generate.{name}"
 
+
 _patches = []
 for prefix in [BACKEND_PREFIX, "backend"]:
-    _patches.extend([
-        patch(_get_patch_target(prefix, "generate_campaign_with_langgraph"), _mock_langgraph_module.generate_campaign_with_langgraph),
-        patch(_get_patch_target(prefix, "get_email_service"), _get_email_service),
-        patch(_get_patch_target(prefix, "get_whatsapp_service"), _get_whatsapp_service),
-        patch(_get_patch_target(prefix, "get_webhook_service"), _get_webhook_service),
-        patch(_get_patch_target(prefix, "get_search_service"), _get_search_service),
-        patch(_get_patch_target(prefix, "record_campaign"), AsyncMock(return_value=None)),
-        patch(_get_patch_target(prefix, "record_campaign_node"), AsyncMock(return_value=None)),
-    ])
+    _patches.extend(
+        [
+            patch(
+                _get_patch_target(prefix, "generate_campaign_with_langgraph"),
+                _mock_langgraph_module.generate_campaign_with_langgraph,
+            ),
+            patch(_get_patch_target(prefix, "get_email_service"), _get_email_service),
+            patch(
+                _get_patch_target(prefix, "get_whatsapp_service"), _get_whatsapp_service
+            ),
+            patch(
+                _get_patch_target(prefix, "get_webhook_service"), _get_webhook_service
+            ),
+            patch(_get_patch_target(prefix, "get_search_service"), _get_search_service),
+            patch(
+                _get_patch_target(prefix, "record_campaign"),
+                AsyncMock(return_value=None),
+            ),
+            patch(
+                _get_patch_target(prefix, "record_campaign_node"),
+                AsyncMock(return_value=None),
+            ),
+        ]
+    )
 
 # Start all patches (save_campaign_run will be patched per-test via fixture)
 for p in _patches:
@@ -129,7 +154,7 @@ except ImportError:
     async def db_session():
         """Minimal db_session fixture - needs proper implementation."""
         yield None
-    
+
     @pytest_asyncio.fixture
     async def isolated_db_engine():
         """Minimal isolated_db_engine fixture - needs proper implementation."""
@@ -142,6 +167,7 @@ async def golden_path_client(db_session):
     import httpx
     from asgi_lifespan import LifespanManager
     from tests.unit.infrastructure.app_factory import create_test_app
+
     test_app = create_test_app()
     try:
         from apps.backend.db.session_app_scoped import get_db_session
@@ -149,47 +175,48 @@ async def golden_path_client(db_session):
         from apps.backend.services.db_models import CampaignRun
     except ImportError:
         from backend.db.session_app_scoped import get_db_session
-        from backend.services.persistence import save_campaign_run
         from backend.services.db_models import CampaignRun
-    from datetime import datetime
-    
+
     # REAL save_campaign_run that writes to test database
     async def _real_save_campaign_run(**kwargs):
         """Actually persist campaign to test database."""
         campaign = CampaignRun(
-            city=kwargs.get('city', 'jaipur'),
-            festival=kwargs.get('festival', 'diwali'),
-            business_type=kwargs.get('business_type', 'jewelry'),
-            budget=kwargs.get('budget', 50000),
-            language=kwargs.get('language', 'hindi'),
-            message=kwargs.get('message', 'Test campaign message'),
-            cultural_score=kwargs.get('cultural_score', 0.85),
-            expected_roi=kwargs.get('expected_roi', 2.5),
-            draft_json=kwargs.get('draft_json'),
-            raw_json=kwargs.get('raw_json'),
-            validation_json=kwargs.get('validation_json'),
+            city=kwargs.get("city", "jaipur"),
+            festival=kwargs.get("festival", "diwali"),
+            business_type=kwargs.get("business_type", "jewelry"),
+            budget=kwargs.get("budget", 50000),
+            language=kwargs.get("language", "hindi"),
+            message=kwargs.get("message", "Test campaign message"),
+            cultural_score=kwargs.get("cultural_score", 0.85),
+            expected_roi=kwargs.get("expected_roi", 2.5),
+            draft_json=kwargs.get("draft_json"),
+            raw_json=kwargs.get("raw_json"),
+            validation_json=kwargs.get("validation_json"),
         )
         db_session.add(campaign)
         await db_session.commit()
         return campaign.id
-    
+
     # Apply the real save function as a patch for this test
-    with patch("backend.api.routes.campaigns.generate.save_campaign_run", _real_save_campaign_run):
+    with patch(
+        "backend.api.routes.campaigns.generate.save_campaign_run",
+        _real_save_campaign_run,
+    ):
         # Wire in test DB session
         async def _override_get_db():
             yield db_session
-        
+
         test_app.dependency_overrides[get_db_session] = _override_get_db
-        
+
         # Use LifespanManager to properly handle startup/shutdown
         async with LifespanManager(test_app):
             async with httpx.AsyncClient(
                 transport=httpx.ASGITransport(test_app),
                 base_url="http://testserver",
-                headers={"x-test-token": os.environ.get("TEST_AUTH_TOKEN", "test")}
+                headers={"x-test-token": os.environ.get("TEST_AUTH_TOKEN", "test")},
             ) as client:
                 yield client
-        
+
         # Cleanup
         test_app.dependency_overrides.pop(get_db_session, None)
 

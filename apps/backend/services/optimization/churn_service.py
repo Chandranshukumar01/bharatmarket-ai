@@ -92,10 +92,7 @@ class ChurnService:
                 or getattr(customer, "location", None)
                 or "india"
             )
-            business_type = (
-                getattr(customer, "business_type", None)
-                or "general"
-            )
+            business_type = getattr(customer, "business_type", None) or "general"
             language = customer.preferred_language or "hindi"
 
             campaign = await generate_campaign_with_langgraph(

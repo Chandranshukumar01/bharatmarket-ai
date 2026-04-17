@@ -1,16 +1,16 @@
 # Incident Response Drill - April 4, 2026
 
-**Drill ID**: DRILL-2026-0404-001  
-**Scenario**: Database Connection Pool Exhaustion  
+**Drill ID**: DRILL-2026-0404-001
+**Scenario**: Database Connection Pool Exhaustion
 **Status**: COMPLETED ✅
 
 ---
 
 ## Scenario
 
-**Time**: 14:30 IST  
-**Alert**: P1 - "API latency p95 > 2000ms for 5 minutes"  
-**Symptom**: User complaints about slow response times  
+**Time**: 14:30 IST
+**Alert**: P1 - "API latency p95 > 2000ms for 5 minutes"
+**Symptom**: User complaints about slow response times
 **Root Cause**: Database connection pool exhausted (all 20 connections in use)
 
 ---
@@ -108,5 +108,5 @@
 
 ---
 
-**Drill Conclusion**: System response capabilities validated ✅  
+**Drill Conclusion**: System response capabilities validated ✅
 **Production Readiness**: INCIDENT RESPONSE VERIFIED

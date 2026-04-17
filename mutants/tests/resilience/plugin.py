@@ -2,11 +2,10 @@
 
 Automatically captures test events, classifies failures, and generates reports.
 """
+
 import pytest
 import time
-import json
 from typing import Dict, List, Optional
-from pathlib import Path
 
 from tests.resilience import (
     Event,
@@ -16,7 +15,6 @@ from tests.resilience import (
     infer_root_cause,
     get_report_generator,
     get_chaos_budget,
-    FailureSignal
 )
 
 
@@ -53,7 +51,7 @@ def pytest_runtest_setup(item):
         timestamp=time.time(),
         status=EventStatus.OK,
         trace_id=f"test-{item.name}-{time.time()}",
-        metadata={"test_nodeid": item.nodeid}
+        metadata={"test_nodeid": item.nodeid},
     )
     _current_trace_events.append(event)
 
@@ -68,7 +66,7 @@ def pytest_runtest_logreport(report):
             status = EventStatus.ERROR
         else:
             status = EventStatus.PARTIAL
-        
+
         # Capture test end event
         event = Event(
             service="test_runner",
@@ -76,12 +74,12 @@ def pytest_runtest_logreport(report):
             timestamp=time.time(),
             status=status,
             trace_id=f"test-{report.nodeid}",
-            duration_ms=getattr(report, 'duration', 0) * 1000,
+            duration_ms=getattr(report, "duration", 0) * 1000,
             metadata={
                 "outcome": report.outcome,
-                "duration": getattr(report, 'duration', 0)
+                "duration": getattr(report, "duration", 0),
             },
-            error_message=str(report.longrepr) if report.failed else None
+            error_message=str(report.longrepr) if report.failed else None,
         )
         _current_trace_events.append(event)
 
@@ -90,66 +88,67 @@ def pytest_sessionfinish(session, exitstatus):
     """End of test session - generate report."""
     if not _current_trace_events:
         return
-    
+
     # Build trace graph
     graph = TraceGraph(_current_trace_events)
-    
+
     # Classify failures
     if graph._failed_events:
         classification = classify_failure(graph)
         _test_classifications.append(classification)
-        
+
         # Infer root cause
         root_cause = infer_root_cause(graph)
-        
+
         # Print summary
-        print("\n" + "="*60)
+        print("\n" + "=" * 60)
         print("CHAOS TEST INTELLIGENCE SUMMARY")
-        print("="*60)
+        print("=" * 60)
         print(f"Total events captured: {len(_current_trace_events)}")
         print(f"Failure signals detected: {[s.name for s in classification.signals]}")
-        print(f"Root cause: {root_cause.root_cause_service}.{root_cause.root_cause_operation}")
+        print(
+            f"Root cause: {root_cause.root_cause_service}.{root_cause.root_cause_operation}"
+        )
         print(f"Confidence: {classification.confidence}")
         if root_cause.propagation_path:
             print(f"Propagation: {' -> '.join(root_cause.propagation_path)}")
-        print("="*60 + "\n")
-    
+        print("=" * 60 + "\n")
+
     # Generate report if chaos tests were run
     chaos_tests_run = any(
-        "chaos" in str(event.operation).lower() 
-        for event in _current_trace_events
+        "chaos" in str(event.operation).lower() for event in _current_trace_events
     )
-    
+
     if chaos_tests_run or graph._failed_events:
         try:
             generator = get_report_generator()
-            
+
             # Build test results
             test_results = [
                 {
                     "name": event.operation,
                     "status": "passed" if event.status == EventStatus.OK else "failed",
                     "duration_ms": event.duration_ms,
-                    "timestamp": event.timestamp
+                    "timestamp": event.timestamp,
                 }
                 for event in _current_trace_events
                 if event.service == "test_runner"
             ]
-            
+
             # Get budget
             budget = get_chaos_budget()
-            
+
             # Generate report
             report = generator.generate(
                 test_results=test_results,
                 classifications=_test_classifications,
-                budget=budget
+                budget=budget,
             )
-            
+
             # Save report
             report_path = generator.save_report(report, "chaos-report-latest.json")
             print(f"Chaos report saved to: {report_path}")
-            
+
         except Exception as e:
             print(f"Warning: Could not generate chaos report: {e}")
 
@@ -164,20 +163,19 @@ def chaos_intelligence():
         TraceGraph,
         classify_failure,
         infer_root_cause,
-        FailureSignal
     )
-    
+
     class ChaosIntelligence:
         def __init__(self):
             self.events: List[Event] = []
-        
+
         def add_event(
             self,
             service: str,
             operation: str,
             status: str = "ok",
             metadata: Optional[Dict] = None,
-            error_message: Optional[str] = None
+            error_message: Optional[str] = None,
         ):
             """Add an event to the trace."""
             event = Event(
@@ -187,23 +185,23 @@ def chaos_intelligence():
                 status=EventStatus(status),
                 trace_id=f"trace-{time.time()}",
                 metadata=metadata or {},
-                error_message=error_message
+                error_message=error_message,
             )
             self.events.append(event)
             _current_trace_events.append(event)
-        
+
         def classify(self):
             """Classify current trace."""
             if not self.events:
                 return None
             graph = TraceGraph(self.events)
             return classify_failure(graph)
-        
+
         def analyze_root_cause(self):
             """Analyze root cause of current trace."""
             if not self.events:
                 return None
             graph = TraceGraph(self.events)
             return infer_root_cause(graph)
-    
+
     return ChaosIntelligence()

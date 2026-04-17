@@ -12,12 +12,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { 
-  Shield, 
-  FileText, 
-  MessageSquare, 
-  Download, 
-  Loader2, 
+import {
+  Shield,
+  FileText,
+  MessageSquare,
+  Download,
+  Loader2,
   AlertCircle,
   CheckCircle2,
   Clock,
@@ -50,13 +50,13 @@ interface Grievance {
 export default function PrivacyPage() {
   const { getToken } = useAuth();
   const [activeTab, setActiveTab] = useState("consent");
-  
+
   // Consent tab state
   const [consents, setConsents] = useState<ConsentStatus | null>(null);
   const [consentLoading, setConsentLoading] = useState(true);
   const [consentError, setConsentError] = useState<string | null>(null);
   const [updatingConsent, setUpdatingConsent] = useState<string | null>(null);
-  
+
   // DSAR tab state
   const [dsars, setDsars] = useState<DSARRequest[]>([]);
   const [dsarLoading, setDsarLoading] = useState(true);
@@ -64,7 +64,7 @@ export default function PrivacyPage() {
   const [dsarForm, setDsarForm] = useState({ request_type: "", reason: "" });
   const [submittingDsar, setSubmittingDsar] = useState(false);
   const [pollingDsar, setPollingDsar] = useState<string | null>(null);
-  
+
   // Grievance tab state
   const [grievances, setGrievances] = useState<Grievance[]>([]);
   const [grievanceLoading, setGrievanceLoading] = useState(true);
@@ -99,7 +99,7 @@ export default function PrivacyPage() {
       const endpoint = grant ? "/api/v1/privacy/consent/grant" : "/api/v1/privacy/consent/withdraw";
       const res = await fetch(endpoint, {
         method: "POST",
-        headers: { 
+        headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json"
         },
@@ -369,7 +369,7 @@ export default function PrivacyPage() {
               <CardHeader>
                 <CardTitle>Request Your Data</CardTitle>
                 <CardDescription>
-                  Submit requests to access, delete, correct, or port your data. 
+                  Submit requests to access, delete, correct, or port your data.
                   We will process your request within 30 days as per DPDPA requirements.
                 </CardDescription>
               </CardHeader>

@@ -5,14 +5,12 @@ Uses shared SQLite fixtures from conftest.py
 """
 
 import pytest
-from unittest.mock import patch, MagicMock, AsyncMock
-import asyncio
+from unittest.mock import patch
 from datetime import datetime
 
 from backend.services.persistence import (
     _run_in_thread,
     _to_iso,
-    init_db_schema,
     save_campaign_run,
     save_prediction_run,
     list_campaign_runs,
@@ -28,20 +26,22 @@ class TestRunInThreadDecorator:
     @pytest.mark.asyncio
     async def test_run_in_thread_success(self):
         """Test decorator runs function successfully."""
+
         @_run_in_thread
         def sync_func(arg1, arg2):
             return f"result: {arg1}, {arg2}"
-        
+
         result = await sync_func("hello", "world")
         assert result == "result: hello, world"
 
     @pytest.mark.asyncio
     async def test_run_in_thread_exception_handling(self):
         """Test decorator passes through exceptions (2026 FIX - no longer swallows)."""
+
         @_run_in_thread
         def failing_func():
             raise ValueError("Test error")
-        
+
         # Exception should propagate (decorator is now passthrough)
         with pytest.raises(ValueError, match="Test error"):
             await failing_func()
@@ -60,7 +60,7 @@ class TestToIso:
         """Test non-datetime returns None."""
         result = _to_iso("not a datetime")
         assert result is None
-        
+
         result = _to_iso(123)
         assert result is None
 
@@ -71,21 +71,23 @@ class TestSaveCampaignRun:
     @pytest.mark.asyncio
     async def test_save_campaign_run_db_not_configured(self):
         """Test returns None when DB not configured."""
-        with patch("backend.services.persistence.is_postgres_configured", return_value=False):
+        with patch(
+            "backend.services.persistence.is_postgres_configured", return_value=False
+        ):
             result = await save_campaign_run(
-                payload={"city": "mumbai"},
-                result={"message": "test"}
+                payload={"city": "mumbai"}, result={"message": "test"}
             )
             assert result is None
 
     @pytest.mark.asyncio
     async def test_save_campaign_run_model_unavailable(self):
         """Test returns None when CampaignRun model is None."""
-        with patch("backend.services.persistence.is_postgres_configured", return_value=True):
+        with patch(
+            "backend.services.persistence.is_postgres_configured", return_value=True
+        ):
             with patch("backend.services.persistence.CampaignRun", None):
                 result = await save_campaign_run(
-                    payload={"city": "mumbai"},
-                    result={"message": "test"}
+                    payload={"city": "mumbai"}, result={"message": "test"}
                 )
                 assert result is None
 
@@ -96,21 +98,25 @@ class TestSavePredictionRun:
     @pytest.mark.asyncio
     async def test_save_prediction_run_db_not_configured(self):
         """Test returns None when DB not configured."""
-        with patch("backend.services.persistence.is_postgres_configured", return_value=False):
+        with patch(
+            "backend.services.persistence.is_postgres_configured", return_value=False
+        ):
             result = await save_prediction_run(
                 payload={"city": "mumbai"},
-                result={"prediction": {"expected_uplift_percent": 25.0}}
+                result={"prediction": {"expected_uplift_percent": 25.0}},
             )
             assert result is None
 
     @pytest.mark.asyncio
     async def test_save_prediction_run_model_unavailable(self):
         """Test returns None when PredictionRun model is None."""
-        with patch("backend.services.persistence.is_postgres_configured", return_value=True):
+        with patch(
+            "backend.services.persistence.is_postgres_configured", return_value=True
+        ):
             with patch("backend.services.persistence.PredictionRun", None):
                 result = await save_prediction_run(
                     payload={"city": "mumbai"},
-                    result={"prediction": {"expected_uplift_percent": 25.0}}
+                    result={"prediction": {"expected_uplift_percent": 25.0}},
                 )
                 assert result is None
 
@@ -121,14 +127,18 @@ class TestListCampaignRuns:
     @pytest.mark.asyncio
     async def test_list_campaign_runs_db_not_configured(self):
         """Test returns empty list when DB not configured."""
-        with patch("backend.services.persistence.is_postgres_configured", return_value=False):
+        with patch(
+            "backend.services.persistence.is_postgres_configured", return_value=False
+        ):
             result = await list_campaign_runs()
             assert result == []
 
     @pytest.mark.asyncio
     async def test_list_campaign_runs_model_unavailable(self):
         """Test returns empty list when CampaignRun model is None."""
-        with patch("backend.services.persistence.is_postgres_configured", return_value=True):
+        with patch(
+            "backend.services.persistence.is_postgres_configured", return_value=True
+        ):
             with patch("backend.services.persistence.CampaignRun", None):
                 result = await list_campaign_runs()
                 assert result == []
@@ -140,14 +150,18 @@ class TestListPredictionRuns:
     @pytest.mark.asyncio
     async def test_list_prediction_runs_db_not_configured(self):
         """Test returns empty list when DB not configured."""
-        with patch("backend.services.persistence.is_postgres_configured", return_value=False):
+        with patch(
+            "backend.services.persistence.is_postgres_configured", return_value=False
+        ):
             result = await list_prediction_runs()
             assert result == []
 
     @pytest.mark.asyncio
     async def test_list_prediction_runs_model_unavailable(self):
         """Test returns empty list when PredictionRun model is None."""
-        with patch("backend.services.persistence.is_postgres_configured", return_value=True):
+        with patch(
+            "backend.services.persistence.is_postgres_configured", return_value=True
+        ):
             with patch("backend.services.persistence.PredictionRun", None):
                 result = await list_prediction_runs()
                 assert result == []

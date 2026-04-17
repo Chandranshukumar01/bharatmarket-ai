@@ -3,6 +3,7 @@ from ..state import CampaignState
 
 logger = logging.getLogger(__name__)
 
+
 def finalizer(state: CampaignState) -> CampaignState:
     """Package final output."""
     logger.info("📦 Finalizing campaign...")

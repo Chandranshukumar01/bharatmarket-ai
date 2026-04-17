@@ -55,7 +55,7 @@ def state_factory():
 
 def pytest_configure(config):
     """Configure E2E test markers and asyncio mode override.
-    
+
     CRITICAL: Override asyncio_mode to 'strict' for E2E.
     This prevents pytest-asyncio from attempting to manage sync tests
     or fixtures that it shouldn't, avoiding event loop conflicts.
@@ -70,4 +70,6 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "network: Network resilience tests")
     config.addinivalue_line("markers", "lifecycle: Campaign lifecycle tests")
     config.addinivalue_line("markers", "resilience: Resilience tests")
-    config.addinivalue_line("markers", "degraded: Tests for degraded mode under high load")
+    config.addinivalue_line(
+        "markers", "degraded: Tests for degraded mode under high load"
+    )

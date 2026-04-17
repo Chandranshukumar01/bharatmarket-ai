@@ -60,7 +60,7 @@ Write-Host "`n4. Checking coverage per critical module..." -ForegroundColor Yell
 try {
     $covOutput = pytest --cov=backend --cov-report=term-missing -q 2>&1 | Out-String
     $moduleLines = $covOutput -split "\n" | Select-String -Pattern "backend\/(services|domain|api)"
-    
+
     $lowCoverageModules = @()
     foreach ($line in $moduleLines) {
         if ($line -match "(\d+)%") {
@@ -70,7 +70,7 @@ try {
             }
         }
     }
-    
+
     $metrics['low_coverage_modules'] = $lowCoverageModules.Count
     if ($lowCoverageModules) {
         $issues += "⚠️  $($lowCoverageModules.Count) critical modules with <70% coverage"
@@ -122,9 +122,9 @@ if (Test-Path $historyPath) {
     $codeDelta = $sourceFiles - $lastWeek.source_files
     $metrics['test_growth_weekly'] = $testDelta
     $metrics['code_growth_weekly'] = $codeDelta
-    
+
     Write-Host "   📈 Weekly Delta: Tests $([char]0x2206)$testDelta | Code $([char]0x2206)$codeDelta" -ForegroundColor Gray
-    
+
     # Risk: Code growing faster than tests
     if ($codeDelta -gt 0 -and $testDelta -lt $codeDelta) {
         $issues += "⚠️  Code growing faster than tests ($codeDelta vs $testDelta) - Silent coverage gap"

@@ -6,14 +6,15 @@ Usage:
         campaign = campaign_factory.create(city="jaipur", budget=100000)
         response = client.post("/api/v1/campaigns/generate", json=campaign)
 """
+
 from dataclasses import dataclass, field
 from typing import List, Dict, Any, Optional
-from datetime import datetime
 
 
 @dataclass
 class CampaignData:
     """Test data for campaign generation requests."""
+
     city: str = "jaipur"
     business_type: str = "jewelry"
     festival: str = "diwali"
@@ -21,7 +22,7 @@ class CampaignData:
     languages: List[str] = field(default_factory=lambda: ["hindi"])
     channels: List[str] = field(default_factory=lambda: ["whatsapp"])
     tone: str = "traditional"
-    
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "city": self.city,
@@ -32,7 +33,7 @@ class CampaignData:
             "channels": self.channels,
             "tone": self.tone,
         }
-    
+
     def with_budget(self, budget: float) -> "CampaignData":
         """Fluent API for changing budget."""
         return CampaignData(
@@ -44,7 +45,7 @@ class CampaignData:
             channels=self.channels,
             tone=self.tone,
         )
-    
+
     def for_city(self, city: str) -> "CampaignData":
         """Fluent API for changing city."""
         return CampaignData(
@@ -60,10 +61,10 @@ class CampaignData:
 
 class CampaignFactory:
     """Factory for creating campaign test data.
-    
+
     Reduces test boilerplate and makes tests more readable.
     """
-    
+
     @staticmethod
     def create(
         city: str = "jaipur",
@@ -84,9 +85,11 @@ class CampaignFactory:
             "channels": channels or ["whatsapp"],
             "tone": tone,
         }
-    
+
     @staticmethod
-    def jaipur_retail(festival: str = "diwali", budget: float = 50000) -> Dict[str, Any]:
+    def jaipur_retail(
+        festival: str = "diwali", budget: float = 50000
+    ) -> Dict[str, Any]:
         """Pre-configured for Jaipur retail scenario."""
         return CampaignFactory.create(
             city="jaipur",
@@ -94,9 +97,11 @@ class CampaignFactory:
             festival=festival,
             budget=budget,
         )
-    
+
     @staticmethod
-    def mumbai_food(festival: str = "ganesh_chaturthi", budget: float = 75000) -> Dict[str, Any]:
+    def mumbai_food(
+        festival: str = "ganesh_chaturthi", budget: float = 75000
+    ) -> Dict[str, Any]:
         """Pre-configured for Mumbai food business scenario."""
         return CampaignFactory.create(
             city="mumbai",
@@ -105,9 +110,11 @@ class CampaignFactory:
             budget=budget,
             languages=["hindi", "marathi"],
         )
-    
+
     @staticmethod
-    def delhi_electronics(festival: str = "diwali", budget: float = 100000) -> Dict[str, Any]:
+    def delhi_electronics(
+        festival: str = "diwali", budget: float = 100000
+    ) -> Dict[str, Any]:
         """Pre-configured for Delhi electronics scenario."""
         return CampaignFactory.create(
             city="delhi",

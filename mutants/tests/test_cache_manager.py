@@ -1,8 +1,7 @@
 """Tests for IntelligentCache - 3-tier caching system."""
 
 import pytest
-from unittest.mock import patch, MagicMock
-import time
+from unittest.mock import patch
 
 
 class TestIntelligentCacheL1:

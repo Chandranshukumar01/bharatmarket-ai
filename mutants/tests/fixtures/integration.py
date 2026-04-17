@@ -9,18 +9,14 @@ Provides:
 """
 
 import pytest
-import pytest_asyncio
-from unittest.mock import AsyncMock, MagicMock
-from typing import Generator, Any
-from datetime import datetime
-import os
+from unittest.mock import AsyncMock
 
 
 @pytest.fixture
 def integration_container():
     """
     Provides a fresh ServiceContainer instance for integration tests.
-    
+
     Usage:
         def test_with_container(integration_container):
             container = integration_container
@@ -28,6 +24,7 @@ def integration_container():
             # Test code
     """
     from backend.di import get_container
+
     container = get_container()
     container.reset(graceful=True)
     yield container
@@ -38,13 +35,14 @@ def integration_container():
 def mock_vector_store_container(integration_container):
     """
     Provides a mock vector store registered in the container.
-    
+
     Usage:
         def test_vector_factory(mock_vector_store_container):
             store = get_vector_store()
             # store is the mock
     """
     from backend.services.vector_store.base import VectorStore
+
     mock_store = AsyncMock(spec=VectorStore)
     integration_container.register("vector_store", mock_store, scope="app")
     return mock_store
@@ -54,16 +52,15 @@ def mock_vector_store_container(integration_container):
 def transactional_db():
     """
     Provides a transactional database session that rolls back after test.
-    
+
     Usage:
         async def test_with_db(transactional_db):
             session = transactional_db
             # Add objects, query
             # Auto-rollback after test
     """
-    from backend.services.db import get_async_session
     from sqlalchemy.ext.asyncio import AsyncSession
-    
+
     # This would need proper implementation with test DB setup
     # For now, returns a mock that can be replaced with real implementation
     return AsyncMock(spec=AsyncSession)
@@ -73,7 +70,7 @@ def transactional_db():
 def reset_global_state():
     """
     Resets global state before and after tests that modify it.
-    
+
     Usage:
         def test_global_state(reset_global_state):
             # Global state is clean
@@ -82,15 +79,15 @@ def reset_global_state():
             # Auto-reset after test
     """
     from backend.services.lazy_loader import LazyServiceLoader
-    
+
     # Store original state
     original_loaders = {}
-    
+
     # Reset before test
     LazyServiceLoader._instances = {}
-    
+
     yield
-    
+
     # Reset after test
     LazyServiceLoader._instances = {}
 
@@ -99,7 +96,7 @@ def reset_global_state():
 def caplog_integration(caplog):
     """
     Enhanced caplog fixture for integration tests.
-    
+
     Usage:
         def test_logging(caplog_integration):
             # Run code that logs

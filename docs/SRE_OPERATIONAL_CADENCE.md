@@ -71,7 +71,7 @@ python scripts/post_mortem_manager.py --summary
 
 ### Monday: Weekly Reliability Review (10:00 AM)
 
-**Duration:** 30 minutes  
+**Duration:** 30 minutes
 **Attendees:** QA Lead, SRE Lead, Engineering Manager
 
 **Full Agenda:**
@@ -115,7 +115,7 @@ python -m monitoring.reliability_cli priorities
 
 ### Tuesday: Alert Tuning & Threshold Review
 
-**Duration:** 1 hour  
+**Duration:** 1 hour
 **Owner:** SRE Lead
 
 **Tasks:**
@@ -139,7 +139,7 @@ python scripts/threshold_tuner.py --tune --metric error_rate --type upper --sens
 
 ### Wednesday: Error Budget Governance
 
-**Duration:** 30 minutes  
+**Duration:** 30 minutes
 **Owner:** Engineering Manager + SRE Lead
 
 **Tasks:**
@@ -167,7 +167,7 @@ python scripts/error_budget_governor.py --decision
 
 ### Thursday: CI/CD & Pipeline Optimization
 
-**Duration:** 1 hour  
+**Duration:** 1 hour
 **Owner:** DevOps + QA Lead
 
 **Tasks:**
@@ -190,7 +190,7 @@ python scripts/ci_health_check.py --recent-failures
 
 ### Friday: Deployment Preparation & Documentation
 
-**Duration:** 1 hour  
+**Duration:** 1 hour
 **Owner:** Release Engineer
 
 **Tasks:**
@@ -216,7 +216,7 @@ python scripts/deployment_annotator.py --stats
 
 ### Week 1: Strategic Review
 
-**Duration:** 2 hours  
+**Duration:** 2 hours
 **Attendees:** CTO, Engineering Manager, QA Lead, SRE Lead
 
 **Focus:**
@@ -227,7 +227,7 @@ python scripts/deployment_annotator.py --stats
 
 ### Week 2: Deep Dive Analysis
 
-**Duration:** 4 hours  
+**Duration:** 4 hours
 **Attendees:** Technical team
 
 **Focus:**
@@ -238,7 +238,7 @@ python scripts/deployment_annotator.py --stats
 
 ### Week 3: Policy & Process Updates
 
-**Duration:** 2 hours  
+**Duration:** 2 hours
 **Attendees:** QA + SRE team
 
 **Focus:**
@@ -249,7 +249,7 @@ python scripts/deployment_annotator.py --stats
 
 ### Week 4: Incident Analysis
 
-**Duration:** 2 hours  
+**Duration:** 2 hours
 **Attendees:** All engineers
 
 **Focus:**
@@ -262,7 +262,7 @@ python scripts/deployment_annotator.py --stats
 
 ### Q1: Reliability Roadmap
 
-**Duration:** 1 day  
+**Duration:** 1 day
 **Attendees:** Leadership + Technical teams
 
 **Focus:**
@@ -273,7 +273,7 @@ python scripts/deployment_annotator.py --stats
 
 ### Q2-Q4: Progress Reviews
 
-**Duration:** Half day  
+**Duration:** Half day
 **Attendees:** Leadership
 
 **Focus:**
@@ -377,7 +377,7 @@ Quarterly: Full day review
 
 ---
 
-**Document:** SRE_OPERATIONAL_CADENCE.md  
-**Owner:** SRE Lead  
-**Effective:** 2026-04-07  
+**Document:** SRE_OPERATIONAL_CADENCE.md
+**Owner:** SRE Lead
+**Effective:** 2026-04-07
 **Review:** Monthly

@@ -2,9 +2,9 @@
 
 Quality Control Plane - Central Decision System tests.
 """
+
 import pytest
 from datetime import datetime
-from unittest.mock import MagicMock
 
 from backend.quality_control.control_plane import (
     SystemMode,
@@ -45,9 +45,9 @@ def test_quality_violation_creation():
         description="API latency exceeds threshold",
         timestamp=datetime.now(),
         metrics={"latency_ms": 2500},
-        suggested_action=ActionType.ALERT
+        suggested_action=ActionType.ALERT,
     )
-    
+
     assert violation.component == "api_gateway"
     assert violation.severity == "high"
     assert violation.suggested_action == ActionType.ALERT
@@ -61,9 +61,9 @@ def test_quality_violation_default_metrics():
         violation_type="connection_pool_exhausted",
         severity="critical",
         description="DB connections exhausted",
-        timestamp=datetime.now()
+        timestamp=datetime.now(),
     )
-    
+
     assert violation.metrics == {}
     assert violation.suggested_action == ActionType.NONE
 
@@ -76,17 +76,17 @@ def test_control_decision_creation():
         violation_type="error_rate",
         severity="high",
         description="High error rate",
-        timestamp=datetime.now()
+        timestamp=datetime.now(),
     )
-    
+
     decision = ControlDecision(
         violation=violation,
         action=ActionType.ROLLBACK,
         reason="Error rate exceeds 5%",
         executed_at=datetime.now(),
-        success=True
+        success=True,
     )
-    
+
     assert decision.action == ActionType.ROLLBACK
     assert decision.success is True
     assert decision.reason == "Error rate exceeds 5%"
@@ -100,16 +100,16 @@ def test_control_decision_default_success():
         violation_type="test",
         severity="low",
         description="Test",
-        timestamp=datetime.now()
+        timestamp=datetime.now(),
     )
-    
+
     decision = ControlDecision(
         violation=violation,
         action=ActionType.ALERT,
         reason="Test alert",
-        executed_at=datetime.now()
+        executed_at=datetime.now(),
     )
-    
+
     assert decision.success is False  # Default
 
 
@@ -118,7 +118,7 @@ def test_quality_control_plane_singleton():
     """Test QualityControlPlane is a singleton."""
     cp1 = QualityControlPlane()
     cp2 = QualityControlPlane()
-    
+
     assert cp1 is cp2
 
 
@@ -126,7 +126,7 @@ def test_quality_control_plane_singleton():
 def test_quality_control_plane_initial_mode():
     """Test QualityControlPlane starts in NORMAL mode."""
     cp = QualityControlPlane()
-    
+
     assert cp.current_mode == SystemMode.NORMAL
 
 
@@ -134,7 +134,7 @@ def test_quality_control_plane_initial_mode():
 def test_alert_router_init():
     """Test AlertRouter initialization."""
     router = AlertRouter()
-    
+
     assert router.channels == []
     assert router.alert_history == []
 
@@ -143,8 +143,8 @@ def test_alert_router_init():
 def test_quality_state_machine_init():
     """Test QualityStateMachine initialization."""
     sm = QualityStateMachine()
-    
-    assert hasattr(sm, 'ACTION_MATRIX')
+
+    assert hasattr(sm, "ACTION_MATRIX")
     assert len(sm.ACTION_MATRIX) > 0
 
 
@@ -152,17 +152,17 @@ def test_quality_state_machine_init():
 def test_quality_state_machine_determine_action():
     """Test QualityStateMachine determine_action."""
     sm = QualityStateMachine()
-    
+
     violation = QualityViolation(
         component="test",
         violation_type="test",
         severity="high",
         description="Test",
-        timestamp=datetime.now()
+        timestamp=datetime.now(),
     )
-    
+
     action = sm.determine_action(violation)
-    
+
     assert isinstance(action, ActionType)
 
 
@@ -170,15 +170,15 @@ def test_quality_state_machine_determine_action():
 def test_quality_state_machine_should_require_human():
     """Test QualityStateMachine should_require_human."""
     sm = QualityStateMachine()
-    
+
     critical_violation = QualityViolation(
         component="test",
         violation_type="test",
         severity="critical",
         description="Critical issue",
-        timestamp=datetime.now()
+        timestamp=datetime.now(),
     )
-    
+
     result = sm.should_require_human(critical_violation, ActionType.ALERT)
-    
+
     assert result is True

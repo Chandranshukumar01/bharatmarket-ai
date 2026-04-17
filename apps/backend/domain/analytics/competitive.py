@@ -27,46 +27,51 @@ except ImportError:
 @dataclass
 class CompetitiveIntelligenceConfig:
     """Configuration for competitive intelligence - enables DI for testing."""
-    
+
     # Competitor definitions
-    default_competitors: List[Dict[str, Any]] = field(default_factory=lambda: [
-        {
-            "name": "HubSpotIndia",
-            "url": "https://hubspot.com/pricing",
-            "services": ["crm", "marketing_automation"],
-            "monitor_pricing": True,
-            "threat_level": "MEDIUM",
-            "differentiator": "40x cheaper, India-specific cultural targeting",
-            "weaknesses": ["Expensive (₹66K/month)", "Generic (not India-specific)"],
-            "active": True,
-        },
-        {
-            "name": "Jasper",
-            "url": "https://jasper.ai/pricing",
-            "services": ["ai_copywriting"],
-            "monitor_pricing": True,
-            "threat_level": "LOW",
-            "differentiator": "End-to-end campaign generation vs just copywriting",
-            "weaknesses": ["Only content", "No campaigns", "No forecasting"],
-            "active": True,
-        },
-    ])
-    
+    default_competitors: List[Dict[str, Any]] = field(
+        default_factory=lambda: [
+            {
+                "name": "HubSpotIndia",
+                "url": "https://hubspot.com/pricing",
+                "services": ["crm", "marketing_automation"],
+                "monitor_pricing": True,
+                "threat_level": "MEDIUM",
+                "differentiator": "40x cheaper, India-specific cultural targeting",
+                "weaknesses": [
+                    "Expensive (₹66K/month)",
+                    "Generic (not India-specific)",
+                ],
+                "active": True,
+            },
+            {
+                "name": "Jasper",
+                "url": "https://jasper.ai/pricing",
+                "services": ["ai_copywriting"],
+                "monitor_pricing": True,
+                "threat_level": "LOW",
+                "differentiator": "End-to-end campaign generation vs just copywriting",
+                "weaknesses": ["Only content", "No campaigns", "No forecasting"],
+                "active": True,
+            },
+        ]
+    )
+
     # HTTP client settings
     http_timeout: float = 10.0
     max_response_bytes: int = 2 * 1024 * 1024  # 2 MB
     user_agent: str = "BharatMarket-Research-Bot/1.0 (Research purposes)"
-    
+
     # Monitoring settings
     scan_interval_seconds: int = 86400  # 24 hours
     price_history_days: int = 30
-    
+
     # Slack settings
     slack_webhook_url: Optional[str] = None
-    
+
     # Test mode - disables real HTTP calls
     test_mode: bool = False
-    
+
     # Injected dependencies (for testing)
     http_client_factory: Optional[Callable[[], Any]] = None
     settings_provider: Optional[Callable[[], Any]] = None
@@ -99,12 +104,14 @@ class MarketTrend:
 
 class HttpClientProtocol(Protocol):
     """Protocol for HTTP client - enables injection of real or fake clients."""
-    
-    async def get(self, url: str, headers: Optional[Dict] = None, timeout: Optional[float] = None) -> Any:
-        ...
-    
-    async def post(self, url: str, json: Optional[Dict] = None, headers: Optional[Dict] = None) -> Any:
-        ...
+
+    async def get(
+        self, url: str, headers: Optional[Dict] = None, timeout: Optional[float] = None
+    ) -> Any: ...
+
+    async def post(
+        self, url: str, json: Optional[Dict] = None, headers: Optional[Dict] = None
+    ) -> Any: ...
 
 
 class CompetitiveMonitor:
@@ -116,13 +123,13 @@ class CompetitiveMonitor:
     - Market trend detection
     - Alert system for significant changes
     - Historical price analysis
-    
+
     2026 REFACTOR: Now supports Dependency Injection for testability.
     """
 
     def __init__(self, config: Optional[CompetitiveIntelligenceConfig] = None):
         self.config = config or CompetitiveIntelligenceConfig()
-        
+
         self.competitors: List[Dict[str, Any]] = []
         self.price_history: Dict[str, List[CompetitorPricePoint]] = {}
         self.market_trends: List[MarketTrend] = []
@@ -134,10 +141,10 @@ class CompetitiveMonitor:
 
         # Load competitors from config
         self._load_competitors()
-        
+
         # HTTP client (injected or created)
         self._http_client: Optional[HttpClientProtocol] = None
-        
+
     def _get_http_client(self) -> HttpClientProtocol:
         """Get or create HTTP client with DI support."""
         if self._http_client is None:
@@ -146,16 +153,18 @@ class CompetitiveMonitor:
             else:
                 # Default real client
                 import httpx
+
                 self._http_client = httpx.AsyncClient(timeout=self.config.http_timeout)
         return self._http_client
-    
+
     def _get_settings(self) -> Any:
         """Get settings with DI support."""
         if self.config.settings_provider:
             return self.config.settings_provider()
         from backend.core.config.settings import get_settings
+
         return get_settings()
-    
+
     def set_http_client(self, client: HttpClientProtocol) -> None:
         """Inject HTTP client for testing."""
         self._http_client = client
@@ -207,7 +216,9 @@ class CompetitiveMonitor:
         """Load competitors from configuration."""
         self.competitors = list(self.config.default_competitors)
         for comp in self.competitors:
-            domain = comp.get("domain") or self._validate_and_extract_domain(comp["url"])
+            domain = comp.get("domain") or self._validate_and_extract_domain(
+                comp["url"]
+            )
             comp["domain"] = domain
             self._monitored_domains.add(domain)
 
@@ -219,8 +230,7 @@ class CompetitiveMonitor:
         self.running = True
         # 2026 FIX: Use direct asyncio.create_task - CompetitiveMonitor manages its own task lifecycle
         self._task = asyncio.create_task(
-            self._monitoring_loop(),
-            name="competitive_monitor_loop"
+            self._monitoring_loop(), name="competitive_monitor_loop"
         )
         logger.info("Competitive Monitor started (tracked)")
 
@@ -262,7 +272,9 @@ class CompetitiveMonitor:
     async def _scrape_competitor(self, competitor: Dict[str, Any]) -> Dict[str, Any]:
         """Scrape competitor website for pricing and service info."""
         if BeautifulSoup is None:
-            logger.info("Competitive intelligence disabled - BeautifulSoup not installed")
+            logger.info(
+                "Competitive intelligence disabled - BeautifulSoup not installed"
+            )
             return {
                 "timestamp": datetime.now(),
                 "html_hash": 0,
@@ -280,16 +292,18 @@ class CompetitiveMonitor:
             parsed_url = urllib.parse.urlparse(competitor["url"])
             if parsed_url.scheme not in ("http", "https"):
                 raise ValueError(f"Invalid scheme: {parsed_url.scheme}")
-            
+
             # Note: A real-world production app needs continuous DNS pinning, but IP restriction prevents basic SSRF
             try:
                 ip_addr = socket.gethostbyname(parsed_url.hostname)
                 ip = ipaddress.ip_address(ip_addr)
                 if ip.is_private or ip.is_loopback or ip.is_link_local:
-                    logger.warning(f"SSRF Attempt blocked: {competitor['url']} resolved to {ip_addr}")
+                    logger.warning(
+                        f"SSRF Attempt blocked: {competitor['url']} resolved to {ip_addr}"
+                    )
                     return {"error": "Invalid URL destination"}
             except socket.gaierror:
-                pass # Unresolvable, client will fail safely below
+                pass  # Unresolvable, client will fail safely below
         except Exception as e:
             logger.warning(f"Invalid competitor URL {competitor.get('url')}: {e}")
             return {"error": "Invalid URL"}
@@ -297,7 +311,7 @@ class CompetitiveMonitor:
         async with self._get_http_client() as client:
             max_bytes = self.config.max_response_bytes
             text_content = ""
-            
+
             try:
                 async with client.stream(
                     "GET",
@@ -307,13 +321,17 @@ class CompetitiveMonitor:
                     # Guard Content-Length header
                     content_length = response.headers.get("Content-Length")
                     if content_length and int(content_length) > max_bytes:
-                        logger.warning(f"Target payload size exceeds limit: {competitor['url']}")
+                        logger.warning(
+                            f"Target payload size exceeds limit: {competitor['url']}"
+                        )
                         return {"error": "Payload too large"}
-                        
+
                     async for chunk in response.aiter_text():
                         text_content += chunk
                         if len(text_content.encode("utf-8")) > max_bytes:
-                            logger.warning(f"Truncated large response from {competitor['url']}")
+                            logger.warning(
+                                f"Truncated large response from {competitor['url']}"
+                            )
                             break
             except Exception as e:
                 logger.warning(f"Failed to scrape {competitor['url']}: {e}")
@@ -322,7 +340,10 @@ class CompetitiveMonitor:
             soup = BeautifulSoup(text_content, "html.parser")
 
             import hashlib
-            html_hash = hashlib.md5(text_content.encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
+
+            html_hash = hashlib.md5(
+                text_content.encode("utf-8"), usedforsecurity=False
+            ).hexdigest()[:8]
 
             return {
                 "timestamp": datetime.now(),
@@ -518,17 +539,26 @@ class CompetitiveMonitor:
     async def _send_compliance_alert(self, message: str, level: str = "INFO"):
         """Internal helper to send Slack alerts to the DPO/GRO."""
         import aiohttp
-        
+
         settings = self._get_settings()
-        webhook_url = self.config.slack_webhook_url or (settings.slack_webhook_url if hasattr(settings, 'slack_webhook_url') else None)
+        webhook_url = self.config.slack_webhook_url or (
+            settings.slack_webhook_url
+            if hasattr(settings, "slack_webhook_url")
+            else None
+        )
         if not webhook_url or webhook_url == "https://hooks.slack.com/services/STUB":
             logger.debug(f"Slack stub: [{level}] {message}")
             return
-            
+
         try:
             payload = {
                 "text": f"*[{level}] DPDP Compliance Alert*",
-                "attachments": [{"text": message, "color": "danger" if level == "CRITICAL" else "warning"}]
+                "attachments": [
+                    {
+                        "text": message,
+                        "color": "danger" if level == "CRITICAL" else "warning",
+                    }
+                ],
             }
             async with aiohttp.ClientSession() as session:
                 async with session.post(webhook_url, json=payload) as resp:
@@ -537,10 +567,14 @@ class CompetitiveMonitor:
         except Exception as e:
             logger.error(f"Failed to send Slack alert: {e}")
 
-    async def alert_dpo_high_risk(self, campaign_id: int, reason: str, risk_score: float):
+    async def alert_dpo_high_risk(
+        self, campaign_id: int, reason: str, risk_score: float
+    ):
         """Standard alert for high-risk AI optimizations."""
         msg = f"High-risk AI optimization detected for campaign {campaign_id}.\nReason: {reason}\nRisk Score: {risk_score}"
-        await self._send_compliance_alert(msg, level="CRITICAL" if risk_score > 0.8 else "WARNING")
+        await self._send_compliance_alert(
+            msg, level="CRITICAL" if risk_score > 0.8 else "WARNING"
+        )
 
     async def alert_gro_grievance(self, ticket_id: str, category: str):
         """Standard alert for new regulatory grievances."""

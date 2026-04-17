@@ -14,15 +14,14 @@ from __future__ import annotations
 
 import os
 import sys
-from datetime import datetime
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 # Ensure backend is in path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from backend.api.admin import router, verify_admin
 
@@ -31,16 +30,14 @@ from backend.api.admin import router, verify_admin
 # Fixtures
 # ============================================================================
 
+
 @pytest.fixture
 def mock_settings(monkeypatch):
     """Mock settings with admin API key."""
     mock_settings = MagicMock()
     mock_settings.admin_api_key = "test-admin-key-12345"
-    
-    monkeypatch.setattr(
-        "backend.api.admin.get_settings",
-        lambda: mock_settings
-    )
+
+    monkeypatch.setattr("backend.api.admin.get_settings", lambda: mock_settings)
     return mock_settings
 
 
@@ -48,6 +45,7 @@ def mock_settings(monkeypatch):
 def client(mock_settings):
     """Create FastAPI test client with admin router."""
     from fastapi import FastAPI
+
     app = FastAPI()
     app.include_router(router)
     return TestClient(app)
@@ -62,14 +60,11 @@ def mock_usage_tracker(monkeypatch):
         "requests_today": 150,
         "endpoints": {
             "/api/v1/predictions": {"count": 50, "cost": 5.0},
-            "/api/v1/campaigns": {"count": 100, "cost": 7.34}
-        }
+            "/api/v1/campaigns": {"count": 100, "cost": 7.34},
+        },
     }
-    
-    monkeypatch.setattr(
-        "backend.api.admin.usage_tracker",
-        mock_tracker
-    )
+
+    monkeypatch.setattr("backend.api.admin.usage_tracker", mock_tracker)
     return mock_tracker
 
 
@@ -79,26 +74,24 @@ def mock_loader(monkeypatch):
     mock_loader = MagicMock()
     mock_loader.health.return_value = {
         "initialized": ["service1", "service2"],
-        "healthy": True
+        "healthy": True,
     }
     mock_loader._factories = {
         "service1": lambda: None,
         "service2": lambda: None,
-        "service3": lambda: None
+        "service3": lambda: None,
     }
     mock_loader._initialized = {"service1", "service2"}
     mock_loader.reset = MagicMock()
-    
-    monkeypatch.setattr(
-        "backend.api.admin.loader",
-        mock_loader
-    )
+
+    monkeypatch.setattr("backend.api.admin.loader", mock_loader)
     return mock_loader
 
 
 # ============================================================================
 # verify_admin Tests
 # ============================================================================
+
 
 class TestVerifyAdmin:
     """Tests for verify_admin dependency function."""
@@ -112,7 +105,7 @@ class TestVerifyAdmin:
         """Test 401 when X-Api-Key header missing."""
         with pytest.raises(HTTPException) as exc_info:
             verify_admin(None)
-        
+
         assert exc_info.value.status_code == 401
         assert "required" in exc_info.value.detail.lower()
 
@@ -120,15 +113,12 @@ class TestVerifyAdmin:
         """Test 403 when admin key not configured."""
         mock_settings = MagicMock()
         mock_settings.admin_api_key = None
-        
-        monkeypatch.setattr(
-            "backend.api.admin.get_settings",
-            lambda: mock_settings
-        )
-        
+
+        monkeypatch.setattr("backend.api.admin.get_settings", lambda: mock_settings)
+
         with pytest.raises(HTTPException) as exc_info:
             verify_admin("any-key")
-        
+
         assert exc_info.value.status_code == 403
         assert "disabled" in exc_info.value.detail.lower()
 
@@ -136,7 +126,7 @@ class TestVerifyAdmin:
         """Test 403 when API key doesn't match."""
         with pytest.raises(HTTPException) as exc_info:
             verify_admin("wrong-key")
-        
+
         assert exc_info.value.status_code == 403
         assert "invalid" in exc_info.value.detail.lower()
 
@@ -145,10 +135,10 @@ class TestVerifyAdmin:
         # This test ensures we're using hmac.compare_digest
         # We can't directly test this, but we can verify the function works
         # with correct key and fails with similar but incorrect key
-        
+
         result = verify_admin("test-admin-key-12345")
         assert result is True
-        
+
         with pytest.raises(HTTPException):
             verify_admin("test-admin-key-12346")  # One char different
 
@@ -157,16 +147,16 @@ class TestVerifyAdmin:
 # GET /admin/usage Tests
 # ============================================================================
 
+
 class TestGetUsage:
     """Tests for /admin/usage endpoint."""
 
     def test_get_usage_success(self, client, mock_usage_tracker, mock_settings):
         """Test successful usage report retrieval."""
         response = client.get(
-            "/admin/usage",
-            headers={"X-Api-Key": "test-admin-key-12345"}
+            "/admin/usage", headers={"X-Api-Key": "test-admin-key-12345"}
         )
-        
+
         assert response.status_code == 200
         data = response.json()
         assert "total_cost_usd" in data
@@ -178,16 +168,13 @@ class TestGetUsage:
     def test_get_usage_unauthorized(self, client):
         """Test 401 without API key."""
         response = client.get("/admin/usage")
-        
+
         assert response.status_code == 401
 
     def test_get_usage_invalid_key(self, client):
         """Test 403 with invalid API key."""
-        response = client.get(
-            "/admin/usage",
-            headers={"X-Api-Key": "wrong-key"}
-        )
-        
+        response = client.get("/admin/usage", headers={"X-Api-Key": "wrong-key"})
+
         assert response.status_code == 403
 
 
@@ -195,16 +182,16 @@ class TestGetUsage:
 # GET /admin/services Tests
 # ============================================================================
 
+
 class TestGetServices:
     """Tests for /admin/services endpoint."""
 
     def test_get_services_success(self, client, mock_loader, mock_settings):
         """Test successful service status retrieval."""
         response = client.get(
-            "/admin/services",
-            headers={"X-Api-Key": "test-admin-key-12345"}
+            "/admin/services", headers={"X-Api-Key": "test-admin-key-12345"}
         )
-        
+
         assert response.status_code == 200
         data = response.json()
         assert "lazy_services" in data
@@ -218,13 +205,14 @@ class TestGetServices:
     def test_get_services_unauthorized(self, client):
         """Test 401 without API key."""
         response = client.get("/admin/services")
-        
+
         assert response.status_code == 401
 
 
 # ============================================================================
 # POST /admin/services/{service_name}/reset Tests
 # ============================================================================
+
 
 class TestResetService:
     """Tests for /admin/services/{service_name}/reset endpoint."""
@@ -233,9 +221,9 @@ class TestResetService:
         """Test successful service reset."""
         response = client.post(
             "/admin/services/service1/reset",
-            headers={"X-Api-Key": "test-admin-key-12345"}
+            headers={"X-Api-Key": "test-admin-key-12345"},
         )
-        
+
         assert response.status_code == 200
         data = response.json()
         assert "message" in data
@@ -247,9 +235,9 @@ class TestResetService:
         """Test 404 for non-existent service."""
         response = client.post(
             "/admin/services/nonexistent/reset",
-            headers={"X-Api-Key": "test-admin-key-12345"}
+            headers={"X-Api-Key": "test-admin-key-12345"},
         )
-        
+
         assert response.status_code == 404
         assert "not registered" in response.json()["detail"]
         mock_loader.reset.assert_not_called()
@@ -257,13 +245,14 @@ class TestResetService:
     def test_reset_service_unauthorized(self, client):
         """Test 401 without API key."""
         response = client.post("/admin/services/service1/reset")
-        
+
         assert response.status_code == 401
 
 
 # ============================================================================
 # GET /admin/health/detailed Tests
 # ============================================================================
+
 
 class TestDetailedHealth:
     """Tests for /admin/health/detailed endpoint."""
@@ -275,33 +264,29 @@ class TestDetailedHealth:
         # Mock the health check functions (they're in backend.api.main)
         monkeypatch.setattr(
             "backend.api.main._check_redis",
-            lambda: {"status": "healthy", "latency_ms": 5}
+            lambda: {"status": "healthy", "latency_ms": 5},
         )
         monkeypatch.setattr(
             "backend.api.main._check_neo4j",
-            lambda: {"status": "healthy", "latency_ms": 10}
+            lambda: {"status": "healthy", "latency_ms": 10},
         )
-        
+
         async def mock_check_postgres():
             return {"status": "healthy", "latency_ms": 15}
-        
-        monkeypatch.setattr(
-            "backend.api.main._check_postgres",
-            mock_check_postgres
-        )
-        
+
+        monkeypatch.setattr("backend.api.main._check_postgres", mock_check_postgres)
+
         response = client.get(
-            "/admin/health/detailed",
-            headers={"X-Api-Key": "test-admin-key-12345"}
+            "/admin/health/detailed", headers={"X-Api-Key": "test-admin-key-12345"}
         )
-        
+
         assert response.status_code == 200
         data = response.json()
         assert "timestamp" in data
         assert "core_dependencies" in data
         assert "lazy_services" in data
         assert "usage_today" in data
-        
+
         deps = data["core_dependencies"]
         assert "postgres" in deps
         assert "redis" in deps
@@ -310,13 +295,14 @@ class TestDetailedHealth:
     def test_detailed_health_unauthorized(self, client):
         """Test 401 without API key."""
         response = client.get("/admin/health/detailed")
-        
+
         assert response.status_code == 401
 
 
 # ============================================================================
 # Edge Cases
 # ============================================================================
+
 
 class TestEdgeCases:
     """Tests for edge cases and error conditions."""
@@ -326,7 +312,7 @@ class TestEdgeCases:
         # Empty string is treated as missing key, returns 401
         with pytest.raises(HTTPException) as exc_info:
             verify_admin("")
-        
+
         # Empty string triggers "Admin API key required" (401)
         assert exc_info.value.status_code == 401
 
@@ -335,19 +321,21 @@ class TestEdgeCases:
         # Should fail with different case
         with pytest.raises(HTTPException) as exc_info:
             verify_admin("TEST-ADMIN-KEY-12345")  # Uppercase
-        
+
         assert exc_info.value.status_code == 403
 
-    def test_service_reset_with_special_characters(self, client, mock_loader, mock_settings):
+    def test_service_reset_with_special_characters(
+        self, client, mock_loader, mock_settings
+    ):
         """Test service reset with special characters in name."""
         # Add a service with special characters
         mock_loader._factories["service-with-dashes"] = lambda: None
-        
+
         response = client.post(
             "/admin/services/service-with-dashes/reset",
-            headers={"X-Api-Key": "test-admin-key-12345"}
+            headers={"X-Api-Key": "test-admin-key-12345"},
         )
-        
+
         assert response.status_code == 200
         mock_loader.reset.assert_called_with("service-with-dashes")
 
@@ -355,6 +343,7 @@ class TestEdgeCases:
 # ============================================================================
 # Integration Tests
 # ============================================================================
+
 
 class TestIntegration:
     """Integration tests for admin endpoints."""
@@ -365,36 +354,31 @@ class TestIntegration:
         """Test a full admin workflow: get usage, check services, reset service, check health."""
         # Mock health checks (they're in backend.api.main)
         monkeypatch.setattr(
-            "backend.api.main._check_redis",
-            lambda: {"status": "healthy"}
+            "backend.api.main._check_redis", lambda: {"status": "healthy"}
         )
         monkeypatch.setattr(
-            "backend.api.main._check_neo4j",
-            lambda: {"status": "healthy"}
+            "backend.api.main._check_neo4j", lambda: {"status": "healthy"}
         )
-        
+
         async def mock_check_postgres():
             return {"status": "healthy"}
-        
-        monkeypatch.setattr(
-            "backend.api.main._check_postgres",
-            mock_check_postgres
-        )
-        
+
+        monkeypatch.setattr("backend.api.main._check_postgres", mock_check_postgres)
+
         headers = {"X-Api-Key": "test-admin-key-12345"}
-        
+
         # 1. Get usage
         response = client.get("/admin/usage", headers=headers)
         assert response.status_code == 200
-        
+
         # 2. Check services
         response = client.get("/admin/services", headers=headers)
         assert response.status_code == 200
-        
+
         # 3. Reset a service
         response = client.post("/admin/services/service1/reset", headers=headers)
         assert response.status_code == 200
-        
+
         # 4. Check health
         response = client.get("/admin/health/detailed", headers=headers)
         assert response.status_code == 200

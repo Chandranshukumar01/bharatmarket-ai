@@ -91,21 +91,21 @@ async def predict_campaign_performance(request: PredictionRequest):
         # Use request params to contextualize fallback values
         base_roi = 2.0
         base_confidence = 0.6
-        
+
         # Adjust based on budget tier
-        budget = getattr(request, 'budget', 0) or 0
+        budget = getattr(request, "budget", 0) or 0
         if budget > 50000:
             base_roi = 2.5
             base_confidence = 0.55
         elif budget < 10000:
             base_roi = 1.8
             base_confidence = 0.65
-            
+
         # Adjust based on business type
-        business = getattr(request, 'business_type', '') or ''
-        if business in ['jewelry', 'electronics']:
+        business = getattr(request, "business_type", "") or ""
+        if business in ["jewelry", "electronics"]:
             base_roi += 0.3
-            
+
         return {
             "predicted_roi": round(base_roi, 1),
             "roi_range": [round(base_roi * 0.75, 1), round(base_roi * 1.25, 1)],

@@ -11,15 +11,17 @@ logger = logging.getLogger(__name__)
 
 class SecretsManager:
     """Centralized secrets management using Doppler."""
-    
+
     def __init__(self):
         self.doppler_token = os.getenv("DOPPLER_TOKEN")
         self.project = os.getenv("DOPPLER_PROJECT", "bharatmarket-ai")
         self.config = os.getenv("DOPPLER_CONFIG", "prd")
         self._secrets_cache: Dict[str, str] = {}
         self._cache_loaded_at: Optional[datetime] = None
-        self._cache_ttl_seconds: int = int(os.getenv("SECRETS_CACHE_TTL_SECONDS", "300"))
-    
+        self._cache_ttl_seconds: int = int(
+            os.getenv("SECRETS_CACHE_TTL_SECONDS", "300")
+        )
+
     async def fetch_secrets(self) -> Dict[str, str]:
         """Fetch secrets from Doppler."""
         # Serve from fresh cache when available.
@@ -32,9 +34,9 @@ class SecretsManager:
             self._secrets_cache = env_secrets
             self._cache_loaded_at = datetime.now(timezone.utc)
             return self._secrets_cache
-        
+
         url = "https://api.doppler.com/v3/configs/config/secrets/download"
-        
+
         async with httpx.AsyncClient() as client:
             response = await client.get(
                 url,
@@ -42,25 +44,25 @@ class SecretsManager:
                 params={
                     "project": self.project,
                     "config": self.config,
-                    "format": "json"
-                }
+                    "format": "json",
+                },
             )
             response.raise_for_status()
-            
+
             data = response.json()
             self._secrets_cache = {k: v["raw"] for k, v in data.items()}
             self._cache_loaded_at = datetime.now(timezone.utc)
             return self._secrets_cache
-    
+
     def get_secret(self, key: str) -> Optional[str]:
         """Get secret by key."""
         # Check cache first
         if self._is_cache_fresh() and key in self._secrets_cache:
             return self._secrets_cache[key]
-        
+
         # Fallback to environment (for local dev)
         return os.getenv(key)
-    
+
     def _load_from_env(self) -> Dict[str, str]:
         """Load secrets from environment variables."""
         required_secrets = [

@@ -103,15 +103,15 @@ jobs:
       - name: Check API Health
         run: |
           echo "🔍 Weekly health check..."
-          
+
           # Production
           PROD_STATUS=$(curl -sf -o /dev/null -w "%{http_code}" https://bharatmarket-api.onrender.com/health || echo "down")
           echo "Production: $PROD_STATUS"
-          
-          # Frontend  
+
+          # Frontend
           FRONTEND_STATUS=$(curl -sf -o /dev/null -w "%{http_code}" https://bharatmarket-ai.vercel.app || echo "down")
           echo "Frontend: $FRONTEND_STATUS"
-          
+
           if [ "$PROD_STATUS" != "200" ]; then
             echo "⚠️ Production health check failed"
           fi

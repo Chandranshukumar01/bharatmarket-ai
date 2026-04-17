@@ -3,6 +3,7 @@
 Root cause of failures: AsyncMock for __len__/__getitem__ returns a coroutine
 when called synchronously, causing TypeError/AttributeError in the production code.
 """
+
 import pytest
 from unittest.mock import MagicMock, patch
 
@@ -30,7 +31,7 @@ def test_quality_issue_creation():
         check_name="completeness",
         level=QualityCheckLevel.ERROR,
         message="Column has null values",
-        details={"column": "name", "count": 5}
+        details={"column": "name", "count": 5},
     )
     assert issue.check_name == "completeness"
     assert issue.level == QualityCheckLevel.ERROR
@@ -54,7 +55,7 @@ def test_add_check():
 @pytest.mark.unit
 def test_run_checks_no_pandas():
     checker = DataQualityChecker()
-    with patch('backend.domain.common.data_quality.pd', None):
+    with patch("backend.domain.common.data_quality.pd", None):
         with pytest.raises(RuntimeError, match="pandas is required"):
             checker.run_checks(None)
 
@@ -64,13 +65,19 @@ def test_run_checks_success():
     checker = DataQualityChecker()
 
     def mock_check(df, issues):
-        issues.append(QualityIssue(check_name="test", level=QualityCheckLevel.INFO,
-                                   message="Test message", details={}))
+        issues.append(
+            QualityIssue(
+                check_name="test",
+                level=QualityCheckLevel.INFO,
+                message="Test message",
+                details={},
+            )
+        )
 
     checker.add_check(mock_check)
     mock_df = MagicMock()
 
-    with patch('backend.domain.common.data_quality.pd') as mock_pd:
+    with patch("backend.domain.common.data_quality.pd") as mock_pd:
         mock_pd.DataFrame = MagicMock
         result = checker.run_checks(mock_df)
         assert result["passed"] is True
@@ -83,13 +90,19 @@ def test_run_checks_with_error():
     checker = DataQualityChecker()
 
     def mock_check(df, issues):
-        issues.append(QualityIssue(check_name="error_check", level=QualityCheckLevel.ERROR,
-                                   message="Error found", details={}))
+        issues.append(
+            QualityIssue(
+                check_name="error_check",
+                level=QualityCheckLevel.ERROR,
+                message="Error found",
+                details={},
+            )
+        )
 
     checker.add_check(mock_check)
     mock_df = MagicMock()
 
-    with patch('backend.domain.common.data_quality.pd') as mock_pd:
+    with patch("backend.domain.common.data_quality.pd") as mock_pd:
         mock_pd.DataFrame = MagicMock
         result = checker.run_checks(mock_df)
         assert result["passed"] is False
@@ -100,13 +113,19 @@ def test_run_checks_with_critical():
     checker = DataQualityChecker()
 
     def mock_check(df, issues):
-        issues.append(QualityIssue(check_name="critical_check", level=QualityCheckLevel.CRITICAL,
-                                   message="Critical error", details={}))
+        issues.append(
+            QualityIssue(
+                check_name="critical_check",
+                level=QualityCheckLevel.CRITICAL,
+                message="Critical error",
+                details={},
+            )
+        )
 
     checker.add_check(mock_check)
     mock_df = MagicMock()
 
-    with patch('backend.domain.common.data_quality.pd') as mock_pd:
+    with patch("backend.domain.common.data_quality.pd") as mock_pd:
         mock_pd.DataFrame = MagicMock
         result = checker.run_checks(mock_df)
         assert result["passed"] is False
@@ -122,7 +141,7 @@ def test_run_checks_exception_handling():
     checker.add_check(failing_check)
     mock_df = MagicMock()
 
-    with patch('backend.domain.common.data_quality.pd') as mock_pd:
+    with patch("backend.domain.common.data_quality.pd") as mock_pd:
         mock_pd.DataFrame = MagicMock
         result = checker.run_checks(mock_df)
         assert result["passed"] is False
@@ -132,12 +151,13 @@ def test_run_checks_exception_handling():
 # FIX: All __len__ and __getitem__ use MagicMock (sync), not AsyncMock.
 # AsyncMock returns a coroutine on call, which Python's len() cannot handle.
 
+
 @pytest.mark.unit
 def test_check_completeness():
     issues = []
     mock_df = MagicMock()
     mock_df.isnull.return_value.sum.return_value = {"col1": 5, "col2": 0}
-    mock_df.__len__ = MagicMock(return_value=100)   # FIX: was AsyncMock
+    mock_df.__len__ = MagicMock(return_value=100)  # FIX: was AsyncMock
 
     check_completeness(mock_df, issues)
 
@@ -151,7 +171,7 @@ def test_check_completeness_high_nulls():
     issues = []
     mock_df = MagicMock()
     mock_df.isnull.return_value.sum.return_value = {"col1": 20}
-    mock_df.__len__ = MagicMock(return_value=100)   # FIX: was AsyncMock
+    mock_df.__len__ = MagicMock(return_value=100)  # FIX: was AsyncMock
 
     check_completeness(mock_df, issues)
 
@@ -164,7 +184,7 @@ def test_check_completeness_low_nulls():
     issues = []
     mock_df = MagicMock()
     mock_df.isnull.return_value.sum.return_value = {"col1": 5}
-    mock_df.__len__ = MagicMock(return_value=100)   # FIX: was AsyncMock
+    mock_df.__len__ = MagicMock(return_value=100)  # FIX: was AsyncMock
 
     check_completeness(mock_df, issues)
 
@@ -204,13 +224,14 @@ def test_check_uniqueness_no_duplicates():
 def test_check_range():
     """Test check_range with valid and invalid values."""
     import pandas as pd
+
     df = pd.DataFrame({"val": [10, 20, 30, 40, 50]})
     issues = []
-    
+
     # All in range [0, 100]
     check_range(df, issues, "val", 0, 100)
     assert len(issues) == 0
-    
+
     # Some out of range [15, 35]
     issues = []
     check_range(df, issues, "val", 15, 35)
@@ -223,6 +244,7 @@ def test_check_range():
 def test_check_range_column_missing():
     """Test check_range when column is missing."""
     import pandas as pd
+
     df = pd.DataFrame({"other": [1, 2, 3]})
     issues = []
     check_range(df, issues, "val", 0, 10)
@@ -233,6 +255,7 @@ def test_check_range_column_missing():
 def test_check_range_all_in_range():
     """Test check_range when all values are in range."""
     import pandas as pd
+
     df = pd.DataFrame({"val": [5, 6, 7]})
     issues = []
     check_range(df, issues, "val", 0, 10)

@@ -159,11 +159,11 @@ async def get_pending_predictions(
         tracker = get_forecast_tracker()
 
         pending = await tracker.get_pending_predictions(days_old=days_old)
-        
+
         # Apply pagination
         total = len(pending)
-        paginated = pending[offset:offset + limit]
-        
+        paginated = pending[offset : offset + limit]
+
         return {
             "items": paginated,
             "total": total,

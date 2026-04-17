@@ -2,6 +2,7 @@
 
 These tests ensure ACID properties hold even during outages.
 """
+
 import pytest
 from unittest.mock import patch, AsyncMock
 from sqlalchemy import select
@@ -14,7 +15,7 @@ pytestmark = [
     pytest.mark.e2e,
     pytest.mark.skipif(
         not os.getenv("CI") and not os.getenv("RUN_CHAOS_TESTS"),
-        reason="Chaos tests require CI environment or RUN_CHAOS_TESTS=1"
+        reason="Chaos tests require CI environment or RUN_CHAOS_TESTS=1",
     ),
 ]
 
@@ -23,24 +24,28 @@ pytestmark = [
 class TestStateConsistency:
     """Chaos: Database state must remain consistent regardless of failures."""
 
-    async def test_no_partial_writes_on_cache_failure(self, golden_path_client, db_session):
+    async def test_no_partial_writes_on_cache_failure(
+        self, golden_path_client, db_session
+    ):
         """Chaos: DB commit succeeds but cache write fails → verify consistency.
-        
+
         Expected: Either full rollback OR campaign marked as 'pending_reconciliation'.
         Never: Partial data that looks complete but is actually broken.
         """
         from backend.core.db.models import CampaignRun
-        
+
         # Count campaigns before
         result = await db_session.execute(select(CampaignRun))
         count_before = len(result.scalars().all())
-        
+
         # Mock cache to fail after (hypothetically) DB commit
         with patch("backend.core.cache.manager.get_cache") as mock_cache:
             mock_cache_instance = AsyncMock()
-            mock_cache_instance.set.side_effect = Exception("Redis down after DB commit")
+            mock_cache_instance.set.side_effect = Exception(
+                "Redis down after DB commit"
+            )
             mock_cache.return_value = mock_cache_instance
-            
+
             response = await golden_path_client.post(
                 "/api/v1/campaigns/generate",
                 json={
@@ -51,15 +56,15 @@ class TestStateConsistency:
                     "languages": ["hindi"],
                     "channels": ["whatsapp"],
                 },
-                headers={"x-test-token": TEST_AUTH_TOKEN}
+                headers={"x-test-token": TEST_AUTH_TOKEN},
             )
-        
+
         # Refresh session to see current DB state
         await db_session.commit()
         result = await db_session.execute(select(CampaignRun))
         campaigns_after = result.scalars().all()
         count_after = len(campaigns_after)
-        
+
         # Either:
         # 1. No new campaign (rolled back)
         # 2. New campaign exists with proper state

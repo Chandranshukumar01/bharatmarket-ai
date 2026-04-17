@@ -7,7 +7,7 @@ Uses load_festivals() and get_settings() mocks ONLY — no pure logic mocking.
 Techniques: boundary, equivalence, invariant, metamorphic, contract, fuzz.
 """
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -42,6 +42,7 @@ MOCK_FESTIVALS = {
     }
 }
 
+
 class MockSettings:
     enable_timegpt = False
 
@@ -68,11 +69,11 @@ class TestPS02To05RatingBoundaries:
     @pytest.mark.parametrize(
         "rating, expected_strength",
         [
-            (5, "very_high"),   # PS02: exactly 5
-            (4.999, "high"),    # Boundary shift
-            (4, "high"),        # PS03: exactly 4
-            (3, "medium"),      # PS04: exactly 3
-            (2.999, "low"),     # PS05: below medium
+            (5, "very_high"),  # PS02: exactly 5
+            (4.999, "high"),  # Boundary shift
+            (4, "high"),  # PS03: exactly 4
+            (3, "medium"),  # PS04: exactly 3
+            (2.999, "low"),  # PS05: below medium
             (0, "low"),
             (-1, "low"),
         ],
@@ -132,17 +133,24 @@ class TestPS07To09EstimatedWindowDays:
 class TestPS10MultiplierClamped:
     """[PS10] [SPEC-PS3] Demand multiplier ALWAYS clamped to [0.5, 2.0]."""
 
-    @patch("backend.domain.prediction.service.get_settings", return_value=MockSettings())
+    @patch(
+        "backend.domain.prediction.service.get_settings", return_value=MockSettings()
+    )
     @patch("backend.domain.prediction.service.load_festivals")
     @pytest.mark.anyio
     async def test_multiplier_clamped_high(self, mock_load, mock_settings):
         """Test that multipliers > 2.0 are clamped to 2.0 for prediction calculation."""
         mock_data_high = MOCK_FESTIVALS.copy()
-        mock_data_high["diwali"]["business_insights"]["electronics"]["demand_multiplier"] = 100.0
+        mock_data_high["diwali"]["business_insights"]["electronics"][
+            "demand_multiplier"
+        ] = 100.0
         mock_load.return_value = mock_data_high
-        
+
         result = await predict_festival_sales(
-            city="mumbai", festival="diwali", business_type="electronics", historical_avg_daily_sales=100
+            city="mumbai",
+            festival="diwali",
+            business_type="electronics",
+            historical_avg_daily_sales=100,
         )
         # Raw multiplier is preserved in factors
         assert result["factors"]["demand_multiplier"] == 100.0
@@ -150,17 +158,24 @@ class TestPS10MultiplierClamped:
         assert result["prediction"]["expected_uplift_percent"] == 300.0
         assert result["prediction"]["confidence"] >= 0.1
 
-    @patch("backend.domain.prediction.service.get_settings", return_value=MockSettings())
+    @patch(
+        "backend.domain.prediction.service.get_settings", return_value=MockSettings()
+    )
     @patch("backend.domain.prediction.service.load_festivals")
     @pytest.mark.anyio
     async def test_multiplier_clamped_low(self, mock_load, mock_settings):
         """Test that multipliers < 0.5 are clamped to 0.5 for prediction calculation."""
         mock_data_low = MOCK_FESTIVALS.copy()
-        mock_data_low["diwali"]["business_insights"]["electronics"]["demand_multiplier"] = 0.1
+        mock_data_low["diwali"]["business_insights"]["electronics"][
+            "demand_multiplier"
+        ] = 0.1
         mock_load.return_value = mock_data_low
-        
+
         result = await predict_festival_sales(
-            city="mumbai", festival="diwali", business_type="electronics", historical_avg_daily_sales=100
+            city="mumbai",
+            festival="diwali",
+            business_type="electronics",
+            historical_avg_daily_sales=100,
         )
         # Raw multiplier is preserved in factors
         assert result["factors"]["demand_multiplier"] == 0.1
@@ -186,9 +201,15 @@ class TestPS11ConfidenceBounds:
 
         with patch("backend.domain.prediction.service.forecast_uplift") as mock_timegpt:
             # TimeGPT boosts confidence heavily
-            mock_timegpt.return_value = {"expected_uplift_percent": 200.0, "model_used": "timegpt"}
+            mock_timegpt.return_value = {
+                "expected_uplift_percent": 200.0,
+                "model_used": "timegpt",
+            }
             result = await predict_festival_sales(
-                city="mumbai", festival="diwali", business_type="electronics", historical_avg_daily_sales=100
+                city="mumbai",
+                festival="diwali",
+                business_type="electronics",
+                historical_avg_daily_sales=100,
             )
             assert 0.1 <= result["confidence"] <= 0.95
             assert 0.1 <= result["prediction"]["confidence"] <= 0.95
@@ -201,13 +222,20 @@ class TestPS11ConfidenceBounds:
 class TestPS12RevenueRelation:
     """[PS12] [SPEC-PS5] festival_period >= normal_period when uplift >= 0."""
 
-    @patch("backend.domain.prediction.service.get_settings", return_value=MockSettings())
+    @patch(
+        "backend.domain.prediction.service.get_settings", return_value=MockSettings()
+    )
     @patch("backend.domain.prediction.service.load_festivals")
     @pytest.mark.anyio
-    async def test_revenue_monotonically_increases_with_positive_uplift(self, mock_load, mock_get_settings):
+    async def test_revenue_monotonically_increases_with_positive_uplift(
+        self, mock_load, mock_get_settings
+    ):
         mock_load.return_value = MOCK_FESTIVALS
         result = await predict_festival_sales(
-            city="mumbai", festival="diwali", business_type="electronics", historical_avg_daily_sales=1000
+            city="mumbai",
+            festival="diwali",
+            business_type="electronics",
+            historical_avg_daily_sales=1000,
         )
         prediction = result["prediction"]
         assert prediction["expected_uplift_percent"] >= 0
@@ -222,16 +250,25 @@ class TestPS12RevenueRelation:
 class TestPS13OutputContract:
     """[PS13] [SPEC-PS8] Output MUST have exactly 5 top-level keys."""
 
-    @patch("backend.domain.prediction.service.get_settings", return_value=MockSettings())
+    @patch(
+        "backend.domain.prediction.service.get_settings", return_value=MockSettings()
+    )
     @patch("backend.domain.prediction.service.load_festivals")
     @pytest.mark.anyio
     async def test_output_has_exact_keys(self, mock_load, mock_get_settings):
         mock_load.return_value = MOCK_FESTIVALS
         result = await predict_festival_sales(
-            city="mumbai", festival="diwali", business_type="electronics", historical_avg_daily_sales=100
+            city="mumbai",
+            festival="diwali",
+            business_type="electronics",
+            historical_avg_daily_sales=100,
         )
         assert set(result.keys()) == {
-            "prediction", "factors", "comparison", "confidence", "model_used"
+            "prediction",
+            "factors",
+            "comparison",
+            "confidence",
+            "model_used",
         }
 
 
@@ -248,9 +285,12 @@ class TestPS14ExceptionFallback:
     async def test_fallback_on_exception(self, mock_load, mock_settings):
         # Force an exception (e.g., mock_load throws ValueError)
         mock_load.side_effect = ValueError("Corrupted YAML")
-        
+
         result = await predict_festival_sales(
-            city="mumbai", festival="diwali", business_type="electronics", historical_avg_daily_sales=100
+            city="mumbai",
+            festival="diwali",
+            business_type="electronics",
+            historical_avg_daily_sales=100,
         )
         assert result["model_used"] == "fallback_error"
         assert result["confidence"] == 0.1
@@ -276,13 +316,20 @@ class TestSpecCompliancePredictionService:
         """[SPEC-PS2] Empty peak window defaults to 7 days."""
         assert _estimated_window_days([]) == 7
 
-    @patch("backend.domain.prediction.service.get_settings", return_value=MockSettings())
+    @patch(
+        "backend.domain.prediction.service.get_settings", return_value=MockSettings()
+    )
     @patch("backend.domain.prediction.service.load_festivals")
     @pytest.mark.anyio
-    async def test_spec_ps6_non_numeric_sales_coerced(self, mock_load, mock_get_settings):
+    async def test_spec_ps6_non_numeric_sales_coerced(
+        self, mock_load, mock_get_settings
+    ):
         """[SPEC-PS6] Non-numeric historical_avg_daily_sales coerced to 0.0."""
         mock_load.return_value = MOCK_FESTIVALS
         result = await predict_festival_sales(
-            city="mumbai", festival="diwali", business_type="electronics", historical_avg_daily_sales="invalid"
+            city="mumbai",
+            festival="diwali",
+            business_type="electronics",
+            historical_avg_daily_sales="invalid",
         )
         assert result["prediction"]["expected_revenue"]["normal_period"] == 0.0

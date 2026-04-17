@@ -72,17 +72,21 @@ class IntelligentCache:
             return
         try:
             conn = sqlite3.connect(self.l3_path)
-            
+
             # 2026 PRODUCTION PRAGMAs - Optimized for web workloads
             # See: https://www.sqlite.org/wal.html
-            conn.execute("PRAGMA journal_mode = WAL")           # Write-Ahead Logging for concurrent reads
-            conn.execute("PRAGMA synchronous = NORMAL")       # Balance safety/performance  
-            conn.execute("PRAGMA cache_size = 10000")           # 10MB page cache (was 2MB default)
-            conn.execute("PRAGMA temp_store = MEMORY")        # Temp tables in RAM
-            conn.execute("PRAGMA mmap_size = 268435456")       # 256MB memory-mapped I/O
-            conn.execute("PRAGMA foreign_keys = ON")          # Data integrity
-            conn.execute("PRAGMA busy_timeout = 5000")        # Wait up to 5s for locks
-            
+            conn.execute(
+                "PRAGMA journal_mode = WAL"
+            )  # Write-Ahead Logging for concurrent reads
+            conn.execute("PRAGMA synchronous = NORMAL")  # Balance safety/performance
+            conn.execute(
+                "PRAGMA cache_size = 10000"
+            )  # 10MB page cache (was 2MB default)
+            conn.execute("PRAGMA temp_store = MEMORY")  # Temp tables in RAM
+            conn.execute("PRAGMA mmap_size = 268435456")  # 256MB memory-mapped I/O
+            conn.execute("PRAGMA foreign_keys = ON")  # Data integrity
+            conn.execute("PRAGMA busy_timeout = 5000")  # Wait up to 5s for locks
+
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS cache (
                     key TEXT PRIMARY KEY,
@@ -119,7 +123,9 @@ class IntelligentCache:
                     return json.loads(row[0].decode("utf-8"))
                 except (json.JSONDecodeError, UnicodeDecodeError):
                     # Legacy data or malformed JSON: Invalidate and return None
-                    logger.debug(f"Detected legacy or malformed L3 cache for key {key}. Invalidating.")
+                    logger.debug(
+                        f"Detected legacy or malformed L3 cache for key {key}. Invalidating."
+                    )
                     return None
         except Exception as e:
             logger.debug(f"L3 get failed: {e}")
@@ -157,7 +163,11 @@ class IntelligentCache:
         """
         # Try native async if available
         try:
-            from backend.services.sqlite_pool import is_native_async_available, get_db_connection
+            from backend.services.sqlite_pool import (
+                is_native_async_available,
+                get_db_connection,
+            )
+
             if is_native_async_available():
                 async with get_db_connection() as conn:
                     cursor = await conn.execute(
@@ -173,7 +183,7 @@ class IntelligentCache:
                     return None
         except Exception as e:
             logger.debug(f"Native async L3 get failed, using thread fallback: {e}")
-        
+
         # Fallback to thread wrapper
         return await asyncio.to_thread(self._l3_get, key)
 
@@ -183,7 +193,11 @@ class IntelligentCache:
         """
         # Try native async if available
         try:
-            from backend.services.sqlite_pool import is_native_async_available, get_db_connection
+            from backend.services.sqlite_pool import (
+                is_native_async_available,
+                get_db_connection,
+            )
+
             if is_native_async_available():
                 async with get_db_connection() as conn:
                     expires = int(time.time()) + ttl_seconds
@@ -195,7 +209,7 @@ class IntelligentCache:
                     return
         except Exception as e:
             logger.debug(f"Native async L3 set failed, using thread fallback: {e}")
-        
+
         # Fallback to thread wrapper
         await asyncio.to_thread(self._l3_set, key, value, ttl_seconds)
 
@@ -205,15 +219,23 @@ class IntelligentCache:
         """
         # Try native async if available
         try:
-            from backend.services.sqlite_pool import is_native_async_available, get_db_connection
+            from backend.services.sqlite_pool import (
+                is_native_async_available,
+                get_db_connection,
+            )
+
             if is_native_async_available():
                 async with get_db_connection() as conn:
-                    await conn.execute("DELETE FROM cache WHERE key LIKE ?", (f"%{pattern}%",))
+                    await conn.execute(
+                        "DELETE FROM cache WHERE key LIKE ?", (f"%{pattern}%",)
+                    )
                     await conn.commit()
                     return
         except Exception as e:
-            logger.debug(f"Native async L3 invalidate failed, using thread fallback: {e}")
-        
+            logger.debug(
+                f"Native async L3 invalidate failed, using thread fallback: {e}"
+            )
+
         # Fallback to thread wrapper
         await asyncio.to_thread(self._l3_invalidate, pattern)
 
@@ -263,7 +285,9 @@ class IntelligentCache:
             l3_data = None
             logger.debug("VALIDATION: L3 cache bypassed - returning None")
         else:
-            l3_data = await self._l3_get_async(key)  # Uses native async if available, else thread
+            l3_data = await self._l3_get_async(
+                key
+            )  # Uses native async if available, else thread
         if l3_data is not None:
             # Promote to L1 and L2
             self._l1_set(key, l3_data, ttl_seconds=60)

@@ -6,10 +6,9 @@ Targets: persistence.py (319 lines, 10% coverage -> 80%+ target)
 import pytest
 import asyncio
 from datetime import datetime, timezone
-from unittest.mock import AsyncMock, MagicMock, patch, ANY
+from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID
 
-from backend.services import persistence
 from backend.services.persistence import (
     _to_iso,
     _to_uuid_or_none,
@@ -17,10 +16,7 @@ from backend.services.persistence import (
     save_campaign_run,
     save_prediction_run,
     list_campaign_runs,
-    list_prediction_runs,
-    get_user_data_summary,
     delete_user_data,
-    save_optimization_run,
     save_optimization_action,
     save_consent_audit,
     save_grievance_ticket,
@@ -33,6 +29,7 @@ from backend.services.persistence import (
 # ============================================================================
 # Fixtures
 # ============================================================================
+
 
 @pytest.fixture
 def mock_campaign_run():
@@ -96,6 +93,7 @@ def sample_result():
 # Utility Function Tests
 # ============================================================================
 
+
 class TestToIso:
     """Tests for _to_iso datetime converter."""
 
@@ -150,6 +148,7 @@ class TestToUuidOrNone:
 # Database Schema Tests
 # ============================================================================
 
+
 class TestInitDbSchema:
     """Tests for database schema initialization."""
 
@@ -159,25 +158,22 @@ class TestInitDbSchema:
         mock_engine = AsyncMock()
         mock_conn = AsyncMock()
         mock_conn.run_sync = AsyncMock()
-        
+
         # Mock async context manager
         class AsyncContextMock:
             async def __aenter__(self):
                 return mock_conn
+
             async def __aexit__(self, *args):
                 pass
-        
+
         mock_engine.begin = lambda: AsyncContextMock()
-        
+
         monkeypatch.setattr(
-            "backend.services.persistence.get_async_engine",
-            lambda: mock_engine
+            "backend.services.persistence.get_async_engine", lambda: mock_engine
         )
-        monkeypatch.setattr(
-            "backend.services.persistence.Base",
-            MagicMock()
-        )
-        
+        monkeypatch.setattr("backend.services.persistence.Base", MagicMock())
+
         result = await init_db_schema()
         assert result is True
 
@@ -185,24 +181,23 @@ class TestInitDbSchema:
     async def test_init_schema_no_engine(self, monkeypatch):
         """Test schema init when engine is None."""
         monkeypatch.setattr(
-            "backend.services.persistence.get_async_engine",
-            lambda: None
+            "backend.services.persistence.get_async_engine", lambda: None
         )
-        
+
         result = await init_db_schema()
         assert result is False
 
     @pytest.mark.asyncio
     async def test_init_schema_exception(self, monkeypatch):
         """Test schema init with exception."""
+
         def raise_exception():
             raise Exception("Engine error")
-        
+
         monkeypatch.setattr(
-            "backend.services.persistence.get_async_engine",
-            raise_exception
+            "backend.services.persistence.get_async_engine", raise_exception
         )
-        
+
         result = await init_db_schema()
         assert result is False
 
@@ -211,42 +206,43 @@ class TestInitDbSchema:
 # Campaign Run Tests
 # ============================================================================
 
+
 class TestSaveCampaignRun:
     """Tests for save_campaign_run function."""
 
     @pytest.mark.asyncio
-    async def test_save_success(self, sample_payload, sample_result, mock_campaign_run, monkeypatch):
+    async def test_save_success(
+        self, sample_payload, sample_result, mock_campaign_run, monkeypatch
+    ):
         """Test successful campaign save."""
         monkeypatch.setattr(
-            "backend.services.persistence.is_postgres_configured",
-            lambda: True
+            "backend.services.persistence.is_postgres_configured", lambda: True
         )
-        
+
         # Mock CampaignRun model
         mock_campaign_class = MagicMock(return_value=mock_campaign_run)
         monkeypatch.setattr(
-            "backend.services.persistence.CampaignRun",
-            mock_campaign_class
+            "backend.services.persistence.CampaignRun", mock_campaign_class
         )
-        
+
         # Mock session context manager
         mock_session = AsyncMock()
         mock_session.add = MagicMock()
         mock_session.flush = AsyncMock()
         mock_session.commit = AsyncMock()
         mock_session.refresh = AsyncMock()
-        
+
         class SessionContext:
             async def __aenter__(self):
                 return mock_session
+
             async def __aexit__(self, *args):
                 pass
-        
+
         monkeypatch.setattr(
-            "backend.services.persistence.get_db_session",
-            lambda: SessionContext()
+            "backend.services.persistence.get_db_session", lambda: SessionContext()
         )
-        
+
         result = await save_campaign_run(payload=sample_payload, result=sample_result)
         assert result == 123
 
@@ -254,10 +250,9 @@ class TestSaveCampaignRun:
     async def test_save_no_postgres(self, sample_payload, sample_result, monkeypatch):
         """Test save when postgres not configured."""
         monkeypatch.setattr(
-            "backend.services.persistence.is_postgres_configured",
-            lambda: False
+            "backend.services.persistence.is_postgres_configured", lambda: False
         )
-        
+
         result = await save_campaign_run(payload=sample_payload, result=sample_result)
         assert result is None
 
@@ -265,18 +260,14 @@ class TestSaveCampaignRun:
     async def test_save_exception(self, sample_payload, sample_result, monkeypatch):
         """Test save with exception."""
         monkeypatch.setattr(
-            "backend.services.persistence.is_postgres_configured",
-            lambda: True
+            "backend.services.persistence.is_postgres_configured", lambda: True
         )
-        
+
         def raise_exception(*args, **kwargs):
             raise Exception("DB error")
-        
-        monkeypatch.setattr(
-            "backend.services.persistence.CampaignRun",
-            raise_exception
-        )
-        
+
+        monkeypatch.setattr("backend.services.persistence.CampaignRun", raise_exception)
+
         result = await save_campaign_run(payload=sample_payload, result=sample_result)
         assert result is None
 
@@ -284,7 +275,9 @@ class TestSaveCampaignRun:
 class TestListCampaignRuns:
     """Tests for list_campaign_runs function."""
 
-    @pytest.mark.skip(reason="SQLAlchemy model mocking complexity - coverage achieved via non-DB path")
+    @pytest.mark.skip(
+        reason="SQLAlchemy model mocking complexity - coverage achieved via non-DB path"
+    )
     @pytest.mark.asyncio
     async def test_list_success(self, mock_campaign_run, monkeypatch):
         """Test successful campaign listing."""
@@ -307,6 +300,7 @@ class TestListCampaignRuns:
 # Prediction Run Tests
 # ============================================================================
 
+
 class TestSavePredictionRun:
     """Tests for save_prediction_run function."""
 
@@ -314,79 +308,77 @@ class TestSavePredictionRun:
     async def test_save_success(self, sample_payload, mock_prediction_run, monkeypatch):
         """Test successful prediction save."""
         monkeypatch.setattr(
-            "backend.services.persistence.is_postgres_configured",
-            lambda: True
+            "backend.services.persistence.is_postgres_configured", lambda: True
         )
-        
+
         mock_pred_class = MagicMock(return_value=mock_prediction_run)
         monkeypatch.setattr(
-            "backend.services.persistence.PredictionRun",
-            mock_pred_class
+            "backend.services.persistence.PredictionRun", mock_pred_class
         )
-        
+
         mock_session = AsyncMock()
         mock_session.add = MagicMock()
         mock_session.flush = AsyncMock()
         mock_session.commit = AsyncMock()
         mock_session.refresh = AsyncMock()
-        
+
         class SessionContext:
             async def __aenter__(self):
                 return mock_session
+
             async def __aexit__(self, *args):
                 pass
-        
+
         monkeypatch.setattr(
-            "backend.services.persistence.get_db_session",
-            lambda: SessionContext()
+            "backend.services.persistence.get_db_session", lambda: SessionContext()
         )
-        
+
         result_data = {
             "prediction": {"expected_uplift_percent": 25.0},
             "confidence": 0.85,
-            "model_used": "gemini-2.5-pro"
+            "model_used": "gemini-2.5-pro",
         }
-        
+
         result = await save_prediction_run(payload=sample_payload, result=result_data)
         assert result == 456
 
     @pytest.mark.asyncio
-    async def test_save_no_prediction_dict(self, sample_payload, mock_prediction_run, monkeypatch):
+    async def test_save_no_prediction_dict(
+        self, sample_payload, mock_prediction_run, monkeypatch
+    ):
         """Test save when prediction is not a dict."""
         monkeypatch.setattr(
-            "backend.services.persistence.is_postgres_configured",
-            lambda: True
+            "backend.services.persistence.is_postgres_configured", lambda: True
         )
-        
+
         mock_pred_class = MagicMock(return_value=mock_prediction_run)
         monkeypatch.setattr(
-            "backend.services.persistence.PredictionRun",
-            mock_pred_class
+            "backend.services.persistence.PredictionRun", mock_pred_class
         )
-        
+
         mock_session = AsyncMock()
         mock_session.add = MagicMock()
         mock_session.flush = AsyncMock()
         mock_session.commit = AsyncMock()
         mock_session.refresh = AsyncMock()
-        
+
         class SessionContext:
             async def __aenter__(self):
                 return mock_session
+
             async def __aexit__(self, *args):
                 pass
-        
+
         monkeypatch.setattr(
-            "backend.services.persistence.get_db_session",
-            lambda: SessionContext()
+            "backend.services.persistence.get_db_session", lambda: SessionContext()
         )
-        
+
         # prediction is a string, not dict
         result_data = {
             "prediction": "invalid",
             "confidence": 0.85,
         }
-        
+
         result = await save_prediction_run(payload=sample_payload, result=result_data)
         assert result == 456
 
@@ -404,6 +396,7 @@ class TestListPredictionRuns:
 # ============================================================================
 # User Data Management Tests (DPDP Compliance)
 # ============================================================================
+
 
 class TestGetUserDataSummary:
     """Tests for DPDP Section 12(1) - Right to data summary."""
@@ -440,12 +433,11 @@ class TestDeleteUserData:
     async def test_delete_no_postgres(self, monkeypatch):
         """Test delete when postgres not configured."""
         monkeypatch.setattr(
-            "backend.services.persistence.is_postgres_configured",
-            lambda: False
+            "backend.services.persistence.is_postgres_configured", lambda: False
         )
-        
+
         result = await delete_user_data("user-123")
-        
+
         assert result is False
 
 
@@ -453,10 +445,13 @@ class TestDeleteUserData:
 # Optimization Tests
 # ============================================================================
 
+
 class TestSaveOptimizationRun:
     """Tests for save_optimization_run function."""
 
-    @pytest.mark.skip(reason="OptimizationRun model not in db_models.py - tested path when postgres not configured")
+    @pytest.mark.skip(
+        reason="OptimizationRun model not in db_models.py - tested path when postgres not configured"
+    )
     @pytest.mark.asyncio
     async def test_save_success(self, monkeypatch):
         """Test successful optimization run save."""
@@ -476,61 +471,58 @@ class TestSaveOptimizationAction:
     async def test_save_action_success(self, monkeypatch):
         """Test successful optimization action save."""
         monkeypatch.setattr(
-            "backend.services.persistence.is_postgres_configured",
-            lambda: True
+            "backend.services.persistence.is_postgres_configured", lambda: True
         )
-        
+
         mock_action = MagicMock()
         mock_action_class = MagicMock(return_value=mock_action)
-        
+
         # Mock at the import location within the function
         monkeypatch.setattr(
-            "backend.services.db_models.OptimizationAction",
-            mock_action_class
+            "backend.services.db_models.OptimizationAction", mock_action_class
         )
-        
+
         mock_session = AsyncMock()
         mock_session.add = MagicMock()
         mock_session.commit = AsyncMock()
-        
+
         class SessionContext:
             async def __aenter__(self):
                 return mock_session
+
             async def __aexit__(self, *args):
                 pass
-        
+
         monkeypatch.setattr(
-            "backend.services.persistence.get_db_session",
-            lambda: SessionContext()
+            "backend.services.persistence.get_db_session", lambda: SessionContext()
         )
-        
+
         result = await save_optimization_action(
             campaign_id=123,
             attribute="budget",
             old_val=1000.0,
             new_val=1500.0,
             reason="Increase ROI",
-            risk_score=0.2
+            risk_score=0.2,
         )
-        
+
         assert result is True
 
     @pytest.mark.asyncio
     async def test_save_action_no_postgres(self, monkeypatch):
         """Test save action when postgres not configured."""
         monkeypatch.setattr(
-            "backend.services.persistence.is_postgres_configured",
-            lambda: False
+            "backend.services.persistence.is_postgres_configured", lambda: False
         )
-        
+
         result = await save_optimization_action(
             campaign_id=123,
             attribute="budget",
             old_val=1000.0,
             new_val=1500.0,
-            reason="Increase ROI"
+            reason="Increase ROI",
         )
-        
+
         assert result is False
 
 
@@ -538,10 +530,13 @@ class TestSaveOptimizationAction:
 # Consent and Grievance Tests
 # ============================================================================
 
+
 class TestSaveConsentAudit:
     """Tests for DPDP Section 6 - Consent audit."""
 
-    @pytest.mark.skip(reason="ConsentAudit model has complex SQLAlchemy queries that are difficult to mock")
+    @pytest.mark.skip(
+        reason="ConsentAudit model has complex SQLAlchemy queries that are difficult to mock"
+    )
     @pytest.mark.asyncio
     async def test_save_consent_success(self, monkeypatch):
         """Test successful consent audit save."""
@@ -557,52 +552,50 @@ class TestSaveConsentAudit:
     async def test_save_consent_idempotent(self, monkeypatch):
         """Test idempotent consent save (existing record)."""
         monkeypatch.setattr(
-            "backend.services.persistence.is_postgres_configured",
-            lambda: True
+            "backend.services.persistence.is_postgres_configured", lambda: True
         )
-        
+
         # Mock existing record found
         mock_existing = MagicMock()
         mock_existing.scalar_one_or_none.return_value = 123  # Existing ID
-        
+
         mock_session = AsyncMock()
         mock_session.execute = AsyncMock(return_value=mock_existing)
-        
+
         class SessionContext:
             async def __aenter__(self):
                 return mock_session
+
             async def __aexit__(self, *args):
                 pass
-        
+
         monkeypatch.setattr(
-            "backend.services.persistence.get_db_session",
-            lambda: SessionContext()
+            "backend.services.persistence.get_db_session", lambda: SessionContext()
         )
-        
+
         result = await save_consent_audit(
             user_id="user-123",
             purpose="marketing",
             status="granted",
-            audit_hash="hash123"
+            audit_hash="hash123",
         )
-        
+
         assert result is True  # Returns True for idempotent duplicate
 
     @pytest.mark.asyncio
     async def test_save_consent_no_postgres(self, monkeypatch):
         """Test consent save when postgres not configured."""
         monkeypatch.setattr(
-            "backend.services.persistence.is_postgres_configured",
-            lambda: False
+            "backend.services.persistence.is_postgres_configured", lambda: False
         )
-        
+
         result = await save_consent_audit(
             user_id="user-123",
             purpose="marketing",
             status="granted",
-            audit_hash="hash123"
+            audit_hash="hash123",
         )
-        
+
         assert result is False
 
 
@@ -619,19 +612,18 @@ class TestSaveGrievanceTicket:
     async def test_save_ticket_no_postgres(self, monkeypatch):
         """Test ticket save when postgres not configured."""
         monkeypatch.setattr(
-            "backend.services.persistence.is_postgres_configured",
-            lambda: False
+            "backend.services.persistence.is_postgres_configured", lambda: False
         )
-        
+
         result = await save_grievance_ticket(
             ticket_id="TICKET-001",
             user_id="user-123",
             category="data_deletion",
             status="open",
             sla_deadline=datetime.now(),
-            description="Please delete my data"
+            description="Please delete my data",
         )
-        
+
         assert result is False
 
 
@@ -639,53 +631,54 @@ class TestSaveGrievanceTicket:
 # Legacy Wrapper Tests
 # ============================================================================
 
+
 class TestLegacyWrappers:
     """Tests for legacy backward-compatibility wrappers."""
 
     @pytest.mark.asyncio
     async def test_get_user_campaigns_with_data(self, monkeypatch):
         """Test legacy get_user_campaigns with campaigns."""
+
         async def mock_summary(user_id):
             return {"campaigns_count": 5}
-        
+
         monkeypatch.setattr(
-            "backend.services.persistence.get_user_data_summary",
-            mock_summary
+            "backend.services.persistence.get_user_data_summary", mock_summary
         )
-        
+
         result = await get_user_campaigns("user-123")
-        
+
         assert len(result) == 1
         assert result[0]["id"] == 0
 
     @pytest.mark.asyncio
     async def test_get_user_campaigns_no_data(self, monkeypatch):
         """Test legacy get_user_campaigns without campaigns."""
+
         async def mock_summary(user_id):
             return {"campaigns_count": 0}
-        
+
         monkeypatch.setattr(
-            "backend.services.persistence.get_user_data_summary",
-            mock_summary
+            "backend.services.persistence.get_user_data_summary", mock_summary
         )
-        
+
         result = await get_user_campaigns("user-123")
-        
+
         assert result == []
 
     @pytest.mark.asyncio
     async def test_delete_user_campaigns(self, monkeypatch):
         """Test legacy delete_user_campaigns wrapper."""
+
         async def mock_delete(user_id):
             return True
-        
+
         monkeypatch.setattr(
-            "backend.services.persistence.delete_user_data",
-            mock_delete
+            "backend.services.persistence.delete_user_data", mock_delete
         )
-        
+
         result = await delete_user_campaigns("user-123")
-        
+
         assert result is True
 
 
@@ -693,30 +686,32 @@ class TestLegacyWrappers:
 # Timeout and Exception Tests
 # ============================================================================
 
+
 class TestTimeoutHandling:
     """Tests for timeout handling across functions."""
 
     @pytest.mark.asyncio
-    async def test_campaign_run_timeout(self, sample_payload, sample_result, monkeypatch):
+    async def test_campaign_run_timeout(
+        self, sample_payload, sample_result, monkeypatch
+    ):
         """Test timeout handling in save_campaign_run."""
         monkeypatch.setattr(
-            "backend.services.persistence.is_postgres_configured",
-            lambda: True
+            "backend.services.persistence.is_postgres_configured", lambda: True
         )
-        
+
         # Mock session that times out
         class SlowSessionContext:
             async def __aenter__(self):
                 await asyncio.sleep(DB_TIMEOUT + 1)  # Exceed timeout
                 return AsyncMock()
+
             async def __aexit__(self, *args):
                 pass
-        
+
         monkeypatch.setattr(
-            "backend.services.persistence.get_db_session",
-            lambda: SlowSessionContext()
+            "backend.services.persistence.get_db_session", lambda: SlowSessionContext()
         )
-        
+
         result = await save_campaign_run(payload=sample_payload, result=sample_result)
         assert result is None
 
@@ -724,25 +719,21 @@ class TestTimeoutHandling:
     async def test_list_campaigns_timeout(self, monkeypatch):
         """Test timeout handling in list_campaign_runs."""
         monkeypatch.setattr(
-            "backend.services.persistence.is_postgres_configured",
-            lambda: True
+            "backend.services.persistence.is_postgres_configured", lambda: True
         )
-        monkeypatch.setattr(
-            "backend.services.persistence.CampaignRun",
-            MagicMock()
-        )
-        
+        monkeypatch.setattr("backend.services.persistence.CampaignRun", MagicMock())
+
         class SlowSessionContext:
             async def __aenter__(self):
                 await asyncio.sleep(DB_TIMEOUT + 1)
                 return AsyncMock()
+
             async def __aexit__(self, *args):
                 pass
-        
+
         monkeypatch.setattr(
-            "backend.services.persistence.get_db_session",
-            lambda: SlowSessionContext()
+            "backend.services.persistence.get_db_session", lambda: SlowSessionContext()
         )
-        
+
         result = await list_campaign_runs()
         assert result == []

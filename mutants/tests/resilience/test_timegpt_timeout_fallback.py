@@ -12,7 +12,6 @@ causing prediction failures and inventory blindness.
 
 import pytest
 import asyncio
-from unittest.mock import Mock, patch, AsyncMock, call
 from datetime import datetime, timedelta
 import os
 
@@ -25,13 +24,13 @@ os.environ["TEST_MODE"] = "true"
 class TestTimeGPTTimeoutFallback:
     """
     Tests API timeout and fallback behavior.
-    
+
     Failure Scenario:
     - Prediction request sent to TimeGPT
     - API times out (30+ seconds)
     - Without fallback: No prediction, inventory decisions blind
     - With fallback: Cached prediction or default returned
-    
+
     Success Criteria:
     1. API timeout detected within 30s
     2. Fallback prediction returned
@@ -51,21 +50,21 @@ class TestTimeGPTTimeoutFallback:
             "store_id": "123",
             "product_id": "456",
             "forecast": [100, 110, 105, 115, 120],  # 5 days
-            "cached_at": datetime.utcnow() - timedelta(hours=1)
+            "cached_at": datetime.utcnow() - timedelta(hours=1),
         }
-        
+
         # Simulate API timeout
         async def timeout_api(*args, **kwargs):
             await asyncio.sleep(35)  # 35 second timeout
             raise asyncio.TimeoutError("API timeout")
-        
+
         # Act: Request with timeout, use fallback
         try:
             await asyncio.wait_for(timeout_api(), timeout=5.0)
         except asyncio.TimeoutError:
             # Use cached fallback
             result = cached_prediction
-        
+
         # Assert: Got cached fallback
         assert result is not None, "Should return fallback, not None"
         assert result.get("forecast") is not None, "Should include forecast"
@@ -78,11 +77,11 @@ class TestTimeGPTTimeoutFallback:
         """
         # No cache available
         cached_prediction = None
-        
+
         # Simulate API timeout
         async def timeout_api(*args, **kwargs):
             raise asyncio.TimeoutError("API timeout after 30s")
-        
+
         # Act: Request with timeout, use default
         try:
             await asyncio.wait_for(timeout_api(), timeout=5.0)
@@ -92,13 +91,15 @@ class TestTimeGPTTimeoutFallback:
                 "store_id": "123",
                 "product_id": "456",
                 "forecast": [100, 100, 100, 100, 100],  # Conservative default
-                "source": "default"
+                "source": "default",
             }
-        
+
         # Assert: Got default prediction
         assert result is not None, "Should return default, not None"
         assert result.get("forecast") is not None, "Should include default forecast"
-        assert all(f > 0 for f in result["forecast"]), "Default should be conservative (positive)"
+        assert all(
+            f > 0 for f in result["forecast"]
+        ), "Default should be conservative (positive)"
 
     @pytest.mark.asyncio
     async def test_circuit_breaker_on_repeated_timeouts(self):
@@ -109,28 +110,28 @@ class TestTimeGPTTimeoutFallback:
         # Circuit breaker state
         failure_count = 0
         circuit_open = False
-        
+
         async def api_with_circuit_breaker():
             nonlocal failure_count, circuit_open
-            
+
             # Check if circuit is open
             if circuit_open:
                 raise Exception("Circuit breaker open - fast fail")
-            
+
             # Simulate API call
             failure_count += 1
             if failure_count >= 3:
                 circuit_open = True
-            
+
             raise asyncio.TimeoutError("API timeout")
-        
+
         # Act: Multiple failing requests
         for i in range(5):
             try:
                 await api_with_circuit_breaker()
             except Exception:
                 pass
-        
+
         # Assert: Circuit should be open
         assert circuit_open is True, "Circuit should open after 3 failures"
         assert failure_count == 3, "Should stop calling API after circuit opens"
@@ -144,15 +145,16 @@ class TestTimeGPTTimeoutFallback:
         # Recent actual sales data
         recent_sales = [100, 105, 98, 110, 102]  # Last 5 days
         avg_recent = sum(recent_sales) / len(recent_sales)
-        
+
         # Fallback prediction (conservative)
         fallback_forecast = [95, 100, 105, 100, 95]
-        
+
         # Assert: Fallback is reasonable
         for pred in fallback_forecast:
             # Should be within 50-200% of average (not wild guesses)
-            assert 0.5 * avg_recent <= pred <= 2.0 * avg_recent, \
-                f"Fallback prediction {pred} outside reasonable range"
+            assert (
+                0.5 * avg_recent <= pred <= 2.0 * avg_recent
+            ), f"Fallback prediction {pred} outside reasonable range"
 
 
 @pytest.mark.critical
@@ -168,15 +170,16 @@ class TestTimeGPTErrorResponse:
         Scenario: TimeGPT returns 500 Internal Server Error
         Expected: Treat as failure, use fallback
         """
+
         async def failing_api():
             raise Exception("500 Internal Server Error")
-        
+
         try:
             await failing_api()
         except Exception:
             # Use cached fallback
             result = {"forecast": [100, 110], "source": "cache"}
-        
+
         assert result is not None, "Should handle 500 gracefully"
 
     @pytest.mark.asyncio
@@ -185,15 +188,16 @@ class TestTimeGPTErrorResponse:
         Scenario: TimeGPT returns 429 Rate Limited
         Expected: Use fallback, back off
         """
+
         async def rate_limited_api():
             raise Exception("429 Rate Limited")
-        
+
         try:
             await rate_limited_api()
         except Exception:
             # Use cached fallback
             result = {"forecast": [100, 110], "source": "cache"}
-        
+
         assert result is not None, "Should handle rate limit gracefully"
 
 
@@ -214,25 +218,25 @@ class TestCacheStampedeProtection:
         # Simulate stampede protection with lock
         refresh_in_progress = False
         api_calls = 0
-        
+
         async def get_prediction_with_stampede_protection():
             nonlocal refresh_in_progress, api_calls
-            
+
             if refresh_in_progress:
                 # Wait for refresh to complete
                 await asyncio.sleep(0.1)
                 return {"forecast": [100], "source": "cache"}
-            
+
             refresh_in_progress = True
             api_calls += 1
             await asyncio.sleep(0.1)  # Simulate API call
             refresh_in_progress = False
             return {"forecast": [100], "source": "api"}
-        
+
         # Simulate 100 concurrent requests
         tasks = [get_prediction_with_stampede_protection() for _ in range(100)]
         await asyncio.gather(*tasks)
-        
+
         # Assert: Only 1 API call made
         assert api_calls == 1, f"Should only make 1 API call, made {api_calls}"
 
@@ -244,31 +248,36 @@ class TestCacheStampedeProtection:
 
 class MLFaultInjector:
     """Helper for injecting ML API-related faults."""
-    
+
     @staticmethod
     def timeout_api(delay_seconds=30):
         """Create API that always times out."""
+
         async def api(*args, **kwargs):
             await asyncio.sleep(delay_seconds)
             raise asyncio.TimeoutError(f"API timeout after {delay_seconds}s")
+
         return api
-    
+
     @staticmethod
     def flaky_api(success_rate=0.3, response_time_range=(0.1, 2.0)):
         """API that randomly succeeds/fails with variable latency."""
         import random
+
         async def api(*args, **kwargs):
             delay = random.uniform(*response_time_range)
             await asyncio.sleep(delay)
             if random.random() > success_rate:
                 raise Exception("Flaky API failure")
             return {"forecast": [100, 110, 105]}
+
         return api
-    
+
     @staticmethod
     def slow_then_fail_api(delays=[1, 2, 5], final_timeout=True):
         """API that gets slower then fails/timeout."""
         call_count = 0
+
         async def api(*args, **kwargs):
             nonlocal call_count
             if call_count < len(delays):
@@ -278,6 +287,7 @@ class MLFaultInjector:
             if final_timeout:
                 raise asyncio.TimeoutError("Final timeout")
             return {"forecast": [100]}
+
         return api
 
 
@@ -302,31 +312,36 @@ if __name__ == "__main__":
 
 class MLFaultInjector:
     """Helper for injecting ML API-related faults."""
-    
+
     @staticmethod
     def timeout_api(delay_seconds=30):
         """Create API that always times out."""
+
         async def api(*args, **kwargs):
             await asyncio.sleep(delay_seconds)
             raise asyncio.TimeoutError(f"API timeout after {delay_seconds}s")
+
         return api
-    
+
     @staticmethod
     def flaky_api(success_rate=0.3, response_time_range=(0.1, 2.0)):
         """API that randomly succeeds/fails with variable latency."""
         import random
+
         async def flaky(*args, **kwargs):
             delay = random.uniform(*response_time_range)
             await asyncio.sleep(delay)
             if random.random() > success_rate:
                 raise Exception("Flaky API failure")
             return {"forecast": [100, 110, 105]}
+
         return flaky
-    
+
     @staticmethod
     def slow_then_fail_api(delays=[1, 2, 5], final_timeout=True):
         """API that gets slower then fails/timeout."""
         call_count = 0
+
         async def slow_then_fail(*args, **kwargs):
             nonlocal call_count
             if call_count < len(delays):
@@ -336,6 +351,7 @@ class MLFaultInjector:
             if final_timeout:
                 raise asyncio.TimeoutError("Final timeout")
             return {"forecast": [100]}
+
         return slow_then_fail
 
 

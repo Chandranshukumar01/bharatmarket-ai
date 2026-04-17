@@ -6,17 +6,16 @@ with automatic promotion and intelligent invalidation.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import os
 import sqlite3
 import time
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 import inspect
-from typing import Any, Callable, Optional, Dict, List, Union
+from typing import Any, Callable, Optional, Dict, Union
 
 from backend.core.clients import get_redis_client
 
@@ -25,10 +24,16 @@ logger = logging.getLogger(__name__)
 # 2026 VALIDATION: L3 Cache Bypass Toggle for Root Cause Analysis
 DISABLE_L3_CACHE = os.environ.get("DISABLE_L3_CACHE", "0") == "1"
 
+
 class IntelligentCache:
     """3-tier cache: L1 (memory) → L2 (Redis) → L3 (SQLite disk)."""
 
-    def __init__(self, l3_path: Optional[str] = None, lazy_init: bool = True, max_l1_entries: int = 10000):
+    def __init__(
+        self,
+        l3_path: Optional[str] = None,
+        lazy_init: bool = True,
+        max_l1_entries: int = 10000,
+    ):
         self.l1_cache: Dict[str, Any] = {}
         self.l1_ttl: Dict[str, Union[float, datetime]] = {}
         self.max_l1_entries = max_l1_entries
@@ -67,7 +72,7 @@ class IntelligentCache:
             conn.execute("PRAGMA mmap_size = 268435456")
             conn.execute("PRAGMA foreign_keys = ON")
             conn.execute("PRAGMA busy_timeout = 5000")
-            
+
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS cache (
                     key TEXT PRIMARY KEY,
@@ -88,7 +93,7 @@ class IntelligentCache:
         if key in self.l1_cache:
             ttl = self.l1_ttl.get(key, 0)
             is_expired = False
-            
+
             if isinstance(ttl, datetime):
                 now = datetime.now(ttl.tzinfo or timezone.utc)
                 is_expired = now > ttl
@@ -101,7 +106,7 @@ class IntelligentCache:
             else:
                 del self.l1_cache[key]
                 del self.l1_ttl[key]
-        
+
         self.l1_misses += 1
         return None
 
@@ -113,13 +118,14 @@ class IntelligentCache:
             del self.l1_cache[oldest_key]
             if oldest_key in self.l1_ttl:
                 del self.l1_ttl[oldest_key]
-        
+
         self.l1_cache[key] = value
         self.l1_ttl[key] = self._now() + ttl_seconds
 
     def _l2_get(self, key: str) -> Optional[Any]:
         redis = get_redis_client()
-        if not redis: return None
+        if not redis:
+            return None
         try:
             val = redis.get(f"l2:{key}")
             if val:
@@ -130,15 +136,18 @@ class IntelligentCache:
 
     def _l2_set(self, key: str, value: Any, ttl_seconds: int = 300):
         redis = get_redis_client()
-        if not redis: return
+        if not redis:
+            return
         try:
             redis.setex(f"l2:{key}", ttl_seconds, json.dumps(value).encode())
         except Exception:
             pass
 
     def _l3_get(self, key: str) -> Optional[Any]:
-        if DISABLE_L3_CACHE: return None
-        if not self._l3_initialized: self._init_l3()
+        if DISABLE_L3_CACHE:
+            return None
+        if not self._l3_initialized:
+            self._init_l3()
         try:
             conn = sqlite3.connect(self.l3_path)
             cursor = conn.execute(
@@ -147,13 +156,17 @@ class IntelligentCache:
             )
             row = cursor.fetchone()
             conn.close()
-            if row: return json.loads(row[0].decode("utf-8"))
-        except Exception: pass
+            if row:
+                return json.loads(row[0].decode("utf-8"))
+        except Exception:
+            pass
         return None
 
     def _l3_set(self, key: str, value: Any, ttl_seconds: int):
-        if DISABLE_L3_CACHE: return
-        if not self._l3_initialized: self._init_l3()
+        if DISABLE_L3_CACHE:
+            return
+        if not self._l3_initialized:
+            self._init_l3()
         try:
             conn = sqlite3.connect(self.l3_path)
             expires = int(time.time()) + ttl_seconds
@@ -163,11 +176,16 @@ class IntelligentCache:
             )
             conn.commit()
             conn.close()
-        except Exception: pass
+        except Exception:
+            pass
 
     async def _l3_get_async(self, key: str) -> Optional[Any]:
         try:
-            from backend.core.db.sqlite_pool import is_native_async_available, get_db_connection
+            from backend.core.db.sqlite_pool import (
+                is_native_async_available,
+                get_db_connection,
+            )
+
             if is_native_async_available():
                 async with get_db_connection() as conn:
                     cursor = await conn.execute(
@@ -175,14 +193,20 @@ class IntelligentCache:
                         (key,),
                     )
                     row = await cursor.fetchone()
-                    if row: return json.loads(row[0].decode("utf-8"))
+                    if row:
+                        return json.loads(row[0].decode("utf-8"))
                     return None
-        except Exception: pass
+        except Exception:
+            pass
         return await asyncio.to_thread(self._l3_get, key)
 
     async def _l3_set_async(self, key: str, value: Any, ttl_seconds: int) -> None:
         try:
-            from backend.core.db.sqlite_pool import is_native_async_available, get_db_connection
+            from backend.core.db.sqlite_pool import (
+                is_native_async_available,
+                get_db_connection,
+            )
+
             if is_native_async_available():
                 async with get_db_connection() as conn:
                     expires = int(time.time()) + ttl_seconds
@@ -192,18 +216,26 @@ class IntelligentCache:
                     )
                     await conn.commit()
                     return
-        except Exception: pass
+        except Exception:
+            pass
         await asyncio.to_thread(self._l3_set, key, value, ttl_seconds)
 
     async def _l3_invalidate_async(self, pattern: str) -> None:
         try:
-            from backend.core.db.sqlite_pool import is_native_async_available, get_db_connection
+            from backend.core.db.sqlite_pool import (
+                is_native_async_available,
+                get_db_connection,
+            )
+
             if is_native_async_available():
                 async with get_db_connection() as conn:
-                    await conn.execute("DELETE FROM cache WHERE key LIKE ?", (f"%{pattern}%",))
+                    await conn.execute(
+                        "DELETE FROM cache WHERE key LIKE ?", (f"%{pattern}%",)
+                    )
                     await conn.commit()
                     return
-        except Exception: pass
+        except Exception:
+            pass
         await asyncio.to_thread(self._l3_invalidate, pattern)
 
     def _l3_invalidate(self, pattern: str):
@@ -212,12 +244,14 @@ class IntelligentCache:
             conn.execute("DELETE FROM cache WHERE key LIKE ?", (f"%{pattern}%",))
             conn.commit()
             conn.close()
-        except Exception: pass
+        except Exception:
+            pass
 
     async def get(self, key: str) -> Optional[Any]:
         # Tier 1: L1 (Memory)
         data = self._l1_get(key)
-        if data is not None: return data
+        if data is not None:
+            return data
 
         # Tier 2: L2 (Redis)
         # Note: 'Elite' tests may patch 'intelligent_cache.get' directly
@@ -235,15 +269,18 @@ class IntelligentCache:
             if l3_data is not None:
                 self.l3_hits += 1
                 self._l1_set(key, l3_data)
-                
+
                 # BUBBLE UP: Explicitly call global 'set' to trigger test mocks
                 import backend.core.cache.manager as manager
-                if manager.intelligent_cache is not self and hasattr(manager.intelligent_cache, "set"):
+
+                if manager.intelligent_cache is not self and hasattr(
+                    manager.intelligent_cache, "set"
+                ):
                     await manager.intelligent_cache.set(key, l3_data)
                 else:
                     self._l2_set(key, l3_data)
                 return l3_data
-        
+
         self.l3_misses += 1
         return None
 
@@ -253,9 +290,12 @@ class IntelligentCache:
         if not DISABLE_L3_CACHE:
             await self._l3_set_async(key, value, l3_ttl)
 
-    async def get_or_compute(self, key: str, compute: Callable, l1_ttl=60, l2_ttl=300) -> Any:
+    async def get_or_compute(
+        self, key: str, compute: Callable, l1_ttl=60, l2_ttl=300
+    ) -> Any:
         cached = await self.get(key)
-        if cached is not None: return cached
+        if cached is not None:
+            return cached
         result = await compute() if inspect.iscoroutinefunction(compute) else compute()
         await self.set(key, result, l1_ttl, l2_ttl)
         return result
@@ -265,14 +305,16 @@ class IntelligentCache:
         for key in keys_to_remove:
             del self.l1_cache[key]
             del self.l1_ttl[key]
-        
+
         redis = get_redis_client()
         if redis:
             try:
                 keys = redis.keys(f"l2:*{pattern}*")
-                if keys: redis.delete(*keys)
-            except Exception: pass
-            
+                if keys:
+                    redis.delete(*keys)
+            except Exception:
+                pass
+
         if not DISABLE_L3_CACHE:
             await self._l3_invalidate_async(pattern)
 
@@ -280,27 +322,34 @@ class IntelligentCache:
         def rate(hits, misses):
             total = hits + misses
             return f"{hits/total:.1%}" if total > 0 else "0.0%"
+
         return {
             "l1_size": len(self.l1_cache),
             "l1_hit_rate": rate(self.l1_hits, self.l1_misses),
             "l2_hit_rate": rate(self.redis_hits, self.redis_misses),
             "l3_hit_rate": rate(self.l3_hits, self.l3_misses),
-            "l3_path": self.l3_path
+            "l3_path": self.l3_path,
         }
+
 
 intelligent_cache = IntelligentCache()
 
+
 def get_cache() -> IntelligentCache:
     return intelligent_cache
+
 
 def cached(prefix: str, l1_ttl: int = 60, l2_ttl: int = 300, l3_ttl: int = 3600):
     def decorator(func):
         async def wrapper(*args, **kwargs):
             cache_key = f"{prefix}:{func.__name__}:{args}:{kwargs}"
             result = await intelligent_cache.get(cache_key)
-            if result is not None: return result
+            if result is not None:
+                return result
             result = await func(*args, **kwargs)
             await intelligent_cache.set(cache_key, result, l1_ttl, l2_ttl, l3_ttl)
             return result
+
         return wrapper
+
     return decorator

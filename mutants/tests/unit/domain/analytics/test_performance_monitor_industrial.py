@@ -7,15 +7,12 @@ Every test kills at least 1 cataloged mutation.
 Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @property_based_testing @contract_testing
 """
 
-import pytest
 import time
-from datetime import datetime
 
 from backend.domain.analytics.performance_monitor import (
     calculate_percentile,
     MetricType,
     SLODefinition,
-    PerformanceMetric,
     PerformanceMonitor,
     BenchmarkRunner,
 )
@@ -98,7 +95,7 @@ class TestPercentileProperties:
         p50 = calculate_percentile(values, 50)
         p75 = calculate_percentile(values, 75)
         p95 = calculate_percentile(values, 95)
-        
+
         assert p25 <= p50 <= p75 <= p95
 
     def test_same_values_same_percentile(self):
@@ -140,9 +137,9 @@ class TestSLOTracking:
             metric=MetricType.RESPONSE_TIME,
             threshold_ms=200.0,
             alert_threshold=150.0,
-            description="API p95 must be < 200ms"
+            description="API p95 must be < 200ms",
         )
-        
+
         assert slo.name == "api_response_time"
         assert slo.threshold_ms == 200.0
         assert slo.metric == MetricType.RESPONSE_TIME
@@ -151,12 +148,12 @@ class TestSLOTracking:
         """[PM16] Metrics recorded and retrievable."""
         monitor = PerformanceMonitor()
         monitor._init_slo_tracking()
-        
+
         # Record some metrics
         monitor.record_metric("api_response", 100.0)
         monitor.record_metric("api_response", 150.0)
         monitor.record_metric("api_response", 200.0)
-        
+
         # Check average
         avg = monitor.get_average("api_response")
         assert avg == 150.0  # (100+150+200)/3
@@ -165,10 +162,10 @@ class TestSLOTracking:
         """[PM17] get_percentile uses recorded metrics."""
         monitor = PerformanceMonitor()
         monitor._init_slo_tracking()
-        
+
         for i in range(100):
             monitor.record_metric("test_metric", float(i))
-        
+
         p50 = monitor.get_percentile("test_metric", 50)
         assert 49 <= p50 <= 51  # Approximately middle
 
@@ -177,11 +174,11 @@ class TestSLOTracking:
         monitor = PerformanceMonitor()
         monitor._init_slo_tracking()
         monitor.window_size = 10
-        
+
         # Add 15 values
         for i in range(15):
             monitor.record_metric("test", float(i))
-        
+
         # Should only keep last 10
         values = monitor._metric_values.get("test", [])
         assert len(values) == 10
@@ -192,7 +189,7 @@ class TestSLOTracking:
         """[PM19] No metrics → get_percentile returns 0.0."""
         monitor = PerformanceMonitor()
         monitor._init_slo_tracking()
-        
+
         result = monitor.get_percentile("nonexistent", 95)
         assert result == 0.0
 
@@ -200,19 +197,19 @@ class TestSLOTracking:
         """[PM20] SLO violations detected correctly."""
         monitor = PerformanceMonitor()
         monitor._init_slo_tracking()
-        
+
         # Define SLO
         monitor.slo_definitions["api"] = SLODefinition(
             name="api",
             metric=MetricType.RESPONSE_TIME,
             threshold_ms=100.0,
-            alert_threshold=80.0
+            alert_threshold=80.0,
         )
-        
+
         # Record violating metrics
         for _ in range(20):
             monitor.record_metric("api", 150.0)  # Above threshold
-        
+
         violations = monitor.check_slo_violations()
         assert "api" in violations
 
@@ -228,15 +225,15 @@ class TestPerformanceSummary:
         """[PM21] Summary contains all expected stats."""
         monitor = PerformanceMonitor()
         monitor._init_slo_tracking()
-        
+
         for i in range(10):
             monitor.record_metric("test_op", float(i * 10))
-        
+
         summary = monitor.get_stats()
-        
+
         assert "test_op" in summary
         stats = summary["test_op"]
-        
+
         assert "count" in stats
         assert "avg" in stats
         assert "p50" in stats
@@ -249,10 +246,10 @@ class TestPerformanceSummary:
         """[PM22] Summary count matches recorded metrics."""
         monitor = PerformanceMonitor()
         monitor._init_slo_tracking()
-        
+
         for i in range(50):
             monitor.record_metric("op", float(i))
-        
+
         summary = monitor.get_stats()
         assert summary["op"]["count"] == 50
 
@@ -260,11 +257,11 @@ class TestPerformanceSummary:
         """[PM23] Summary min/max are actual min/max."""
         monitor = PerformanceMonitor()
         monitor._init_slo_tracking()
-        
+
         values = [50.0, 10.0, 30.0, 20.0, 40.0]
         for v in values:
             monitor.record_metric("op", v)
-        
+
         summary = monitor.get_stats()
         assert summary["op"]["min"] == 10.0
         assert summary["op"]["max"] == 50.0
@@ -273,17 +270,17 @@ class TestPerformanceSummary:
         """[PM24] Health check shows degraded on violations."""
         monitor = PerformanceMonitor()
         monitor._init_slo_tracking()
-        
+
         monitor.slo_definitions["test"] = SLODefinition(
             name="test",
             metric=MetricType.RESPONSE_TIME,
             threshold_ms=50.0,
-            alert_threshold=40.0
+            alert_threshold=40.0,
         )
-        
+
         for _ in range(10):
             monitor.record_metric("test", 100.0)  # Violates SLO
-        
+
         health = monitor.health_check()
         assert health["status"] == "degraded"
         assert len(health["violations"]) > 0
@@ -292,17 +289,17 @@ class TestPerformanceSummary:
         """[PM25] Health check shows healthy when no violations."""
         monitor = PerformanceMonitor()
         monitor._init_slo_tracking()
-        
+
         monitor.slo_definitions["test"] = SLODefinition(
             name="test",
             metric=MetricType.RESPONSE_TIME,
             threshold_ms=500.0,
-            alert_threshold=400.0
+            alert_threshold=400.0,
         )
-        
+
         for _ in range(10):
             monitor.record_metric("test", 100.0)  # Within SLO
-        
+
         health = monitor.health_check()
         assert health["status"] == "healthy"
 
@@ -318,18 +315,18 @@ class TestBenchmarkRunner:
         """[PM26] Unknown benchmark name → error."""
         runner = BenchmarkRunner()
         result = runner.run_benchmark("unknown_benchmark", lambda: None)
-        
+
         assert "error" in result
 
     def test_known_benchmark_runs_successfully(self):
         """[PM27] Known benchmark runs and returns metrics."""
         runner = BenchmarkRunner()
-        
+
         def test_func():
             time.sleep(0.001)  # 1ms sleep
-        
+
         result = runner.run_benchmark("api_response", test_func, iterations=5)
-        
+
         assert "benchmark" in result
         assert "iterations" in result
         assert "avg_ms" in result
@@ -339,12 +336,12 @@ class TestBenchmarkRunner:
     def test_meets_target_flags(self):
         """[PM28] Benchmark result includes target comparison."""
         runner = BenchmarkRunner()
-        
+
         def fast_func():
             pass  # Essentially instant
-        
+
         result = runner.run_benchmark("api_response", fast_func, iterations=10)
-        
+
         assert "meets_p95_target" in result
         assert "meets_throughput_target" in result
         assert isinstance(result["meets_p95_target"], bool)

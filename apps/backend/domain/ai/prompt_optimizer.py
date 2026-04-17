@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Callable, Awaitable
 
@@ -23,11 +23,12 @@ logger = logging.getLogger(__name__)
 @dataclass
 class PromptOptimizerConfig:
     """Configuration for prompt optimizer - enables DI for testing."""
+
     # Injected dependencies for testing
     session_provider: Optional[Callable[[], Awaitable[Any]]] = None
     now_fn: Optional[Callable[[], datetime]] = None
     hash_fn: Optional[Callable[[str], int]] = None
-    
+
     # Test mode
     test_mode: bool = False
 
@@ -57,7 +58,7 @@ class PromptABTest:
     A/B test different prompt versions with real conversion data.
 
     Tracks which prompts produce campaigns with highest ROAS.
-    
+
     2026 REFACTOR: Now supports Dependency Injection for testability.
     """
 
@@ -184,13 +185,13 @@ GOAL: Make customer feel SMART for choosing this over competitors.
     def __init__(self, config: Optional[PromptOptimizerConfig] = None):
         self.active_tests: Dict[str, str] = {}  # Track which variant is winning
         self.config = config or PromptOptimizerConfig()
-    
+
     def _now(self) -> datetime:
         """Get current time with DI support."""
         if self.config.now_fn:
             return self.config.now_fn()
         return datetime.utcnow()
-    
+
     def _calculate_hash(self, input_str: str) -> int:
         """Calculate hash with DI support."""
         if self.config.hash_fn:
@@ -198,7 +199,7 @@ GOAL: Make customer feel SMART for choosing this over competitors.
         return int(
             hashlib.md5(input_str.encode(), usedforsecurity=False).hexdigest(), 16
         )
-    
+
     async def _get_session(self):
         """Get database session with DI support."""
         if self.config.session_provider:
@@ -285,7 +286,9 @@ GOAL: Make customer feel SMART for choosing this over competitors.
                 ctr = clicks / max(impressions, 1)
 
                 if PromptTestResult is None:
-                    logger.warning("PromptTestResult model not available, skipping record")
+                    logger.warning(
+                        "PromptTestResult model not available, skipping record"
+                    )
                     return None
 
                 result = PromptTestResult(
@@ -310,9 +313,11 @@ GOAL: Make customer feel SMART for choosing this over competitors.
 
                 # Industrial Harden: Defensive check for autoincrement ID in mock/test environments
                 if result.id is None:
-                    logger.warning("PromptTestResult.id is None after refresh. Using dummy ID for test compatibility.")
+                    logger.warning(
+                        "PromptTestResult.id is None after refresh. Using dummy ID for test compatibility."
+                    )
                     return 999
-                
+
                 return int(result.id)
 
         except Exception as e:
@@ -436,7 +441,9 @@ GOAL: Make customer feel SMART for choosing this over competitors.
 _prompt_optimizer: Optional[PromptABTest] = None
 
 
-def get_prompt_optimizer(config: Optional[PromptOptimizerConfig] = None) -> PromptABTest:
+def get_prompt_optimizer(
+    config: Optional[PromptOptimizerConfig] = None,
+) -> PromptABTest:
     """Get or create the global prompt optimizer."""
     global _prompt_optimizer
     if _prompt_optimizer is None:

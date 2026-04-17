@@ -1,8 +1,8 @@
 # On-Call Runbook Verification Report
 
-**Date**: 2026-04-05  
-**Reviewer**: Simulated On-Call Engineer  
-**Runbook Version**: 1.0  
+**Date**: 2026-04-05
+**Reviewer**: Simulated On-Call Engineer
+**Runbook Version**: 1.0
 
 ---
 

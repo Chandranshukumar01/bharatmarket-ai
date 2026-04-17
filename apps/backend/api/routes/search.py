@@ -144,7 +144,7 @@ async def search_health() -> Dict[str, Any]:
 @router.post("/semantic", response_model=SearchResponse)
 async def semantic_search(request: SearchRequest) -> SearchResponse:
     """Perform semantic search (alias for /search with hybrid=False).
-    
+
     This endpoint exists for backward compatibility with tests.
     """
     # Force hybrid=False for semantic-only search

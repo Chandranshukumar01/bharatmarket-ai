@@ -1,8 +1,8 @@
 # 00 — SYSTEM RULES (ABSOLUTE CONSTRAINTS)
 
-> **Version**: 1.0.0  
-> **Last Updated**: 2026-04-16  
-> **Status**: 🔒 LOCKED — Do NOT modify without explicit human approval  
+> **Version**: 1.0.0
+> **Last Updated**: 2026-04-16
+> **Status**: 🔒 LOCKED — Do NOT modify without explicit human approval
 
 ---
 
@@ -90,7 +90,7 @@ RULE-PY-12: Use `anyio.to_thread.run_sync()` to offload blocking operations.
 ```
 RULE-FE-01: Use App Router (not Pages Router).
 RULE-FE-02: Use Server Components by default; `"use client"` only when needed.
-RULE-FE-03: Use Tailwind CSS v4 for styling.  
+RULE-FE-03: Use Tailwind CSS v4 for styling.
 RULE-FE-04: Use Clerk for all authentication flows.
 RULE-FE-05: Use Zustand for client-side state management.
 RULE-FE-06: Use Zod for form validation schemas.
@@ -138,7 +138,7 @@ Backend source:     snake_case.py          (e.g., campaign_service.py)
 Backend tests:      test_<module>.py       (e.g., test_campaign_service.py)
 Frontend components: kebab-case.tsx        (e.g., campaign-card.tsx)
 Frontend pages:     page.tsx / layout.tsx   (Next.js App Router convention)
-Config files:       snake_case.yaml/.json  (e.g., cities.yaml)  
+Config files:       snake_case.yaml/.json  (e.g., cities.yaml)
 Migration files:    Alembic auto-generated (e.g., 001_initial.py)
 ```
 

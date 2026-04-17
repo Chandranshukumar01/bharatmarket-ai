@@ -2,6 +2,7 @@
 
 These tests ensure ACID properties hold even during outages.
 """
+
 import pytest
 from unittest.mock import patch, AsyncMock
 from sqlalchemy import select
@@ -14,24 +15,28 @@ pytestmark = [pytest.mark.chaos, pytest.mark.e2e]
 class TestStateConsistency:
     """Chaos: Database state must remain consistent regardless of failures."""
 
-    async def test_no_partial_writes_on_cache_failure(self, golden_path_client, db_session):
+    async def test_no_partial_writes_on_cache_failure(
+        self, golden_path_client, db_session
+    ):
         """Chaos: DB commit succeeds but cache write fails → verify consistency.
-        
+
         Expected: Either full rollback OR campaign marked as 'pending_reconciliation'.
         Never: Partial data that looks complete but is actually broken.
         """
         from backend.services.db_models import CampaignRun
-        
+
         # Count campaigns before
         result = await db_session.execute(select(CampaignRun))
         count_before = len(result.scalars().all())
-        
+
         # Mock cache to fail after (hypothetically) DB commit
         with patch("backend.services.cache.get_cache") as mock_cache:
             mock_cache_instance = AsyncMock()
-            mock_cache_instance.set.side_effect = Exception("Redis down after DB commit")
+            mock_cache_instance.set.side_effect = Exception(
+                "Redis down after DB commit"
+            )
             mock_cache.return_value = mock_cache_instance
-            
+
             response = await golden_path_client.post(
                 "/api/v1/campaigns/generate",
                 json={
@@ -42,15 +47,15 @@ class TestStateConsistency:
                     "languages": ["hindi"],
                     "channels": ["whatsapp"],
                 },
-                headers={"x-test-token": "test"}
+                headers={"x-test-token": "test"},
             )
-        
+
         # Refresh session to see current DB state
         await db_session.commit()
         result = await db_session.execute(select(CampaignRun))
         campaigns_after = result.scalars().all()
         count_after = len(campaigns_after)
-        
+
         # Either:
         # 1. No new campaign (rolled back)
         # 2. New campaign exists with proper state
@@ -63,19 +68,19 @@ class TestStateConsistency:
 
     async def test_campaign_creation_is_atomic(self, golden_path_client, db_session):
         """Chaos: Partial failure during campaign creation leaves no orphaned state.
-        
+
         Expected: If creation fails mid-way, no partial records exist.
         """
         from backend.services.db_models import CampaignRun
-        
+
         # Count before
         result = await db_session.execute(select(CampaignRun))
         count_before = len(result.scalars().all())
-        
+
         # Force failure mid-creation
         call_count = 0
         original_save = None
-        
+
         async def failing_save(*args, **kwargs):
             nonlocal call_count
             call_count += 1
@@ -83,8 +88,10 @@ class TestStateConsistency:
                 raise Exception("Simulated failure after partial work")
             # First call succeeds, second fails
             return call_count
-        
-        with patch("backend.api.routes.campaigns.generate.save_campaign_run", failing_save):
+
+        with patch(
+            "backend.api.routes.campaigns.generate.save_campaign_run", failing_save
+        ):
             response = await golden_path_client.post(
                 "/api/v1/campaigns/generate",
                 json={
@@ -95,32 +102,32 @@ class TestStateConsistency:
                     "languages": ["hindi"],
                     "channels": ["whatsapp"],
                 },
-                headers={"x-test-token": "test"}
+                headers={"x-test-token": "test"},
             )
-        
+
         # Refresh and check state
         await db_session.commit()
         result = await db_session.execute(select(CampaignRun))
         campaigns_after = result.scalars().all()
         count_after = len(campaigns_after)
-        
+
         # If we failed, no partial records should exist
         # (This is a best-effort check - depends on transaction handling)
         if response.status_code != 200:
             # Check that no orphaned partial records exist
             for c in campaigns_after[count_before:]:
                 # If record exists, it should be complete
-                assert c.city is not None, f"Partial campaign found: missing city"
-                assert c.budget is not None, f"Partial campaign found: missing budget"
+                assert c.city is not None, "Partial campaign found: missing city"
+                assert c.budget is not None, "Partial campaign found: missing budget"
 
     async def test_db_rollback_on_exception(self, db_session):
         """Chaos: Database transactions rollback on error.
-        
+
         This verifies the test infrastructure itself - our test DB should
         properly rollback on errors, ensuring test isolation.
         """
         from backend.services.db_models import CampaignRun
-        
+
         # Create a campaign in a transaction that will fail
         campaign = CampaignRun(
             city="test_rollback",
@@ -134,14 +141,14 @@ class TestStateConsistency:
         )
         db_session.add(campaign)
         await db_session.flush()
-        
+
         # Get ID before rollback
         campaign_id = campaign.id
         assert campaign_id is not None
-        
+
         # Force rollback
         await db_session.rollback()
-        
+
         # Campaign should not exist
         result = await db_session.execute(
             select(CampaignRun).where(CampaignRun.id == campaign_id)
@@ -156,11 +163,11 @@ class TestCacheDbConsistency:
 
     async def test_cache_db_no_divergence(self, golden_path_client, db_session):
         """Chaos: Verify cache and DB show same data (or cache miss).
-        
+
         If both have data, they must agree. Cache corruption should be detected.
         """
         from backend.services.db_models import CampaignRun
-        
+
         # Create a campaign directly in DB
         campaign = CampaignRun(
             city="jaipur",
@@ -174,13 +181,13 @@ class TestCacheDbConsistency:
         )
         db_session.add(campaign)
         await db_session.commit()
-        
+
         # Now verify we can read it back
         result = await db_session.execute(
             select(CampaignRun).where(CampaignRun.id == campaign.id)
         )
         found = result.scalar_one_or_none()
-        
+
         assert found is not None
         assert found.city == "jaipur"
         assert found.budget == 50000
@@ -190,16 +197,18 @@ class TestCacheDbConsistency:
 class TestNoDataCorruption:
     """Chaos: Data must not be corrupted under load or failure."""
 
-    async def test_concurrent_writes_no_corruption(self, golden_path_client, db_session):
+    async def test_concurrent_writes_no_corruption(
+        self, golden_path_client, db_session
+    ):
         """Chaos: Multiple concurrent writes should not corrupt data.
-        
+
         Expected: All writes succeed or fail atomically, no interleaved corruption.
         """
         import asyncio
-        
+
         responses = []
         valid_cities = ["jaipur", "pune", "mumbai"]
-        
+
         async def make_request(idx):
             response = await golden_path_client.post(
                 "/api/v1/campaigns/generate",
@@ -211,19 +220,21 @@ class TestNoDataCorruption:
                     "languages": ["hindi"],
                     "channels": ["whatsapp"],
                 },
-                headers={"x-test-token": "test"}
+                headers={"x-test-token": "test"},
             )
             responses.append(response.status_code)
-        
+
         # Fire 3 concurrent requests
         await asyncio.gather(
             make_request(1),
             make_request(2),
             make_request(3),
         )
-        
+
         # All should either succeed or fail cleanly
-        assert all(code in [200, 201, 503] for code in responses), f"Got unexpected codes: {responses}"
-        
+        assert all(
+            code in [200, 201, 503] for code in responses
+        ), f"Got unexpected codes: {responses}"
+
         # No 500s (corruption/panic errors)
         assert 500 not in responses, f"System error under concurrent load: {responses}"

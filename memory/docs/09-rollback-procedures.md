@@ -1,7 +1,7 @@
 # 09 - ROLLBACK & RECOVERY PROCEDURES
 
-**Purpose**: Emergency procedures if reorganization breaks something  
-**Created**: April 3, 2026  
+**Purpose**: Emergency procedures if reorganization breaks something
+**Created**: April 3, 2026
 **WARNING**: Read this BEFORE making changes
 
 ---

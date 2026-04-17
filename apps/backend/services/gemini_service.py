@@ -16,7 +16,7 @@ from typing import AsyncGenerator, Optional
 # import google.generativeai as genai  # Moved to lazy import in _get_model()
 from opentelemetry import trace
 
-from backend.services.ai_cache import cache_ai_call, ai_cache_manager
+from backend.services.ai_cache import cache_ai_call
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +40,7 @@ class GeminiService:
         """Lazy import and configure google.generativeai."""
         if self._genai is None:
             import google.generativeai as genai
+
             if self.api_key:
                 genai.configure(api_key=self.api_key)
             self._genai = genai
@@ -54,11 +55,7 @@ class GeminiService:
 
     @cache_ai_call(prefix="gemini", l2_ttl=3600, l3_ttl=21600)
     async def generate_content(
-        self,
-        prompt: str,
-        temperature: float = 0.4,
-        max_tokens: int = 2048,
-        **kwargs
+        self, prompt: str, temperature: float = 0.4, max_tokens: int = 2048, **kwargs
     ) -> dict:
         """Generate content from a prompt with caching.
 
@@ -79,9 +76,7 @@ class GeminiService:
         model = self._get_model()
 
         config = GenerationConfig(
-            temperature=temperature,
-            max_output_tokens=max_tokens,
-            **kwargs
+            temperature=temperature, max_output_tokens=max_tokens, **kwargs
         )
 
         # Retry with exponential backoff
@@ -90,29 +85,33 @@ class GeminiService:
             try:
                 # Initialize OTel trace inside retry loop
                 span_name = "gen_ai.generate"
-                with trace.get_tracer("bharatmarket.genai").start_as_current_span(span_name) as span:
-                    span.set_attributes({
-                        "gen_ai.system": "google",
-                        "gen_ai.request.model": self.model_name
-                    })
-                    
-                    response = await asyncio.to_thread(
-                        model.generate_content,
-                        prompt,
-                        generation_config=config
+                with trace.get_tracer("bharatmarket.genai").start_as_current_span(
+                    span_name
+                ) as span:
+                    span.set_attributes(
+                        {
+                            "gen_ai.system": "google",
+                            "gen_ai.request.model": self.model_name,
+                        }
                     )
-    
+
+                    response = await asyncio.to_thread(
+                        model.generate_content, prompt, generation_config=config
+                    )
+
                     if response.text:
                         metadata = {
-                            "ai_generated": True, 
-                            "model": self.model_name, 
-                            "labeled_per": "IN-IT-Rules-2026"
+                            "ai_generated": True,
+                            "model": self.model_name,
+                            "labeled_per": "IN-IT-Rules-2026",
                         }
-                        
+
                         # Add token usage to OTel span (estimated)
                         output_tokens = len(response.text.split()) * 1.3
-                        span.set_attribute("gen_ai.usage.output_tokens", int(output_tokens))
-                        
+                        span.set_attribute(
+                            "gen_ai.usage.output_tokens", int(output_tokens)
+                        )
+
                         return {"text": response.text, "metadata": metadata}
                     else:
                         logger.warning("Gemini returned empty response")
@@ -121,20 +120,18 @@ class GeminiService:
             except Exception as e:
                 logger.warning(f"Gemini generation attempt {attempt + 1} failed: {e}")
                 if attempt < max_retries - 1:
-                    wait_time = 2 ** attempt  # 1, 2, 4 seconds
+                    wait_time = 2**attempt  # 1, 2, 4 seconds
                     await asyncio.sleep(wait_time)
                 else:
-                    logger.error(f"Gemini generation failed after {max_retries} attempts: {e}")
+                    logger.error(
+                        f"Gemini generation failed after {max_retries} attempts: {e}"
+                    )
                     raise RuntimeError(f"Failed to generate content: {e}") from e
 
         return {"text": "", "metadata": {}}  # Should never reach here
 
     async def stream_content(
-        self,
-        prompt: str,
-        temperature: float = 0.4,
-        max_tokens: int = 2048,
-        **kwargs
+        self, prompt: str, temperature: float = 0.4, max_tokens: int = 2048, **kwargs
     ) -> AsyncGenerator[str, None]:
         """Stream content generation from a prompt.
 
@@ -150,17 +147,12 @@ class GeminiService:
         model = self._get_model()
 
         config = GenerationConfig(
-            temperature=temperature,
-            max_output_tokens=max_tokens,
-            **kwargs
+            temperature=temperature, max_output_tokens=max_tokens, **kwargs
         )
 
         try:
             response = await asyncio.to_thread(
-                model.generate_content,
-                prompt,
-                generation_config=config,
-                stream=True
+                model.generate_content, prompt, generation_config=config, stream=True
             )
 
             for chunk in response:
@@ -172,11 +164,7 @@ class GeminiService:
             raise RuntimeError(f"Streaming failed: {e}") from e
 
     async def generate_structured(
-        self,
-        prompt: str,
-        output_schema: dict,
-        temperature: float = 0.4,
-        **kwargs
+        self, prompt: str, output_schema: dict, temperature: float = 0.4, **kwargs
     ) -> dict:
         """Generate structured JSON output.
 
@@ -199,9 +187,7 @@ Please respond with valid JSON matching this schema:
 Return ONLY the JSON object, no markdown formatting, no explanation."""
 
         response = await self.generate_content(
-            structured_prompt,
-            temperature=temperature,
-            **kwargs
+            structured_prompt, temperature=temperature, **kwargs
         )
         response_text = response.get("text", "")
 

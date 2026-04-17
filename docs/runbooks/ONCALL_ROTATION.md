@@ -1,7 +1,7 @@
 # BharatMarket AI - On-Call Rotation
 
-**Version**: 1.0  
-**Effective Date**: April 4, 2026  
+**Version**: 1.0
+**Effective Date**: April 4, 2026
 **Status**: ACTIVE
 
 ---
@@ -92,5 +92,5 @@
 
 ---
 
-**Last Updated**: April 4, 2026  
+**Last Updated**: April 4, 2026
 **Next Rotation**: April 11, 2026

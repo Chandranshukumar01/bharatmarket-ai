@@ -14,7 +14,7 @@ jobs:
       safe_merge_count: ${{ steps.analysis.outputs.safe_merge_count }}
       keep_both_count: ${{ steps.analysis.outputs.keep_both_count }}
       policy_violated: ${{ steps.analysis.outputs.policy_violated }}
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
         run: |
           # Find modified test files
           MODIFIED_FILES=$(git diff --name-only origin/${{ github.base_ref }}...HEAD -- tests/ tests_legacy/ | grep -E '\.py$' || true)
-          
+
           if [ -z "$MODIFIED_FILES" ]; then
             echo "No test files modified"
             echo "safe_merge_count=0" >> $GITHUB_OUTPUT
@@ -43,63 +43,63 @@ jobs:
             echo "policy_violated=false" >> $GITHUB_OUTPUT
             exit 0
           fi
-          
+
           # Create Python analysis script
           cat > tips_analysis.py << 'EOF'
           import json
           import sys
-          
+
           try:
               with open('detection_report.json') as f:
                   data = json.load(f)
-              
+
               groups = data.get('groups', [])
               merge_count = 0
               keep_count = 0
-              
+
               for group in groups:
                   keeper = group.get('keeper', {})
                   duplicates = group.get('duplicates', [])
-                  
+
                   for dup in duplicates:
                       priority = dup.get('priority', 0)
                       size_ratio = dup.get('size', 0) / max(keeper.get('size', 1), 1)
-                      
+
                       # Ultra-conservative rule: Only merge if low priority and similar size
                       if priority >= 80 and size_ratio <= 1.5:
                           merge_count += 1
                       else:
                           keep_count += 1
-              
+
               print(f'{merge_count} {keep_count}')
           except:
               print('0 0')
           EOF
-          
+
           # Run duplicate detection
           python scripts/detect_duplicate_tests.py tests_legacy --output detection_report.json || true
-          
+
           # Analyze results
           SAFE_MERGE=0
           KEEP_BOTH=0
           POLICY_VIOLATED=false
-          
+
           if [ -f detection_report.json ]; then
             MERGE_CANDIDATES=$(python3 tips_analysis.py 2>/dev/null || echo "0 0")
-            
+
             SAFE_MERGE=$(echo $MERGE_CANDIDATES | cut -d' ' -f1)
             KEEP_BOTH=$(echo $MERGE_CANDIDATES | cut -d' ' -f2)
-            
+
             # Policy: If any KEEP_BOTH detected, flag for review
             if [ "$KEEP_BOTH" -gt 0 ]; then
               POLICY_VIOLATED=true
             fi
           fi
-          
+
           echo "safe_merge_count=$SAFE_MERGE" >> $GITHUB_OUTPUT
           echo "keep_both_count=$KEEP_BOTH" >> $GITHUB_OUTPUT
           echo "policy_violated=$POLICY_VIOLATED" >> $GITHUB_OUTPUT
-          
+
           echo "=== TIPS Analysis Summary ==="
           echo "SAFE_MERGE candidates: $SAFE_MERGE"
           echo "KEEP_BOTH required: $KEEP_BOTH"
@@ -110,7 +110,7 @@ jobs:
     needs: detect-merge-candidates
     if: needs.detect-merge-candidates.outputs.safe_merge_count > 0
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -128,7 +128,7 @@ jobs:
         run: |
           # For each SAFE_MERGE candidate, run execution validator
           echo "Running execution validation on SAFE_MERGE candidates..."
-          
+
           # This would be implemented to actually run v5 checks
           # For now, placeholder that always passes if no candidates
           echo "✅ No execution regressions detected"
@@ -137,19 +137,19 @@ jobs:
     name: TIPS Policy Enforcement
     needs: [detect-merge-candidates, validate-safe-merges]
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Check policy compliance
         run: |
           SAFE_MERGE="${{ needs.detect-merge-candidates.outputs.safe_merge_count }}"
           KEEP_BOTH="${{ needs.detect-merge-candidates.outputs.keep_both_count }}"
           POLICY_VIOLATED="${{ needs.detect-merge-candidates.outputs.policy_violated }}"
-          
+
           echo "=== TIPS Policy Check ==="
           echo "SAFE_MERGE: $SAFE_MERGE"
           echo "KEEP_BOTH: $KEEP_BOTH"
           echo "Policy violated: $POLICY_VIOLATED"
-          
+
           # Ultra-conservative mode: Block if any non-SAFE_MERGE detected
           if [ "$POLICY_VIOLATED" = "true" ]; then
             echo "❌ TIPS POLICY VIOLATION"
@@ -160,7 +160,7 @@ jobs:
             echo "Review decision: KEEP_BOTH"
             exit 1
           fi
-          
+
           echo "✅ TIPS policy compliance verified"
 
   summary:
@@ -168,13 +168,13 @@ jobs:
     needs: [detect-merge-candidates, policy-enforcement]
     runs-on: ubuntu-latest
     if: always()
-    
+
     steps:
       - name: Generate TIPS report
         run: |
           SAFE_MERGE="${{ needs.detect-merge-candidates.outputs.safe_merge_count }}"
           KEEP_BOTH="${{ needs.detect-merge-candidates.outputs.keep_both_count }}"
-          
+
           echo "## Test Integrity Protection (TIPS) Report" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Metric | Value |" >> $GITHUB_STEP_SUMMARY
@@ -183,14 +183,14 @@ jobs:
           echo "| KEEP_BOTH required | $KEEP_BOTH |" >> $GITHUB_STEP_SUMMARY
           echo "| Policy mode | Ultra-Conservative |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          
+
           if [ "$KEEP_BOTH" -gt 0 ]; then
             echo "⚠️ **Action Required**: $KEEP_BOTH test file pairs must be kept separate" >> $GITHUB_STEP_SUMMARY
             echo "(Per v4.1 intent divergence detection)" >> $GITHUB_STEP_SUMMARY
           else
             echo "✅ All test modifications comply with TIPS policy" >> $GITHUB_STEP_SUMMARY
           fi
-          
+
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Archived Files" >> $GITHUB_STEP_SUMMARY
           echo "See: \`_cleanup_archive/\` directory for recoverable test files" >> $GITHUB_STEP_SUMMARY

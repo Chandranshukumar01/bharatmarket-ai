@@ -12,21 +12,17 @@ Test strategy:
 
 from __future__ import annotations
 
-import asyncio
-import gc
-import json
 import logging
 import os
 import sys
 from datetime import datetime, timedelta
-from typing import Any, Dict, List
-from unittest.mock import AsyncMock, MagicMock, Mock, patch, ANY
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 import pytest_asyncio
 
 # Ensure backend is in path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from backend.services.self_healing import (
     RemediationPolicy,
@@ -45,6 +41,7 @@ from backend.services.self_healing import (
 # ============================================================================
 # RemediationPolicy Tests
 # ============================================================================
+
 
 class TestRemediationPolicy:
     """Tests for RemediationPolicy dataclass."""
@@ -68,7 +65,7 @@ class TestRemediationPolicy:
             cooldown_seconds=600,
             action=custom_action,
             max_retries=10,
-            critical=True
+            critical=True,
         )
         assert policy.service_name == "critical_db"
         assert policy.failure_threshold == 5
@@ -81,6 +78,7 @@ class TestRemediationPolicy:
 # ============================================================================
 # CircuitBreakerState Tests
 # ============================================================================
+
 
 class TestCircuitBreakerState:
     """Tests for CircuitBreakerState enum."""
@@ -100,6 +98,7 @@ class TestCircuitBreakerState:
 # ============================================================================
 # ConfidenceMonitor Tests
 # ============================================================================
+
 
 class TestConfidenceMonitor:
     """Tests for ConfidenceMonitor class."""
@@ -203,6 +202,7 @@ class TestConfidenceMonitor:
 # HierarchicalFallbackManager Tests
 # ============================================================================
 
+
 class TestHierarchicalFallbackManager:
     """Tests for HierarchicalFallbackManager class."""
 
@@ -212,7 +212,10 @@ class TestHierarchicalFallbackManager:
         assert manager.current_level == 0
         assert manager.failure_threshold == 3
         assert len(manager.circuit_states) == 3
-        assert all(state == CircuitBreakerState.CLOSED for state in manager.circuit_states.values())
+        assert all(
+            state == CircuitBreakerState.CLOSED
+            for state in manager.circuit_states.values()
+        )
 
     def test_get_current_provider_primary(self):
         """Test getting primary provider."""
@@ -325,6 +328,7 @@ class TestHierarchicalFallbackManager:
 # SelfHealingManager Tests
 # ============================================================================
 
+
 @pytest_asyncio.fixture
 async def healing_manager():
     """Create a fresh SelfHealingManager for testing."""
@@ -426,30 +430,30 @@ class TestSelfHealingManagerHealthChecks:
     async def test_check_database_healthy(self, healing_manager, monkeypatch):
         """Test database check when healthy."""
         mock_execute = AsyncMock()
-        
+
         # Create a mock session context manager
         mock_session = AsyncMock()
         mock_session.execute = mock_execute
-        
+
         class MockSessionContext:
             async def __aenter__(self):
                 return mock_session
+
             async def __aexit__(self, *args):
                 pass
-        
+
         def mock_get_session():
             return MockSessionContext()
-        
+
         monkeypatch.setattr(
-            "backend.services.self_healing.get_async_session",
-            mock_get_session
+            "backend.services.self_healing.get_async_session", mock_get_session
         )
-        
+
         # Pre-set a failure count to verify it's cleared
         healing_manager.failure_counts["database"] = 1
-        
+
         await healing_manager._check_database()
-        
+
         # Should clear failure count when healthy
         assert "database" not in healing_manager.failure_counts
 
@@ -458,12 +462,11 @@ class TestSelfHealingManagerHealthChecks:
         """Test Redis check when healthy."""
         mock_redis = AsyncMock()
         mock_redis.ping = AsyncMock()
-        
+
         monkeypatch.setattr(
-            "backend.services.self_healing.get_redis_client",
-            lambda: mock_redis
+            "backend.services.self_healing.get_redis_client", lambda: mock_redis
         )
-        
+
         await healing_manager._check_redis()
         # Should clear failure count
         assert "redis" not in healing_manager.failure_counts
@@ -473,12 +476,11 @@ class TestSelfHealingManagerHealthChecks:
         """Test Redis check when unhealthy."""
         mock_redis = AsyncMock()
         mock_redis.ping = AsyncMock(side_effect=Exception("Connection failed"))
-        
+
         monkeypatch.setattr(
-            "backend.services.self_healing.get_redis_client",
-            lambda: mock_redis
+            "backend.services.self_healing.get_redis_client", lambda: mock_redis
         )
-        
+
         await healing_manager._check_redis()
         # Failure handling is async, so we check the method was called
         mock_redis.ping.assert_called_once()
@@ -488,12 +490,9 @@ class TestSelfHealingManagerHealthChecks:
         """Test memory check when normal."""
         mock_memory = MagicMock()
         mock_memory.percent = 50.0  # Below threshold
-        
-        monkeypatch.setattr(
-            "psutil.virtual_memory",
-            lambda: mock_memory
-        )
-        
+
+        monkeypatch.setattr("psutil.virtual_memory", lambda: mock_memory)
+
         await healing_manager._check_memory()
         # Should clear failure count
         assert "memory" not in healing_manager.failure_counts
@@ -503,15 +502,12 @@ class TestSelfHealingManagerHealthChecks:
         """Test memory check under high pressure."""
         mock_memory = MagicMock()
         mock_memory.percent = 90.0  # Above threshold
-        
-        monkeypatch.setattr(
-            "psutil.virtual_memory",
-            lambda: mock_memory
-        )
-        
+
+        monkeypatch.setattr("psutil.virtual_memory", lambda: mock_memory)
+
         # Mock the heal method to avoid actual healing
         healing_manager._heal_memory = AsyncMock()
-        
+
         await healing_manager._check_memory()
         # Should trigger healing
         healing_manager._heal_memory.assert_called_once()
@@ -525,9 +521,9 @@ class TestSelfHealingManagerFailureHandling:
         """Test failure handling respects cooldown."""
         healing_manager.last_heal["test_service"] = datetime.now()
         healing_manager.heal_cooldown = timedelta(minutes=5)
-        
+
         await healing_manager._handle_failure("test_service", AsyncMock())
-        
+
         # During cooldown, the function returns early without incrementing failure count
         # So either the service is not in failure_counts, or count is 0
         assert healing_manager.failure_counts.get("test_service", 0) == 0
@@ -537,7 +533,7 @@ class TestSelfHealingManagerFailureHandling:
         """Test healing triggered when threshold reached."""
         healing_manager.failure_threshold = 1
         heal_action = AsyncMock()
-        
+
         await healing_manager._handle_failure("test_service", heal_action)
         # Should trigger healing
         heal_action.assert_called_once()
@@ -547,7 +543,7 @@ class TestSelfHealingManagerFailureHandling:
         """Test successful healing."""
         healing_manager.failure_threshold = 1
         heal_action = AsyncMock()
-        
+
         await healing_manager._handle_failure("test_service", heal_action)
         # Should reset failure count on success
         assert healing_manager.failure_counts.get("test_service", 0) == 0
@@ -557,7 +553,7 @@ class TestSelfHealingManagerFailureHandling:
         """Test healing action that raises error."""
         healing_manager.failure_threshold = 1
         heal_action = AsyncMock(side_effect=Exception("Heal failed"))
-        
+
         await healing_manager._handle_failure("test_service", heal_action)
         # Should not reset failure count on error
         assert healing_manager.failure_counts.get("test_service", 0) == 1
@@ -577,17 +573,14 @@ class TestSelfHealingManagerHealingActions:
         """Test database healing."""
         mock_engine = AsyncMock()
         mock_engine.dispose = AsyncMock()
-        
+
         # The function imports get_async_engine locally, so we patch at module level
         # and verify the function runs without error
-        monkeypatch.setattr(
-            "backend.services.db.get_async_engine",
-            lambda: mock_engine
-        )
-        
+        monkeypatch.setattr("backend.services.db.get_async_engine", lambda: mock_engine)
+
         # Function should complete without error
         await healing_manager._heal_database()
-        
+
         # If engine was returned and disposed, this will pass
         # Note: Local imports make this hard to verify directly
         try:
@@ -600,10 +593,9 @@ class TestSelfHealingManagerHealingActions:
     async def test_heal_database_no_engine(self, healing_manager, monkeypatch):
         """Test database healing when no engine."""
         monkeypatch.setattr(
-            "backend.services.self_healing.get_async_engine",
-            lambda: None
+            "backend.services.self_healing.get_async_engine", lambda: None
         )
-        
+
         # Should not raise
         await healing_manager._heal_database()
 
@@ -611,21 +603,20 @@ class TestSelfHealingManagerHealingActions:
     async def test_heal_redis(self, healing_manager, monkeypatch):
         """Test Redis healing."""
         mock_redis = AsyncMock()
-        
+
         # Track if clear function was called
         clear_called = []
+
         async def mock_clear():
             clear_called.append(True)
-        
+
         monkeypatch.setattr(
-            "backend.services.self_healing.get_redis_client",
-            lambda: mock_redis
+            "backend.services.self_healing.get_redis_client", lambda: mock_redis
         )
         monkeypatch.setattr(
-            "backend.services.clients.clear_redis_cache_global",
-            mock_clear
+            "backend.services.clients.clear_redis_cache_global", mock_clear
         )
-        
+
         await healing_manager._heal_redis()
         assert len(clear_called) == 1
 
@@ -634,12 +625,9 @@ class TestSelfHealingManagerHealingActions:
         """Test service healing."""
         mock_loader = MagicMock()
         mock_loader.reset = MagicMock()
-        
-        monkeypatch.setattr(
-            "backend.services.self_healing.loader",
-            mock_loader
-        )
-        
+
+        monkeypatch.setattr("backend.services.self_healing.loader", mock_loader)
+
         await healing_manager._heal_service("test_service")
         mock_loader.reset.assert_called_once_with("test_service")
 
@@ -661,10 +649,10 @@ class TestSelfHealingManagerAIOps:
                 healing_manager.confidence_monitor.add_score(0.95)
             else:
                 healing_manager.confidence_monitor.add_score(0.75)
-        
+
         with caplog.at_level(logging.WARNING):
             healing_manager.record_confidence(0.75)
-        
+
         assert "degradation" in caplog.text.lower()
 
     def test_get_aiops_status(self, healing_manager):
@@ -678,12 +666,17 @@ class TestSelfHealingManagerAIOps:
     def test_reset_circuit_breaker(self, healing_manager):
         """Test manual circuit breaker reset."""
         healing_manager.fallback_manager.current_level = 1
-        healing_manager.fallback_manager.circuit_states["primary"] = CircuitBreakerState.OPEN
-        
+        healing_manager.fallback_manager.circuit_states["primary"] = (
+            CircuitBreakerState.OPEN
+        )
+
         healing_manager.reset_circuit_breaker("primary")
-        
+
         assert healing_manager.fallback_manager.current_level == 0
-        assert healing_manager.fallback_manager.circuit_states["primary"] == CircuitBreakerState.CLOSED
+        assert (
+            healing_manager.fallback_manager.circuit_states["primary"]
+            == CircuitBreakerState.CLOSED
+        )
 
     def test_get_status(self, healing_manager):
         """Test getting manager status."""
@@ -699,25 +692,23 @@ class TestSelfHealingManagerFallback:
     """Tests for fallback functionality."""
 
     @pytest.mark.asyncio
-    async def test_heal_with_fallback_should_trigger(self, healing_manager, monkeypatch):
+    async def test_heal_with_fallback_should_trigger(
+        self, healing_manager, monkeypatch
+    ):
         """Test fallback healing when confidence low."""
         monkeypatch.setattr(
-            healing_manager.fallback_manager,
-            "should_fallback",
-            lambda x: True
+            healing_manager.fallback_manager, "should_fallback", lambda x: True
         )
         # Must include 'model' key as it's used in logging
-        mock_fallback = MagicMock(return_value={"name": "secondary", "model": "gemini-2.5-flash"})
-        monkeypatch.setattr(
-            healing_manager.fallback_manager,
-            "fallback",
-            mock_fallback
+        mock_fallback = MagicMock(
+            return_value={"name": "secondary", "model": "gemini-2.5-flash"}
         )
+        monkeypatch.setattr(healing_manager.fallback_manager, "fallback", mock_fallback)
         # Mock _persist_incident to avoid DB calls
         healing_manager._persist_incident = AsyncMock()
-        
+
         result = await healing_manager.heal_with_fallback("test_service", 0.4)
-        
+
         assert result is True
         mock_fallback.assert_called_once()
 
@@ -725,26 +716,20 @@ class TestSelfHealingManagerFallback:
     async def test_heal_with_fallback_no_fallback(self, healing_manager, monkeypatch):
         """Test fallback when no fallback available."""
         monkeypatch.setattr(
-            healing_manager.fallback_manager,
-            "should_fallback",
-            lambda x: True
+            healing_manager.fallback_manager, "should_fallback", lambda x: True
         )
-        monkeypatch.setattr(
-            healing_manager.fallback_manager,
-            "fallback",
-            lambda: None
-        )
+        monkeypatch.setattr(healing_manager.fallback_manager, "fallback", lambda: None)
         healing_manager._persist_incident = AsyncMock()
-        
+
         result = await healing_manager.heal_with_fallback("test_service", 0.4)
-        
+
         assert result is False
 
     @pytest.mark.asyncio
     async def test_heal_with_fallback_no_trigger(self, healing_manager):
         """Test no fallback when confidence good."""
         result = await healing_manager.heal_with_fallback("test_service", 0.9)
-        
+
         assert result is True
 
 
@@ -755,10 +740,10 @@ class TestSelfHealingManagerRCA:
     async def test_analyze_root_causes_single_failure(self, healing_manager, caplog):
         """Test RCA with single failure."""
         healing_manager.failure_counts["service1"] = 1
-        
+
         with caplog.at_level(logging.WARNING):
             await healing_manager._analyze_root_causes()
-        
+
         # Single failure shouldn't trigger cascading warning
         assert "CASCADING" not in caplog.text
 
@@ -767,16 +752,17 @@ class TestSelfHealingManagerRCA:
         """Test RCA with multiple failures."""
         healing_manager.failure_counts["service1"] = 1
         healing_manager.failure_counts["service2"] = 1
-        
+
         with caplog.at_level(logging.WARNING):
             await healing_manager._analyze_root_causes()
-        
+
         assert "CASCADING" in caplog.text
 
 
 # ============================================================================
 # Global Instance Tests
 # ============================================================================
+
 
 class TestGlobalInstance:
     """Tests for global self_healing_manager instance."""

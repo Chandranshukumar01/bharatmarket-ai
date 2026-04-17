@@ -1,8 +1,8 @@
 # On-Call Runbook – BharatMarket AI
 
-**Version**: 1.0  
-**Last Updated**: 2026-04-05  
-**Scope**: Chaos test failures, scaling events, and production incidents  
+**Version**: 1.0
+**Last Updated**: 2026-04-05
+**Scope**: Chaos test failures, scaling events, and production incidents
 
 ---
 
@@ -84,7 +84,7 @@ Chaos tests run every **Sunday at 2:00 AM UTC** via GitHub Actions. Failures ind
 
 #### Database Connection Pool Exhaustion
 
-**Symptoms**: 
+**Symptoms**:
 - Test fails with `asyncpg.exceptions.TooManyConnectionsError`
 - Error: `FATAL: sorry, too many clients already`
 
@@ -355,10 +355,10 @@ curl -v https://api.bharatmarket.ai/debug/echo
    ```bash
    curl -v https://api.bharatmarket.ai/debug/echo
    # Expected: HTTP/2 404
-   
+
    curl -v https://api.bharatmarket.ai/debug/db-ping
    # Expected: HTTP/2 404
-   
+
    curl -v https://api.bharatmarket.ai/debug/pprof/heap
    # Expected: HTTP/2 404
    ```
@@ -367,7 +367,7 @@ curl -v https://api.bharatmarket.ai/debug/echo
    ```bash
    curl -v https://api.bharatmarket.ai/metrics
    # Expected: HTTP/2 401 (no token)
-   
+
    curl -H "Authorization: Bearer $METRICS_TOKEN" https://api.bharatmarket.ai/metrics
    # Expected: HTTP/2 200 with metrics
    ```
@@ -398,7 +398,7 @@ curl -v https://api.bharatmarket.ai/debug/echo
    # Revert the commit
    git revert <commit-hash>
    git push origin main
-   
+
    # Or create fix commit
    git checkout -b hotfix/remove-debug-routes
    # Edit backend/api/main.py to remove debug paths from public_paths
@@ -479,7 +479,7 @@ curl -H "Authorization: Bearer $JWT" \
 SELECT COUNT(*) FROM grievance_tickets WHERE status = 'OPEN';
 
 -- Check recent tickets
-SELECT * FROM grievance_tickets 
+SELECT * FROM grievance_tickets
 WHERE created_at > NOW() - INTERVAL '7 days'
 ORDER BY created_at DESC;
 ```
@@ -522,7 +522,7 @@ curl -H "Authorization: Bearer $JWT" \
 
 ```sql
 -- Find overdue DSARs
-SELECT request_id, created_at, status, 
+SELECT request_id, created_at, status,
        created_at + INTERVAL '30 days' as deadline
 FROM dsar_requests
 WHERE status != 'COMPLETED'
@@ -541,10 +541,10 @@ If any DSAR is approaching 30-day deadline without completion:
    ```bash
    # Generate data export
    python scripts/generate-dsar-export.py --user-id <user_id> --output dsar-export.zip
-   
+
    # Upload to secure storage
    aws s3 cp dsar-export.zip s3://bharatmarket-dsar-exports/
-   
+
    # Mark as completed
    curl -X PATCH \
      -H "Authorization: Bearer $ADMIN_TOKEN" \
@@ -566,8 +566,8 @@ If any DSAR is approaching 30-day deadline without completion:
 **Queries**:
 ```sql
 -- Stale grievances
-SELECT COUNT(*) FROM grievance_tickets 
-WHERE status = 'OPEN' 
+SELECT COUNT(*) FROM grievance_tickets
+WHERE status = 'OPEN'
   AND created_at < NOW() - INTERVAL '7 days';
 
 -- Approaching DSAR deadline
@@ -710,8 +710,8 @@ curl http://localhost:8080/health/ready
 
 Security best practice requires rotating secrets every 30 days. This section covers rotation of the `METRICS_SECRET_TOKEN` used for `/metrics` endpoint authentication.
 
-**Rotation Schedule**: First Monday of each month  
-**Impact**: Brief Prometheus scrape gap (30-60 seconds if using restart, zero if using reload)  
+**Rotation Schedule**: First Monday of each month
+**Impact**: Brief Prometheus scrape gap (30-60 seconds if using restart, zero if using reload)
 **Rollback**: Keep old token valid for 5 minutes during transition (optional)
 
 ---
@@ -880,7 +880,7 @@ If rotation fails:
    ```bash
    # Restore previous secret version
    kubectl rollout undo secret/metrics-token -n monitoring
-   
+
    # Or re-apply old token manually
    kubectl create secret generic metrics-token \
      --from-literal=token=<OLD_TOKEN> \
@@ -1039,7 +1039,7 @@ Write-Host "   3. Document rotation in #ops channel"
 
 #### Issue: Prometheus still shows 401 errors after rotation
 
-**Cause**: Prometheus didn't reload the new token  
+**Cause**: Prometheus didn't reload the new token
 **Fix**:
 ```bash
 # Force reload
@@ -1051,7 +1051,7 @@ kubectl exec -it deployment/prometheus -n monitoring -- cat /etc/prometheus/secr
 
 #### Issue: Backend rejects new token
 
-**Cause**: Backend not restarted or env var not updated  
+**Cause**: Backend not restarted or env var not updated
 **Fix**:
 ```bash
 # Check env var in pod
@@ -1063,10 +1063,10 @@ kubectl rollout restart deployment/bharatmarket-api -n production
 
 #### Issue: Rotation partially failed (Prometheus UP but old token still works)
 
-**Cause**: Backend has both tokens cached or config issue  
+**Cause**: Backend has both tokens cached or config issue
 **Fix**: Follow Rollback Procedure (Section D.4), then investigate root cause before re-attempting.
 
 ---
 
-*Last rotation: ___ (fill in date)*  
+*Last rotation: ___ (fill in date)*
 *Next scheduled rotation: ___ (30 days from last rotation)*

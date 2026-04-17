@@ -38,7 +38,7 @@ export function DPDPAComplianceBanner() {
       </AlertTitle>
       <AlertDescription className="text-blue-600 dark:text-blue-400 flex items-center justify-between gap-4">
         <span>
-          BharatMarket AI is compliant with India&apos;s Digital Personal Data Protection Act 2023. 
+          BharatMarket AI is compliant with India&apos;s Digital Personal Data Protection Act 2023.
           Manage your data rights and consent preferences.
         </span>
         <div className="flex items-center gap-2 shrink-0">
@@ -47,9 +47,9 @@ export function DPDPAComplianceBanner() {
               Manage Privacy
             </Link>
           </Button>
-          <Button 
-            variant="ghost" 
-            size="sm" 
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={handleDismiss}
             className="h-8 w-8 p-0 hover:bg-blue-500/20"
           >

@@ -4,7 +4,7 @@ Handles experiment creation, variant assignment, and performance tracking.
 
 import logging
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 from datetime import datetime
 
 from sqlalchemy import select
@@ -55,7 +55,11 @@ class ABTestingService:
         return list(result.scalars().all())
 
     async def record_event(
-        self, test_id: uuid.UUID, variant_id: uuid.UUID, event_type: str, value: float = 0.0
+        self,
+        test_id: uuid.UUID,
+        variant_id: uuid.UUID,
+        event_type: str,
+        value: float = 0.0,
     ):
         """Record an event (impression, click, conversion) for a variant."""
         event = ABTestEvent(
@@ -66,7 +70,7 @@ class ABTestingService:
             created_at=datetime.utcnow(),
         )
         self.db.add(event)
-        
+
         # Update variant counters for immediate feedback
         variant = await self.db.get(ABTestVariant, variant_id)
         if variant:
@@ -74,7 +78,9 @@ class ABTestingService:
                 variant.impressions = (variant.impressions or 0) + 1
             elif event_type == "conversion":
                 variant.conversions = (variant.conversions or 0) + 1
-                variant.total_conversion_value = (variant.total_conversion_value or 0.0) + value
+                variant.total_conversion_value = (
+                    variant.total_conversion_value or 0.0
+                ) + value
 
         await self.db.commit()
 
@@ -91,18 +97,20 @@ class ABTestingService:
         results = []
         for v in variants:
             ctr = (v.conversions or 0) / max(v.impressions or 1, 1)
-            results.append({
-                "variant_id": str(v.id),
-                "name": v.name,
-                "impressions": v.impressions,
-                "conversions": v.conversions,
-                "conversion_rate": ctr,
-                "revenue": v.total_conversion_value
-            })
+            results.append(
+                {
+                    "variant_id": str(v.id),
+                    "name": v.name,
+                    "impressions": v.impressions,
+                    "conversions": v.conversions,
+                    "conversion_rate": ctr,
+                    "revenue": v.total_conversion_value,
+                }
+            )
 
         return {
             "test_id": str(test_id),
             "name": test.name,
             "status": test.status,
-            "variants": results
+            "variants": results,
         }

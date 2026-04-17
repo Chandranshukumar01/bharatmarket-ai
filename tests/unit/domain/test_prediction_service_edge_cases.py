@@ -7,15 +7,13 @@ Removed (covered by domain/prediction/test_service.py::TestPS01To05RatingBoundar
   - TestStrengthFromRatingBoundaries (all parametrized + named variants)
 """
 
-import math
 import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
+from unittest.mock import patch
 
 from backend.domain.prediction.service import (
     _strength_from_rating,
     _coerce_peak_window,
     _estimated_window_days,
-    predict_festival_sales,
     PredictionService,
 )
 
@@ -74,8 +72,8 @@ class TestEstimatedWindowDays:
         assert _estimated_window_days([1]) == 7
 
     def test_two_elements_calculates_difference(self):
-        assert _estimated_window_days([1, 5]) == 5   # |5-1| + 1 = 5
-        assert _estimated_window_days([5, 1]) == 5   # abs value
+        assert _estimated_window_days([1, 5]) == 5  # |5-1| + 1 = 5
+        assert _estimated_window_days([5, 1]) == 5  # abs value
 
     def test_negative_numbers_handled(self):
         assert _estimated_window_days([-5, -1]) == 5
@@ -134,22 +132,29 @@ class TestPredictionServiceContract:
     @pytest.mark.anyio
     async def test_predict_returns_dict_with_required_keys(self):
         service = PredictionService()
-        with patch('backend.domain.prediction.service.predict_festival_sales') as mock_predict:
+        with patch(
+            "backend.domain.prediction.service.predict_festival_sales"
+        ) as mock_predict:
             mock_predict.return_value = {
                 "prediction": {
                     "expected_uplift_percent": 50.0,
                     "confidence": 0.85,
                     "peak_days": [1, 2, 3],
-                    "expected_revenue": {"normal_period": 1000, "festival_period": 1500}
+                    "expected_revenue": {
+                        "normal_period": 1000,
+                        "festival_period": 1500,
+                    },
                 },
                 "factors": {},
                 "comparison": {},
                 "confidence": 0.85,
-                "model_used": "rule_based"
+                "model_used": "rule_based",
             }
             result = await service.predict(
-                city="delhi", festival="diwali",
-                business_type="retail", historical_avg_daily_sales=1000.0
+                city="delhi",
+                festival="diwali",
+                business_type="retail",
+                historical_avg_daily_sales=1000.0,
             )
         for key in ["prediction", "factors", "comparison", "confidence", "model_used"]:
             assert key in result
@@ -169,18 +174,18 @@ class TestInputResilience:
 
     def test_extremely_large_rating_handled(self):
         assert _strength_from_rating(1000000) == "very_high"
-        assert _strength_from_rating(float('inf')) == "very_high"
+        assert _strength_from_rating(float("inf")) == "very_high"
 
     def test_extremely_small_rating_handled(self):
         assert _strength_from_rating(-1000000) == "low"
-        assert _strength_from_rating(float('-inf')) == "low"
+        assert _strength_from_rating(float("-inf")) == "low"
 
     def test_window_with_float_infinity(self):
         """[UNIQUE] Window with infinity → handled gracefully (no crash)."""
-        result = _estimated_window_days([0, float('inf')])
+        result = _estimated_window_days([0, float("inf")])
         assert isinstance(result, int)
 
     def test_window_with_nan(self):
         """[UNIQUE] Window with NaN → defaults to 7."""
-        result = _estimated_window_days([0, float('nan')])
+        result = _estimated_window_days([0, float("nan")])
         assert result == 7

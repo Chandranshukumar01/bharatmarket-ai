@@ -17,17 +17,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    
+
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
         python-version: '3.12'
-    
+
     - name: Install dependencies
       run: |
         pip install -r requirements.txt
         pip install testcontainers[postgres] asyncpg
-    
+
     - name: Docker health check
       run: |
         sudo systemctl start docker || true
@@ -40,7 +40,7 @@ jobs:
           echo "⏳ Waiting for Docker... ($i/30)"
           sleep 1
         done
-    
+
     - name: Run smoke tests
       run: |
         python -m pytest tests/db -v \
@@ -57,17 +57,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    
+
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
         python-version: '3.12'
-    
+
     - name: Install dependencies
       run: |
         pip install -r requirements.txt
         pip install testcontainers[postgres] asyncpg
-    
+
     - name: Docker health check
       run: |
         sudo systemctl start docker || true
@@ -80,7 +80,7 @@ jobs:
           echo "⏳ Waiting for Docker... ($i/30)"
           sleep 1
         done
-    
+
     - name: Run RLS startup validation
       run: |
         python -m pytest tests/db/test_rls_startup_validation.py -v \
@@ -88,7 +88,7 @@ jobs:
       env:
         PYTHONPATH: ${{ github.workspace }}
       timeout-minutes: 5
-    
+
     - name: Upload RLS report
       if: always()
       uses: actions/upload-artifact@v4
@@ -107,17 +107,17 @@ jobs:
         chaos-type: [db, api]
     steps:
     - uses: actions/checkout@v4
-    
+
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
         python-version: '3.12'
-    
+
     - name: Install dependencies
       run: |
         pip install -r requirements.txt
         pip install testcontainers[postgres] asyncpg
-    
+
     - name: Docker health check
       run: |
         sudo systemctl start docker || true
@@ -130,7 +130,7 @@ jobs:
           echo "⏳ Waiting for Docker... ($i/30)"
           sleep 1
         done
-    
+
     - name: Run chaos tests (${{ matrix.chaos-type }})
       run: |
         python -m pytest tests/db/test_chaos_${{ matrix.chaos-type }}.py -v \
@@ -146,17 +146,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    
+
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
         python-version: '3.12'
-    
+
     - name: Install dependencies
       run: |
         pip install -r requirements.txt
         pip install testcontainers[postgres] asyncpg
-    
+
     - name: Docker health check
       run: |
         sudo systemctl start docker || true
@@ -169,7 +169,7 @@ jobs:
           echo "⏳ Waiting for Docker... ($i/30)"
           sleep 1
         done
-    
+
     - name: Run performance tier 2 tests
       run: |
         python -m pytest tests/db/test_performance_tier2.py -v \
@@ -179,7 +179,7 @@ jobs:
       env:
         PYTHONPATH: ${{ github.workspace }}
       timeout-minutes: 30
-    
+
     - name: Upload performance report
       if: always()
       uses: actions/upload-artifact@v4
@@ -195,17 +195,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    
+
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
         python-version: '3.12'
-    
+
     - name: Install dependencies
       run: |
         pip install -r requirements.txt
         pip install testcontainers[postgres] asyncpg
-    
+
     - name: Docker health check
       run: |
         sudo systemctl start docker || true
@@ -218,7 +218,7 @@ jobs:
           echo "⏳ Waiting for Docker... ($i/30)"
           sleep 1
         done
-    
+
     - name: Run zero-downtime migration tests
       run: |
         python -m pytest tests/db/test_migrations_zero_downtime.py -v \
@@ -233,17 +233,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    
+
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
         python-version: '3.12'
-    
+
     - name: Install dependencies
       run: |
         pip install -r requirements.txt
         pip install testcontainers[postgres] asyncpg pytest-cov
-    
+
     - name: Docker health check
       run: |
         sudo systemctl start docker || true
@@ -256,7 +256,7 @@ jobs:
           echo "⏳ Waiting for Docker... ($i/30)"
           sleep 1
         done
-    
+
     - name: Generate coverage report
       run: |
         python -m pytest tests/db \
@@ -268,7 +268,7 @@ jobs:
       env:
         PYTHONPATH: ${{ github.workspace }}
       timeout-minutes: 20
-    
+
     - name: Upload coverage
       uses: actions/upload-artifact@v4
       with:
@@ -287,7 +287,7 @@ jobs:
       run: |
         echo "Nightly test suite completed"
         echo "Status: ${{ needs.coverage-report.result }}"
-    
+
     - name: Notify on failure
       if: failure()
       run: |

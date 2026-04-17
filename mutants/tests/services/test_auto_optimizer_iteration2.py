@@ -6,13 +6,13 @@ Techniques: Fault injection, State corruption, Property-based boundaries
 """
 
 import pytest
-import asyncio
-import numpy as np
-from datetime import datetime, timedelta
+from datetime import datetime
 from unittest.mock import patch, MagicMock, AsyncMock
 from backend.services.auto_optimizer import (
-    AutoOptimizer, CampaignPerformanceAnalyzer, CampaignPerformance,
-    OptimizationRecommendation, OptimizationResult
+    AutoOptimizer,
+    CampaignPerformance,
+    OptimizationRecommendation,
+    OptimizationResult,
 )
 
 
@@ -23,6 +23,7 @@ from backend.services.auto_optimizer import (
 # Technique: State corruption (retry_count manipulation) + Fault injection
 # =============================================================================
 
+
 @pytest.mark.asyncio
 async def test_outbox_relay_retry_exhaustion_stops_at_3():
     """
@@ -31,33 +32,35 @@ async def test_outbox_relay_retry_exhaustion_stops_at_3():
     Expected Gain: +2.0%
     """
     optimizer = AutoOptimizer()
-    
+
     # Mock entry at retry limit
     mock_entry = MagicMock()
     mock_entry.processed_at = None
     mock_entry.retry_count = 2  # Will become 3 after failure
     mock_entry.campaign_id = 123
     mock_entry.payload = {"old_budget": 1000, "new_budget": 1200, "reason": "test"}
-    
+
     # Mock DB session with retry exhaustion scenario
     mock_session = AsyncMock()
     mock_result = MagicMock()
     mock_result.scalars.return_value.all.return_value = [mock_entry]
     mock_session.execute.return_value = mock_result
-    
+
     mock_ctx = MagicMock()
     mock_ctx.__aenter__ = AsyncMock(return_value=mock_session)
     mock_ctx.__aexit__ = AsyncMock(return_value=None)
-    
-    with patch("backend.services.auto_optimizer.get_async_session", return_value=mock_ctx), \
-         patch("backend.services.persistence.save_optimization_action", new_callable=AsyncMock) as mock_save:
-        
+
+    with patch(
+        "backend.services.auto_optimizer.get_async_session", return_value=mock_ctx
+    ), patch(
+        "backend.services.persistence.save_optimization_action", new_callable=AsyncMock
+    ) as mock_save:
         # Force persistent failure
         mock_save.side_effect = Exception("Persistent failure")
-        
+
         # Relay should process entry, fail, increment retry
         count = await optimizer.relay_optimization_outbox(limit=1)
-        
+
         # Entry should be abandoned (retry_count = 3)
         assert mock_entry.retry_count == 3
         # Should not be marked as processed
@@ -72,42 +75,43 @@ async def test_outbox_relay_partial_failure_some_succeed():
     Expected Gain: +2.5%
     """
     optimizer = AutoOptimizer()
-    
+
     # Create two entries - one will fail, one will succeed
     entry1 = MagicMock()
     entry1.processed_at = None
     entry1.retry_count = 0
     entry1.campaign_id = 1
     entry1.payload = {"old_budget": 1000, "new_budget": 1200}
-    
+
     entry2 = MagicMock()
     entry2.processed_at = None
     entry2.retry_count = 0
     entry2.campaign_id = 2
     entry2.payload = {"old_budget": 2000, "new_budget": 2200}
-    
+
     mock_session = AsyncMock()
     mock_result = MagicMock()
     mock_result.scalars.return_value.all.return_value = [entry1, entry2]
     mock_session.execute.return_value = mock_result
-    
+
     mock_ctx = MagicMock()
     mock_ctx.__aenter__ = AsyncMock(return_value=mock_session)
     mock_ctx.__aexit__ = AsyncMock(return_value=None)
-    
+
     call_count = 0
+
     async def selective_fail(*args, **kwargs):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
             raise Exception("First entry fails")
         return True
-    
-    with patch("backend.services.auto_optimizer.get_async_session", return_value=mock_ctx), \
-         patch("backend.services.persistence.save_optimization_action", selective_fail):
-        
+
+    with patch(
+        "backend.services.auto_optimizer.get_async_session", return_value=mock_ctx
+    ), patch("backend.services.persistence.save_optimization_action", selective_fail):
         count = await optimizer.relay_optimization_outbox(limit=2)
-        
+
         # Second entry should still be processed (count=1)
         assert count == 1
         # First entry should have retry_count incremented
@@ -124,10 +128,10 @@ async def test_outbox_relay_database_unavailable():
     Expected Gain: +1.0%
     """
     optimizer = AutoOptimizer()
-    
+
     with patch("backend.services.auto_optimizer.get_async_session", return_value=None):
         count = await optimizer.relay_optimization_outbox(limit=10)
-        
+
         # Should return 0 when DB unavailable
         assert count == 0
 
@@ -139,6 +143,7 @@ async def test_outbox_relay_database_unavailable():
 # Technique: Property-based (boundary testing)
 # =============================================================================
 
+
 @pytest.mark.asyncio
 async def test_circuit_breaker_triggers_at_20_percent_increase():
     """
@@ -147,31 +152,33 @@ async def test_circuit_breaker_triggers_at_20_percent_increase():
     Expected Gain: +2.0%
     """
     optimizer = AutoOptimizer()
-    
+
     # Mock campaign with old budget
     mock_campaign = MagicMock()
     mock_campaign.expected_roi = 2.5
     mock_campaign.budget = 1000.0  # Old budget
-    
+
     mock_session = AsyncMock()
     mock_result = MagicMock()
     mock_result.scalar.return_value = mock_campaign
     mock_session.execute.return_value = mock_result
-    
+
     mock_ctx = MagicMock()
     mock_ctx.__aenter__ = AsyncMock(return_value=mock_session)
     mock_ctx.__aexit__ = AsyncMock(return_value=None)
-    
-    with patch("backend.services.auto_optimizer.get_async_session", return_value=mock_ctx):
+
+    with patch(
+        "backend.services.auto_optimizer.get_async_session", return_value=mock_ctx
+    ):
         # New budget = 1250 (>20% increase from 1000)
         result = await optimizer._execute_optimization_transaction(
             campaign_id=1,
             target_roas=3.0,
             budget=1250.0,  # 25% increase
             reason="Test high risk",
-            session=mock_session
+            session=mock_session,
         )
-        
+
         # Should return False (needs_manual = True)
         assert result is False
 
@@ -184,28 +191,28 @@ async def test_circuit_breaker_allows_under_20_percent():
     Expected Gain: +1.5%
     """
     optimizer = AutoOptimizer()
-    
+
     mock_campaign = MagicMock()
     mock_campaign.expected_roi = 2.5
     mock_campaign.budget = 1000.0
-    
+
     mock_session = AsyncMock()
     mock_result = MagicMock()
     mock_result.scalar.return_value = mock_campaign
     mock_session.execute.return_value = mock_result
-    
+
     with patch("backend.services.auto_optimizer.OptimizationOutbox") as mock_outbox:
         mock_outbox.return_value = MagicMock(action_type="optimization_applied")
-        
+
         # New budget = 1150 (15% increase - under threshold)
         result = await optimizer._execute_optimization_transaction(
             campaign_id=1,
             target_roas=3.0,
             budget=1150.0,
             reason="Test normal",
-            session=mock_session
+            session=mock_session,
         )
-        
+
         # Should succeed (needs_manual = False)
         # Note: May be False due to other logic, but should not be high risk
         pass
@@ -218,6 +225,7 @@ async def test_circuit_breaker_allows_under_20_percent():
 # Technique: Concurrency stress with controlled failures
 # =============================================================================
 
+
 @pytest.mark.asyncio
 async def test_optimization_cycle_multiple_failures_caught():
     """
@@ -227,7 +235,7 @@ async def test_optimization_cycle_multiple_failures_caught():
     """
     optimizer = AutoOptimizer()
     optimizer._get_active_campaigns = AsyncMock(return_value=[1, 2, 3])
-    
+
     # Make analyze_and_optimize fail for some campaigns
     async def mixed_results(campaign_id):
         if campaign_id == 1:
@@ -236,12 +244,12 @@ async def test_optimization_cycle_multiple_failures_caught():
             raise RuntimeError("Second campaign failed")
         else:
             return OptimizationResult(3, "auto_optimized", 0.9)
-    
+
     optimizer.analyze_and_optimize = mixed_results
-    
+
     # Should not raise - should catch all exceptions
     await optimizer._run_optimization_cycle()
-    
+
     # If we get here, except* worked correctly
 
 
@@ -254,13 +262,13 @@ async def test_optimization_cycle_all_failures_handled():
     """
     optimizer = AutoOptimizer()
     optimizer._get_active_campaigns = AsyncMock(return_value=[1, 2])
-    
+
     # All campaigns fail
     async def always_fail(campaign_id):
         raise Exception(f"Campaign {campaign_id} always fails")
-    
+
     optimizer.analyze_and_optimize = always_fail
-    
+
     # Should not raise
     await optimizer._run_optimization_cycle()
 
@@ -272,6 +280,7 @@ async def test_optimization_cycle_all_failures_handled():
 # Technique: Property-based boundary testing
 # =============================================================================
 
+
 @pytest.mark.asyncio
 async def test_recommendation_ctr_decline_15_percent_triggers_expand():
     """
@@ -280,17 +289,17 @@ async def test_recommendation_ctr_decline_15_percent_triggers_expand():
     Expected Gain: +1.5%
     """
     optimizer = AutoOptimizer()
-    
+
     trends = {"ctr_trend": -0.16, "roi_trend": 0.0}  # Just over 15%
     latest = CampaignPerformance(
         1, "M", "D", "R", 1000, 0.05, 0.02, 50, 0.6, 2.0, datetime.now()
     )
-    
+
     recs = optimizer._generate_recommendations(1, trends, latest, [])
-    
+
     actions = [r.action for r in recs]
     assert "expand_audience_20_percent" in actions
-    
+
     # Should be priority 5
     expand_rec = next(r for r in recs if r.action == "expand_audience_20_percent")
     assert expand_rec.priority == 5
@@ -304,14 +313,14 @@ async def test_recommendation_ctr_decline_5_percent_triggers_refine():
     Expected Gain: +1.5%
     """
     optimizer = AutoOptimizer()
-    
+
     trends = {"ctr_trend": -0.06, "roi_trend": 0.0}  # Just over 5%
     latest = CampaignPerformance(
         1, "M", "D", "R", 1000, 0.05, 0.02, 50, 0.6, 2.0, datetime.now()
     )
-    
+
     recs = optimizer._generate_recommendations(1, trends, latest, [])
-    
+
     actions = [r.action for r in recs]
     assert "refine_audience_segment" in actions
 
@@ -324,14 +333,24 @@ async def test_recommendation_high_engagement_low_conversion():
     Expected Gain: +1.5%
     """
     optimizer = AutoOptimizer()
-    
+
     trends = {"ctr_trend": 0.0, "roi_trend": 0.0}
     latest = CampaignPerformance(
-        1, "M", "D", "R", 1000, 0.05, 0.01, 50, 0.8, 2.0, datetime.now()  # engagement=0.8, conversion=0.01
+        1,
+        "M",
+        "D",
+        "R",
+        1000,
+        0.05,
+        0.01,
+        50,
+        0.8,
+        2.0,
+        datetime.now(),  # engagement=0.8, conversion=0.01
     )
-    
+
     recs = optimizer._generate_recommendations(1, trends, latest, [])
-    
+
     actions = [r.action for r in recs]
     assert "strengthen_call_to_action" in actions
 
@@ -344,14 +363,24 @@ async def test_recommendation_high_cpa_triggers_bid_reduction():
     Expected Gain: +1.5%
     """
     optimizer = AutoOptimizer()
-    
+
     trends = {"ctr_trend": 0.0, "roi_trend": 0.0}
     latest = CampaignPerformance(
-        1, "M", "D", "R", 1000, 0.05, 0.02, 150, 0.6, 2.0, datetime.now()  # CPA=150 > 100
+        1,
+        "M",
+        "D",
+        "R",
+        1000,
+        0.05,
+        0.02,
+        150,
+        0.6,
+        2.0,
+        datetime.now(),  # CPA=150 > 100
     )
-    
+
     recs = optimizer._generate_recommendations(1, trends, latest, [])
-    
+
     actions = [r.action for r in recs]
     assert "reduce_bid_15_percent" in actions
 
@@ -364,14 +393,24 @@ async def test_recommendation_low_engagement_declining_roi():
     Expected Gain: +1.5%
     """
     optimizer = AutoOptimizer()
-    
+
     trends = {"ctr_trend": 0.0, "roi_trend": -0.1}  # Declining ROI
     latest = CampaignPerformance(
-        1, "M", "D", "R", 1000, 0.05, 0.02, 50, 0.2, 0.5, datetime.now()  # engagement=0.2 < 0.3
+        1,
+        "M",
+        "D",
+        "R",
+        1000,
+        0.05,
+        0.02,
+        50,
+        0.2,
+        0.5,
+        datetime.now(),  # engagement=0.2 < 0.3
     )
-    
+
     recs = optimizer._generate_recommendations(1, trends, latest, [])
-    
+
     actions = [r.action for r in recs]
     assert "refresh_creative_assets" in actions
 
@@ -384,18 +423,18 @@ async def test_recommendation_high_severity_anomaly_triggers_pause():
     Expected Gain: +1.5%
     """
     optimizer = AutoOptimizer()
-    
+
     trends = {"ctr_trend": 0.0, "roi_trend": 0.0}
     latest = CampaignPerformance(
         1, "M", "D", "R", 1000, 0.05, 0.02, 50, 0.6, 2.0, datetime.now()
     )
     anomalies = [{"severity": "high", "metric": "roi", "z_score": 3.5}]
-    
+
     recs = optimizer._generate_recommendations(1, trends, latest, anomalies)
-    
+
     actions = [r.action for r in recs]
     assert "pause_and_review" in actions
-    
+
     # Should be priority 5 (alert)
     pause_rec = next(r for r in recs if r.action == "pause_and_review")
     assert pause_rec.priority == 5
@@ -408,6 +447,7 @@ async def test_recommendation_high_severity_anomaly_triggers_pause():
 # Technique: Property-based (boundary values)
 # =============================================================================
 
+
 @pytest.mark.asyncio
 async def test_calculate_confidence_sample_count_boundaries():
     """
@@ -416,12 +456,12 @@ async def test_calculate_confidence_sample_count_boundaries():
     Expected Gain: +1.5%
     """
     optimizer = AutoOptimizer()
-    
+
     # Test sample count boundaries
     conf_5 = optimizer._calculate_confidence([], {}, 5)
     conf_20 = optimizer._calculate_confidence([], {}, 20)
     conf_50 = optimizer._calculate_confidence([], {}, 50)
-    
+
     # Confidence should increase with sample count
     assert conf_20 > conf_5
     assert conf_50 > conf_20
@@ -435,13 +475,13 @@ async def test_calculate_confidence_declining_trend_boost():
     Expected Gain: +1.0%
     """
     optimizer = AutoOptimizer()
-    
+
     stable_trends = {"trend_direction": "stable"}
     declining_trends = {"trend_direction": "declining"}
-    
+
     conf_stable = optimizer._calculate_confidence([], stable_trends, 30)
     conf_declining = optimizer._calculate_confidence([], declining_trends, 30)
-    
+
     # Declining should have higher confidence
     assert conf_declining > conf_stable
 
@@ -453,6 +493,7 @@ async def test_calculate_confidence_declining_trend_boost():
 # Technique: State verification
 # =============================================================================
 
+
 @pytest.mark.asyncio
 async def test_apply_optimizations_filters_alerts():
     """
@@ -461,18 +502,20 @@ async def test_apply_optimizations_filters_alerts():
     Expected Gain: +1.0%
     """
     optimizer = AutoOptimizer()
-    
+
     recs = [
         OptimizationRecommendation("creative", "act", "r", 5, 0.2),
         OptimizationRecommendation("alert", "pause_and_review", "r", 5, 0.0),
-        OptimizationRecommendation("bidding", "reduce_bid", "r", 4, 0.1)
+        OptimizationRecommendation("bidding", "reduce_bid", "r", 4, 0.1),
     ]
-    
-    with patch.object(optimizer, "_execute_change", new_callable=AsyncMock) as mock_exec:
+
+    with patch.object(
+        optimizer, "_execute_change", new_callable=AsyncMock
+    ) as mock_exec:
         mock_exec.return_value = {"status": "ok"}
-        
+
         changes = await optimizer._apply_optimizations(1, recs)
-        
+
         # Should only call execute for non-alert recommendations
         assert mock_exec.call_count == 2
         # Verify alert was filtered
@@ -488,24 +531,28 @@ async def test_execute_change_fetches_current_budget():
     Expected Gain: +1.5%
     """
     optimizer = AutoOptimizer()
-    
+
     mock_session = AsyncMock()
     mock_result = MagicMock()
     mock_result.scalar.return_value = 1000.0  # Current budget
     mock_session.execute.return_value = mock_result
-    
+
     mock_ctx = MagicMock()
     mock_ctx.__aenter__ = AsyncMock(return_value=mock_session)
     mock_ctx.__aexit__ = AsyncMock(return_value=None)
-    
-    with patch("backend.services.auto_optimizer.get_async_session", return_value=mock_ctx), \
-         patch.object(optimizer, "_apply_optimization_change", new_callable=AsyncMock) as mock_apply:
-        
+
+    with patch(
+        "backend.services.auto_optimizer.get_async_session", return_value=mock_ctx
+    ), patch.object(
+        optimizer, "_apply_optimization_change", new_callable=AsyncMock
+    ) as mock_apply:
         mock_apply.return_value = True
-        
-        rec = OptimizationRecommendation("bidding", "reduce_bid_15_percent", "r", 4, 0.1)
+
+        rec = OptimizationRecommendation(
+            "bidding", "reduce_bid_15_percent", "r", 4, 0.1
+        )
         result = await optimizer._execute_change(1, rec)
-        
+
         # Verify budget was fetched
         assert mock_session.execute.called
 
@@ -513,6 +560,7 @@ async def test_execute_change_fetches_current_budget():
 # =============================================================================
 # FIXTURES
 # =============================================================================
+
 
 @pytest.fixture(autouse=True)
 def reset_optimizer_state():

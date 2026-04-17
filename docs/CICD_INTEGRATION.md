@@ -68,14 +68,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-      
+
       - name: Run Unit Tests (Frozen Suite)
         run: |
           python -m pytest tests/unit \
             --tb=short \
             -q \
             --timeout=60
-      
+
       - name: Check Test Count (Should be 118)
         run: |
           TEST_COUNT=$(python -m pytest tests/unit --co -q | tail -1 | grep -oP '\d+(?=test)')
@@ -92,7 +92,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-      
+
       - name: Run Integration Tests
         run: |
           export RUN_INTEGRATION_TESTS=1
@@ -104,18 +104,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-      
+
       - name: Run Chaos Tests
         run: |
           python -m pytest tests/chaos -v --tb=short
-      
+
       - name: Performance Smoke Test
         run: |
           python -m pytest tests/performance \
             -v \
             -m "not slow" \
             --tb=short
-      
+
       - name: Quick Mutation Check
         run: |
           # Only run on critical modules
@@ -130,11 +130,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-      
+
       - name: Full Mutation Testing
         run: |
           python run_all_mutation_tests.py --all-modules
-      
+
       - name: Full Performance Suite
         run: |
           python -m pytest tests/performance -v --tb=short
@@ -153,7 +153,7 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-      
+
       - id: check-test-count
         name: Verify frozen test count
         entry: scripts/check_test_count.sh
@@ -256,14 +256,14 @@ import requests
 
 def notify_deployment(metrics_snapshot):
     webhook_url = os.getenv("SLACK_WEBHOOK_URL")
-    
+
     payload = {
         "text": f"🚀 Deployment to Production\n"
                 f"Error rate: {metrics_snapshot.system['error_rate']:.2%}\n"
                 f"Latency p95: {metrics_snapshot.system['latency_percentiles']['p95']:.1f}ms\n"
                 f"Cache hit rate: {metrics_snapshot.cache['hit_rate']:.1%}"
     }
-    
+
     requests.post(webhook_url, json=payload)
 ```
 
@@ -326,7 +326,7 @@ When build fails:
 
 ---
 
-**Document:** CICD_INTEGRATION.md  
-**Owner:** DevOps + QA Lead  
-**Frequency:** Continuous (CI/CD)  
+**Document:** CICD_INTEGRATION.md
+**Owner:** DevOps + QA Lead
+**Frequency:** Continuous (CI/CD)
 **Last Updated:** 2026-04-07

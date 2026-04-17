@@ -16,8 +16,13 @@ from monitoring.control_plane import ControlPlane
 from monitoring.decision_engine import DecisionEngineV2, QualityDecision
 from monitoring.causal_analyzer import CausalAnalyzer, QualitySignals, RootCause
 from monitoring.metrics import metrics
+
 try:
-    from backend.infrastructure.circuit_breaker import CircuitBreaker, CircuitState, CircuitBreakerOpen
+    from backend.infrastructure.circuit_breaker import (
+        CircuitBreaker,
+        CircuitState,
+        CircuitBreakerOpen,
+    )
 except ImportError:
     # Backend module not available in all contexts
     CircuitBreaker = None
@@ -25,9 +30,7 @@ except ImportError:
     CircuitBreakerOpen = None
 from monitoring.autonomous_reliability import (
     AutonomousReliabilitySystem,
-    ProductionIncident,
-    TestEffectiveness,
-    reliability_system
+    reliability_system,
 )
 from monitoring.learning_store import LearningStore
 from monitoring.audit_logger import DecisionAuditLogger

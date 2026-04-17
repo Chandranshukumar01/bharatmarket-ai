@@ -8,10 +8,12 @@ from backend.core.config.settings import BUSINESS_CONFIG, CITY_CONFIG
 
 logger = structlog.get_logger(__name__)
 
+
 # Custom Prometheus Metrics (idempotent - safe for module re-import in tests)
 def _get_or_create_counter(name, description, labels):
     _c = REGISTRY._names_to_collectors
     return _c.get(name + "_total") or _c.get(name) or Counter(name, description, labels)
+
 
 GRAPHRAG_QUERIES = _get_or_create_counter(
     "graphrag_queries_total",

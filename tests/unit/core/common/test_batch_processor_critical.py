@@ -9,7 +9,6 @@ Failure modes:
 
 import pytest
 import asyncio
-from unittest.mock import AsyncMock, Mock
 from backend.core.common.batch_processor import BatchProcessor, BatchProcessorConfig
 
 
@@ -19,7 +18,9 @@ class TestBatchProcessorCriticalPaths:
     @pytest.mark.asyncio
     async def test_batch_processor_processes_all_items(self):
         """P0: Should process all items in batches."""
-        processor = BatchProcessor(config=BatchProcessorConfig(batch_size=10, max_workers=2))
+        processor = BatchProcessor(
+            config=BatchProcessorConfig(batch_size=10, max_workers=2)
+        )
 
         items = list(range(25))
 
@@ -52,7 +53,7 @@ class TestBatchProcessorCriticalPaths:
 
         assert results["total"] == 15
         assert results["processed"] == 10  # Batches 1 and 3
-        assert results["failed"] == 5      # Batch 2
+        assert results["failed"] == 5  # Batch 2
         assert len(results["errors"]) == 1
 
     @pytest.mark.asyncio
@@ -64,7 +65,7 @@ class TestBatchProcessorCriticalPaths:
         config = BatchProcessorConfig(
             batch_size=5,
             retry_attempts=3,
-            base_delay_seconds=0.01  # Fast for tests
+            base_delay_seconds=0.01,  # Fast for tests
         )
         processor = BatchProcessor(config=config)
 
@@ -136,13 +137,10 @@ class TestBatchProcessorRetryBackoff:
 
     def test_exponential_backoff_calculation(self):
         """P0: Should use exponential backoff with cap."""
-        config = BatchProcessorConfig(
-            base_delay_seconds=1.0,
-            max_delay_seconds=10.0
-        )
+        config = BatchProcessorConfig(base_delay_seconds=1.0, max_delay_seconds=10.0)
         processor = BatchProcessor(config=config)
 
-        assert processor._calculate_backoff(0) == 1.0   # 1 * 2^0
-        assert processor._calculate_backoff(1) == 2.0   # 1 * 2^1
-        assert processor._calculate_backoff(2) == 4.0   # 1 * 2^2
+        assert processor._calculate_backoff(0) == 1.0  # 1 * 2^0
+        assert processor._calculate_backoff(1) == 2.0  # 1 * 2^1
+        assert processor._calculate_backoff(2) == 4.0  # 1 * 2^2
         assert processor._calculate_backoff(10) == 10.0  # Capped at max

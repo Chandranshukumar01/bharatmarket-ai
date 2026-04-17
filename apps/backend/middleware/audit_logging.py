@@ -61,11 +61,18 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
             re.compile(r"<\s*script\b", re.IGNORECASE),
             re.compile(r"javascript\s*:", re.IGNORECASE),
             # SQL injection - requires FROM/INTO/TABLE context (medium confidence)
-            re.compile(r"\b(select|insert|update|delete|drop)\b\s+.+\b(from|into|table)\b", re.IGNORECASE),
+            re.compile(
+                r"\b(select|insert|update|delete|drop)\b\s+.+\b(from|into|table)\b",
+                re.IGNORECASE,
+            ),
             # SQL comment-based attacks with execution context (high confidence)
-            re.compile(r"(%3B|;)\s*(--|#|/\*|\*/|\bshutdown\b|\bexec\b)", re.IGNORECASE),
+            re.compile(
+                r"(%3B|;)\s*(--|#|/\*|\*/|\bshutdown\b|\bexec\b)", re.IGNORECASE
+            ),
             # Command injection - requires shell/command context (high confidence)
-            re.compile(r"[|;`$()]\s*(sh|bash|powershell|cmd|python|perl)\b", re.IGNORECASE),
+            re.compile(
+                r"[|;`$()]\s*(sh|bash|powershell|cmd|python|perl)\b", re.IGNORECASE
+            ),
             # Suspicious double pipes with command execution (medium confidence)
             re.compile(r"(\|\||&&)\s*[a-zA-Z_-]+\s*", re.IGNORECASE),
         ]

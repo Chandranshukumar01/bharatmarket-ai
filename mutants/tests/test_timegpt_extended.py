@@ -2,7 +2,6 @@
 
 import pytest
 from unittest.mock import patch, MagicMock, AsyncMock
-import numpy as np
 from datetime import datetime, timedelta
 
 
@@ -27,7 +26,10 @@ class TestTimeGPTClientExtended:
         }
         client._cache_result(cache_key, cached_result)
 
-        with patch("backend.services.cache_manager.intelligent_cache.get", new_callable=AsyncMock) as mock_icache:
+        with patch(
+            "backend.services.cache_manager.intelligent_cache.get",
+            new_callable=AsyncMock,
+        ) as mock_icache:
             mock_icache.return_value = None
             result = await client.forecast(
                 historical_avg_daily_sales=1000.0,
@@ -75,18 +77,24 @@ class TestTimeGPTClientExtended:
 
         # Create mock historical data
         historical = [
-            {"ds": (datetime.now() - timedelta(days=i)).isoformat(), "y": 1000.0 + i * 10}
+            {
+                "ds": (datetime.now() - timedelta(days=i)).isoformat(),
+                "y": 1000.0 + i * 10,
+            }
             for i in range(30, 0, -1)
         ]
 
-        with patch.object(client, '_call_timegpt_api', new_callable=AsyncMock) as mock_api:
+        with patch.object(
+            client, "_call_timegpt_api", new_callable=AsyncMock
+        ) as mock_api:
             mock_api.return_value = {
                 "expected_uplift_percent": 15.0,
                 "forecast_mean": 1500.0,
             }
 
-            with patch("backend.services.timegpt_service.Prophet", MagicMock()), \
-                 patch("backend.services.timegpt_service.pd", MagicMock()):
+            with patch("backend.services.timegpt_service.Prophet", MagicMock()), patch(
+                "backend.services.timegpt_service.pd", MagicMock()
+            ):
                 result = await client.forecast(
                     historical_avg_daily_sales=1000.0,
                     horizon_days=7,
@@ -108,8 +116,9 @@ class TestTimeGPTFallbackChains:
         client.fallback_enabled = True
 
         # Call _fallback_forecast directly (Prophet mocked to avoid None return)
-        with patch("backend.services.timegpt_service.Prophet", MagicMock()), \
-             patch("backend.services.timegpt_service.pd", MagicMock()):
+        with patch("backend.services.timegpt_service.Prophet", MagicMock()), patch(
+            "backend.services.timegpt_service.pd", MagicMock()
+        ):
             result = await client._fallback_forecast(
                 historical_avg_daily_sales=1000.0,
                 horizon_days=7,
@@ -130,9 +139,13 @@ class TestTimeGPTFallbackChains:
         # TimeGPT is disabled by default (no API key in test env)
         client.fallback_enabled = True
 
-        with patch("backend.services.timegpt_service.intelligent_cache.get", new_callable=AsyncMock, return_value=None), \
-             patch("backend.services.timegpt_service.Prophet", MagicMock()), \
-             patch("backend.services.timegpt_service.pd", MagicMock()):
+        with patch(
+            "backend.services.timegpt_service.intelligent_cache.get",
+            new_callable=AsyncMock,
+            return_value=None,
+        ), patch("backend.services.timegpt_service.Prophet", MagicMock()), patch(
+            "backend.services.timegpt_service.pd", MagicMock()
+        ):
             result = await client.forecast(
                 historical_avg_daily_sales=1000.0,
                 horizon_days=7,

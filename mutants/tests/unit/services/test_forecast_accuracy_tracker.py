@@ -10,7 +10,7 @@ Tests for ForecastAccuracyTracker covering:
 import pytest
 from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
-import numpy as np
+
 
 @pytest.mark.unit
 class TestForecastAccuracyTracker:
@@ -19,22 +19,27 @@ class TestForecastAccuracyTracker:
     @pytest.fixture
     def tracker(self):
         from backend.domain.prediction.forecast_tracker import ForecastAccuracyTracker
+
         return ForecastAccuracyTracker(min_samples_for_report=1)
 
     @pytest.mark.asyncio
     @pytest.mark.unit
     async def test_record_prediction_success(self, tracker):
         """Test recording a prediction successfully into DB."""
+
         async def mock_refresh(obj):
             obj.id = 42
-            
+
         mock_session_obj = AsyncMock()
         mock_session_obj.add = MagicMock()
         mock_session_obj.refresh = AsyncMock(side_effect=mock_refresh)
         mock_session = AsyncMock()
         mock_session.__aenter__.return_value = mock_session_obj
-        
-        with patch("backend.domain.prediction.forecast_tracker.get_async_session", return_value=mock_session):
+
+        with patch(
+            "backend.domain.prediction.forecast_tracker.get_async_session",
+            return_value=mock_session,
+        ):
             prediction_id = await tracker.record_prediction(
                 city="delhi",
                 business_type="retail",
@@ -42,9 +47,9 @@ class TestForecastAccuracyTracker:
                 forecast_values=[100.0, 110.0],
                 forecast_dates=[datetime.now(), datetime.now() + timedelta(days=1)],
                 base_values=[90.0, 100.0],
-                calibration_applied=True
+                calibration_applied=True,
             )
-            
+
             assert prediction_id is not None
             mock_session_obj.add.assert_called_once()
             mock_session_obj.commit.assert_called_once()
@@ -57,14 +62,15 @@ class TestForecastAccuracyTracker:
         mock_session_obj.add = MagicMock()
         mock_session = AsyncMock()
         mock_session.__aenter__.return_value = mock_session_obj
-        
-        with patch("backend.domain.prediction.forecast_tracker.get_async_session", return_value=mock_session):
+
+        with patch(
+            "backend.domain.prediction.forecast_tracker.get_async_session",
+            return_value=mock_session,
+        ):
             success = await tracker.record_actual(
-                prediction_id=42,
-                date=datetime.now(),
-                actual_value=105.0
+                prediction_id=42, date=datetime.now(), actual_value=105.0
             )
-            
+
             assert success is True
             mock_session_obj.add.assert_called_once()
             mock_session_obj.commit.assert_called_once()
@@ -74,18 +80,23 @@ class TestForecastAccuracyTracker:
     async def test_get_accuracy_report_insufficient_data(self, tracker):
         """Test accuracy report handles insufficient data gracefully."""
         mock_session_obj = AsyncMock()
-        
+
         mock_result = MagicMock()
         # Return empty rows
         mock_result.all.return_value = []
         mock_session_obj.execute.return_value = mock_result
-        
+
         mock_session = AsyncMock()
         mock_session.__aenter__.return_value = mock_session_obj
-        
-        with patch("backend.domain.prediction.forecast_tracker.get_async_session", return_value=mock_session):
-            report = await tracker.get_accuracy_report(city="pune", business_type="jewelry", metric="sales")
-            
+
+        with patch(
+            "backend.domain.prediction.forecast_tracker.get_async_session",
+            return_value=mock_session,
+        ):
+            report = await tracker.get_accuracy_report(
+                city="pune", business_type="jewelry", metric="sales"
+            )
+
             assert report["status"] == "insufficient_data"
 
     @pytest.mark.asyncio
@@ -93,35 +104,40 @@ class TestForecastAccuracyTracker:
     async def test_get_accuracy_report_success(self, tracker):
         """Test successful calculation of accuracy report with mocked data."""
         mock_session_obj = AsyncMock()
-        
+
         # Mocks
         prediction = MagicMock()
         prediction.city = "pune"
         prediction.business_type = "jewelry"
         prediction.metric = "sales"
-        
+
         test_date_str = datetime.utcnow().isoformat()
-        
+
         prediction.forecast_dates = [test_date_str]
         prediction.forecast_values = [100.0]
         prediction.base_values = [80.0]
-        
+
         actual = MagicMock()
-        # Need date as object for isoformat mapping, but actual isoformat mapping expects 
+        # Need date as object for isoformat mapping, but actual isoformat mapping expects
         # actual.date to be datetime
         actual.date = datetime.fromisoformat(test_date_str)
         actual.actual_value = 110.0
-        
+
         mock_result = MagicMock()
         mock_result.all.return_value = [(prediction, actual)]
         mock_session_obj.execute.return_value = mock_result
-        
+
         mock_session = AsyncMock()
         mock_session.__aenter__.return_value = mock_session_obj
-        
-        with patch("backend.domain.prediction.forecast_tracker.get_async_session", return_value=mock_session):
-            report = await tracker.get_accuracy_report(city="pune", business_type="jewelry", metric="sales")
-            
+
+        with patch(
+            "backend.domain.prediction.forecast_tracker.get_async_session",
+            return_value=mock_session,
+        ):
+            report = await tracker.get_accuracy_report(
+                city="pune", business_type="jewelry", metric="sales"
+            )
+
             assert report["status"] == "success"
             assert "calibrated" in report
             assert "base_timegpt" in report
@@ -132,27 +148,30 @@ class TestForecastAccuracyTracker:
     async def test_get_pending_predictions(self, tracker):
         """Test finding pending predictions."""
         mock_session_obj = AsyncMock()
-        
+
         prediction = MagicMock()
         prediction.id = 1
         prediction.city = "pune"
         prediction.business_type = "food"
         prediction.metric = "orders"
-        
+
         # Datetime 2 days ago
         past_date = (datetime.utcnow() - timedelta(days=2)).isoformat()
         prediction.forecast_dates = [past_date]
-        
+
         mock_result = MagicMock()
         mock_result.scalars().all.return_value = [prediction]
         mock_session_obj.execute.return_value = mock_result
-        
+
         mock_session = AsyncMock()
         mock_session.__aenter__.return_value = mock_session_obj
-        
-        with patch("backend.domain.prediction.forecast_tracker.get_async_session", return_value=mock_session):
+
+        with patch(
+            "backend.domain.prediction.forecast_tracker.get_async_session",
+            return_value=mock_session,
+        ):
             pending = await tracker.get_pending_predictions()
-            
+
             assert len(pending) == 1
             assert pending[0]["id"] == 1
             assert "dates_to_record" in pending[0]
@@ -162,7 +181,7 @@ class TestForecastAccuracyTracker:
         """Test pure function calculate_mape."""
         actual = [100.0, 150.0, 200.0]
         forecast = [110.0, 140.0, 180.0]
-        
+
         mape = tracker.calculate_mape(actual, forecast)
         # Expected manual calc: (10% + 6.67% + 10%) / 3 = ~8.88%
         assert 8.0 < mape < 9.0

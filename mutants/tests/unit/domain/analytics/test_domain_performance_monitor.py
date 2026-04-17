@@ -2,9 +2,8 @@
 
 Performance monitoring and benchmarking utilities tests.
 """
+
 import pytest
-from datetime import datetime
-from unittest.mock import MagicMock
 
 from backend.domain.analytics.performance_monitor import (
     calculate_percentile,
@@ -60,9 +59,9 @@ def test_slo_definition_creation():
         metric=MetricType.RESPONSE_TIME,
         threshold_ms=500.0,
         alert_threshold=0.95,
-        description="API response time must be under 500ms"
+        description="API response time must be under 500ms",
     )
-    
+
     assert slo.name == "API Latency"
     assert slo.metric == MetricType.RESPONSE_TIME
     assert slo.threshold_ms == 500.0
@@ -77,7 +76,7 @@ def test_slo_definition_default_description():
         name="Error Rate",
         metric=MetricType.ERROR_RATE,
         threshold_ms=0.0,
-        alert_threshold=0.01
+        alert_threshold=0.01,
     )
-    
+
     assert slo.description == ""

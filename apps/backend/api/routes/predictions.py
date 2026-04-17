@@ -17,10 +17,13 @@ from backend.domain.prediction.orchestrator import (
     PredictionServiceError,
 )
 
+
 class BatchPredictionRequest(BaseModel):
     """Request model for batch festival sales prediction."""
+
     cities: List[str] = Field(..., description="List of city IDs")
     festival: str = Field(..., description="Festival ID (e.g., diwali_2024)")
+
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -106,7 +109,7 @@ async def get_upcoming_festivals(city: str, limit: int = 5):
         return get_upcoming_festivals_for_city(city, limit)
     except PredictionValidationError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
+    except Exception:
         logger.exception("Failed to get upcoming festivals")
         raise HTTPException(status_code=500, detail="Internal server error")
 
@@ -119,6 +122,6 @@ async def batch_predict_festivals_endpoint(request: BatchPredictionRequest):
         return await batch_predict_festivals(request.cities, request.festival)
     except PredictionValidationError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
+    except Exception:
         logger.exception("Batch prediction failed")
         raise HTTPException(status_code=500, detail="Internal server error")

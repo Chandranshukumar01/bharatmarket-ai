@@ -18,25 +18,25 @@ AsyncNeo4jDriver = Any  # neo4j.AsyncGraphDatabase driver instance
 
 class Neo4jDriverFactory:
     """Factory for creating Neo4j drivers."""
-    
+
     _sync_instance: Optional[Neo4jDriver] = None
     _async_instance: Optional[AsyncNeo4jDriver] = None
-    
+
     @classmethod
     def create_sync(cls) -> Optional[Neo4jDriver]:
         """Create synchronous Neo4j driver."""
         settings = get_settings()
-        
+
         if not settings.neo4j_uri or not settings.neo4j_user:
             logger.info("Neo4j not configured, skipping driver creation")
             return None
-        
+
         try:
             from neo4j import GraphDatabase
         except ImportError:
             logger.warning("neo4j package not installed")
             return None
-        
+
         try:
             driver = GraphDatabase.driver(
                 settings.neo4j_uri,
@@ -48,22 +48,22 @@ class Neo4jDriverFactory:
         except Exception as e:
             logger.error(f"Failed to create Neo4j driver: {e}")
             return None
-    
+
     @classmethod
     def create_async(cls) -> Optional[AsyncNeo4jDriver]:
         """Create asynchronous Neo4j driver."""
         settings = get_settings()
-        
+
         if not settings.neo4j_uri or not settings.neo4j_user:
             logger.info("Neo4j not configured, skipping async driver creation")
             return None
-        
+
         try:
             from neo4j import AsyncGraphDatabase
         except ImportError:
             logger.warning("neo4j package not installed")
             return None
-        
+
         try:
             driver = AsyncGraphDatabase.driver(
                 settings.neo4j_uri,
@@ -75,21 +75,21 @@ class Neo4jDriverFactory:
         except Exception as e:
             logger.error(f"Failed to create async Neo4j driver: {e}")
             return None
-    
+
     @classmethod
     def get_sync(cls) -> Optional[Neo4jDriver]:
         """Get or create sync Neo4j driver."""
         if cls._sync_instance is None:
             cls._sync_instance = cls.create_sync()
         return cls._sync_instance
-    
+
     @classmethod
     def get_async(cls) -> Optional[AsyncNeo4jDriver]:
         """Get or create async Neo4j driver."""
         if cls._async_instance is None:
             cls._async_instance = cls.create_async()
         return cls._async_instance
-    
+
     @classmethod
     def close_sync(cls) -> None:
         """Close sync Neo4j driver."""
@@ -100,7 +100,7 @@ class Neo4jDriverFactory:
                 logger.info("Neo4j sync driver closed")
             except Exception as e:
                 logger.error(f"Error closing Neo4j sync driver: {e}")
-    
+
     @classmethod
     async def close_async(cls) -> None:
         """Close async Neo4j driver."""
@@ -111,7 +111,7 @@ class Neo4jDriverFactory:
                 logger.info("Neo4j async driver closed")
             except Exception as e:
                 logger.error(f"Error closing Neo4j async driver: {e}")
-    
+
     @classmethod
     def reset(cls) -> None:
         """Reset factory state (for testing)."""

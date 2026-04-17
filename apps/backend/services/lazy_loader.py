@@ -24,6 +24,7 @@ class LazyServiceLoader:
 
     def __init__(self):
         import threading
+
         self._services: dict[str, Any] = {}
         self._initialized: set[str] = set()
         self._factories: dict[str, Callable[[], Any]] = {}
@@ -78,7 +79,7 @@ class LazyServiceLoader:
 
     def reset_all(self) -> None:
         """Reset all services for test isolation.
-        
+
         This is useful in tests to ensure fresh service instances.
         """
         with self._lock:
@@ -89,28 +90,28 @@ class LazyServiceLoader:
 
 class _IsolatedContext:
     """Context manager for isolated service loading in tests."""
-    
+
     def __init__(self, loader: LazyServiceLoader):
         self.loader = loader
         self._saved_state: dict = {}
-    
+
     def __enter__(self):
         # Save current state
         self._saved_state = {
-            'services': dict(self.loader._services),
-            'initialized': set(self.loader._initialized),
-            'factories': dict(self.loader._factories)
+            "services": dict(self.loader._services),
+            "initialized": set(self.loader._initialized),
+            "factories": dict(self.loader._factories),
         }
         # Clear for fresh start
         self.loader._services.clear()
         self.loader._initialized.clear()
         return self.loader
-    
+
     def __exit__(self, exc_type, exc_val, exc_tb):
         # Restore previous state
-        self.loader._services = self._saved_state['services']
-        self.loader._initialized = self._saved_state['initialized']
-        self.loader._factories = self._saved_state['factories']
+        self.loader._services = self._saved_state["services"]
+        self.loader._initialized = self._saved_state["initialized"]
+        self.loader._factories = self._saved_state["factories"]
         return False
 
 
@@ -216,7 +217,7 @@ def get_whatsapp_service_lazy() -> Optional[Any]:
 
 def reset_all_services() -> None:
     """Reset all lazy-loaded services.
-    
+
     Useful for test isolation - clears all cached service instances.
     """
     get_loader().reset_all()
@@ -224,14 +225,14 @@ def reset_all_services() -> None:
 
 def isolated():
     """Context manager for isolated service loading in tests.
-    
+
     Usage:
         from backend.services.lazy_loader import isolated
-        
+
         with isolated():
             # All services are fresh in this block
             service = get_gemini_service_lazy()
-    
+
     Automatically restores previous state on exit.
     """
     return _IsolatedContext(get_loader())

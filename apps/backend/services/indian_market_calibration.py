@@ -98,12 +98,12 @@ class IndianMarketCalendar:
     def _load_cities_from_config(cls) -> Dict[str, CityData]:
         """Load cities from external YAML config file if available."""
         config_path = os.environ.get("CITIES_CONFIG_PATH", "config/cities.yaml")
-        
+
         if os.path.exists(config_path):
             try:
-                with open(config_path, 'r', encoding='utf-8') as f:
+                with open(config_path, "r", encoding="utf-8") as f:
                     config = yaml.safe_load(f)
-                
+
                 cities = {}
                 for key, data in config.get("cities", {}).items():
                     cities[key] = CityData(
@@ -112,15 +112,17 @@ class IndianMarketCalendar:
                         multiplier=data["multiplier"],
                         festivals=data["festivals"],
                     )
-                
+
                 if cities:
                     logger.info(f"Loaded {len(cities)} cities from {config_path}")
                     return cities
             except Exception as e:
-                logger.warning(f"Failed to load cities from config: {e}, using defaults")
-        
+                logger.warning(
+                    f"Failed to load cities from config: {e}, using defaults"
+                )
+
         return cls._get_default_cities()
-    
+
     @classmethod
     def _get_default_cities(cls) -> Dict[str, CityData]:
         """Return default hardcoded cities as fallback."""
@@ -132,7 +134,10 @@ class IndianMarketCalendar:
                 festivals=["diwali", "holi", "eid", "christmas"],
             ),
             "delhi": CityData(
-                name="Delhi", tier=1, multiplier=1.2, festivals=["diwali", "holi", "eid"]
+                name="Delhi",
+                tier=1,
+                multiplier=1.2,
+                festivals=["diwali", "holi", "eid"],
             ),
             "bangalore": CityData(
                 name="Bangalore",
@@ -153,17 +158,20 @@ class IndianMarketCalendar:
                 name="Pune", tier=2, multiplier=1.05, festivals=["diwali", "holi"]
             ),
             "kolkata": CityData(
-                name="Kolkata", tier=2, multiplier=0.95, festivals=["diwali", "durga_puja"]
+                name="Kolkata",
+                tier=2,
+                multiplier=0.95,
+                festivals=["diwali", "durga_puja"],
             ),
             "ahmedabad": CityData(
                 name="Ahmedabad", tier=3, multiplier=0.9, festivals=["diwali", "holi"]
             ),
         }
-    
+
     @classmethod
     def get_cities(cls) -> Dict[str, CityData]:
         """Get cities, loading from config if available."""
-        if not hasattr(cls, '_cities_cache'):
+        if not hasattr(cls, "_cities_cache"):
             cls._cities_cache = cls._load_cities_from_config()
         return cls._cities_cache
 

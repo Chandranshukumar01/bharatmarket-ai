@@ -1,8 +1,8 @@
 # 03 — MASTER CHECKLIST (Project Roadmap)
 
-> **Version**: 1.0.0  
-> **Last Updated**: 2026-04-16  
-> **Status**: 🔒 LOCKED — Only AI agent updates task status. Human approves phase transitions.  
+> **Version**: 1.0.0
+> **Last Updated**: 2026-04-16
+> **Status**: 🔒 LOCKED — Only AI agent updates task status. Human approves phase transitions.
 
 ---
 
@@ -50,10 +50,10 @@
 
 ## Phase 1: Stabilization & Cleanup `[ ]`
 
-**Goal**: Make the project bootable, tests green, and root clean.  
-**Estimated Effort**: 2-4 sessions  
-**Entry Criteria**: Memory Bank complete (Phase 0 done)  
-**Exit Criteria**: Backend boots, frontend boots, >=85% test pass rate, root debris cleaned  
+**Goal**: Make the project bootable, tests green, and root clean.
+**Estimated Effort**: 2-4 sessions
+**Entry Criteria**: Memory Bank complete (Phase 0 done)
+**Exit Criteria**: Backend boots, frontend boots, >=85% test pass rate, root debris cleaned
 
 ### 1.1 Backend Boot Verification
 - `[x]` Verify `py -3.12 -m uvicorn backend.api.main:app --reload --port 8000` starts
@@ -95,10 +95,10 @@
 
 ## Phase 2: Backend Completion `[ ]`
 
-**Goal**: Complete all API endpoints, finish services migration, full test coverage.  
-**Estimated Effort**: 4-6 sessions  
-**Entry Criteria**: Phase 1 complete  
-**Exit Criteria**: All API endpoints functional, services properly layered, >=80% coverage  
+**Goal**: Complete all API endpoints, finish services migration, full test coverage.
+**Estimated Effort**: 4-6 sessions
+**Entry Criteria**: Phase 1 complete
+**Exit Criteria**: All API endpoints functional, services properly layered, >=80% coverage
 
 ### 2.1 Services Layer Refactoring
 - `[ ]` Audit all 76 files in `services/` — classify each as domain/infra/core
@@ -142,10 +142,10 @@
 
 ## Phase 3: Frontend Completion `[ ]`
 
-**Goal**: Complete dashboard UI, wire up all API integrations.  
-**Estimated Effort**: 4-6 sessions  
-**Entry Criteria**: Phase 2 complete (backend API stable)  
-**Exit Criteria**: Dashboard functional, all CRUD flows work, responsive design  
+**Goal**: Complete dashboard UI, wire up all API integrations.
+**Estimated Effort**: 4-6 sessions
+**Entry Criteria**: Phase 2 complete (backend API stable)
+**Exit Criteria**: Dashboard functional, all CRUD flows work, responsive design
 
 ### 3.1 Dashboard Shell
 - `[ ]` Verify layout/sidebar/navigation works
@@ -184,10 +184,10 @@
 
 ## Phase 4: Integration & Testing `[ ]`
 
-**Goal**: End-to-end testing, contract testing, resilience validation.  
-**Estimated Effort**: 2-3 sessions  
-**Entry Criteria**: Phase 2 + Phase 3 complete  
-**Exit Criteria**: E2E tests pass, API contracts verified, chaos tests green  
+**Goal**: End-to-end testing, contract testing, resilience validation.
+**Estimated Effort**: 2-3 sessions
+**Entry Criteria**: Phase 2 + Phase 3 complete
+**Exit Criteria**: E2E tests pass, API contracts verified, chaos tests green
 
 ### 4.1 End-to-End Testing
 - `[ ]` Write Playwright E2E tests for critical user flows
@@ -217,10 +217,10 @@
 
 ## Phase 5: Production Hardening `[ ]`
 
-**Goal**: Secure, deployable, observable production system.  
-**Estimated Effort**: 2-3 sessions  
-**Entry Criteria**: Phase 4 complete  
-**Exit Criteria**: Docker builds, CI/CD green, security audit passed  
+**Goal**: Secure, deployable, observable production system.
+**Estimated Effort**: 2-3 sessions
+**Entry Criteria**: Phase 4 complete
+**Exit Criteria**: Docker builds, CI/CD green, security audit passed
 
 ### 5.1 Docker & Deployment
 - `[ ]` Verify `docker-compose up` runs full stack
@@ -252,10 +252,10 @@
 
 ## Phase 6: Launch & Documentation `[ ]`
 
-**Goal**: Final documentation, demo readiness, deployment.  
-**Estimated Effort**: 1-2 sessions  
-**Entry Criteria**: Phase 5 complete  
-**Exit Criteria**: Everything documented, demo-ready, deployed  
+**Goal**: Final documentation, demo readiness, deployment.
+**Estimated Effort**: 1-2 sessions
+**Entry Criteria**: Phase 5 complete
+**Exit Criteria**: Everything documented, demo-ready, deployed
 
 ### 6.1 Documentation
 - `[ ]` Update README.md with accurate setup instructions

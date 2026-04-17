@@ -4,6 +4,7 @@ from .models import PlaygroundSession, APIEndpointInfo
 
 router = APIRouter(tags=["developer-playground"])
 
+
 @router.get("/playground", response_model=PlaygroundSession)
 async def api_playground(
     api_key: Optional[str] = Query(None, description="Optional API key for testing"),

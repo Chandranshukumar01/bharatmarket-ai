@@ -6,7 +6,10 @@ Validates that Pydantic models enforce the business specification accurately.
 
 import pytest
 from pydantic import ValidationError
-from backend.api.routes.campaigns.models import CampaignGenerationRequest, CampaignGenerationResponse
+from backend.api.routes.campaigns.models import (
+    CampaignGenerationRequest,
+    CampaignGenerationResponse,
+)
 
 
 @pytest.mark.contract
@@ -35,7 +38,7 @@ class TestCampaignGenerationContract:
             "budget": 50000.0,
             "languages": ["hindi", "english", "punjabi"],
             "channels": ["whatsapp"],
-            "tone": "urgent"
+            "tone": "urgent",
         }
         req = CampaignGenerationRequest(**data)
         assert req.channels == ["whatsapp"]
@@ -72,7 +75,7 @@ class TestCampaignGenerationContract:
             "business_type": "jewelry",
             "festival": "diwali",
             "budget": 10000.0,
-            "languages": ["hindi", "english", "marathi", "bengali", "tamil"]
+            "languages": ["hindi", "english", "marathi", "bengali", "tamil"],
         }
         with pytest.raises(ValidationError) as excinfo:
             CampaignGenerationRequest(**data)
@@ -85,7 +88,7 @@ class TestCampaignGenerationContract:
             "business_type": "jewelry",
             "festival": "diwali",
             "budget": 10000.0,
-            "channels": ["whatsapp", "sms", "email"]
+            "channels": ["whatsapp", "sms", "email"],
         }
         with pytest.raises(ValidationError) as excinfo:
             CampaignGenerationRequest(**data)
@@ -97,7 +100,7 @@ class TestCampaignGenerationContract:
             "campaign_plan": {"timeline": "2 weeks"},
             "templates": {"whatsapp": "Hello!"},
             "cultural_validation": {"score": 0.9},
-            "expected_roi": {"predicted": 2.5}
+            "expected_roi": {"predicted": 2.5},
         }
         res = CampaignGenerationResponse(**data)
         assert res.cultural_validation["score"] == 0.9

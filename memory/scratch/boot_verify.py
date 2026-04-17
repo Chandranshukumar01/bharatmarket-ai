@@ -1,6 +1,7 @@
 """Phase 1.1.1 — Backend Boot Verification Script
 Hard gate: PASS/FAIL with exact failure points.
 """
+
 import time
 import os
 import sys
@@ -11,6 +12,7 @@ os.environ.setdefault("APP_ENV", "development")
 
 failures = []
 
+
 def check(name, fn):
     try:
         t = time.time()
@@ -19,7 +21,7 @@ def check(name, fn):
         print(f"[PASS] {name} ({elapsed:.2f}s)")
         return result
     except Exception as e:
-        elapsed = time.time() - t if 't' in dir() else 0
+        elapsed = time.time() - t if "t" in dir() else 0
         print(f"[FAIL] {name}: {e}")
         traceback.print_exc()
         failures.append((name, str(e)))
@@ -33,11 +35,13 @@ print("=" * 60)
 print("STEP 1: CORE IMPORT CHAIN")
 print("=" * 60)
 
-check("Settings", lambda: (
-    __import__("backend.core.config.settings", fromlist=["get_settings"]),
-))
+check(
+    "Settings",
+    lambda: (__import__("backend.core.config.settings", fromlist=["get_settings"]),),
+)
 
 from backend.core.config.settings import get_settings
+
 s = get_settings()
 print(f"       app_name={s.app_name}")
 print(f"       env={s.app_env}")
@@ -65,16 +69,17 @@ print("=" * 60)
 t0 = time.time()
 try:
     from backend.api.main import app, health_app, settings as app_settings
+
     print(f"[PASS] backend.api.main imported in {time.time()-t0:.2f}s")
     print(f"       app.title={app.title}")
     print(f"       app.version={app.version}")
     print(f"       is_production={app_settings.is_production}")
 except Exception as e:
-    print(f"[FAIL] backend.api.main import FAILED")
+    print("[FAIL] backend.api.main import FAILED")
     traceback.print_exc()
     failures.append(("App Module Load", str(e)))
     print(f"\n{'='*60}")
-    print(f"VERDICT: FAIL — App cannot even import")
+    print("VERDICT: FAIL — App cannot even import")
     print(f"{'='*60}")
     sys.exit(1)
 
@@ -117,7 +122,7 @@ for route in app.routes:
         m = str(methods) if methods else "MOUNT"
         print(f"  {m:<25s} {path:<40s} ({name})")
 
-print(f"\nHealth app routes:")
+print("\nHealth app routes:")
 for route in health_app.routes:
     path = getattr(route, "path", None)
     methods = getattr(route, "methods", None)
@@ -134,6 +139,7 @@ print("STEP 5: DI CONTAINER STATE")
 print("=" * 60)
 
 from backend.di.container import get_container
+
 c = get_container()
 print(f"  Namespace: {c._namespace}")
 print(f"  Registered factories: {len(c._factories)}")
@@ -149,12 +155,12 @@ if c._services:
 # Dependency verification
 warnings = c.verify_all_dependencies()
 if warnings:
-    print(f"  DEPENDENCY WARNINGS:")
+    print("  DEPENDENCY WARNINGS:")
     for w in warnings:
         print(f"    WARNING: {w}")
     failures.append(("DI Dependencies", "; ".join(warnings)))
 else:
-    print(f"  Dependencies: ALL RESOLVED (or lazy-registered)")
+    print("  Dependencies: ALL RESOLVED (or lazy-registered)")
 
 # ============================================================
 # STEP 6: Config/Env Silent Fallback Detection
@@ -174,9 +180,18 @@ critical_configs = {
 }
 
 for key, val in critical_configs.items():
-    is_default = val in ("", "dummy_google_key_skip_ai", "dummy_openai_key_skip_ai",
-                         "sk_test_dummy_key_skip_auth", "sqlite:///./data/bharatmarket.db")
-    is_test_mock = "test" in str(val).lower() or "dummy" in str(val).lower() or "mock" in str(val).lower()
+    is_default = val in (
+        "",
+        "dummy_google_key_skip_ai",
+        "dummy_openai_key_skip_ai",
+        "sk_test_dummy_key_skip_auth",
+        "sqlite:///./data/bharatmarket.db",
+    )
+    is_test_mock = (
+        "test" in str(val).lower()
+        or "dummy" in str(val).lower()
+        or "mock" in str(val).lower()
+    )
     status = "DEFAULT/MOCK" if (is_default or is_test_mock) else "CONFIGURED"
     if not val:
         status = "EMPTY"
@@ -203,7 +218,7 @@ for mod_name in ["backend.db.session_unified", "backend.db.session_v2"]:
 if deprecated_loaded:
     print(f"  {len(deprecated_loaded)} deprecated modules found in memory")
 else:
-    print(f"  No deprecated modules loaded - CLEAN")
+    print("  No deprecated modules loaded - CLEAN")
 
 # Check for 'apps.backend' prefix (forbidden pattern)
 apps_prefix = [k for k in sys.modules.keys() if k.startswith("apps.backend")]
@@ -213,7 +228,7 @@ if apps_prefix:
         print(f"    - {m}")
     failures.append(("Import prefix violation", f"{len(apps_prefix)} modules"))
 else:
-    print(f"  No 'apps.backend' prefix violations - CLEAN")
+    print("  No 'apps.backend' prefix violations - CLEAN")
 
 # ============================================================
 # VERDICT
@@ -236,4 +251,4 @@ else:
     print("  No circular imports")
     print("  No deprecated modules loaded")
 
-print(f"\nNext: Start uvicorn and hit /health endpoint")
+print("\nNext: Start uvicorn and hit /health endpoint")

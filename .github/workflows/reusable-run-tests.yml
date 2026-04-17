@@ -58,7 +58,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    
+
     services:
       postgres:
         image: ${{ inputs.postgres == 'true' && 'postgres:15-alpine' || '' }}
@@ -121,7 +121,7 @@ jobs:
           if [ "${{ inputs.coverage }}" == "true" ]; then
             COVERAGE_ARGS="--cov=backend --cov-report=xml --cov-report=term-missing:skip-covered --cov-fail-under=${{ inputs.coverage-fail-under }}"
           fi
-          
+
           pytest tests/ -m "${{ inputs.test-markers }}" -v --tb=short \
             ${{ steps.ignores.outputs.flags }} \
             -n auto \

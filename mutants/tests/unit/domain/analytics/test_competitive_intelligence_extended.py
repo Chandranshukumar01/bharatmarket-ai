@@ -2,15 +2,14 @@
 
 Competitive Intelligence & Dynamic Pricing Engine comprehensive tests.
 """
+
 import pytest
-from datetime import datetime, timedelta
-from unittest.mock import MagicMock, AsyncMock, patch
+from datetime import datetime
 
 from backend.domain.analytics.competitive_intelligence import (
     CompetitiveIntelligenceConfig,
     CompetitorPricePoint,
     MarketTrend,
-    HttpClientProtocol,
     CompetitiveMonitor,
     get_competitive_monitor,
 )
@@ -20,7 +19,7 @@ from backend.domain.analytics.competitive_intelligence import (
 def test_competitive_intelligence_config_defaults():
     """Test CompetitiveIntelligenceConfig default values."""
     config = CompetitiveIntelligenceConfig()
-    
+
     assert len(config.default_competitors) > 0
     assert config.http_timeout == 10.0
     assert config.max_response_bytes == 2 * 1024 * 1024
@@ -33,11 +32,9 @@ def test_competitive_intelligence_config_defaults():
 def test_competitive_intelligence_config_custom():
     """Test CompetitiveIntelligenceConfig with custom values."""
     config = CompetitiveIntelligenceConfig(
-        http_timeout=5.0,
-        test_mode=True,
-        scan_interval_seconds=3600
+        http_timeout=5.0, test_mode=True, scan_interval_seconds=3600
     )
-    
+
     assert config.http_timeout == 5.0
     assert config.test_mode is True
     assert config.scan_interval_seconds == 3600
@@ -53,9 +50,9 @@ def test_competitor_price_point_creation():
         currency="INR",
         unit="per_campaign",
         timestamp=datetime.now(),
-        source_url="https://example.com/scrape"
+        source_url="https://example.com/scrape",
     )
-    
+
     assert price_point.competitor == "TestCompetitor"
     assert price_point.service == "campaign_generation"
     assert price_point.price == 500.0
@@ -68,9 +65,9 @@ def test_market_trend_creation():
         trend_type="price_change",
         description="Prices increased by 10%",
         competitor="CompetitorA",
-        detected_at=datetime.now()
+        detected_at=datetime.now(),
     )
-    
+
     assert trend.trend_type == "price_change"
     assert trend.competitor == "CompetitorA"
 
@@ -79,10 +76,10 @@ def test_market_trend_creation():
 def test_competitive_monitor_init():
     """Test CompetitiveMonitor initialization."""
     monitor = CompetitiveMonitor()
-    
-    assert hasattr(monitor, 'competitors')
-    assert hasattr(monitor, 'price_history')
-    assert hasattr(monitor, 'config')
+
+    assert hasattr(monitor, "competitors")
+    assert hasattr(monitor, "price_history")
+    assert hasattr(monitor, "config")
 
 
 @pytest.mark.unit
@@ -90,7 +87,7 @@ def test_competitive_monitor_with_config():
     """Test CompetitiveMonitor with custom config."""
     config = CompetitiveIntelligenceConfig(test_mode=True)
     monitor = CompetitiveMonitor(config=config)
-    
+
     assert monitor.config.test_mode is True
 
 
@@ -99,7 +96,7 @@ def test_competitive_monitor_singleton():
     """Test get_competitive_monitor returns singleton."""
     monitor1 = get_competitive_monitor()
     monitor2 = get_competitive_monitor()
-    
+
     assert monitor1 is monitor2
 
 
@@ -107,7 +104,7 @@ def test_competitive_monitor_singleton():
 def test_validate_and_extract_domain():
     """Test URL domain extraction."""
     monitor = CompetitiveMonitor()
-    
+
     domain = monitor._validate_and_extract_domain("https://example.com/pricing")
     assert domain == "example.com"
 
@@ -116,7 +113,7 @@ def test_validate_and_extract_domain():
 def test_validate_and_extract_domain_invalid():
     """Test URL validation with invalid URL."""
     monitor = CompetitiveMonitor()
-    
+
     with pytest.raises(ValueError):
         monitor._validate_and_extract_domain("not-a-valid-url")
 
@@ -125,13 +122,11 @@ def test_validate_and_extract_domain_invalid():
 def test_add_competitor():
     """Test adding competitor."""
     monitor = CompetitiveMonitor()
-    
+
     result = monitor.add_competitor(
-        name="TestCompetitor",
-        url="https://test.com/pricing",
-        services=["crm"]
+        name="TestCompetitor", url="https://test.com/pricing", services=["crm"]
     )
-    
+
     assert result is True
     assert len(monitor.competitors) > 0
 
@@ -140,18 +135,15 @@ def test_add_competitor():
 def test_add_competitor_duplicate():
     """Test adding duplicate competitor."""
     monitor = CompetitiveMonitor()
-    
-    monitor.add_competitor(
-        name="TestCompetitor",
-        url="https://test.com/pricing"
-    )
-    
+
+    monitor.add_competitor(name="TestCompetitor", url="https://test.com/pricing")
+
     # Try adding again
     result = monitor.add_competitor(
         name="TestCompetitor2",
-        url="https://test.com/pricing"  # Same domain
+        url="https://test.com/pricing",  # Same domain
     )
-    
+
     # Should handle duplicate gracefully
     assert isinstance(result, bool)
 
@@ -160,14 +152,11 @@ def test_add_competitor_duplicate():
 def test_get_monitored_domains():
     """Test getting monitored domains."""
     monitor = CompetitiveMonitor()
-    
-    monitor.add_competitor(
-        name="TestComp",
-        url="https://test.com/pricing"
-    )
-    
+
+    monitor.add_competitor(name="TestComp", url="https://test.com/pricing")
+
     domains = monitor.get_monitored_domains()
-    
+
     assert isinstance(domains, set)
     assert "test.com" in domains
 
@@ -176,14 +165,11 @@ def test_get_monitored_domains():
 def test_remove_competitor():
     """Test removing competitor."""
     monitor = CompetitiveMonitor()
-    
-    monitor.add_competitor(
-        name="ToRemove",
-        url="https://remove.com/pricing"
-    )
-    
+
+    monitor.add_competitor(name="ToRemove", url="https://remove.com/pricing")
+
     result = monitor.remove_competitor("ToRemove")
-    
+
     assert result is True
 
 
@@ -191,9 +177,9 @@ def test_remove_competitor():
 def test_remove_competitor_not_found():
     """Test removing non-existent competitor."""
     monitor = CompetitiveMonitor()
-    
+
     result = monitor.remove_competitor("NonExistent")
-    
+
     assert result is False
 
 
@@ -201,7 +187,7 @@ def test_remove_competitor_not_found():
 def test_detect_currency_inr():
     """Test currency detection for INR."""
     monitor = CompetitiveMonitor()
-    
+
     currency = monitor._detect_currency("₹500 per month")
     assert currency == "INR"
 
@@ -210,7 +196,7 @@ def test_detect_currency_inr():
 def test_detect_currency_usd():
     """Test currency detection for USD."""
     monitor = CompetitiveMonitor()
-    
+
     currency = monitor._detect_currency("$500 per month")
     assert currency == "USD"
 
@@ -219,7 +205,7 @@ def test_detect_currency_usd():
 def test_detect_currency_default():
     """Test currency detection defaults to INR."""
     monitor = CompetitiveMonitor()
-    
+
     currency = monitor._detect_currency("500 per month")
     assert currency == "INR"
 
@@ -228,7 +214,7 @@ def test_detect_currency_default():
 def test_detect_unit_monthly():
     """Test unit detection for monthly pricing."""
     monitor = CompetitiveMonitor()
-    
+
     unit = monitor._detect_unit("$500/month")
     assert unit == "per_month"
 
@@ -237,7 +223,7 @@ def test_detect_unit_monthly():
 def test_detect_unit_annual():
     """Test unit detection for annual pricing."""
     monitor = CompetitiveMonitor()
-    
+
     unit = monitor._detect_unit("$5000/year")
     assert unit == "per_year"
 
@@ -246,6 +232,6 @@ def test_detect_unit_annual():
 def test_detect_unit_request():
     """Test unit detection for per-request pricing."""
     monitor = CompetitiveMonitor()
-    
+
     unit = monitor._detect_unit("$0.01 per request")
     assert unit == "per_request"

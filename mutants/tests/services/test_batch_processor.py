@@ -9,7 +9,6 @@ import pytest
 pytestmark = pytest.mark.unit
 
 from unittest.mock import patch, MagicMock
-import time
 
 from backend.services.batch_processor import BatchProcessor
 
@@ -57,7 +56,7 @@ class TestBatchProcessor:
         process_fn = MagicMock(return_value={"status": "success"})
 
         # Act
-        with patch('tqdm.tqdm', lambda x, **kwargs: x):  # Disable progress bar
+        with patch("tqdm.tqdm", lambda x, **kwargs: x):  # Disable progress bar
             result = processor.process_batches(items, process_fn, "Testing")
 
         # Assert
@@ -74,7 +73,7 @@ class TestBatchProcessor:
         process_fn = MagicMock()
 
         # Act
-        with patch('tqdm.tqdm', lambda x, **kwargs: x):
+        with patch("tqdm.tqdm", lambda x, **kwargs: x):
             result = processor.process_batches(items, process_fn, "Testing")
 
         # Assert
@@ -90,7 +89,7 @@ class TestBatchProcessor:
         process_fn = MagicMock(return_value={"status": "success"})
 
         # Act
-        with patch('tqdm.tqdm', lambda x, **kwargs: x):
+        with patch("tqdm.tqdm", lambda x, **kwargs: x):
             result = processor.process_batches(items, process_fn, "Testing")
 
         # Assert
@@ -105,7 +104,7 @@ class TestBatchProcessor:
         process_fn = MagicMock(return_value={"status": "success"})
 
         # Act
-        with patch('tqdm.tqdm', lambda x, **kwargs: x):
+        with patch("tqdm.tqdm", lambda x, **kwargs: x):
             result = processor.process_batches(items, process_fn, "Testing")
 
         # Assert
@@ -121,14 +120,14 @@ class TestBatchProcessor:
         """Test processing with partial batch failure."""
         # Arrange
         items = list(range(25))
-        
+
         def failing_fn(batch):
             if 15 in batch:  # Fail batch containing 15 (items 10-19)
                 raise Exception("Batch failed")
             return {"status": "success"}
 
         # Act
-        with patch('tqdm.tqdm', lambda x, **kwargs: x):
+        with patch("tqdm.tqdm", lambda x, **kwargs: x):
             result = processor.process_batches(items, failing_fn, "Testing")
 
         # Assert
@@ -143,12 +142,12 @@ class TestBatchProcessor:
         """Test processing with all batches failing."""
         # Arrange
         items = list(range(10))
-        
+
         def always_fail(batch):
             raise Exception("Always fails")
 
         # Act
-        with patch('tqdm.tqdm', lambda x, **kwargs: x):
+        with patch("tqdm.tqdm", lambda x, **kwargs: x):
             result = processor.process_batches(items, always_fail, "Testing")
 
         # Assert
@@ -179,7 +178,7 @@ class TestBatchProcessor:
         # Arrange
         batch = [1, 2, 3]
         call_count = 0
-        
+
         def fail_then_succeed(batch):
             nonlocal call_count
             call_count += 1
@@ -188,7 +187,7 @@ class TestBatchProcessor:
             return {"status": "success"}
 
         # Act
-        with patch('time.sleep'):  # Skip sleep
+        with patch("time.sleep"):  # Skip sleep
             result = processor._process_with_retry(batch, fail_then_succeed)
 
         # Assert
@@ -199,12 +198,12 @@ class TestBatchProcessor:
         """Test failure after all retries exhausted."""
         # Arrange
         batch = [1, 2, 3]
-        
+
         def always_fail(batch):
             raise Exception("Persistent failure")
 
         # Act & Assert
-        with patch('time.sleep'):
+        with patch("time.sleep"):
             with pytest.raises(Exception, match="Persistent failure"):
                 processor._process_with_retry(batch, always_fail)
 
@@ -213,7 +212,7 @@ class TestBatchProcessor:
         # Arrange
         batch = [1]
         call_count = 0
-        
+
         def fail_twice(batch):
             nonlocal call_count
             call_count += 1
@@ -222,7 +221,7 @@ class TestBatchProcessor:
             return {"status": "success"}
 
         # Act
-        with patch('time.sleep') as mock_sleep:
+        with patch("time.sleep") as mock_sleep:
             processor._process_with_retry(batch, fail_twice)
 
         # Assert
@@ -319,13 +318,13 @@ class TestBatchProcessor:
         """Test batch errors are logged."""
         # Arrange
         items = list(range(10))
-        
+
         def fail_batch(batch):
             raise Exception("Batch processing error")
 
         # Act
-        with patch('tqdm.tqdm', lambda x, **kwargs: x):
-            with patch('backend.services.batch_processor.logger') as mock_logger:
+        with patch("tqdm.tqdm", lambda x, **kwargs: x):
+            with patch("backend.services.batch_processor.logger") as mock_logger:
                 result = processor.process_batches(items, fail_batch, "Testing")
 
                 # Assert
@@ -336,13 +335,13 @@ class TestBatchProcessor:
         """Test retry warnings are logged."""
         # Arrange
         batch = [1, 2, 3]
-        
+
         def fail_once(batch):
             raise Exception("Temporary error")
 
         # Act
-        with patch('time.sleep'):
-            with patch('backend.services.batch_processor.logger') as mock_logger:
+        with patch("time.sleep"):
+            with patch("backend.services.batch_processor.logger") as mock_logger:
                 with pytest.raises(Exception):
                     processor._process_with_retry(batch, fail_once)
 
@@ -360,7 +359,7 @@ class TestBatchProcessor:
         process_fn = MagicMock(return_value={"status": "success"})
 
         # Act
-        with patch('tqdm.tqdm', lambda x, **kwargs: x):
+        with patch("tqdm.tqdm", lambda x, **kwargs: x):
             result = processor.process_batches(items, process_fn, "Testing")
 
         # Assert
@@ -374,7 +373,7 @@ class TestBatchProcessor:
         process_fn = MagicMock(return_value={"status": "success"})
 
         # Act
-        with patch('tqdm.tqdm', lambda x, **kwargs: x):
+        with patch("tqdm.tqdm", lambda x, **kwargs: x):
             result = processor.process_batches(items, process_fn, "Testing")
 
         # Assert
@@ -387,7 +386,7 @@ class TestBatchProcessor:
         # Arrange
         processor = BatchProcessor(retry_attempts=0)
         batch = [1, 2, 3]
-        
+
         def always_fail(batch):
             raise Exception("No retries allowed - immediate failure")
 
@@ -400,17 +399,18 @@ class TestBatchProcessor:
         # Arrange
         processor = BatchProcessor(retry_attempts=1)
         batch = [1, 2, 3]
-        
+
         call_count = 0
+
         def fail_always(batch):
             nonlocal call_count
             call_count += 1
             raise Exception(f"Attempt {call_count} fails")
 
         # Act & Assert - With 1 retry configured, function called once
-        with patch('time.sleep'):
+        with patch("time.sleep"):
             with pytest.raises(Exception):
                 processor._process_with_retry(batch, fail_always)
-        
+
         # Called once: loop runs once (attempt 0), fails, no more retries
         assert call_count == 1

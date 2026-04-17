@@ -8,15 +8,12 @@ Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @prope
 """
 
 import pytest
-from pathlib import Path
-from unittest.mock import patch, MagicMock, mock_open
 
 from backend.domain.analytics.evaluation import (
     _normalize_key,
     _normalize_festival,
     _build_cultural_context,
     cultural_safety_score,
-    load_expert_campaigns,
     _matches_filters,
     compare_campaign_to_experts,
 )
@@ -29,14 +26,17 @@ from backend.domain.analytics.evaluation import (
 class TestNormalizationBoundaries:
     """[EV01-EV05] String normalization boundary testing."""
 
-    @pytest.mark.parametrize("input_val,expected", [
-        ("Delhi", "delhi"),                # Case normalization
-        ("  Delhi  ", "delhi"),            # Whitespace stripping
-        ("", ""),                           # Empty string
-        ("   ", ""),                       # Whitespace only
-        (None, ""),                        # None handling
-        ("DIWALI_2024", "diwali_2024"),     # Case + special chars
-    ])
+    @pytest.mark.parametrize(
+        "input_val,expected",
+        [
+            ("Delhi", "delhi"),  # Case normalization
+            ("  Delhi  ", "delhi"),  # Whitespace stripping
+            ("", ""),  # Empty string
+            ("   ", ""),  # Whitespace only
+            (None, ""),  # None handling
+            ("DIWALI_2024", "diwali_2024"),  # Case + special chars
+        ],
+    )
     def test_normalize_key_boundaries(self, input_val, expected):
         """[EV01-EV03] _normalize_key handles all boundary cases."""
         result = _normalize_key(input_val)
@@ -66,38 +66,63 @@ class TestFilterMatchingEquivalence:
             "city": "Delhi",
             "festival": "Diwali",
             "business_type": "Retail",
-            "language": "Hindi"
+            "language": "Hindi",
         }
         result = _matches_filters(example, "delhi", "diwali", "retail", "hindi")
         assert result is True
 
     def test_city_mismatch_returns_false(self):
         """[EV07] City mismatch → False."""
-        example = {"city": "Mumbai", "festival": "Diwali", "business_type": "Retail", "language": "Hindi"}
+        example = {
+            "city": "Mumbai",
+            "festival": "Diwali",
+            "business_type": "Retail",
+            "language": "Hindi",
+        }
         result = _matches_filters(example, "delhi", "diwali", "retail", "hindi")
         assert result is False
 
     def test_festival_mismatch_returns_false(self):
         """[EV07] Festival mismatch → False."""
-        example = {"city": "Delhi", "festival": "Holi", "business_type": "Retail", "language": "Hindi"}
+        example = {
+            "city": "Delhi",
+            "festival": "Holi",
+            "business_type": "Retail",
+            "language": "Hindi",
+        }
         result = _matches_filters(example, "delhi", "diwali", "retail", "hindi")
         assert result is False
 
     def test_case_insensitive_matching(self):
         """[EV08] Case differences → True (normalized)."""
-        example = {"city": "DELHI", "festival": "DIWALI", "business_type": "RETAIL", "language": "HINDI"}
+        example = {
+            "city": "DELHI",
+            "festival": "DIWALI",
+            "business_type": "RETAIL",
+            "language": "HINDI",
+        }
         result = _matches_filters(example, "delhi", "diwali", "retail", "hindi")
         assert result is True
 
     def test_festival_with_year_suffix_normalized(self):
         """[EV09] Festival _2024 suffix normalized for matching."""
-        example = {"city": "Delhi", "festival": "Diwali_2024", "business_type": "Retail", "language": "Hindi"}
+        example = {
+            "city": "Delhi",
+            "festival": "Diwali_2024",
+            "business_type": "Retail",
+            "language": "Hindi",
+        }
         result = _matches_filters(example, "delhi", "diwali", "retail", "hindi")
         assert result is True
 
     def test_partial_match_returns_false(self):
         """[EV10] Partial match → False (all must match)."""
-        example = {"city": "Delhi", "festival": "Diwali", "business_type": "Retail", "language": "English"}
+        example = {
+            "city": "Delhi",
+            "festival": "Diwali",
+            "business_type": "Retail",
+            "language": "English",
+        }
         result = _matches_filters(example, "delhi", "diwali", "retail", "hindi")
         assert result is False
 
@@ -109,20 +134,25 @@ class TestFilterMatchingEquivalence:
 class TestSimilarityScoreProperties:
     """[EV11-EV15] SequenceMatcher similarity properties."""
 
-    @pytest.mark.parametrize("text1,text2,expected_range", [
-        ("identical text", "identical text", (0.99, 1.0)),  # Identical ≈ 1.0
-        ("", "anything", (0.0, 0.1)),                       # Empty ≈ 0.0
-        ("completely different", "xyz abc 123", (0.0, 0.3)), # Different → low
-    ])
+    @pytest.mark.parametrize(
+        "text1,text2,expected_range",
+        [
+            ("identical text", "identical text", (0.99, 1.0)),  # Identical ≈ 1.0
+            ("", "anything", (0.0, 0.1)),  # Empty ≈ 0.0
+            ("completely different", "xyz abc 123", (0.0, 0.3)),  # Different → low
+        ],
+    )
     def test_similarity_score_ranges(self, text1, text2, expected_range):
         """[EV11-EV13] Similarity scores in expected ranges."""
         from difflib import SequenceMatcher
+
         score = SequenceMatcher(None, text1.lower(), text2.lower()).ratio()
         assert expected_range[0] <= score <= expected_range[1]
 
     def test_similarity_commutative(self):
         """[EV14] Similarity is commutative."""
         from difflib import SequenceMatcher
+
         text1, text2 = "diwali campaign", "campaign for diwali"
         score1 = SequenceMatcher(None, text1, text2).ratio()
         score2 = SequenceMatcher(None, text2, text1).ratio()
@@ -131,6 +161,7 @@ class TestSimilarityScoreProperties:
     def test_similarity_case_insensitive(self):
         """[EV15] Case doesn't affect similarity significantly."""
         from difflib import SequenceMatcher
+
         score_lower = SequenceMatcher(None, "diwali", "diwali").ratio()
         score_mixed = SequenceMatcher(None, "DiWaLi".lower(), "diwali".lower()).ratio()
         assert score_lower == score_mixed  # After lower(), they're identical
@@ -151,10 +182,16 @@ class TestCompareCampaignContract:
             festival="diwali",
             business_type="retail",
             language="hindi",
-            expert_examples=[]  # Empty to avoid file dependency
+            expert_examples=[],  # Empty to avoid file dependency
         )
-        
-        required_keys = ["similarity_score", "best_match", "matched_examples", "cultural_safety", "warnings"]
+
+        required_keys = [
+            "similarity_score",
+            "best_match",
+            "matched_examples",
+            "cultural_safety",
+            "warnings",
+        ]
         for key in required_keys:
             assert key in result, f"Missing required key: {key}"
 
@@ -166,9 +203,9 @@ class TestCompareCampaignContract:
             festival="diwali",
             business_type="retail",
             language="hindi",
-            expert_examples=[]
+            expert_examples=[],
         )
-        
+
         score = result["similarity_score"]
         assert isinstance(score, float)
         assert 0.0 <= score <= 1.0
@@ -181,11 +218,19 @@ class TestCompareCampaignContract:
             festival="diwali",
             business_type="retail",
             language="hindi",
-            expert_examples=[]
+            expert_examples=[],
         )
-        
+
         best_match = result["best_match"]
-        expected_fields = ["id", "text", "city", "festival", "business_type", "language", "source"]
+        expected_fields = [
+            "id",
+            "text",
+            "city",
+            "festival",
+            "business_type",
+            "language",
+            "source",
+        ]
         for field in expected_fields:
             assert field in best_match, f"Missing field in best_match: {field}"
 
@@ -197,9 +242,9 @@ class TestCompareCampaignContract:
             festival="diwali",
             business_type="retail",
             language="hindi",
-            expert_examples=[]
+            expert_examples=[],
         )
-        
+
         assert isinstance(result["warnings"], list)
 
     def test_no_examples_returns_zero_similarity(self):
@@ -210,9 +255,9 @@ class TestCompareCampaignContract:
             festival="diwali",
             business_type="retail",
             language="hindi",
-            expert_examples=[]
+            expert_examples=[],
         )
-        
+
         assert result["similarity_score"] == 0.0
         assert len(result["warnings"]) > 0
 
@@ -227,42 +272,77 @@ class TestSimilarityThresholds:
     def test_low_similarity_triggers_warning(self):
         """[EV21] Score < 0.6 triggers low similarity warning."""
         # Create example that will give low similarity
-        examples = [{"id": "1", "text": "Completely different content", "city": "Delhi", "festival": "Holi", "business_type": "Tech", "language": "English"}]
-        
+        examples = [
+            {
+                "id": "1",
+                "text": "Completely different content",
+                "city": "Delhi",
+                "festival": "Holi",
+                "business_type": "Tech",
+                "language": "English",
+            }
+        ]
+
         result = compare_campaign_to_experts(
             text="Diwali retail campaign for Delhi",
             city="delhi",
             festival="diwali",
             business_type="retail",
             language="hindi",
-            expert_examples=examples
+            expert_examples=examples,
         )
-        
+
         if result["similarity_score"] < 0.6:
             assert any("Low similarity" in w for w in result["warnings"])
 
     def test_no_valid_expert_text_warning(self):
         """[EV22] No valid expert text → specific warning."""
-        examples = [{"id": "1", "text": "", "city": "Delhi", "festival": "Diwali", "business_type": "Retail", "language": "Hindi"}]
-        
+        examples = [
+            {
+                "id": "1",
+                "text": "",
+                "city": "Delhi",
+                "festival": "Diwali",
+                "business_type": "Retail",
+                "language": "Hindi",
+            }
+        ]
+
         result = compare_campaign_to_experts(
             text="Test",
             city="delhi",
             festival="diwali",
             business_type="retail",
             language="hindi",
-            expert_examples=examples
+            expert_examples=examples,
         )
-        
-        assert any("No valid expert text" in w or "No expert campaigns" in w for w in result["warnings"])
+
+        assert any(
+            "No valid expert text" in w or "No expert campaigns" in w
+            for w in result["warnings"]
+        )
 
     def test_exclude_id_skips_example(self):
         """[EV23] exclude_id prevents matching that example."""
         examples = [
-            {"id": "1", "text": "Perfect match", "city": "Delhi", "festival": "Diwali", "business_type": "Retail", "language": "Hindi"},
-            {"id": "2", "text": "Different text", "city": "Delhi", "festival": "Diwali", "business_type": "Retail", "language": "Hindi"}
+            {
+                "id": "1",
+                "text": "Perfect match",
+                "city": "Delhi",
+                "festival": "Diwali",
+                "business_type": "Retail",
+                "language": "Hindi",
+            },
+            {
+                "id": "2",
+                "text": "Different text",
+                "city": "Delhi",
+                "festival": "Diwali",
+                "business_type": "Retail",
+                "language": "Hindi",
+            },
         ]
-        
+
         result = compare_campaign_to_experts(
             text="Perfect match",
             city="delhi",
@@ -270,9 +350,9 @@ class TestSimilarityThresholds:
             business_type="retail",
             language="hindi",
             expert_examples=examples,
-            exclude_id="1"  # Exclude the perfect match
+            exclude_id="1",  # Exclude the perfect match
         )
-        
+
         # Best match should be id "2", not "1"
         assert result["best_match"].get("id") == "2"
 
@@ -287,18 +367,26 @@ class TestCulturalContextIntegration:
     def test_cultural_context_has_required_keys(self):
         """[EV26] Cultural context contains required keys."""
         context = _build_cultural_context("delhi")
-        
-        required_keys = ["tone", "formality", "key_phrases", "avoid", 
-                        "pricing_preferred_endings", "pricing_avoid", 
-                        "color_auspicious", "color_avoid", "timing_preferences"]
-        
+
+        required_keys = [
+            "tone",
+            "formality",
+            "key_phrases",
+            "avoid",
+            "pricing_preferred_endings",
+            "pricing_avoid",
+            "color_auspicious",
+            "color_avoid",
+            "timing_preferences",
+        ]
+
         for key in required_keys:
             assert key in context, f"Missing cultural context key: {key}"
 
     def test_invalid_city_returns_empty_context(self):
         """[EV27] Invalid city → empty context (graceful)."""
         context = _build_cultural_context("nonexistent_city_12345")
-        
+
         # Should not crash, returns context with empty values
         assert isinstance(context, dict)
         assert "tone" in context
@@ -306,12 +394,9 @@ class TestCulturalContextIntegration:
     def test_cultural_safety_score_returns_dict(self):
         """[EV28] cultural_safety_score returns structured dict."""
         result = cultural_safety_score(
-            text="Test campaign text",
-            city="delhi",
-            cta="Buy now",
-            offer="50% off"
+            text="Test campaign text", city="delhi", cta="Buy now", offer="50% off"
         )
-        
+
         assert isinstance(result, dict)
 
 

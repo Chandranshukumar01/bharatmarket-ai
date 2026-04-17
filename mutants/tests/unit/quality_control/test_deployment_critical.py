@@ -6,8 +6,6 @@ Failure modes:
 - Metrics not checked → promotion on bad data
 """
 
-import pytest
-
 
 class TestDeploymentCriticalPaths:
     """Test deployment phase management."""
@@ -16,8 +14,8 @@ class TestDeploymentCriticalPaths:
         from backend.quality_control.deployment import (
             QualitySystemDeployer,
             DeploymentPhase,
-            DeploymentConfig
         )
+
         """P0: Shadow phase should observe but not block."""
         deployer = QualitySystemDeployer()
 
@@ -31,7 +29,11 @@ class TestDeploymentCriticalPaths:
 
     def test_deploy_canary_phase(self):
         """P0: Canary phase should block critical on 10% traffic."""
-        from backend.quality_control.deployment import QualitySystemDeployer, DeploymentPhase
+        from backend.quality_control.deployment import (
+            QualitySystemDeployer,
+            DeploymentPhase,
+        )
+
         deployer = QualitySystemDeployer()
 
         deployer.deploy_phase(DeploymentPhase.CANARY)
@@ -43,7 +45,11 @@ class TestDeploymentCriticalPaths:
 
     def test_deploy_full_phase(self):
         """P0: Full phase should block everything."""
-        from backend.quality_control.deployment import QualitySystemDeployer, DeploymentPhase
+        from backend.quality_control.deployment import (
+            QualitySystemDeployer,
+            DeploymentPhase,
+        )
+
         deployer = QualitySystemDeployer()
 
         deployer.deploy_phase(DeploymentPhase.FULL)
@@ -59,7 +65,11 @@ class TestDeploymentCriticalPaths:
 
         Tests line 113 - prevents bad model from going live.
         """
-        from backend.quality_control.deployment import QualitySystemDeployer, DeploymentPhase
+        from backend.quality_control.deployment import (
+            QualitySystemDeployer,
+            DeploymentPhase,
+        )
+
         deployer = QualitySystemDeployer()
         deployer.deploy_phase(DeploymentPhase.CANARY)
 
@@ -76,7 +86,11 @@ class TestDeploymentCriticalPaths:
 
         Tests line 114 - prevents human bottleneck.
         """
-        from backend.quality_control.deployment import QualitySystemDeployer, DeploymentPhase
+        from backend.quality_control.deployment import (
+            QualitySystemDeployer,
+            DeploymentPhase,
+        )
+
         deployer = QualitySystemDeployer()
         deployer.deploy_phase(DeploymentPhase.CANARY)
 
@@ -92,7 +106,11 @@ class TestDeploymentCriticalPaths:
 
         Tests line 115 - stability check.
         """
-        from backend.quality_control.deployment import QualitySystemDeployer, DeploymentPhase
+        from backend.quality_control.deployment import (
+            QualitySystemDeployer,
+            DeploymentPhase,
+        )
+
         deployer = QualitySystemDeployer()
         deployer.deploy_phase(DeploymentPhase.CANARY)
 
@@ -105,7 +123,11 @@ class TestDeploymentCriticalPaths:
 
     def test_promote_shadow_to_canary_when_ready(self):
         """P0: Should promote when all readiness checks pass."""
-        from backend.quality_control.deployment import QualitySystemDeployer, DeploymentPhase
+        from backend.quality_control.deployment import (
+            QualitySystemDeployer,
+            DeploymentPhase,
+        )
+
         deployer = QualitySystemDeployer()
         deployer.deploy_phase(DeploymentPhase.SHADOW)
 
@@ -114,7 +136,7 @@ class TestDeploymentCriticalPaths:
             "false_positives": 2,
             "pending_reviews": 5,
             "system_errors": 0,
-            "alerts_sent": 1
+            "alerts_sent": 1,
         }
 
         next_phase = deployer.promote_to_next_phase()
@@ -124,7 +146,11 @@ class TestDeploymentCriticalPaths:
 
     def test_promote_blocked_when_not_ready(self):
         """P0: Should block promotion when metrics bad."""
-        from backend.quality_control.deployment import QualitySystemDeployer, DeploymentPhase
+        from backend.quality_control.deployment import (
+            QualitySystemDeployer,
+            DeploymentPhase,
+        )
+
         deployer = QualitySystemDeployer()
         deployer.deploy_phase(DeploymentPhase.SHADOW)
 
@@ -132,7 +158,7 @@ class TestDeploymentCriticalPaths:
         deployer.metrics = {
             "false_positives": 0,
             "pending_reviews": 0,
-            "system_errors": 0
+            "system_errors": 0,
             # Missing "alerts_sent" - means no alerts sent yet
         }
 
@@ -143,7 +169,11 @@ class TestDeploymentCriticalPaths:
 
     def test_promote_full_is_terminal(self):
         """P1: Cannot promote past FULL."""
-        from backend.quality_control.deployment import QualitySystemDeployer, DeploymentPhase
+        from backend.quality_control.deployment import (
+            QualitySystemDeployer,
+            DeploymentPhase,
+        )
+
         deployer = QualitySystemDeployer()
         deployer.deploy_phase(DeploymentPhase.FULL)
 
@@ -153,7 +183,11 @@ class TestDeploymentCriticalPaths:
 
     def test_get_deployment_status_structure(self):
         """P1: Status should include all required fields for monitoring."""
-        from backend.quality_control.deployment import QualitySystemDeployer, DeploymentPhase
+        from backend.quality_control.deployment import (
+            QualitySystemDeployer,
+            DeploymentPhase,
+        )
+
         deployer = QualitySystemDeployer()
         deployer.deploy_phase(DeploymentPhase.CANARY)
         deployer.metrics["violations_detected"] = 42
@@ -172,7 +206,8 @@ class TestDeploymentSafety:
 
     def test_no_phase_deployed_readiness_fails(self):
         """P0: Should fail readiness check if no phase deployed."""
-        from backend.quality_control.deployment import QualitySystemDeployer, DeploymentPhase
+        from backend.quality_control.deployment import QualitySystemDeployer
+
         deployer = QualitySystemDeployer()
 
         readiness = deployer.check_readiness()

@@ -11,8 +11,7 @@ causing users to be randomly logged out.
 """
 
 import pytest
-import asyncio
-from unittest.mock import Mock, patch, AsyncMock
+from unittest.mock import Mock, AsyncMock
 from datetime import datetime, timedelta
 import os
 
@@ -24,14 +23,14 @@ os.environ["TEST_MODE"] = "true"
 class TestSessionPersistence:
     """
     Tests session persistence and recovery.
-    
+
     Failure Scenario:
     - User logs in, session created
     - Session not persisted to store (Redis/DB)
     - User makes next request - session not found
     - User randomly logged out
     - Result: Poor UX, user frustration
-    
+
     Success Criteria:
     1. Sessions persisted immediately after creation
     2. Session recovery on store failure
@@ -48,18 +47,18 @@ class TestSessionPersistence:
         # Arrange: Mock session store
         session_store = Mock()
         session_store.set = AsyncMock(return_value=True)
-        
+
         # Act: Simulate login
         user_id = "user_123"
         session_data = {
             "user_id": user_id,
             "created_at": datetime.utcnow().isoformat(),
-            "expires_at": (datetime.utcnow() + timedelta(hours=24)).isoformat()
+            "expires_at": (datetime.utcnow() + timedelta(hours=24)).isoformat(),
         }
-        
+
         # Session should be persisted BEFORE response sent
         await session_store.set(f"session:{user_id}", session_data)
-        
+
         # Assert: Session persisted
         assert session_store.set.called, "Session must be persisted immediately"
         call_args = session_store.set.call_args
@@ -74,14 +73,14 @@ class TestSessionPersistence:
         """
         session_store = Mock()
         session_store.set = AsyncMock(side_effect=Exception("Redis unavailable"))
-        
+
         alert_triggered = False
-        
+
         try:
             await session_store.set("session:test", {"user_id": "test"})
         except Exception:
             alert_triggered = True
-        
+
         # Assert: Failure detected
         assert alert_triggered, "Should detect session store failure"
 
@@ -93,11 +92,8 @@ class TestSessionPersistence:
         UX Impact: User stays logged in
         """
         # Simulate cookie fallback
-        cookie_session = {
-            "user_id": "user_123",
-            "signature": "valid_signature"
-        }
-        
+        cookie_session = {"user_id": "user_123", "signature": "valid_signature"}
+
         # Should validate cookie and recreate session
         assert cookie_session.get("user_id") == "user_123"
         assert cookie_session.get("signature") == "valid_signature"
@@ -110,7 +106,7 @@ class TestSessionPersistence:
         """
         ttl_hours = 24
         expires_at = datetime.utcnow() + timedelta(hours=ttl_hours)
-        
+
         # Assert: TTL is reasonable
         time_until_expiry = (expires_at - datetime.utcnow()).total_seconds() / 3600
         assert 23 <= time_until_expiry <= 24, "TTL should be ~24 hours"
@@ -131,14 +127,14 @@ class TestSessionRecovery:
         UX Impact: Seamless re-authentication
         """
         refresh_token = "valid_refresh_token_xyz"
-        
+
         # Simulate refresh
         new_session = {
             "user_id": "user_123",
             "access_token": "new_access_token",
-            "refresh_token": refresh_token
+            "refresh_token": refresh_token,
         }
-        
+
         # Assert: Session recovered
         assert new_session.get("user_id") == "user_123"
         assert new_session.get("access_token") is not None

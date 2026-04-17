@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 router = APIRouter(tags=["developer-status"])
 
+
 @router.get("/status")
 async def developer_status():
     """

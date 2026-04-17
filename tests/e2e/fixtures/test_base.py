@@ -33,7 +33,7 @@ async def dashboard_page(page: Page):
 @pytest.fixture
 async def state_factory():
     """State factory for API-based test data setup.
-    
+
     CRITICAL: This eliminates ALL UI-based setup duplication.
     """
     factory = StateFactory()

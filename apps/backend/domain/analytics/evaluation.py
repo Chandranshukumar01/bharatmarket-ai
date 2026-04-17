@@ -6,7 +6,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from backend.core.config.loader import load_cities, load_festivals
+from backend.core.config.loader import load_cities
 from backend.core.security.validation import evaluate_cultural_safety
 
 logger = logging.getLogger(__name__)

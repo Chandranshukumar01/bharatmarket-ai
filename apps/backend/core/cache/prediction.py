@@ -10,7 +10,7 @@ import inspect
 import logging
 import time
 from functools import wraps
-from typing import Callable, Optional, Dict, Any, Union, cast, Awaitable
+from typing import Callable, Optional, Dict, Any, cast
 from dataclasses import dataclass, field
 from datetime import datetime
 import anyio
@@ -38,13 +38,14 @@ MAX_SEMANTIC_ENTRIES = 500  # In-memory semantic cache size
 @dataclass
 class PredictionCacheEntry:
     """Cache entry with semantic similarity support."""
+
     key: str
     festival: str
     city: str
     result: Any
     timestamp: datetime = field(default_factory=datetime.utcnow)
     access_count: int = 0
-    
+
     def to_dict(self) -> dict:
         return {
             "key": self.key,
@@ -55,40 +56,42 @@ class PredictionCacheEntry:
         }
 
 
-def _calculate_festival_similarity(festival1: str, city1: str, festival2: str, city2: str) -> float:
+def _calculate_festival_similarity(
+    festival1: str, city1: str, festival2: str, city2: str
+) -> float:
     """Calculate semantic similarity between two festival+city combinations.
-    
+
     2026 Standard: Fuzzy matching for paraphrased queries like:
     - "Diwali JAIPUR" vs "Diwali in Jaipur" -> 0.95 similarity
     - "Holi Mumbai" vs "Holi celebration Mumbai" -> 0.90 similarity
-    
+
     Args:
         festival1: First festival name
         city1: First city name
         festival2: Second festival name
         city2: Second city name
-        
+
     Returns:
         Combined similarity score 0.0-1.0
     """
     # Festival similarity (exact match usually)
     festival_sim = calculate_semantic_similarity(festival1, festival2)
-    
+
     # City similarity (handles "JAIPUR" vs "Jaipur", "in Jaipur", etc.)
     city_sim = calculate_semantic_similarity(city1, city2)
-    
+
     # Weighted: 40% festival, 60% city (city has more variation)
     return (0.4 * festival_sim) + (0.6 * city_sim)
 
 
 class SemanticPredictionCache:
     """Semantic prediction cache with fuzzy matching (2026).
-    
+
     Implements dual-layer caching:
     1. Exact key match (Redis)
     2. Semantic similarity match (in-memory fuzzy search)
     """
-    
+
     def __init__(self):
         self._semantic_entries: Dict[str, PredictionCacheEntry] = {}
         self._lock = anyio.Lock()
@@ -98,28 +101,29 @@ class SemanticPredictionCache:
             "misses": 0,
             "total_lookups": 0,
         }
-    
+
     def get_stats(self) -> dict:
         """Get semantic cache statistics."""
         total = self.stats["total_lookups"]
         return {
             **self.stats,
-            "hit_rate": (self.stats["exact_hits"] + self.stats["semantic_hits"]) / total if total > 0 else 0,
-            "semantic_hit_rate": self.stats["semantic_hits"] / total if total > 0 else 0,
+            "hit_rate": (self.stats["exact_hits"] + self.stats["semantic_hits"]) / total
+            if total > 0
+            else 0,
+            "semantic_hit_rate": self.stats["semantic_hits"] / total
+            if total > 0
+            else 0,
             "cache_size": len(self._semantic_entries),
         }
-    
+
     async def find_semantic_match(
-        self,
-        festival: str,
-        city: str,
-        threshold: float = SEMANTIC_SIMILARITY_THRESHOLD
+        self, festival: str, city: str, threshold: float = SEMANTIC_SIMILARITY_THRESHOLD
     ) -> Optional[PredictionCacheEntry]:
         """Find semantically similar cached prediction (thread-safe)."""
         async with self._lock:
             best_match = None
             best_score = 0.0
-            
+
             for entry in self._semantic_entries.values():
                 score = _calculate_festival_similarity(
                     festival, city, entry.festival, entry.city
@@ -127,40 +131,39 @@ class SemanticPredictionCache:
                 if score > best_score and score >= threshold:
                     best_score = score
                     best_match = entry
-            
+
             if best_match:
                 # Use cast to help type checker
                 match = cast(PredictionCacheEntry, best_match)
                 match.access_count += 1
-                logger.debug(f"Semantic cache hit: {festival}/{city} -> {match.festival}/{match.city} ({best_score:.2f})")
-            
+                logger.debug(
+                    f"Semantic cache hit: {festival}/{city} -> {match.festival}/{match.city} ({best_score:.2f})"
+                )
+
             return best_match
-    
+
     async def store(self, key: str, festival: str, city: str, result: Any):
         """Store prediction in semantic cache (thread-safe)."""
         # Normalize for stored consistency
         f_norm = festival.strip().lower()
         c_norm = city.strip().lower()
-        
+
         entry = PredictionCacheEntry(
-            key=key,
-            festival=f_norm,
-            city=c_norm,
-            result=result
+            key=key, festival=f_norm, city=c_norm, result=result
         )
-        
+
         async with self._lock:
             # Maintain size limit
             if len(self._semantic_entries) >= MAX_SEMANTIC_ENTRIES:
                 # Remove least accessed entry
                 lru_key = min(
                     self._semantic_entries.keys(),
-                    key=lambda k: self._semantic_entries[k].access_count
+                    key=lambda k: self._semantic_entries[k].access_count,
                 )
                 self._semantic_entries.pop(lru_key, None)
-            
+
             self._semantic_entries[key] = entry
-    
+
     def clear(self):
         """Clear all semantic cache entries."""
         self._semantic_entries.clear()
@@ -171,10 +174,10 @@ semantic_prediction_cache = SemanticPredictionCache()
 
 
 def cached(
-    ttl: int = 3600 * 24, 
-    key_builder: Optional[Callable] = None, 
+    ttl: int = 3600 * 24,
+    key_builder: Optional[Callable] = None,
     prefix: str = "cache",
-    semantic_check: bool = True  # 2026: Enable semantic similarity by default
+    semantic_check: bool = True,  # 2026: Enable semantic similarity by default
 ):  # 24 hours default
     """Decorator to cache function results in Redis with semantic similarity.
 
@@ -201,7 +204,7 @@ def cached(
                 for k, v in sorted(kwargs.items()):
                     key_parts.append(f"{k}:{str(v).lower().replace(' ', '_')}")
                 cache_key = ":".join(key_parts)
-            
+
             # Try to get from cache
             if redis:
                 try:
@@ -226,8 +229,10 @@ def cached(
             if semantic_check and len(args) >= 2:
                 festival = str(args[0]).strip().lower()
                 city = str(args[1]).strip().lower()
-                
-                semantic_match = await semantic_prediction_cache.find_semantic_match(festival, city)
+
+                semantic_match = await semantic_prediction_cache.find_semantic_match(
+                    festival, city
+                )
                 if semantic_match:
                     semantic_prediction_cache.stats["semantic_hits"] += 1
                     semantic_prediction_cache.stats["total_lookups"] += 1
@@ -237,49 +242,52 @@ def cached(
                         "cache_time_ms": 0.5,
                         "match_type": "semantic",
                     }
-                
+
                 # Robust Canonicalization: Remove EVERYTHING except alphanumeric
                 def clean_text(t: str) -> str:
                     import re
+
                     t = t.lower()
                     for word in ["in", "the", "at", "for", "a", "of", "and"]:
                         t = re.sub(rf"\b{word}\b", "", t)
-                    clean = re.sub(r'[^a-z0-9]', '', t)
+                    clean = re.sub(r"[^a-z0-9]", "", t)
                     return clean[:10]
-                
+
                 f_can = clean_text(festival)
                 c_can = clean_text(city)
                 semantic_canonical_key = f"{prefix}:sf_sem:{f_can}:{c_can}"
-            
+
             semantic_prediction_cache.stats["misses"] += 1
             semantic_prediction_cache.stats["total_lookups"] += 1
 
             # 2026: Use singleflight to prevent cache stampede
             singleflight_key = semantic_canonical_key or cache_key
             singleflight = get_prediction_singleflight()
-            
+
             async def compute_and_cache():
                 """Compute result and store in cache - executed only once per key."""
                 result = await func(*args, **kwargs)
-                
+
                 # Store in Redis if available
                 if redis and result:
                     try:
                         redis.setex(cache_key, ttl, json.dumps(result, default=str))
                     except Exception as e:
                         logger.debug(f"Redis write error: {e}")
-                
+
                 # Store in semantic cache (Independent of Redis)
                 if result and semantic_check and len(args) >= 2:
                     try:
                         f_val = str(args[0]).strip().lower()
                         c_val = str(args[1]).strip().lower()
-                        await semantic_prediction_cache.store(cache_key, f_val, c_val, result)
+                        await semantic_prediction_cache.store(
+                            cache_key, f_val, c_val, result
+                        )
                     except Exception as e:
                         logger.debug(f"Semantic cache store error: {e}")
-                
+
                 return result
-            
+
             # Execute with singleflight coalescing
             result = await singleflight.do(singleflight_key, compute_and_cache)
 

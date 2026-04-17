@@ -1,8 +1,8 @@
 # 04 — ACTIVE PHASE: Phase 2 — Backend Completion
 
-> **Phase**: 2 of 6  
+> **Phase**: 2 of 6
 > **Status**: ✅ STABILIZED (Clarity Drive Complete)
-> **Goal**: Complete all API endpoints, finish services migration, full test coverage  
+> **Goal**: Complete all API endpoints, finish services migration, full test coverage
 > **Last Updated**: 2026-04-17 (Signal Verified)
 
 ---
@@ -31,8 +31,8 @@ npm run dev
 
 ## Task 1.1: Backend Boot Verification
 
-**Priority**: 🔴 P0 — Nothing else matters until the server starts  
-**Estimated Time**: 30-60 minutes  
+**Priority**: 🔴 P0 — Nothing else matters until the server starts
+**Estimated Time**: 30-60 minutes
 
 - `[x]` **1.1.1** Run `py -3.12 -m uvicorn backend.api.main:app --reload --port 8000`
   - Expected: Server starts on port 8000
@@ -64,8 +64,8 @@ py -3.12 -m uvicorn backend.api.main:app --port 8000
 
 ## Task 1.2: Test Suite Stabilization
 
-**Priority**: 🟠 P1 — After backend boots  
-**Estimated Time**: 1-2 hours  
+**Priority**: 🟠 P1 — After backend boots
+**Estimated Time**: 1-2 hours
 
 ### Step A: Collection Test
 - `[x]` **1.2.1** Run `py -3.12 -m pytest tests/ --collect-only -q 2>&1 | tail -20`
@@ -126,8 +126,8 @@ Critical Path Coverage: [TO BE FILLED]%
 
 ## Task 1.3: Root Directory Cleanup
 
-**Priority**: 🟡 P2 — After tests are green  
-**Estimated Time**: 30-60 minutes  
+**Priority**: 🟡 P2 — After tests are green
+**Estimated Time**: 30-60 minutes
 
 ### Files to DELETE (verified non-essential debris):
 
@@ -277,8 +277,8 @@ Critical Path Coverage: [TO BE FILLED]%
 
 ## Task 1.4: Configuration Verification
 
-**Priority**: 🟡 P2  
-**Estimated Time**: 20 minutes  
+**Priority**: 🟡 P2
+**Estimated Time**: 20 minutes
 
 - `[x]` **1.4.1** Verify `.env.example` contains ALL env vars referenced in `settings.py`
 - `[x]` **1.4.2** Verify `.env` exists and has working development values
@@ -290,8 +290,8 @@ Critical Path Coverage: [TO BE FILLED]%
 
 ## Task 1.5: Frontend Boot Verification
 
-**Priority**: 🟡 P2  
-**Estimated Time**: 20-30 minutes  
+**Priority**: 🟡 P2
+**Estimated Time**: 20-30 minutes
 
 - `[x]` **1.5.1** Run `cd frontend/next-app && npm install`
 - `[x]` **1.5.2** Run `npm run dev` — verify it starts on port 3000
@@ -359,7 +359,7 @@ AI Agent Notes: Boot stabilized via middleware fixes. Tests perfectly determinis
 
 ### 2.1 Services Layer Refactoring
 
-**Priority**: 🔴 P0 — Core architecture cleanup  
+**Priority**: 🔴 P0 — Core architecture cleanup
 **Status**: 🔄 IN PROGRESS
 
 **Current State**: 76 files in `apps/backend/services/` with mixed concerns
@@ -389,7 +389,7 @@ AI Agent Notes: Boot stabilized via middleware fixes. Tests perfectly determinis
 
 ### 2.2 API Endpoint Completion
 
-**Priority**: 🟠 P1 — Required for frontend integration  
+**Priority**: 🟠 P1 — Required for frontend integration
 **Status**: 🔄 IN PROGRESS
 
 **Verification Results**:
@@ -419,7 +419,7 @@ AI Agent Notes: Boot stabilized via middleware fixes. Tests perfectly determinis
 
 ### 2.3 Database Layer
 
-**Priority**: 🟠 P1  
+**Priority**: 🟠 P1
 **Status**: ⏳ PENDING
 
 **Tasks**:
@@ -431,7 +431,7 @@ AI Agent Notes: Boot stabilized via middleware fixes. Tests perfectly determinis
 
 ### 2.4 LangGraph Workflow
 
-**Priority**: 🟡 P2  
+**Priority**: 🟡 P2
 **Status**: ⏳ PENDING
 
 **Tasks**:
@@ -442,7 +442,7 @@ AI Agent Notes: Boot stabilized via middleware fixes. Tests perfectly determinis
 
 ### 2.5 Test Coverage Push
 
-**Priority**: 🟡 P2  
+**Priority**: 🟡 P2
 **Status**: 🔄 IN PROGRESS
 
 **Test Suite Status**:
