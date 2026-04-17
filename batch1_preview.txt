@@ -1,0 +1,119 @@
+
+============================================================
+FILE: tests\unit\domain\test_chroma_store_async.py 
+GROUP: test_delete (3 tests)
+============================================================
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_delete_empty():
+    """Test delete with empty list."""
+    with patch('backend.domain.ai.vector_store.chroma_store_async.ChromaVectorStore'):
+        store = AsyncChromaVectorStore()
+        result = await store.delete([])
+        assert result is True
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_delete_success():
+    """Test successful delete."""
+    mock_collection = MagicMock()
+    mock_sync_store = MagicMock()
+    mock_sync_store.collection = mock_collection
+    with patch('backend.domain.ai.vector_store.chroma_store_async.ChromaVectorStore', return_value=mock_sync_store):
+        store = AsyncChromaVectorStore()
+        result = await store.delete(['1', '2'])
+        assert result is True
+        mock_collection.delete.assert_called_once_with(ids=['1', '2'])
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_delete_failure():
+    """Test delete with exception."""
+    mock_collection = MagicMock()
+    mock_collection.delete.side_effect = Exception('Delete failed')
+    mock_sync_store = MagicMock()
+    mock_sync_store.collection = mock_collection
+    with patch('backend.domain.ai.vector_store.chroma_store_async.ChromaVectorStore', return_value=mock_sync_store):
+        store = AsyncChromaVectorStore()
+        result = await store.delete(['1'])
+        assert result is False
+
+
+============================================================
+FILE: tests\unit\campaign\test_optimizer.py 
+GROUP: test_confidence (3 tests)
+============================================================
+
+============================================================
+FILE: tests\unit\domain\test_domain_sqlite_pool.py 
+GROUP: test_close_pool (3 tests)
+============================================================
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_close_pool():
+    """Test closing the pool."""
+    mock_pool = AsyncMock()
+    with patch('backend.domain.common.sqlite_pool._sqlite_pool', mock_pool):
+        await close_pool()
+        mock_pool.close.assert_called_once()
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_close_pool_error():
+    """Test close pool with error."""
+    mock_pool = AsyncMock()
+    mock_pool.close.side_effect = Exception('Close error')
+    with patch('backend.domain.common.sqlite_pool._sqlite_pool', mock_pool):
+        await close_pool()
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_close_pool_none():
+    """Test close pool when not initialized."""
+    with patch('backend.domain.common.sqlite_pool._sqlite_pool', None):
+        await close_pool()
+
+
+============================================================
+FILE: tests\unit\utils\test_task_manager.py 
+GROUP: test_is_task_running (3 tests)
+============================================================
+@pytest.mark.asyncio
+@pytest.mark.unit
+async def test_is_task_running_true():
+    """Test is_task_running returns True for running task."""
+    from backend.utils.task_manager import TaskManager
+    manager = TaskManager()
+
+    async def long_coro():
+        await asyncio.sleep(10)
+    manager.create_task(long_coro(), name='my_running_task')
+    assert manager.is_task_running('my_running_task') is True
+
+@pytest.mark.asyncio
+@pytest.mark.unit
+async def test_is_task_running_false():
+    """Test is_task_running returns False for non-existent task."""
+    from backend.utils.task_manager import TaskManager
+    manager = TaskManager()
+    assert manager.is_task_running('non_existent_task') is False
+
+@pytest.mark.asyncio
+@pytest.mark.unit
+async def test_is_task_running_completed():
+    """Test is_task_running returns False for completed task."""
+    from backend.utils.task_manager import TaskManager
+    manager = TaskManager()
+
+    async def quick_coro():
+        return 'done'
+    task = manager.create_task(quick_coro(), name='completed_task')
+    await task
+    await asyncio.sleep(0.05)
+    assert manager.is_task_running('completed_task') is False
+
+
+============================================================
+FILE: tests\unit\domain\test_performance_monitor.py 
+GROUP: test (2 tests)
+============================================================

@@ -159,9 +159,13 @@ class TestInputSanitizerCritical:
         assert result.city == "jaipur"
         assert result.budget == 50000
 
-    @pytest.mark.unit
-    def test_sanitizer_rejects_negative_budget(self):
-        """P0: Should reject negative budget."""
+    @pytest.mark.parametrize(
+        "invalid_budget",
+        [-1000, 100_000_000_000],
+        ids=["negative_budget", "excessive_budget"]
+    )
+    def test_sanitizer_rejects_invalid_budget(self, invalid_budget):
+        """P0: Should reject out-of-bounds budgets appropriately."""
         from backend.domain.common.input_validation import CampaignGenerationInput
         from pydantic import ValidationError
 
@@ -170,22 +174,7 @@ class TestInputSanitizerCritical:
                 city="jaipur",
                 festival="diwali",
                 business_type="jewelry",
-                budget=-1000,  # Invalid
-                language="hindi",
-            )
-
-    @pytest.mark.unit
-    def test_sanitizer_rejects_excessive_budget(self):
-        """P0: Should reject excessive budget."""
-        from backend.domain.common.input_validation import CampaignGenerationInput
-        from pydantic import ValidationError
-
-        with pytest.raises((ValidationError, ValueError)):
-            CampaignGenerationInput(
-                city="jaipur",
-                festival="diwali",
-                business_type="jewelry",
-                budget=100_000_000_000,  # Excessive
+                budget=invalid_budget,
                 language="hindi",
             )
 

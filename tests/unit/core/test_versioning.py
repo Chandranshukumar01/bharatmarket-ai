@@ -15,45 +15,23 @@ from backend.api.versioning import (
 class TestAPIVersioning:
     """Test API version selection and status."""
 
-    def test_get_api_version_from_header(self):
-        """Should prioritize X-API-Version header."""
+    @pytest.mark.parametrize(
+        "path,headers,expected_version",
+        [
+            ("/api/v1/resource", {"x-api-version": "2"}, APIVersion.V2),
+            ("/api/v2/campaigns", {}, APIVersion.V2),
+            ("/api/v1/campaigns", {}, APIVersion.V1),
+            ("/health", {}, APIVersion.V1),
+        ],
+        ids=["header_override", "path_v2", "path_v1", "default_v1"]
+    )
+    def test_get_api_version(self, path, headers, expected_version):
+        """Should accurately extract the API version from Request."""
         request = Mock(spec=Request)
-        request.headers = {"x-api-version": "2"}
+        request.headers = headers
         request.url = Mock()
-        request.url.path = "/api/v1/resource"  # URL says v1, header says v2
-
-        version = get_api_version(request)
-        assert version == APIVersion.V2
-
-    def test_get_api_version_from_path_v2(self):
-        """Should detect v2 from path."""
-        request = Mock(spec=Request)
-        request.headers = {}
-        request.url = Mock()
-        request.url.path = "/api/v2/campaigns"
-
-        version = get_api_version(request)
-        assert version == APIVersion.V2
-
-    def test_get_api_version_from_path_v1(self):
-        """Should detect v1 from path."""
-        request = Mock(spec=Request)
-        request.headers = {}
-        request.url = Mock()
-        request.url.path = "/api/v1/campaigns"
-
-        version = get_api_version(request)
-        assert version == APIVersion.V1
-
-    def test_get_api_version_default_v1(self):
-        """Should default to v1."""
-        request = Mock(spec=Request)
-        request.headers = {}
-        request.url = Mock()
-        request.url.path = "/health"
-
-        version = get_api_version(request)
-        assert version == APIVersion.V1
+        request.url.path = path
+        assert get_api_version(request) == expected_version
 
     def test_get_api_version_invalid_header_raises_400(self):
         """Should raise 400 for unsupported version in header."""

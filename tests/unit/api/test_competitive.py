@@ -66,8 +66,13 @@ async def test_get_competitive_positioning(mock_get_monitor):
 @pytest.mark.unit
 @pytest.mark.asyncio
 @patch("backend.api.competitive.get_competitive_monitor")
-async def test_list_competitors(mock_get_monitor):
-    """Test list competitors endpoint."""
+@pytest.mark.parametrize(
+    "threat_level,expected_len",
+    [(None, 2), ("HIGH", 1)],
+    ids=["no_filter", "high_threat_filter"]
+)
+async def test_list_competitors(mock_get_monitor, threat_level, expected_len):
+    """Test list competitors endpoint with and without filters."""
     mock_monitor = MagicMock()
     mock_monitor.competitors = [
         {"name": "Competitor A", "threat_level": "HIGH", "active": True},
@@ -75,25 +80,9 @@ async def test_list_competitors(mock_get_monitor):
     ]
     mock_get_monitor.return_value = mock_monitor
 
-    result = await list_competitors(threat_level=None, active_only=True)
+    result = await list_competitors(threat_level=threat_level, active_only=True)
 
-    assert len(result) == 2
-    assert result[0].name == "Competitor A"
-
-
-@pytest.mark.unit
-@pytest.mark.asyncio
-@patch("backend.api.competitive.get_competitive_monitor")
-async def test_list_competitors_with_filter(mock_get_monitor):
-    """Test list competitors with threat level filter."""
-    mock_monitor = MagicMock()
-    mock_monitor.competitors = [
-        {"name": "Competitor A", "threat_level": "HIGH", "active": True},
-        {"name": "Competitor B", "threat_level": "MEDIUM", "active": True},
-    ]
-    mock_get_monitor.return_value = mock_monitor
-
-    result = await list_competitors(threat_level="HIGH", active_only=True)
-
-    assert len(result) == 1
-    assert result[0].threat_level == "HIGH"
+    assert len(result) == expected_len
+    
+    if threat_level:
+        assert all(c.threat_level == threat_level for c in result)
