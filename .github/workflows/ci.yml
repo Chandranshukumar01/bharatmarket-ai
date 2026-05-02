@@ -13,16 +13,6 @@
 name: CI
 
 on:
-  push:
-    branches: [main, develop]
-    paths:
-      - 'backend/**'
-      - 'frontend/**'
-      - 'tests/**'
-      - 'config/**'
-      - 'requirements*.txt'
-      - 'pyproject.toml'
-      - '.github/workflows/ci.yml'
   pull_request:
     branches: [main]
     paths:
@@ -31,6 +21,8 @@ on:
       - 'tests/**'
       - 'config/**'
       - 'requirements*.txt'
+      - 'pyproject.toml'
+      - '.github/workflows/ci.yml'
 
 concurrency:
   group: ci-${{ github.ref }}
