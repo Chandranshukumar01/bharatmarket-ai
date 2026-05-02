@@ -66,19 +66,19 @@ jobs:
               ref: context.sha,
               check_name: 'CI Summary'
             });
-            
+
             const ciRun = runs.check_runs.find(r => r.name === 'CI Summary');
-            
+
             if (!ciRun) {
               core.setFailed('CI Summary check not found. Ensure CI workflow ran successfully.');
               return;
             }
-            
+
             if (ciRun.conclusion !== 'success') {
               core.setFailed(`CI did not pass. Status: ${ciRun.conclusion}`);
               return;
             }
-            
+
             console.log('✅ CI passed - proceeding with deployment');
 
   # ============================================================================
@@ -107,7 +107,7 @@ jobs:
             echo "⚠️ Render credentials not configured, skipping staging deployment"
             exit 0
           fi
-          
+
           echo "🚀 Deploying to staging..."
           curl -X POST "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys" \
             -H "Authorization: Bearer $RENDER_API_KEY" \
@@ -122,16 +122,16 @@ jobs:
           for i in {1..20}; do
             sleep 30
             echo "Attempt $i/20: Checking health..."
-            
+
             RESPONSE=$(curl -sf "$STAGING_HEALTH_URL" 2>/dev/null || echo '{}')
             STATUS=$(echo "$RESPONSE" | jq -r '.status // "unknown"')
-            
+
             if [ "$STATUS" = "healthy" ] || [ "$STATUS" = "degraded" ]; then
               echo "✅ Staging is healthy!"
               exit 0
             fi
           done
-          
+
           echo "❌ Staging deployment failed"
           exit 1
 
@@ -188,16 +188,16 @@ jobs:
           for i in {1..20}; do
             sleep 30
             echo "Attempt $i/20: Checking health..."
-            
+
             HEALTH_RESPONSE=$(curl -sf "$RENDER_HEALTH_URL" 2>/dev/null || echo '{}')
             STATUS=$(echo "$HEALTH_RESPONSE" | jq -r '.status // "unknown"')
-            
+
             if [ "$STATUS" = "healthy" ] || [ "$STATUS" = "degraded" ]; then
               echo "✅ Production deployment successful! Status: $STATUS"
               exit 0
             fi
           done
-          
+
           echo "❌ Production deployment health check failed"
           exit 1
 
@@ -207,7 +207,7 @@ jobs:
         run: |
           sleep 30
           FRONTEND_STATUS=$(curl -sf -o /dev/null -w "%{http_code}" "$VERCEL_URL" 2>/dev/null || echo "000")
-          
+
           if [ "$FRONTEND_STATUS" = "200" ] || [ "$FRONTEND_STATUS" = "307" ]; then
             echo "✅ Frontend is accessible (HTTP $FRONTEND_STATUS)"
           else
@@ -237,13 +237,13 @@ jobs:
           API_URL: https://api.bharatmarket.ai
         run: |
           echo "🔍 Running post-deploy verification..."
-          
+
           # Health endpoint
           curl -sf "$API_URL/health" > /dev/null && echo "✅ /health OK" || echo "❌ /health failed"
-          
+
           # Ready endpoint
           curl -sf "$API_URL/health/ready" > /dev/null && echo "✅ /health/ready OK" || echo "⚠️ /health/ready warning"
-          
+
           echo "Post-deploy verification complete"
 
   # ============================================================================

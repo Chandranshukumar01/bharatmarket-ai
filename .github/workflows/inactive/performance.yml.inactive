@@ -146,7 +146,7 @@ jobs:
           API_KEY: ${{ secrets.STAGING_API_KEY }}
         run: |
           echo "🚀 Running K6 load test against $API_URL"
-          
+
           if [ -f tests/load/k6-script.js ]; then
             k6 run tests/load/k6-script.js \
               --out json=k6-results.json \
