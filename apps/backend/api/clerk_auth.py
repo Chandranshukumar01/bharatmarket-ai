@@ -1,0 +1,251 @@
+from __future__ import annotations
+
+import hmac
+import logging
+import os
+import time
+from typing import Any, Dict, Optional
+
+import httpx
+import jwt
+import structlog
+
+from backend.core.config.settings import get_settings
+
+logger = logging.getLogger(__name__)
+
+# 2026 FIX: O(1) public path lookup using frozenset (was O(n) linear search)
+_PUBLIC_PATHS_SET = frozenset(
+    [
+        "/",
+        "/health",
+        "/health/",
+        "/health/live",
+        "/health/ready",
+        "/api/v1/health/ready",
+        "/api/v1/health",
+        "/api/v1/health/",
+        "/docs",
+        "/openapi.json",
+        "/redoc",
+        "/api/v1/public",
+        "/ping",
+        "/ping/",
+    ]
+)
+
+
+class ClerkAuthMiddleware:
+    """Middleware to validate Clerk JWT tokens (Bearer tokens) in the Authorization header.
+
+    2026 ASGI Rewrite: Bypasses BaseHTTPMiddleware for maximum throughput.
+    """
+
+    def __init__(self, app, public_paths: Optional[list[str]] = None):
+        self.app = app
+        self.settings = get_settings()
+        if public_paths:
+            self._public_paths = _PUBLIC_PATHS_SET | frozenset(public_paths)
+        else:
+            self._public_paths = _PUBLIC_PATHS_SET
+        self.jwks: Dict[str, Any] = {}
+        self.last_jwks_fetch = 0
+        self.jwks_url = f"https://{self._get_clerk_domain()}/.well-known/jwks.json"
+
+    def _get_clerk_domain(self) -> str:
+        # Extract domain from publishable key or use env var
+        # Priority: Env var > Derived from key > Default
+        domain = self.settings.clerk_frontend_api
+
+        # SANITIZATION: Remove protocol if present to prevent "https://https://..."
+        if domain:
+            domain = (
+                domain.replace("https://", "").replace("http://", "").strip().strip("/")
+            )
+
+        if not domain and self.settings.clerk_publishable_key:
+            # Derivation: pk_test_Y2xlcmsuYXBwLmNvbSQ -> base64 decode -> clerk.app.com
+            pass
+        return (
+            domain or "sweet-aardvark-1.clerk.accounts.dev"
+        )  # Use the dev domain from your screenshot as fallback
+
+    async def _fetch_jwks(self) -> Dict[str, Any]:
+        """Fetch JWKS from Clerk with caching (24h TTL)."""
+        CACHE_TTL = 86400  # 24 hours in seconds
+        if not self.jwks or (time.time() - self.last_jwks_fetch > CACHE_TTL):
+            try:
+                # 2026 FIX: Create standalone client instead of relying on app.state
+                async with httpx.AsyncClient(
+                    timeout=httpx.Timeout(10.0, connect=5.0)
+                ) as client:
+                    response = await client.get(self.jwks_url)
+                    response.raise_for_status()
+                    self.jwks = response.json()
+                    self.last_jwks_fetch = time.time()
+                    logger.info("Successfully fetched Clerk JWKS (24h cache)")
+            except Exception as e:
+                logger.error(f"Failed to fetch Clerk JWKS: {e}")
+        return self.jwks
+
+    _get_jwks = _fetch_jwks
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        # 0. Skip OPTIONS requests (CORS Preflight)
+        if scope.get("method") == "OPTIONS":
+            return await self.app(scope, receive, send)
+
+        # 2026 Best Practice: TEST_MODE bypass for integration tests
+        if (
+            os.getenv("TEST_MODE", "").lower() == "true"
+            and os.getenv("MOCK_AUTH", "").lower() == "true"
+        ):
+            # 2026 FIX: Consistent user_id across all integration tests
+            scope.setdefault("state", {})["user_id"] = "user_123"
+            return await self.app(scope, receive, send)
+
+        # 1. Skip public paths (O(1) lookup using frozenset)
+        req_path = scope.get("path", "")
+        if req_path in self._public_paths:
+            return await self.app(scope, receive, send)
+
+        # 1.5 Test Authentication
+
+        app_env = os.getenv("APP_ENV", "development").lower()
+        test_token = None
+        auth_header = None
+        api_key = None
+
+        # Fast header extraction
+        for k, v in scope.get("headers", []):
+            if k == b"x-test-token":
+                test_token = v.decode("latin-1")
+            elif k == b"authorization":
+                auth_header = v.decode("latin-1")
+            elif k == b"x-api-key":
+                api_key = v.decode("latin-1")
+
+        # Secure test authentication: requires TEST_MODE=true + valid test token
+        if os.getenv("TEST_MODE") == "true" and app_env != "production" and test_token:
+            expected_token = os.getenv("TEST_AUTH_TOKEN", "")
+            if expected_token and len(expected_token) >= 32:
+                if hmac.compare_digest(test_token.encode(), expected_token.encode()):
+                    # Inject test user_id into state (matches test expectations)
+                    scope.setdefault("state", {})["user_id"] = "user_123"
+                    return await self.app(scope, receive, send)
+                else:
+                    structlog.get_logger(__name__).warning(
+                        "Test token mismatch",
+                        got=test_token[:5] + "...",
+                        expected=expected_token[:5] + "...",
+                    )
+            else:
+                structlog.get_logger(__name__).warning(
+                    "TEST_AUTH_TOKEN not set or too short", len=len(expected_token)
+                )
+        elif test_token:
+            structlog.get_logger(__name__).warning(
+                "Test token provided but conditions not met",
+                test_mode=os.getenv("TEST_MODE"),
+                app_env=app_env,
+            )
+
+        # 2. Extract Token
+        if not auth_header or not auth_header.startswith("Bearer "):
+            # Fallback to API Key for CLI/Testing
+            if (
+                self.settings.api_key
+                and len(self.settings.api_key) > 8
+                and api_key == self.settings.api_key
+            ):
+                return await self.app(scope, receive, send)
+
+            body = b'{"error": "Missing or invalid Authorization header"}'
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 401,
+                    "headers": [
+                        (b"content-type", b"application/json"),
+                        (b"content-length", str(len(body)).encode("utf-8")),
+                    ],
+                }
+            )
+            await send({"type": "http.response.body", "body": body})
+            return
+
+        token = auth_header[7:]
+
+        # 3. Validate Token
+        try:
+            jwks = await self._get_jwks()
+            unverified_header = jwt.get_unverified_header(token)
+            kid = unverified_header.get("kid")
+
+            key_data = next((k for k in jwks.get("keys", []) if k["kid"] == kid), None)
+            if not key_data:
+                raise Exception("JWK not found")
+
+            public_key = jwt.algorithms.RSAAlgorithm.from_jwk(key_data)
+
+            payload = jwt.decode(
+                token,
+                public_key,
+                algorithms=["RS256"],
+            )
+
+            # 3.5 Verify explicit expiration time
+            exp = payload.get("exp")
+            if exp and exp < time.time():
+                body = b'{"error": "Token expired"}'
+                await send(
+                    {
+                        "type": "http.response.start",
+                        "status": 401,
+                        "headers": [
+                            (b"content-type", b"application/json"),
+                            (b"content-length", str(len(body)).encode("utf-8")),
+                        ],
+                    }
+                )
+                await send({"type": "http.response.body", "body": body})
+                return
+
+            # 4. Inject sub (user_id) into state
+            # Pure ASGI state mutation - surfaces to FastAPI via Request.state
+            scope.setdefault("state", {})["user_id"] = payload.get("sub")
+
+            return await self.app(scope, receive, send)
+
+        except jwt.ExpiredSignatureError:
+            body = b'{"error": "Token expired"}'
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 401,
+                    "headers": [
+                        (b"content-type", b"application/json"),
+                        (b"content-length", str(len(body)).encode("utf-8")),
+                    ],
+                }
+            )
+            await send({"type": "http.response.body", "body": body})
+            return
+        except Exception as e:
+            logger.error(f"Clerk Auth Error: {e}")
+            body = b'{"error": "Invalid token"}'
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 401,
+                    "headers": [
+                        (b"content-type", b"application/json"),
+                        (b"content-length", str(len(body)).encode("utf-8")),
+                    ],
+                }
+            )
+            await send({"type": "http.response.body", "body": body})
+            return

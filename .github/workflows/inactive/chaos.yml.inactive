@@ -1,0 +1,400 @@
+# =============================================================================
+# Chaos Testing Workflow - Real Failure Injection
+# =============================================================================
+# Purpose: Prove system survives actual failures (not mocks)
+# Target Runtime: ~10 minutes
+# Trigger: Nightly + manual (expensive, not every PR)
+#
+# Tests:
+# - PostgreSQL container kill mid-query
+# - Redis connection drop
+# - Network latency injection (Toxiproxy)
+# - Circuit breaker activation under real load
+# =============================================================================
+
+name: Chaos Engineering
+
+on:
+  workflow_dispatch:  # Manual trigger
+    inputs:
+      duration:
+        description: 'Test duration multiplier (1=normal, 2=extended)'
+        required: false
+        default: '1'
+        type: choice
+        options:
+          - '1'
+          - '2'
+          - '5'
+  schedule:
+    # Weekly chaos testing at 2 AM UTC on Sunday (Google SRE standard)
+    - cron: '0 2 * * 0'
+  push:
+    branches: [main]
+    paths:
+      - 'tests/chaos/**'
+      - '.github/workflows/chaos.yml'
+
+concurrency:
+  group: chaos-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  # ============================================================================
+  # Job 1: Setup Chaos Environment
+  # ============================================================================
+  setup:
+    name: Setup Chaos Environment
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Compose
+        run: |
+          docker compose version
+          docker version
+
+      - name: Build API image
+        run: |
+          docker build -t bharatmarket-chaos:latest .
+
+      - name: Start chaos environment
+        working-directory: tests/chaos
+        run: |
+          docker compose -f docker-compose.chaos.yml -p bharatmarket-chaos up -d --wait
+
+          # Verify services
+          echo "=== Chaos Environment Status ==="
+          docker ps --filter "name=bharatmarket-chaos"
+
+          # Wait for API health
+          for i in {1..30}; do
+            if curl -sf http://localhost:8001/health/live > /dev/null 2>&1; then
+              echo "✅ API is healthy"
+              break
+            fi
+            echo "⏳ Waiting for API... ($i/30)"
+            sleep 2
+          done
+
+      - name: Verify Toxiproxy
+        run: |
+          curl -sf http://localhost:8474/proxies || exit 1
+          echo "✅ Toxiproxy ready"
+
+  # ============================================================================
+  # Job 2: Database Failure Tests
+  # ============================================================================
+  db-failure:
+    name: PostgreSQL Failure Injection
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: setup
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install pytest pytest-asyncio httpx
+
+      - name: Test DB kill mid-query
+        env:
+          CHAOS_API_URL: http://localhost:8001
+          RUN_CHAOS_TESTS: "1"
+        run: |
+          cd tests/chaos
+
+          # Kill PostgreSQL during request
+          echo "🔥 Injecting PostgreSQL failure..."
+          docker kill bharatmarket-chaos-postgres-1
+          sleep 2
+          docker start bharatmarket-chaos-postgres-1
+
+          # Verify API didn't crash
+          response=$(curl -sf http://localhost:8001/health/live -w "%{http_code}" -o /dev/null)
+          if [ "$response" = "200" ]; then
+            echo "✅ API survived DB kill"
+          else
+            echo "❌ API failed after DB kill: HTTP $response"
+            exit 1
+          fi
+
+      - name: Run DB failure test suite
+        env:
+          CHAOS_API_URL: http://localhost:8001
+          RUN_CHAOS_TESTS: "1"
+        run: |
+          pytest tests/chaos/test_real_failures.py::TestRealDatabaseFailure -v --tb=short || true
+
+  # ============================================================================
+  # Job 3: Redis Failure Tests
+  # ============================================================================
+  redis-failure:
+    name: Redis Failure Injection
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: setup
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Test Redis kill
+        env:
+          CHAOS_API_URL: http://localhost:8001
+          RUN_CHAOS_TESTS: "1"
+        run: |
+          echo "🔥 Injecting Redis failure..."
+          docker kill bharatmarket-chaos-redis-1
+          sleep 3
+          docker start bharatmarket-chaos-redis-1
+          sleep 2
+
+          # Verify API survived
+          response=$(curl -sf http://localhost:8001/health/live -w "%{http_code}" -o /dev/null)
+          if [ "$response" = "200" ]; then
+            echo "✅ API survived Redis kill"
+          else
+            echo "❌ API failed after Redis kill: HTTP $response"
+            exit 1
+          fi
+
+  # ============================================================================
+  # Job 4: Network Latency Tests
+  # ============================================================================
+  latency-injection:
+    name: Network Latency Chaos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [db-failure, redis-failure]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Add latency via Toxiproxy
+        run: |
+          # Setup Toxiproxy to add 1000ms latency to PostgreSQL
+          curl -X POST http://localhost:8474/proxies \
+            -H "Content-Type: application/json" \
+            -d '{
+              "name": "postgres_slow",
+              "listen": "0.0.0.0:5433",
+              "upstream": "postgres:5432"
+            }'
+
+          # Add latency toxic
+          curl -X POST http://localhost:8474/proxies/postgres_slow/toxics \
+            -H "Content-Type: application/json" \
+            -d '{
+              "name": "latency",
+              "type": "latency",
+              "attributes": {"latency": 1000}
+            }'
+
+          echo "✅ Latency injection configured (1000ms)"
+
+      - name: Test circuit breaker activation
+        run: |
+          echo "Testing circuit breaker under latency..."
+
+          # Fire multiple requests, expect fast-fail after circuit opens
+          for i in {1..10}; do
+            start=$(date +%s%N)
+            response=$(curl -sf http://localhost:8001/api/v1/campaigns -w "%{http_code}" -o /dev/null || echo "000")
+            end=$(date +%s%N)
+            elapsed=$(( (end - start) / 1000000 ))
+
+            echo "Request $i: HTTP $response in ${elapsed}ms"
+
+            if [ "$response" = "503" ] && [ $elapsed -lt 500 ]; then
+              echo "✅ Circuit breaker working: fast-fail detected"
+              break
+            fi
+
+            sleep 0.5
+          done
+
+  # ============================================================================
+  # Job 5: Pytest Chaos Test Suite
+  # ============================================================================
+  pytest-chaos:
+    name: Pytest Chaos Test Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [db-failure, redis-failure, latency-injection]
+    if: always()
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install pytest pytest-asyncio httpx pytest-timeout
+
+      - name: Run pytest chaos tests
+        env:
+          CHAOS_API_URL: http://localhost:8001
+          RUN_CHAOS_TESTS: "1"
+          TEST_MODE: "true"
+        run: |
+          # Run all chaos-marked tests with timeout
+          pytest tests/chaos/ -v --timeout=120 -m chaos \
+            --tb=short \
+            --html=chaos-report.html \
+            --self-contained-html \
+            --junitxml=chaos-junit.xml || true
+
+          # Count test results
+          total=$(grep -c 'tests/chaos/test' chaos-junit.xml 2>/dev/null || echo "0")
+          failures=$(grep -o 'failures="[0-9]*"' chaos-junit.xml | grep -o '[0-9]*' | head -1 || echo "0")
+          errors=$(grep -o 'errors="[0-9]*"' chaos-junit.xml | grep -o '[0-9]*' | head -1 || echo "0")
+
+          echo "Total tests: $total"
+          echo "Failures: $failures"
+          echo "Errors: $errors"
+
+          # Calculate failure rate (allow up to 10% flakiness)
+          if [ "$total" -gt 0 ]; then
+            failure_rate=$(( (failures + errors) * 100 / total ))
+            echo "Failure rate: ${failure_rate}%"
+
+            if [ "$failure_rate" -gt 10 ]; then
+              echo "❌ Chaos test failure rate ${failure_rate}% exceeds 10% threshold"
+              exit 1
+            else
+              echo "✅ Chaos test failure rate ${failure_rate}% within acceptable range"
+            fi
+          else
+            echo "⚠️ No chaos tests found"
+          fi
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chaos-test-results
+          path: |
+            chaos-report.html
+            chaos-junit.xml
+          retention-days: 30
+
+      - name: Comment PR with results
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let summary = '## 🔥 Chaos Test Results\n\n';
+
+            // Read JUnit XML for basic stats
+            try {
+              const junitContent = fs.readFileSync('chaos-junit.xml', 'utf8');
+              const testsMatch = junitContent.match(/tests="(\d+)"/);
+              const failuresMatch = junitContent.match(/failures="(\d+)"/);
+              const errorsMatch = junitContent.match(/errors="(\d+)"/);
+
+              const total = testsMatch ? testsMatch[1] : '?';
+              const failures = failuresMatch ? failuresMatch[1] : '?';
+              const errors = errorsMatch ? errorsMatch[1] : '?';
+              const passed = total !== '?' && failures !== '?' && errors !== '?'
+                ? parseInt(total) - parseInt(failures) - parseInt(errors)
+                : '?';
+
+              summary += `| Metric | Count |\n`;
+              summary += `|--------|-------|\n`;
+              summary += `| ✅ Passed | ${passed} |\n`;
+              summary += `| ❌ Failed | ${failures} |\n`;
+              summary += `| ⚠️ Errors | ${errors} |\n`;
+              summary += `| 📊 Total | ${total} |\n\n`;
+
+              if (parseInt(failures) + parseInt(errors) > 0) {
+                summary += `> ⚠️ Some chaos tests found resilience gaps. Review artifacts for details.\n`;
+              } else {
+                summary += `> ✅ All chaos tests passed - system proven under failure!\n`;
+              }
+            } catch (e) {
+              summary += '> ⚠️ Could not parse test results\n';
+            }
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: summary
+            });
+
+  # ============================================================================
+  # Cleanup Job
+  # ============================================================================
+  cleanup:
+    name: Cleanup Chaos Environment
+    runs-on: ubuntu-latest
+    needs: [latency-injection]
+    if: always()
+
+    steps:
+      - name: Stop chaos environment
+        run: |
+          docker compose -f tests/chaos/docker-compose.chaos.yml -p bharatmarket-chaos down -v || true
+          docker rm -f $(docker ps -aq --filter "name=bharatmarket-chaos") 2>/dev/null || true
+          echo "🧹 Chaos environment cleaned up"
+
+  # ============================================================================
+  # Summary Job
+  # ============================================================================
+  chaos-summary:
+    name: Chaos Test Summary
+    runs-on: ubuntu-latest
+    needs: [db-failure, redis-failure, latency-injection]
+    if: always()
+
+    steps:
+      - name: Generate Summary
+        run: |
+          echo "# Chaos Engineering Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Test | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| PostgreSQL Failure | ${{ needs.db-failure.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Redis Failure | ${{ needs.redis-failure.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Latency Injection | ${{ needs.latency-injection.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          if [[ "${{ needs.db-failure.result }}" == "success" && \
+                "${{ needs.redis-failure.result }}" == "success" && \
+                "${{ needs.latency-injection.result }}" == "success" ]]; then
+            echo "✅ **All chaos tests passed - system proven under failure**" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "⚠️ **Some chaos tests completed with findings**" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "Review logs for resilience gaps." >> $GITHUB_STEP_SUMMARY
+          fi

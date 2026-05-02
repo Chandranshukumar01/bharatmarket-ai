@@ -1,0 +1,290 @@
+cities:
+  jaipur:
+    display_name: "Jaipur"
+    display_name_hi: "जयपुर"
+    state: "Rajasthan"
+    region: "North"
+    tier: 2
+    population: 3100000
+    primary_language: "hindi"
+    secondary_languages: ["english", "rajasthani"]
+    gdp_per_capita_inr: 180000
+    primary_industries: ["jewelry", "textiles", "tourism", "handicrafts"]
+    sme_density: "high"
+    key_festivals:
+      - name: "Diwali"
+        month: "October-November"
+      - name: "Teej"
+        month: "July-August"
+      - name: "Gangaur"
+        month: "March-April"
+    cultural_context:
+      color_preferences:
+        auspicious: ["red", "orange", "pink"]
+        premium: ["gold", "maroon"]
+      pricing_psychology:
+        common: ["99", "round_numbers"]
+        luxury: ["whole_numbers", "prestige_pricing"]
+      key_phrases: ["Khamma Ghani", "Padharo Mhare Des"]
+      avoid: ["black_in_weddings", "leather_in_religious_contexts"]
+
+  lucknow:
+    display_name: "Lucknow"
+    display_name_hi: "लखनऊ"
+    state: "Uttar Pradesh"
+    region: "North"
+    tier: 2
+    population: 3500000
+    primary_language: "hindi"
+    secondary_languages: ["urdu", "english"]
+    gdp_per_capita_inr: 150000
+    primary_industries: ["textiles", "food", "handicrafts", "services"]
+    sme_density: "high"
+    key_festivals:
+      - name: "Diwali"
+        month: "October-November"
+      - name: "Eid"
+        month: "Variable"
+      - name: "Holi"
+        month: "March"
+    cultural_context:
+      color_preferences:
+        auspicious: ["green", "white", "saffron"]
+        premium: ["nawabi_blue", "gold"]
+      pricing_psychology:
+        common: ["bundled_offers", "discount_focused"]
+        luxury: ["tehzeeb_premium", "artisan_value"]
+      key_phrases: ["Aadaab", "Pehle Aap"]
+      avoid: ["hurried_messaging", "overly_direct_tone"]
+
+  surat:
+    display_name: "Surat"
+    display_name_hi: "सूरत"
+    state: "Gujarat"
+    region: "West"
+    tier: 2
+    population: 5800000
+    primary_language: "gujarati"
+    secondary_languages: ["hindi", "english"]
+    gdp_per_capita_inr: 220000
+    primary_industries: ["textiles", "diamonds", "food_processing"]
+    sme_density: "very_high"
+    key_festivals:
+      - name: "Navratri"
+        month: "September-October"
+      - name: "Diwali"
+        month: "October-November"
+      - name: "Uttarayan"
+        month: "January"
+    cultural_context:
+      color_preferences:
+        auspicious: ["red", "orange", "yellow"]
+        business: ["blue", "white"]
+      pricing_psychology:
+        common: ["volume_discounts", "wholesale_pricing"]
+        luxury: ["diamond_premium", "quality_assurance"]
+      key_phrases: ["Kem Cho", "Jai Shri Krishna"]
+      avoid: ["non_veg_references", "overly_flashy_for_traditional"]
+
+  mumbai:
+    display_name: "Mumbai"
+    display_name_hi: "मुंबई"
+    state: "Maharashtra"
+    region: "West"
+    tier: 1
+    population: 20000000
+    primary_language: "marathi"
+    secondary_languages: ["hindi", "english", "gujarati"]
+    gdp_per_capita_inr: 350000
+    primary_industries: ["finance", "media", "technology", "textiles", "trade"]
+    sme_density: "very_high"
+    key_festivals:
+      - name: "Ganesh Chaturthi"
+        month: "August-September"
+      - name: "Diwali"
+        month: "October-November"
+      - name: "Navratri"
+        month: "September-October"
+    cultural_context:
+      color_preferences:
+        auspicious: ["red", "orange", "yellow"]
+        cosmopolitan: ["modern_pastels", "metallic"]
+      pricing_psychology:
+        common: ["discounts", "emi_options"]
+        premium: ["exclusivity", "brand_value"]
+      key_phrases: ["Jai Maharashtra", "Dhanyawad"]
+      avoid: ["regional_stereotypes", "overly_traditional_for_modern_audience"]
+
+  chennai:
+    display_name: "Chennai"
+    display_name_hi: "चेन्नई"
+    state: "Tamil Nadu"
+    region: "South"
+    tier: 1
+    population: 10000000
+    primary_language: "tamil"
+    secondary_languages: ["english", "hindi"]
+    gdp_per_capita_inr: 280000
+    primary_industries: ["automobile", "technology", "manufacturing", "textiles"]
+    sme_density: "high"
+    key_festivals:
+      - name: "Pongal"
+        month: "January"
+      - name: "Diwali"
+        month: "October-November"
+      - name: "Tamil New Year"
+        month: "April"
+    cultural_context:
+      color_preferences:
+        auspicious: ["red", "gold", "yellow"]
+        traditional: ["kancheepuram_colors"]
+      pricing_psychology:
+        common: ["value_pricing", "durability_focus"]
+        premium: ["quality_premium", "traditional_craftsmanship"]
+      key_phrases: ["Vanakkam", "Nandri"]
+      avoid: ["hindi_imposition", "disrespect_to_tradition"]
+
+  kolkata:
+    display_name: "Kolkata"
+    display_name_hi: "कोलकाता"
+    state: "West Bengal"
+    region: "East"
+    tier: 1
+    population: 15000000
+    primary_language: "bengali"
+    secondary_languages: ["english", "hindi"]
+    gdp_per_capita_inr: 200000
+    primary_industries: ["finance", "manufacturing", "textiles", "it_services"]
+    sme_density: "high"
+    key_festivals:
+      - name: "Durga Puja"
+        month: "September-October"
+      - name: "Diwali"
+        month: "October-November"
+      - name: "Kali Puja"
+        month: "October-November"
+    cultural_context:
+      color_preferences:
+        auspicious: ["red", "white", "yellow"]
+        artistic: ["earthy_tones", "traditional_bengali"]
+      pricing_psychology:
+        common: ["festival_discounts", "seasonal_sales"]
+        premium: ["artisanal_value", "heritage_premium"]
+      key_phrases: ["Nomoshkar", "Bhalobasha"]
+      avoid: ["disrespect_to_intellectual", "crass_commercialization"]
+
+  pune:
+    display_name: "Pune"
+    display_name_hi: "पुणे"
+    state: "Maharashtra"
+    region: "West"
+    tier: 2
+    population: 6700000
+    primary_language: "marathi"
+    secondary_languages: ["hindi", "english"]
+    gdp_per_capita_inr: 240000
+    primary_industries: ["automotive", "it_services", "education", "manufacturing"]
+    sme_density: "high"
+    key_festivals:
+      - name: "Ganesh Chaturthi"
+        month: "August-September"
+      - name: "Diwali"
+        month: "October-November"
+      - name: "Shiv Jayanti"
+        month: "February"
+    cultural_context:
+      color_preferences:
+        auspicious: ["red", "orange", "yellow"]
+        youth: ["modern_vibrant"]
+      pricing_pricing:
+        common: ["student_discounts", "value_deals"]
+        premium: ["quality_focus", "brand_conscious"]
+      key_phrases: ["Jai Maharashtra", "Puneri Patya"]
+      avoid: ["disrespect_to_history", "ignoring_educated_audience"]
+
+  ahmedabad:
+    display_name: "Ahmedabad"
+    display_name_hi: "अहमदाबाद"
+    state: "Gujarat"
+    region: "West"
+    tier: 1
+    population: 8000000
+    primary_language: "gujarati"
+    secondary_languages: ["hindi", "english"]
+    gdp_per_capita_inr: 260000
+    primary_industries: ["textiles", "pharmaceuticals", "chemicals", "manufacturing"]
+    sme_density: "very_high"
+    key_festivals:
+      - name: "Navratri"
+        month: "September-October"
+      - name: "Diwali"
+        month: "October-November"
+      - name: "Uttarayan"
+        month: "January"
+    cultural_context:
+      color_preferences:
+        auspicious: ["red", "orange", "yellow"]
+        business: ["white", "blue"]
+      pricing_psychology:
+        common: ["bargain_hunting", "wholesale_preference"]
+        premium: ["business_premium", "quality_assurance"]
+      key_phrases: ["Jai Shri Krishna", "Kem Cho"]
+      avoid: ["non_veg_references", "flashy_without_substance"]
+
+  hyderabad:
+    display_name: "Hyderabad"
+    display_name_hi: "हैदराबाद"
+    state: "Telangana"
+    region: "South"
+    tier: 1
+    population: 10000000
+    primary_language: "telugu"
+    secondary_languages: ["urdu", "hindi", "english"]
+    gdp_per_capita_inr: 320000
+    primary_industries: ["technology", "pharmaceuticals", "tourism", "real_estate"]
+    sme_density: "high"
+    key_festivals:
+      - name: "Bonalu"
+        month: "July-August"
+      - name: "Diwali"
+        month: "October-November"
+      - name: "Ramadan"
+        month: "Variable"
+    cultural_context:
+      color_preferences:
+        auspicious: ["green", "white", "gold"]
+        royal: ["nizami_blue", "pearl_white"]
+      pricing_psychology:
+        common: ["traditional_bargaining", "loyalty_discounts"]
+        premium: ["royal_heritage", "nizami_culture"]
+      key_phrases: ["Adaab", "Namaste"]
+      avoid: ["ignoring_nawabi_culture", "religious_insensitivity"]
+
+  indore:
+    display_name: "Indore"
+    display_name_hi: "इंदौर"
+    state: "Madhya Pradesh"
+    region: "Central"
+    tier: 2
+    population: 3200000
+    primary_language: "hindi"
+    secondary_languages: ["english", "marathi"]
+    gdp_per_capita_inr: 170000
+    primary_industries: ["textiles", "food_processing", "manufacturing", "services"]
+    sme_density: "high"
+    key_festivals:
+      - name: "Diwali"
+        month: "October-November"
+      - name: "Navratri"
+        month: "September-October"
+      - name: "Holi"
+        month: "March"
+    cultural_context:
+      color_preferences:
+        auspicious: ["red", "orange", "yellow"]
+        food_culture: ["warm_colors"]
+      pricing_psychology:
+        common: ["food_street_value", "local_deals"]
+        premium: ["clean_food_premium", "hygiene_value"]
+      key_phrases: ["Namaste", "KhaanPaan"]
+      avoid: ["ignoring_food_culture", "unhygienic_implications"]

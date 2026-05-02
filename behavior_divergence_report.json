@@ -1,0 +1,37 @@
+{
+  "safe_to_merge": [],
+  "keep_both": [
+    {
+      "keeper": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_adversarial_stress.py",
+      "variant": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_concurrency_stress.py",
+      "decision": "KEEP_BOTH",
+      "divergences": [
+        {
+          "type": "state_mutation",
+          "severity": "MEDIUM",
+          "details": "Different state changes: {'lock'}",
+          "reason": "Tests modify different system state"
+        },
+        {
+          "type": "unique_test_coverage",
+          "severity": "HIGH",
+          "details": "5 unique in file1, 4 unique in file2",
+          "reason": "Significant non-overlapping test coverage"
+        },
+        {
+          "type": "opposing_domains",
+          "severity": "HIGH",
+          "details": "File1: {'memory', 'resilience', 'correctness', 'scalability', 'performance'}, File2: {'performance', 'correctness', 'scalability', 'memory'}",
+          "reason": "Different system domains detected: {'resilience'}"
+        },
+        {
+          "type": "different_goals",
+          "severity": "MEDIUM",
+          "details": "File1 goals: {'ensure_cleanup', 'test_limits', 'validate_correctness'}, File2 goals: {'measure_performance', 'ensure_cleanup', 'test_limits', 'validate_correctness'}",
+          "reason": "Different validation objectives"
+        }
+      ]
+    }
+  ],
+  "merge_with_review": []
+}

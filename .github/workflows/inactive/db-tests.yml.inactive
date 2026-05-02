@@ -1,0 +1,217 @@
+name: Database Tests (Production-Grade)
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'tests/db/**'
+      - 'apps/backend/core/db/**'
+      - 'alembic/**'
+      - '.github/workflows/db-tests.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/db/**'
+      - 'apps/backend/core/db/**'
+      - 'alembic/**'
+
+jobs:
+  # Parallel test execution by category
+  db-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        test-group: [constraints, rls, migrations, concurrency, schema]
+      fail-fast: false  # Run all groups even if one fails
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Cache pip dependencies
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install testcontainers[postgres] psycopg2-binary asyncpg pytest-rerunfailures
+
+    - name: Docker health check
+      run: |
+        sudo systemctl start docker || true
+        docker --version
+        for i in {1..30}; do
+          if docker ps > /dev/null 2>&1; then
+            echo "✓ Docker is ready"
+            break
+          fi
+          echo "⏳ Waiting for Docker... ($i/30)"
+          sleep 1
+        done
+
+    - name: Run ${{ matrix.test-group }} tests
+      run: |
+        python -m pytest tests/db -v \
+          -m "${{ matrix.test-group }}" \
+          --tb=short \
+          --timeout=300 \
+          --reruns=2 \
+          --reruns-delay=5 \
+          -x  # Stop on first failure within group
+      env:
+        PYTHONPATH: ${{ github.workspace }}
+      timeout-minutes: 10
+
+    - name: Upload test results on failure
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-results-${{ matrix.test-group }}-${{ github.run_id }}
+        path: |
+          .pytest_cache/
+          pytest-*.xml
+          htmlcov/
+        retention-days: 7
+
+  # Coverage collection (runs after all test groups)
+  coverage:
+    needs: db-tests
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Cache pip dependencies
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+        pip install testcontainers[postgres] asyncpg pytest-cov
+
+    - name: Docker health check
+      run: |
+        sudo systemctl start docker || true
+        docker --version
+        for i in {1..30}; do
+          if docker ps > /dev/null 2>&1; then
+            echo "✓ Docker is ready"
+            break
+          fi
+          echo "⏳ Waiting for Docker... ($i/30)"
+          sleep 1
+        done
+
+    - name: Run full DB test suite with coverage
+      run: |
+        python -m pytest tests/db \
+          --cov=apps/backend/core/db \
+          --cov-report=xml \
+          --cov-report=html \
+          --cov-fail-under=80 \
+          -m "not slow"
+      env:
+        PYTHONPATH: ${{ github.workspace }}
+      timeout-minutes: 15
+
+    - name: Upload coverage to Codecov
+      uses: codecov/codecov-action@v4
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      with:
+        files: ./coverage.xml
+        flags: db-tests
+        name: db-tests-coverage
+
+  # Schema validation (quick smoke test)
+  schema-validation:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+        pip install testcontainers[postgres] asyncpg
+
+    - name: Docker health check
+      run: |
+        sudo systemctl start docker || true
+        docker --version
+        for i in {1..30}; do
+          if docker ps > /dev/null 2>&1; then
+            echo "✓ Docker is ready"
+            break
+          fi
+          echo "⏳ Waiting for Docker... ($i/30)"
+          sleep 1
+        done
+
+    - name: Run schema validation (fast smoke test)
+      run: |
+        python -m pytest tests/db/test_schema_validation.py -v \
+          -m "schema" \
+          --tb=short
+      env:
+        PYTHONPATH: ${{ github.workspace }}
+      timeout-minutes: 5
+
+  # Full slow test suite (nightly or on demand)
+  slow-tests:
+    if: github.event_name == 'schedule' || contains(github.event.head_commit.message, '[run-slow]')
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+        pip install testcontainers[postgres] asyncpg
+
+    - name: Docker health check
+      run: |
+        sudo systemctl start docker || true
+        docker --version
+        for i in {1..30}; do
+          if docker ps > /dev/null 2>&1; then
+            echo "✓ Docker is ready"
+            break
+          fi
+          echo "⏳ Waiting for Docker... ($i/30)"
+          sleep 1
+        done
+
+    - name: Run slow tests (concurrency, heavy migrations)
+      run: |
+        python -m pytest tests/db -v \
+          -m "slow" \
+          --tb=short
+      env:
+        PYTHONPATH: ${{ github.workspace }}
+      timeout-minutes: 30

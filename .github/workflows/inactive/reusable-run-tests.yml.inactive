@@ -1,0 +1,137 @@
+# =============================================================================
+# Reusable: Run Tests
+# =============================================================================
+# Purpose: Standardized test execution with services
+# Usage: Call from CI workflows with test markers and coverage options
+#
+# Inputs:
+#   test-markers: pytest markers to select tests (default: 'unit')
+#   coverage: Whether to generate coverage report (default: 'false')
+#   coverage-fail-under: Minimum coverage percentage (default: '80')
+#   timeout: Test timeout in seconds (default: '300')
+#   postgres: Whether to start PostgreSQL service (default: 'true')
+#   redis: Whether to start Redis service (default: 'true')
+# =============================================================================
+
+name: Run Tests
+
+on:
+  workflow_call:
+    inputs:
+      test-markers:
+        description: 'pytest markers to select tests'
+        required: false
+        type: string
+        default: 'unit'
+      coverage:
+        description: 'Generate coverage report'
+        required: false
+        type: string
+        default: 'false'
+      coverage-fail-under:
+        description: 'Minimum coverage percentage'
+        required: false
+        type: string
+        default: '80'
+      timeout:
+        description: 'Test timeout in seconds'
+        required: false
+        type: string
+        default: '300'
+      postgres:
+        description: 'Start PostgreSQL service'
+        required: false
+        type: string
+        default: 'true'
+      redis:
+        description: 'Start Redis service'
+        required: false
+        type: string
+        default: 'true'
+      ignore-paths:
+        description: 'Paths to ignore (space-separated)'
+        required: false
+        type: string
+        default: 'tests/integration tests/e2e tests/load tests/chaos'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: ${{ inputs.postgres == 'true' && 'postgres:15-alpine' || '' }}
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 3
+
+      redis:
+        image: ${{ inputs.redis == 'true' && 'redis:7-alpine' || '' }}
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 3
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r requirements/dev.txt
+
+      - name: Prepare ignore flags
+        id: ignores
+        run: |
+          IGNORE_FLAGS=""
+          for path in ${{ inputs.ignore-paths }}; do
+            if [ -d "$path" ]; then
+              IGNORE_FLAGS="$IGNORE_FLAGS --ignore=$path"
+            fi
+          done
+          echo "flags=$IGNORE_FLAGS" >> $GITHUB_OUTPUT
+
+      - name: Run tests
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+          REDIS_URL: redis://localhost:6379/0
+          TEST_MODE: true
+        run: |
+          COVERAGE_ARGS=""
+          if [ "${{ inputs.coverage }}" == "true" ]; then
+            COVERAGE_ARGS="--cov=backend --cov-report=xml --cov-report=term-missing:skip-covered --cov-fail-under=${{ inputs.coverage-fail-under }}"
+          fi
+
+          pytest tests/ -m "${{ inputs.test-markers }}" -v --tb=short \
+            ${{ steps.ignores.outputs.flags }} \
+            -n auto \
+            --timeout=${{ inputs.timeout }} \
+            $COVERAGE_ARGS
+
+      - name: Upload coverage
+        if: inputs.coverage == 'true'
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage.xml
+          flags: ${{ inputs.test-markers }}
+          fail_ci_if_error: false

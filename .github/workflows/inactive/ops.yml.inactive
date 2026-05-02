@@ -1,0 +1,142 @@
+# =============================================================================
+# Ops Workflow - Operational Tasks (Cost-Optimized)
+# =============================================================================
+# Purpose: Database backups, health checks, operational maintenance
+# Design Principle: NO keepalive (use external monitors instead)
+# Trigger: Scheduled only
+#
+# Cost Optimization:
+#   - Removed keepalive (was 4,320 min/month)
+#   - Use external uptime monitors (free) or Render paid tier instead
+# =============================================================================
+
+name: Ops
+
+on:
+  schedule:
+    # Backup: Daily at 2 AM UTC
+    - cron: '0 2 * * *'
+    # Health check: Weekly (not every 10 min)
+    - cron: '0 6 * * 0'
+  workflow_dispatch:
+    inputs:
+      task:
+        description: 'Task to run'
+        required: true
+        default: 'backup'
+        type: choice
+        options:
+          - backup
+          - health-check
+          - all
+
+concurrency:
+  group: ops-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # ============================================================================
+  # Job 1: Database Backup
+  # ============================================================================
+  backup:
+    name: Database Backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event.inputs.task == 'backup' || github.event.inputs.task == 'all' || github.event_name == 'schedule'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Install Python dependencies
+        run: |
+          pip install boto3
+
+      - name: Run database backup
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_RETENTION_DAYS: '7'
+        run: |
+          if [ -f scripts/backup.py ]; then
+            python scripts/backup.py
+          else
+            echo "⚠️ Backup script not found"
+            mkdir -p backups
+            pg_dump "$DATABASE_URL" 2>/dev/null | gzip > "backups/backup-$(date +%Y%m%d-%H%M%S).sql.gz" || echo "Backup failed"
+          fi
+
+      - name: Upload backup artifact (if R2 fails)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-backup-${{ github.run_id }}
+          path: backups/*.sql.gz
+          retention-days: 5
+
+  # ============================================================================
+  # Job 2: Weekly Health Check (Not keepalive)
+  # ============================================================================
+  health-check:
+    name: Health Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event.inputs.task == 'health-check' || github.event.inputs.task == 'all' || (github.event_name == 'schedule' && contains(github.event.schedule, '0 6'))
+
+    steps:
+      - name: Check API Health
+        run: |
+          echo "🔍 Weekly health check..."
+
+          # Production
+          PROD_STATUS=$(curl -sf -o /dev/null -w "%{http_code}" https://bharatmarket-api.onrender.com/health || echo "down")
+          echo "Production: $PROD_STATUS"
+
+          # Frontend
+          FRONTEND_STATUS=$(curl -sf -o /dev/null -w "%{http_code}" https://bharatmarket-ai.vercel.app || echo "down")
+          echo "Frontend: $FRONTEND_STATUS"
+
+          if [ "$PROD_STATUS" != "200" ]; then
+            echo "⚠️ Production health check failed"
+          fi
+
+  # ============================================================================
+  # Summary Job
+  # ============================================================================
+  ops-summary:
+    name: Ops Summary
+    runs-on: ubuntu-latest
+    needs: [backup, health-check]
+    if: always()
+
+    steps:
+      - name: Generate Summary
+        run: |
+          echo "# Operational Tasks" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Task | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Database Backup | ${{ needs.backup.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Health Check | ${{ needs.health-check.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Schedule:**" >> $GITHUB_STEP_SUMMARY
+          echo "- Backup: Daily at 2 AM UTC" >> $GITHUB_STEP_SUMMARY
+          echo "- Health Check: Weekly Sunday 6 AM UTC" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Note:** Keepalive removed. Use external uptime monitoring or Render paid tier." >> $GITHUB_STEP_SUMMARY

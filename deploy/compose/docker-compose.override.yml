@@ -1,0 +1,77 @@
+version: '3.8'
+
+# Docker Compose Override for Local Development
+# This file extends docker-compose.yml with development-specific settings
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.override.yml up
+
+services:
+  backend:
+    volumes:
+      # Hot reload: mount source code for development
+      - ./backend:/app/backend:ro
+      - ./config:/app/config:ro
+      - ./data:/app/data
+    environment:
+      - DEBUG=true
+      - LOG_LEVEL=debug
+      - APP_ENV=development
+      # Override workers for dev (1 worker = faster reload)
+      - UVICORN_WORKERS=1
+    ports:
+      - "8000:8000"
+    # Enable interactive debugging
+    stdin_open: true
+    tty: true
+    command: >
+      uvicorn backend.api.main:app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+      --log-level debug
+
+  postgres:
+    ports:
+      # Expose PostgreSQL for local tools (psql, pgAdmin, DBeaver)
+      - "5432:5432"
+    environment:
+      - POSTGRES_PASSWORD=dev_password
+      - POSTGRES_DB=bharatmarket_dev
+
+  redis:
+    ports:
+      # Expose Redis for local inspection
+      - "6379:6379"
+
+  neo4j:
+    ports:
+      # Neo4j Browser access
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      - NEO4J_AUTH=neo4j/dev_password
+
+  # Optional: Add pgAdmin for database GUI
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@bharatmarket.ai
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    profiles:
+      - tools
+
+  # Optional: Redis Commander for cache inspection
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    environment:
+      - REDIS_HOSTS=local:redis:6379
+    ports:
+      - "8081:8081"
+    depends_on:
+      - redis
+    profiles:
+      - tools

@@ -1,6 +1,6 @@
 """Chaos test configuration and fixtures."""
+
 import os
-import sys
 
 # Set TEST_MODE before any backend imports (same pattern as golden_paths)
 os.environ["TEST_MODE"] = "true"
@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 # Reuse infrastructure fixtures
-from tests.infrastructure.db_isolation import db_session, isolated_db_engine
+from tests.unit.infrastructure.db_isolation import db_session, isolated_db_engine
 from tests.e2e.golden_paths.conftest import golden_path_client
 
 
@@ -18,6 +18,7 @@ from tests.e2e.golden_paths.conftest import golden_path_client
 def client():
     """Create a test client for chaos tests."""
     from backend.api.main import app
+
     return TestClient(app)
 
 
@@ -27,4 +28,10 @@ def auth_headers():
     return {"x-test-token": "test", "Authorization": "Bearer test"}
 
 
-__all__ = ["db_session", "isolated_db_engine", "golden_path_client", "client", "auth_headers"]
+__all__ = [
+    "db_session",
+    "isolated_db_engine",
+    "golden_path_client",
+    "client",
+    "auth_headers",
+]

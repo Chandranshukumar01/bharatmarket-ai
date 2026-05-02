@@ -1,0 +1,994 @@
+{
+  "directory": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy",
+  "duplicate_groups": 44,
+  "total_duplicate_files": 53,
+  "groups": [
+    {
+      "base_name": "test_admin",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_admin.py",
+        "name": "test_admin.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 3666
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_admin_phase4.py",
+          "name": "test_admin_phase4.py",
+          "priority": 90,
+          "category": "PHASE",
+          "size": 13693
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 13693
+    },
+    {
+      "base_name": "test_ai_governance",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_ai_governance.py",
+        "name": "test_ai_governance.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 2445
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\services\\test_ai_governance.py",
+          "name": "test_ai_governance.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 2919
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 2919
+    },
+    {
+      "base_name": "test_analytics_store",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_analytics_store.py",
+        "name": "test_analytics_store.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 12806
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\services\\test_analytics_store.py",
+          "name": "test_analytics_store.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 13476
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 13476
+    },
+    {
+      "base_name": "test_async_singleflight",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\utils\\test_async_singleflight.py",
+        "name": "test_async_singleflight.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 9850
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_async_singleflight_phase6.py",
+          "name": "test_async_singleflight_phase6.py",
+          "priority": 90,
+          "category": "PHASE",
+          "size": 12925
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 12925
+    },
+    {
+      "base_name": "test_attribution",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_attribution.py",
+        "name": "test_attribution.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 2225
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\analytics\\test_attribution.py",
+          "name": "test_attribution.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 17288
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 17288
+    },
+    {
+      "base_name": "test_auth_security",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\integration\\test_auth_security.py",
+        "name": "test_auth_security.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 7233
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\auth\\test_auth_security_industrial.py",
+          "name": "test_auth_security_industrial.py",
+          "priority": 30,
+          "category": "INDUSTRIAL",
+          "size": 20421
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 20421
+    },
+    {
+      "base_name": "test_auto_optimizer",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\services\\test_auto_optimizer.py",
+        "name": "test_auto_optimizer.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 17976
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_auto_optimizer_surgical.py",
+          "name": "test_auto_optimizer_surgical.py",
+          "priority": 50,
+          "category": "SURGICAL",
+          "size": 14004
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 14004
+    },
+    {
+      "base_name": "test_background_tasks",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\services\\test_background_tasks.py",
+        "name": "test_background_tasks.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 5446
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\common\\test_background_tasks_industrial.py",
+          "name": "test_background_tasks_industrial.py",
+          "priority": 30,
+          "category": "INDUSTRIAL",
+          "size": 4643
+        },
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_background_tasks_legacy.py",
+          "name": "test_background_tasks_legacy.py",
+          "priority": 60,
+          "category": "LEGACY",
+          "size": 2189
+        }
+      ],
+      "duplicate_count": 2,
+      "potential_savings_bytes": 6832
+    },
+    {
+      "base_name": "test_batch_processor",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\services\\test_batch_processor.py",
+        "name": "test_batch_processor.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 13951
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\core\\common\\test_batch_processor_critical.py",
+          "name": "test_batch_processor_critical.py",
+          "priority": 30,
+          "category": "CRITICAL",
+          "size": 5208
+        },
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_batch_processor_hardened.py",
+          "name": "test_batch_processor_hardened.py",
+          "priority": 50,
+          "category": "HARDENED",
+          "size": 3237
+        }
+      ],
+      "duplicate_count": 2,
+      "potential_savings_bytes": 8445
+    },
+    {
+      "base_name": "test_budget_manager",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_budget_manager.py",
+        "name": "test_budget_manager.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 4769
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\analytics\\test_budget_manager.py",
+          "name": "test_budget_manager.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 6890
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 6890
+    },
+    {
+      "base_name": "test_cache_manager",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_cache_manager.py",
+        "name": "test_cache_manager.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 5637
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\infrastructure\\test_cache_manager.py",
+          "name": "test_cache_manager.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 15441
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 15441
+    },
+    {
+      "base_name": "test_campaigns_generate",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\api\\routes\\test_campaigns_generate.py",
+        "name": "test_campaigns_generate.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 15484
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\api\\routes\\test_campaigns_generate_critical.py",
+          "name": "test_campaigns_generate_critical.py",
+          "priority": 30,
+          "category": "CRITICAL",
+          "size": 16949
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 16949
+    },
+    {
+      "base_name": "test_circuit_breaker",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\common\\test_circuit_breaker_industrial.py",
+        "name": "test_circuit_breaker_industrial.py",
+        "priority": 30,
+        "category": "INDUSTRIAL",
+        "size": 32642
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_circuit_breaker_phase4.py",
+          "name": "test_circuit_breaker_phase4.py",
+          "priority": 90,
+          "category": "PHASE",
+          "size": 14373
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 14373
+    },
+    {
+      "base_name": "test_competitive_intelligence",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\services\\test_competitive_intelligence.py",
+        "name": "test_competitive_intelligence.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 15005
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\system_layer\\test_competitive_intelligence.py",
+          "name": "test_competitive_intelligence.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 1738
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 1738
+    },
+    {
+      "base_name": "test_config_loader",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_config_loader.py",
+        "name": "test_config_loader.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 2356
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\core\\test_config_loader.py",
+          "name": "test_config_loader.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 2659
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 2659
+    },
+    {
+      "base_name": "test_data_protection",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\services\\test_data_protection.py",
+        "name": "test_data_protection.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 4012
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\privacy\\test_data_protection_industrial.py",
+          "name": "test_data_protection_industrial.py",
+          "priority": 30,
+          "category": "INDUSTRIAL",
+          "size": 15457
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 15457
+    },
+    {
+      "base_name": "test_db_routing",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\common\\test_db_routing.py",
+        "name": "test_db_routing.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 8548
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_db_routing_phase6.py",
+          "name": "test_db_routing_phase6.py",
+          "priority": 90,
+          "category": "PHASE",
+          "size": 15772
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 15772
+    },
+    {
+      "base_name": "test_email_service",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_email_service.py",
+        "name": "test_email_service.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 8537
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\services\\test_email_service.py",
+          "name": "test_email_service.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 5202
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 5202
+    },
+    {
+      "base_name": "test_evaluation",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_evaluation.py",
+        "name": "test_evaluation.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 1553
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\analytics\\test_evaluation.py",
+          "name": "test_evaluation.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 18285
+        },
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\quality\\test_evaluation_industrial.py",
+          "name": "test_evaluation_industrial.py",
+          "priority": 30,
+          "category": "INDUSTRIAL",
+          "size": 15189
+        }
+      ],
+      "duplicate_count": 2,
+      "potential_savings_bytes": 33474
+    },
+    {
+      "base_name": "test_forecasting",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_forecasting.py",
+        "name": "test_forecasting.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 9970
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\api\\routes\\test_forecasting.py",
+          "name": "test_forecasting.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 3457
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 3457
+    },
+    {
+      "base_name": "test_generator",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\system_layer\\campaign\\test_generator.py",
+        "name": "test_generator.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 1638
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\models\\campaign\\nodes\\test_generator_critical.py",
+          "name": "test_generator_critical.py",
+          "priority": 30,
+          "category": "CRITICAL",
+          "size": 10527
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 10527
+    },
+    {
+      "base_name": "test_input_validation",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\services\\test_input_validation.py",
+        "name": "test_input_validation.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 22735
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\common\\test_input_validation_critical.py",
+          "name": "test_input_validation_critical.py",
+          "priority": 30,
+          "category": "CRITICAL",
+          "size": 9435
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 9435
+    },
+    {
+      "base_name": "test_lineage_tracker",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\services\\test_lineage_tracker.py",
+        "name": "test_lineage_tracker.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 14442
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_lineage_tracker_phase4.py",
+          "name": "test_lineage_tracker_phase4.py",
+          "priority": 90,
+          "category": "PHASE",
+          "size": 21631
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 21631
+    },
+    {
+      "base_name": "test_llm",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\test_llm.py",
+        "name": "test_llm.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 14472
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\ai\\test_llm_critical.py",
+          "name": "test_llm_critical.py",
+          "priority": 30,
+          "category": "CRITICAL",
+          "size": 6904
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 6904
+    },
+    {
+      "base_name": "test_llm_guardrails",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\services\\test_llm_guardrails.py",
+        "name": "test_llm_guardrails.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 22464
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\services\\test_llm_guardrails_critical.py",
+          "name": "test_llm_guardrails_critical.py",
+          "priority": 30,
+          "category": "CRITICAL",
+          "size": 8347
+        },
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_llm_guardrails_phase4.py",
+          "name": "test_llm_guardrails_phase4.py",
+          "priority": 90,
+          "category": "PHASE",
+          "size": 20846
+        }
+      ],
+      "duplicate_count": 2,
+      "potential_savings_bytes": 29193
+    },
+    {
+      "base_name": "test_market_calibration",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\prediction\\test_market_calibration.py",
+        "name": "test_market_calibration.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 15703
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\prediction\\test_market_calibration_industrial.py",
+          "name": "test_market_calibration_industrial.py",
+          "priority": 30,
+          "category": "INDUSTRIAL",
+          "size": 9596
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 9596
+    },
+    {
+      "base_name": "test_middleware",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_middleware.py",
+        "name": "test_middleware.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 8866
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\api\\test_middleware.py",
+          "name": "test_middleware.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 4031
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 4031
+    },
+    {
+      "base_name": "test_optimization",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_optimization.py",
+        "name": "test_optimization.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 2501
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\api\\routes\\test_optimization.py",
+          "name": "test_optimization.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 3672
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 3672
+    },
+    {
+      "base_name": "test_performance_monitor",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\services\\test_performance_monitor.py",
+        "name": "test_performance_monitor.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 3565
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\analytics\\test_performance_monitor_industrial.py",
+          "name": "test_performance_monitor_industrial.py",
+          "priority": 30,
+          "category": "INDUSTRIAL",
+          "size": 14837
+        },
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_performance_monitor_phase4.py",
+          "name": "test_performance_monitor_phase4.py",
+          "priority": 90,
+          "category": "PHASE",
+          "size": 20753
+        }
+      ],
+      "duplicate_count": 2,
+      "potential_savings_bytes": 35590
+    },
+    {
+      "base_name": "test_persistence",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\common\\test_persistence.py",
+        "name": "test_persistence.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 6368
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\services\\test_persistence_surgical.py",
+          "name": "test_persistence_surgical.py",
+          "priority": 50,
+          "category": "SURGICAL",
+          "size": 16087
+        },
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_persistence_phase4.py",
+          "name": "test_persistence_phase4.py",
+          "priority": 90,
+          "category": "PHASE",
+          "size": 24144
+        }
+      ],
+      "duplicate_count": 2,
+      "potential_savings_bytes": 40231
+    },
+    {
+      "base_name": "test_prediction_cache",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\services\\test_prediction_cache.py",
+        "name": "test_prediction_cache.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 7594
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\system_layer\\test_prediction_cache.py",
+          "name": "test_prediction_cache.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 3188
+        },
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_prediction_cache_hardened.py",
+          "name": "test_prediction_cache_hardened.py",
+          "priority": 50,
+          "category": "HARDENED",
+          "size": 3201
+        }
+      ],
+      "duplicate_count": 2,
+      "potential_savings_bytes": 6389
+    },
+    {
+      "base_name": "test_prediction_service",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_prediction_service.py",
+        "name": "test_prediction_service.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 3554
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\system_layer\\test_prediction_service.py",
+          "name": "test_prediction_service.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 32028
+        },
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\prediction\\test_prediction_service_industrial.py",
+          "name": "test_prediction_service_industrial.py",
+          "priority": 30,
+          "category": "INDUSTRIAL",
+          "size": 12803
+        }
+      ],
+      "duplicate_count": 2,
+      "potential_savings_bytes": 44831
+    },
+    {
+      "base_name": "test_predictions",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\api\\routes\\test_predictions.py",
+        "name": "test_predictions.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 11806
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\api\\routes\\test_predictions_critical.py",
+          "name": "test_predictions_critical.py",
+          "priority": 30,
+          "category": "CRITICAL",
+          "size": 14960
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 14960
+    },
+    {
+      "base_name": "test_segmentation",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_segmentation.py",
+        "name": "test_segmentation.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 2577
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\analytics\\test_segmentation.py",
+          "name": "test_segmentation.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 34917
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 34917
+    },
+    {
+      "base_name": "test_segmentation_service",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_segmentation_service.py",
+        "name": "test_segmentation_service.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 7204
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\services\\test_segmentation_service.py",
+          "name": "test_segmentation_service.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 4714
+        },
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_segmentation_service_phase5.py",
+          "name": "test_segmentation_service_phase5.py",
+          "priority": 90,
+          "category": "PHASE",
+          "size": 28271
+        }
+      ],
+      "duplicate_count": 2,
+      "potential_savings_bytes": 32985
+    },
+    {
+      "base_name": "test_self_healing",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\services\\test_self_healing.py",
+        "name": "test_self_healing.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 9614
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_self_healing_phase4.py",
+          "name": "test_self_healing_phase4.py",
+          "priority": 90,
+          "category": "PHASE",
+          "size": 29730
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 29730
+    },
+    {
+      "base_name": "test_smoke",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_smoke.py",
+        "name": "test_smoke.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 1196
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\production\\test_smoke.py",
+          "name": "test_smoke.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 3574
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 3574
+    },
+    {
+      "base_name": "test_store",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\analytics\\test_store.py",
+        "name": "test_store.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 39439
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\analytics\\test_store_critical.py",
+          "name": "test_store_critical.py",
+          "priority": 30,
+          "category": "CRITICAL",
+          "size": 4970
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 4970
+    },
+    {
+      "base_name": "test_supervisor",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\utils\\test_supervisor.py",
+        "name": "test_supervisor.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 4456
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\utils\\test_supervisor_critical.py",
+          "name": "test_supervisor_critical.py",
+          "priority": 30,
+          "category": "CRITICAL",
+          "size": 5126
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 5126
+    },
+    {
+      "base_name": "test_timegpt",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\prediction\\test_timegpt.py",
+        "name": "test_timegpt.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 17973
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\_archived_stale_tests\\timegpt_api_mismatch\\test_timegpt_critical.py",
+          "name": "test_timegpt_critical.py",
+          "priority": 30,
+          "category": "CRITICAL",
+          "size": 6183
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 6183
+    },
+    {
+      "base_name": "test_timegpt_service",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_timegpt_service.py",
+        "name": "test_timegpt_service.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 20051
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\services\\test_timegpt_service.py",
+          "name": "test_timegpt_service.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 6498
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 6498
+    },
+    {
+      "base_name": "test_vector_store",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\services\\test_vector_store.py",
+        "name": "test_vector_store.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 7989
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\domain\\ai\\test_vector_store_critical.py",
+          "name": "test_vector_store_critical.py",
+          "priority": 30,
+          "category": "CRITICAL",
+          "size": 7812
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 7812
+    },
+    {
+      "base_name": "test_versioning",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_versioning.py",
+        "name": "test_versioning.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 3159
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\api\\test_versioning.py",
+          "name": "test_versioning.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 1016
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 1016
+    },
+    {
+      "base_name": "test_webhooks",
+      "keeper": {
+        "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_webhooks.py",
+        "name": "test_webhooks.py",
+        "priority": 0,
+        "category": "BASE",
+        "size": 4910
+      },
+      "duplicates": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\unit\\api\\routes\\test_webhooks.py",
+          "name": "test_webhooks.py",
+          "priority": 0,
+          "category": "BASE",
+          "size": 6117
+        }
+      ],
+      "duplicate_count": 1,
+      "potential_savings_bytes": 6117
+    }
+  ]
+}

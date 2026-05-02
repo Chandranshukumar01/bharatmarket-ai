@@ -1,0 +1,687 @@
+# Festival Commercial Database - Core entries for BharatMarket AI
+# Focus: Festivals with HIGH commercial impact for Jewelry/Textiles/Electronics
+
+festivals:
+  # ============================================
+  # TIER 1: Highest Commercial Impact (Rating 5)
+  # ============================================
+
+  diwali:
+    id: "DIWALI"
+    names:
+      en: "Diwali"
+      hi: "दिवाली"
+      gu: "દિવાળી"
+      ta: "தீபாவளி"
+
+    timing:
+      lunar_month: "Kartik"
+      typical_gregorian: "October-November"
+      duration_days: 5
+      key_shopping_days:
+        dhanteras: -2  # Days before main day
+        main_day: 0
+        bhai_dooj: +2
+
+    regional_variations:
+      jaipur:
+        local_customs: ["Lakshmi Puja", "Fireworks", "Rangoli"]
+        peak_shopping_window: [-7, -1]  # 7 days to 1 day before
+        avg_sales_uplift_percent: 350
+        top_categories: ["jewelry", "electronics", "textiles", "sweets"]
+
+      lucknow:
+        local_customs: ["Lakshmi Puja", "Sweets exchange", "New clothes"]
+        peak_shopping_window: [-5, -1]
+        avg_sales_uplift_percent: 280
+        top_categories: ["textiles", "electronics", "jewelry", "sweets"]
+
+      surat:
+        local_customs: ["New Year start", "Account closing", "Gold buying"]
+        peak_shopping_window: [-10, -1]  # Gujaratis start early
+        avg_sales_uplift_percent: 420
+        top_categories: ["jewelry", "textiles", "dry_fruits", "electronics"]
+
+    business_insights:
+      jewelry:
+        demand_multiplier: 4.5
+        key_products: ["gold_coins", "bangles", "necklaces", "earrings"]
+        price_sensitivity: "low"  # Premium acceptable
+        messaging_angle: "tradition + investment + family"
+
+      textiles:
+        demand_multiplier: 3.5
+        key_products: ["sarees", "suits", "kurtas", "ethnic_wear"]
+        price_sensitivity: "medium"
+        messaging_angle: "new_beginnings + family + celebration"
+
+      electronics:
+        demand_multiplier: 3.0
+        key_products: ["smartphones", "TVs", "appliances", "laptops"]
+        price_sensitivity: "high"
+        messaging_angle: "deals + upgrade + gifting"
+
+    validation_sources:
+      - "TOI Festival Sales Reports 2019-2023"
+      - "RAI (Retailers Association of India) Diwali Survey"
+      - "CAIT Trade Data"
+
+    commercial_rating: 5
+
+  # ============================================
+
+  navratri:
+    id: "NAVRATRI"
+    names:
+      en: "Navratri"
+      hi: "नवरात्रि"
+      gu: "નવરાત્રી"
+      ta: "நவராத்திரி"
+
+    timing:
+      lunar_month: "Ashwin"
+      typical_gregorian: "September-October"
+      duration_days: 9
+      key_shopping_days:
+        start: 0
+        durga_ashtami: 8
+        vijayadashami: 9
+
+    regional_variations:
+      jaipur:
+        local_customs: ["Durga Puja", "Kanya Pujan", "Garba (limited)"]
+        peak_shopping_window: [-5, 0]
+        avg_sales_uplift_percent: 150
+        top_categories: ["textiles", "jewelry", "religious_items"]
+        notes: "Less Garba culture than Gujarat"
+
+      lucknow:
+        local_customs: ["Durga Puja", "Ramlila", "Kanya Pujan"]
+        peak_shopping_window: [-5, 0]
+        avg_sales_uplift_percent: 180
+        top_categories: ["textiles", "jewelry", "sweets"]
+
+      surat:
+        local_customs: ["Garba nights (9 days)", "Chaniya choli", "Dandiya"]
+        peak_shopping_window: [-15, 0]  # Very early preparation
+        avg_sales_uplift_percent: 500  # MASSIVE in Gujarat
+        top_categories: ["textiles", "jewelry", "footwear", "accessories"]
+        notes: "Biggest textile event - multiple outfits needed"
+
+    business_insights:
+      jewelry:
+        demand_multiplier: 2.5
+        key_products: ["oxidized_jewelry", "chaniya_sets", "earrings"]
+        price_sensitivity: "medium"
+        messaging_angle: "fashion + tradition + dancing"
+
+      textiles:
+        demand_multiplier: 5.0  # Highest for textiles
+        key_products: ["chaniya_choli", "kurtas", "ethnic_wear"]
+        price_sensitivity: "medium"
+        messaging_angle: "9_nights_9_looks + fashion + celebration"
+
+      electronics:
+        demand_multiplier: 1.2
+        key_products: ["bluetooth_speakers", "cameras"]
+        price_sensitivity: "high"
+        messaging_angle: "capture_memories"
+
+    commercial_rating: 5  # Especially in Gujarat
+
+  # ============================================
+
+  dhanteras:
+    id: "DHANTERAS"
+    names:
+      en: "Dhanteras"
+      hi: "धनतेरस"
+      gu: "ધનતેરસ"
+      ta: "தன்திரயோதசி"
+
+    timing:
+      lunar_month: "Kartik"
+      typical_gregorian: "October-November"
+      duration_days: 1
+      relation_to_diwali: -2  # 2 days before Diwali
+
+    regional_variations:
+      jaipur:
+        peak_shopping_window: [-7, -1]
+        avg_sales_uplift_percent: 800  # Jewelry hub
+        top_categories: ["jewelry", "gold_coins", "silver", "utensils"]
+
+      lucknow:
+        peak_shopping_window: [-5, -1]
+        avg_sales_uplift_percent: 400
+        top_categories: ["jewelry", "electronics", "utensils"]
+
+      surat:
+        peak_shopping_window: [-10, -1]
+        avg_sales_uplift_percent: 1000  # Diamond city
+        top_categories: ["jewelry", "gold", "diamonds", "electronics"]
+
+    business_insights:
+      jewelry:
+        demand_multiplier: 10.0  # Peak day
+        key_products: ["gold_coins", "silver_coins", "jewelry_sets"]
+        price_sensitivity: "very_low"  # Auspicious buying
+        messaging_angle: "prosperity + auspicious + wealth"
+
+      electronics:
+        demand_multiplier: 5.0
+        key_products: ["appliances", "TVs", "refrigerators"]
+        price_sensitivity: "medium"
+        messaging_angle: "auspicious_purchase + new_beginnings"
+
+    commercial_rating: 5  # Specifically for jewelry/electronics
+
+  # ============================================
+  # TIER 2: High Commercial Impact (Rating 4)
+  # ============================================
+
+  eid_ul_fitr:
+    id: "EID_UL_FITR"
+    names:
+      en: "Eid ul-Fitr"
+      hi: "ईद उल-फ़ित्र"
+      ur: "عید الفطر"
+
+    timing:
+      calendar: "Islamic (lunar)"
+      typical_gregorian: "Varies"
+      duration_days: 3
+
+    regional_variations:
+      lucknow:  # Major market
+        local_customs: ["Eidgah prayers", "Seviyan", "New clothes"]
+        peak_shopping_window: [-7, -1]
+        avg_sales_uplift_percent: 350
+        top_categories: ["textiles", "jewelry", "perfumes", "food"]
+        notes: "Lucknow has significant Muslim population"
+
+      jaipur:
+        peak_shopping_window: [-5, -1]
+        avg_sales_uplift_percent: 120
+        top_categories: ["textiles", "jewelry"]
+
+      surat:
+        peak_shopping_window: [-4, -1]
+        avg_sales_uplift_percent: 150
+        top_categories: ["textiles", "jewelry"]
+
+    business_insights:
+      textiles:
+        demand_multiplier: 4.0
+        key_products: ["sherwanis", "kurtas", "abayas", "ethnic_wear"]
+        messaging_angle: "celebration + family + new_beginnings"
+
+      jewelry:
+        demand_multiplier: 2.5
+        key_products: ["gold_sets", "earrings", "rings"]
+        messaging_angle: "gifting + tradition + elegance"
+
+    commercial_rating: 4
+
+  # ============================================
+
+  teej:
+    id: "TEEJ"
+    names:
+      en: "Teej"
+      hi: "तीज"
+
+    timing:
+      lunar_month: "Shravan/Bhadrapada"
+      typical_gregorian: "July-August"
+      duration_days: 1
+
+    regional_variations:
+      jaipur:  # VERY strong here
+        local_customs: ["Teej procession", "Women's festival", "Swings"]
+        peak_shopping_window: [-10, -1]
+        avg_sales_uplift_percent: 300
+        top_categories: ["textiles", "jewelry", "cosmetics", "mehendi"]
+        notes: "Rajasthan's biggest women-centric festival"
+
+      lucknow:
+        peak_shopping_window: [-3, -1]
+        avg_sales_uplift_percent: 80
+        notes: "Limited celebration"
+
+      surat:
+        peak_shopping_window: [-2, -1]
+        avg_sales_uplift_percent: 50
+        notes: "Not major here"
+
+    business_insights:
+      jewelry:
+        demand_multiplier: 3.0  # In Jaipur
+        key_products: ["bangles", "maang_tikka", "necklaces"]
+        messaging_angle: "married_women + tradition + love"
+
+      textiles:
+        demand_multiplier: 3.5  # In Jaipur
+        key_products: ["green_suits", "lehengas", "sarees"]
+        messaging_angle: "newlywed + tradition + celebration"
+
+    commercial_rating: 4  # In Rajasthan, lower elsewhere
+
+  # ============================================
+
+  uttarayan:
+    id: "UTTARAYAN"
+    names:
+      en: "Uttarayan / Makar Sankranti"
+      hi: "मकर संक्रांति"
+      gu: "ઉત્તરાયણ"
+
+    timing:
+      calendar: "Solar"
+      fixed_date: "January 14"
+      duration_days: 2
+
+    regional_variations:
+      surat:  # VERY strong in Gujarat
+        local_customs: ["Kite flying", "Undhiyu", "Terrace parties"]
+        peak_shopping_window: [-7, 0]
+        avg_sales_uplift_percent: 250
+        top_categories: ["kites", "food", "textiles", "electronics"]
+        notes: "Major community celebration"
+
+      jaipur:
+        peak_shopping_window: [-5, -1]
+        avg_sales_uplift_percent: 100
+        top_categories: ["kites", "sweets"]
+
+      lucknow:
+        peak_shopping_window: [-4, -1]
+        avg_sales_uplift_percent: 80
+        top_categories: ["sweets", "food"]
+
+    business_insights:
+      textiles:
+        demand_multiplier: 2.0
+        key_products: ["bandhani_sarees", "kites", "casual_wear"]
+        messaging_angle: "kite_festival + family + celebration"
+
+      jewelry:
+        demand_multiplier: 1.2
+        key_products: ["silver_pendants", "bracelets"]
+        messaging_angle: "auspicious_gifting"
+
+      electronics:
+        demand_multiplier: 1.1
+        key_products: ["speakers", "power_banks"]
+        messaging_angle: "festival_deals + outdoor_fun"
+
+    commercial_rating: 4  # In Gujarat
+
+  # ============================================
+
+  ganesh_chaturthi:
+    id: "GANESH_CHATURTHI"
+    names:
+      en: "Ganesh Chaturthi"
+      hi: "गणेश चतुर्थी"
+      gu: "ગણેશ ચતુર્થી"
+
+    timing:
+      lunar_month: "Bhadrapada"
+      typical_gregorian: "August-September"
+      duration_days: 10
+
+    regional_variations:
+      jaipur:
+        peak_shopping_window: [-5, -1]
+        avg_sales_uplift_percent: 120
+        top_categories: ["sweets", "decor", "electronics"]
+        notes: "Moderate celebrations in Rajasthan"
+
+      lucknow:
+        peak_shopping_window: [-5, -1]
+        avg_sales_uplift_percent: 140
+        top_categories: ["sweets", "decor", "electronics"]
+
+      surat:
+        local_customs: ["Ganesh pandals", "Visarjan processions"]
+        peak_shopping_window: [-7, -1]
+        avg_sales_uplift_percent: 220
+        top_categories: ["decor", "electronics", "sweets", "idols"]
+        notes: "Strong community celebrations"
+
+    business_insights:
+      textiles:
+        demand_multiplier: 1.4
+        key_products: ["ethnic_wear", "festival_clothing"]
+        messaging_angle: "devotion + community"
+
+      electronics:
+        demand_multiplier: 1.6
+        key_products: ["speakers", "lights", "projectors"]
+        messaging_angle: "pandals + celebrations"
+
+      jewelry:
+        demand_multiplier: 1.2
+        key_products: ["pendants", "bracelets"]
+        messaging_angle: "auspicious_gifting"
+
+    commercial_rating: 4
+
+  # ============================================
+  # TIER 3: Moderate Commercial Impact (Rating 3)
+  # ============================================
+
+  janmashtami:
+    id: "JANMASHTAMI"
+    names:
+      en: "Janmashtami"
+      hi: "जन्माष्टमी"
+      gu: "જન્માષ્ટમી"
+
+    timing:
+      lunar_month: "Bhadrapada"
+      typical_gregorian: "August-September"
+      duration_days: 2
+
+    regional_variations:
+      jaipur:
+        local_customs: ["Krishna temples", "bhajans"]
+        peak_shopping_window: [-4, -1]
+        avg_sales_uplift_percent: 110
+        top_categories: ["sweets", "clothing", "decor"]
+
+      lucknow:
+        peak_shopping_window: [-4, -1]
+        avg_sales_uplift_percent: 130
+        top_categories: ["sweets", "clothing", "decor"]
+
+      surat:
+        peak_shopping_window: [-3, -1]
+        avg_sales_uplift_percent: 100
+        top_categories: ["sweets", "decor"]
+
+    business_insights:
+      textiles:
+        demand_multiplier: 1.3
+        key_products: ["kurta_sets", "ethnic_wear"]
+        messaging_angle: "devotion + celebration"
+
+      jewelry:
+        demand_multiplier: 1.1
+        key_products: ["silver_chains", "earrings"]
+        messaging_angle: "temple_visit + gifting"
+
+      electronics:
+        demand_multiplier: 1.1
+        key_products: ["speakers", "lights"]
+        messaging_angle: "bhajans + festivities"
+
+    commercial_rating: 3
+
+  holi:
+    id: "HOLI"
+    names:
+      en: "Holi"
+      hi: "होली"
+      gu: "હોળી"
+
+    timing:
+      lunar_month: "Phalguna"
+      typical_gregorian: "March"
+      duration_days: 2
+
+    regional_variations:
+      jaipur:
+        peak_shopping_window: [-3, -1]
+        avg_sales_uplift_percent: 120
+        top_categories: ["colors", "sweets", "white_clothes"]
+
+      lucknow:
+        peak_shopping_window: [-3, -1]
+        avg_sales_uplift_percent: 150
+        top_categories: ["colors", "sweets", "thandai"]
+        notes: "Famous for Lucknowi Holi celebration"
+
+      surat:
+        peak_shopping_window: [-3, -1]
+        avg_sales_uplift_percent: 100
+        top_categories: ["colors", "sweets"]
+
+    business_insights:
+      textiles:
+        demand_multiplier: 1.5
+        key_products: ["white_kurtas", "casual_wear"]
+
+      electronics:
+        demand_multiplier: 1.2
+        key_products: ["speakers", "cameras"]
+
+    commercial_rating: 3
+
+  # ============================================
+
+  raksha_bandhan:
+    id: "RAKSHA_BANDHAN"
+    names:
+      en: "Raksha Bandhan"
+      hi: "रक्षाबंधन"
+      gu: "રક્ષાબંધન"
+
+    timing:
+      lunar_month: "Shravan"
+      typical_gregorian: "August"
+      duration_days: 1
+
+    regional_variations:
+      jaipur:
+        peak_shopping_window: [-5, -1]
+        avg_sales_uplift_percent: 150
+        top_categories: ["jewelry", "electronics", "sweets", "gifts"]
+
+      lucknow:
+        peak_shopping_window: [-5, -1]
+        avg_sales_uplift_percent: 180
+        top_categories: ["jewelry", "electronics", "sweets"]
+
+      surat:
+        peak_shopping_window: [-4, -1]
+        avg_sales_uplift_percent: 120
+        top_categories: ["jewelry", "gifts"]
+
+    business_insights:
+      jewelry:
+        demand_multiplier: 2.0
+        key_products: ["bracelets", "rings", "pendants"]
+        messaging_angle: "brother_sister + gifting + love"
+
+      electronics:
+        demand_multiplier: 2.5
+        key_products: ["smartphones", "gadgets", "earbuds"]
+        messaging_angle: "gifting + modern + care"
+
+    commercial_rating: 3
+
+  # ============================================
+
+  onam:
+    id: "ONAM"
+    names:
+      en: "Onam"
+      hi: "ओणम"
+      ta: "ஓணம்"
+      ml: "ഓണം"
+
+    timing:
+      calendar: "Malayalam"
+      typical_gregorian: "August-September"
+      duration_days: 10
+
+    regional_variations:
+      surat:
+        peak_shopping_window: [-5, -1]
+        avg_sales_uplift_percent: 60
+        top_categories: ["textiles", "jewelry"]
+
+      jaipur:
+        peak_shopping_window: [-3, -1]
+        avg_sales_uplift_percent: 40
+        top_categories: ["textiles"]
+
+      lucknow:
+        peak_shopping_window: [-3, -1]
+        avg_sales_uplift_percent: 40
+
+    business_insights:
+      textiles:
+        demand_multiplier: 2.5
+        key_products: ["kasavu_sarees", "white_gold_clothing"]
+        messaging_angle: "tradition + harvest + purity"
+
+      jewelry:
+        demand_multiplier: 1.8
+        key_products: ["gold_coins", "jewelry_sets"]
+        messaging_angle: "invest_in_gold"
+
+    commercial_rating: 3
+
+  karwa_chauth:
+    id: "KARWA_CHAUTH"
+    names:
+      en: "Karwa Chauth"
+      hi: "करवा चौथ"
+
+    timing:
+      lunar_month: "Kartik"
+      typical_gregorian: "October-November"
+      duration_days: 1
+
+    regional_variations:
+      jaipur:
+        peak_shopping_window: [-7, -1]
+        avg_sales_uplift_percent: 300
+        top_categories: ["jewelry", "cosmetics", "sarees", "mehendi"]
+
+      lucknow:
+        peak_shopping_window: [-5, -1]
+        avg_sales_uplift_percent: 250
+        top_categories: ["jewelry", "cosmetics", "sarees"]
+
+    business_insights:
+      jewelry:
+        demand_multiplier: 3.5
+        key_products: ["mangalsutra", "rings", "bangles"]
+        messaging_angle: "husband_wife_love + tradition"
+
+      textiles:
+        demand_multiplier: 3.0
+        key_products: ["red_sarees", "heavy_suits"]
+        messaging_angle: "bridal_look + celebration"
+
+    commercial_rating: 4
+
+  baisakhi:
+    id: "BAISAKHI"
+    names:
+      en: "Baisakhi"
+      hi: "बैसाखी"
+      pa: "ਵੈਸਾਖੀ"
+
+    timing:
+      calendar: "Solar"
+      fixed_date: "April 13/14"
+      duration_days: 1
+
+    regional_variations:
+      jaipur:
+        peak_shopping_window: [-5, -1]
+        avg_sales_uplift_percent: 80
+
+      lucknow:
+        peak_shopping_window: [-7, -1]
+        avg_sales_uplift_percent: 120
+        top_categories: ["textiles", "sweets"]
+
+    business_insights:
+      textiles:
+        demand_multiplier: 2.0
+        key_products: ["bright_suits", "turbans"]
+        messaging_angle: "harvest_joy + new_year"
+
+    commercial_rating: 3
+
+  eid_al_adha:
+    id: "EID_AL_ADHA"
+    names:
+      en: "Eid al-Adha"
+      hi: "बकरीद"
+      ur: "عید الاضحیٰ"
+
+    timing:
+      calendar: "Islamic (lunar)"
+      duration_days: 3
+
+    regional_variations:
+      lucknow:
+        peak_shopping_window: [-7, -1]
+        avg_sales_uplift_percent: 250
+        top_categories: ["textiles", "food"]
+
+      jaipur:
+        peak_shopping_window: [-5, -1]
+        avg_sales_uplift_percent: 100
+
+    business_insights:
+      textiles:
+        demand_multiplier: 3.0
+        key_products: ["kurta_pajama", "pathani_suits"]
+        messaging_angle: "sacrifice + community + style"
+
+    commercial_rating: 4
+
+  christmas:
+    id: "CHRISTMAS"
+    names:
+      en: "Christmas"
+      hi: "बड़ा दिन"
+
+    timing:
+      calendar: "Gregorian"
+      fixed_date: "December 25"
+      duration_days: 1
+
+    regional_variations:
+      surat:
+        peak_shopping_window: [-10, -1]
+        avg_sales_uplift_percent: 150
+        top_categories: ["cakes", "gifts", "decor"]
+
+      lucknow:
+        peak_shopping_window: [-7, -1]
+        avg_sales_uplift_percent: 120
+
+    business_insights:
+      electronics:
+        demand_multiplier: 2.0
+        key_products: ["gadgets", "audio"]
+        messaging_angle: "secret_santa + year_end_deals"
+
+      textiles:
+        demand_multiplier: 1.5
+        key_products: ["party_wear", "winter_wear"]
+        messaging_angle: "party_ready + winter_style"
+
+    commercial_rating: 4
+
+
+# ============================================
+# Metadata
+# ============================================
+metadata:
+  version: "1.0.0"
+  last_updated: "2026-01-31"
+  total_festivals: 10
+  coverage:
+    cities: ["jaipur", "lucknow", "surat"]
+    business_types: ["jewelry", "textiles", "electronics"]
+  validation_note: "Initial dataset - needs real-world validation"

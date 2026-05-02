@@ -1,0 +1,96 @@
+# Chaos Testing Environment
+# Real failure injection for BharatMarket AI
+
+version: '3.8'
+
+services:
+  # Toxiproxy: Network failure injection proxy
+  toxiproxy:
+    image: shopify/toxiproxy:latest
+    container_name: bharatmarket-chaos-toxiproxy-1
+    ports:
+      - "8474:8474"  # Toxiproxy API
+      - "5433:5433"  # PostgreSQL proxy
+      - "6380:6380"  # Redis proxy
+    networks:
+      - chaos-net
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "8474"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  # PostgreSQL with chaos labels
+  postgres:
+    image: postgres:15-alpine
+    container_name: bharatmarket-chaos-postgres-1
+    environment:
+      POSTGRES_USER: chaos_test
+      POSTGRES_PASSWORD: chaos_test
+      POSTGRES_DB: bharatmarket_chaos
+    ports:
+      - "5434:5432"  # Different port to avoid conflicts
+    volumes:
+      - postgres_chaos_data:/var/lib/postgresql/data
+    networks:
+      - chaos-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chaos_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 5
+
+  # Redis with chaos labels
+  redis:
+    image: redis:7-alpine
+    container_name: bharatmarket-chaos-redis-1
+    ports:
+      - "6381:6379"  # Different port
+    volumes:
+      - redis_chaos_data:/data
+    networks:
+      - chaos-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 5
+
+  # API under test
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: bharatmarket-chaos-api-1
+    ports:
+      - "8001:8000"
+    environment:
+      DATABASE_URL: postgresql://chaos_test:chaos_test@postgres:5432/bharatmarket_chaos
+      REDIS_URL: redis://redis:6379/0
+      TEST_MODE: "true"
+      # Short timeouts to fail fast during chaos
+      DB_TIMEOUT: "2"
+      REDIS_TIMEOUT: "1"
+      CIRCUIT_BREAKER_FAILURE_THRESHOLD: "3"
+      CIRCUIT_BREAKER_RECOVERY_TIMEOUT: "5"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - chaos-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:8000/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+
+networks:
+  chaos-net:
+    driver: bridge
+
+volumes:
+  postgres_chaos_data:
+  redis_chaos_data:

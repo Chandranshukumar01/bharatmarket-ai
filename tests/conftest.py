@@ -2,6 +2,7 @@
 
 This is the orchestration layer. Heavy logic lives in fixture modules.
 """
+
 import os
 import sys
 from unittest.mock import MagicMock
@@ -23,6 +24,7 @@ pytest_plugins = [
     "tests.fixtures.mocks",
     "tests.fixtures.di_container",
     "tests.fixtures.http_client",
+    "tests.fixtures.memory_store",
 ]
 
 # Core test configuration (minimal)

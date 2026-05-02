@@ -1,8 +1,8 @@
-import pytest
 from fastapi.testclient import TestClient
 from backend.api.main import app
 
 client = TestClient(app)
+
 
 def test_api_health_basic():
     """Smoke test to ensure the API is physically accepting requests."""
@@ -12,9 +12,14 @@ def test_api_health_basic():
     # Status can be "healthy", "degraded", or "unhealthy" depending on services
     assert response.json().get("status") in ["healthy", "degraded", "unhealthy"]
 
+
 def test_imports_basic():
-    """Ensure no module-level syntax or circular import issues."""
-    import backend.services.campaign_critic
-    import backend.services.auto_optimizer
-    import backend.utils.async_singleflight
-    assert True
+    """Ensure critical modules import and have expected exports."""
+    from backend.services.campaign_critic import CampaignCritic
+    from backend.services.auto_optimizer import AutoOptimizer
+    from backend.utils.async_singleflight import AsyncSingleflight
+
+    # Verify key classes are importable and callable
+    assert callable(CampaignCritic)
+    assert callable(AutoOptimizer)
+    assert callable(AsyncSingleflight)

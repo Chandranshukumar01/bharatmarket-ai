@@ -1,0 +1,179 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "generated": "2026-04-07",
+    "methodology": "Risk-Based Testing - Impact × Likelihood × Detection Gap"
+  },
+  "failure_modes": {
+    "DATABASE-001": {
+      "name": "Connection pool exhausted",
+      "impact": 3,
+      "likelihood": 3,
+      "gap": 3,
+      "score": 27,
+      "severity": "CRITICAL",
+      "protected": true,
+      "test_files": [
+        "tests/failure_protection/test_connection_pool_exhaustion.py"
+      ],
+      "tags": ["@pytest.mark.critical", "@pytest.mark.failure_mode('DB_POOL_EXHAUSTION')"]
+    },
+    "AUTH-001": {
+      "name": "Token expired but still accepted",
+      "impact": 3,
+      "likelihood": 2,
+      "gap": 3,
+      "score": 18,
+      "severity": "CRITICAL",
+      "protected": true,
+      "test_files": [
+        "tests/failure_protection/test_token_expiry_validation.py"
+      ],
+      "tags": ["@pytest.mark.critical", "@pytest.mark.failure_mode('AUTH_TOKEN_EXPIRY')"]
+    },
+    "INTEGRATION-001": {
+      "name": "Clerk webhook delay/timeout",
+      "impact": 2,
+      "likelihood": 3,
+      "gap": 3,
+      "score": 18,
+      "severity": "CRITICAL",
+      "protected": true,
+      "test_files": [
+        "tests/failure_protection/test_clerk_webhook_resilience.py"
+      ],
+      "tags": ["@pytest.mark.critical", "@pytest.mark.failure_mode('WEBHOOK_TIMEOUT')"]
+    },
+    "DATABASE-002": {
+      "name": "Transaction rollback failure",
+      "impact": 3,
+      "likelihood": 2,
+      "gap": 3,
+      "score": 18,
+      "severity": "CRITICAL",
+      "protected": true,
+      "test_files": [
+        "tests/failure_protection/test_transaction_rollback.py"
+      ],
+      "tags": ["@pytest.mark.critical", "@pytest.mark.failure_mode('DB_TRANSACTION_FAILURE')"]
+    },
+    "DATABASE-003": {
+      "name": "Replica lag - wrong reads",
+      "impact": 2,
+      "likelihood": 3,
+      "gap": 3,
+      "score": 18,
+      "severity": "CRITICAL",
+      "protected": true,
+      "test_files": [
+        "tests/failure_protection/test_replica_consistency.py"
+      ],
+      "tags": ["@pytest.mark.critical", "@pytest.mark.failure_mode('DB_REPLICA_LAG')"]
+    },
+    "ML-001": {
+      "name": "TimeGPT API timeout",
+      "impact": 2,
+      "likelihood": 3,
+      "gap": 3,
+      "score": 18,
+      "severity": "CRITICAL",
+      "protected": true,
+      "test_files": [
+        "tests/failure_protection/test_timegpt_timeout_fallback.py"
+      ],
+      "tags": ["@pytest.mark.critical", "@pytest.mark.failure_mode('ML_API_TIMEOUT')"]
+    },
+    "AUTH-004": {
+      "name": "Session not persisted",
+      "impact": 1,
+      "likelihood": 3,
+      "gap": 3,
+      "score": 9,
+      "severity": "MEDIUM",
+      "protected": true,
+      "test_files": [
+        "tests/failure_protection/test_session_persistence.py"
+      ],
+      "tags": ["@pytest.mark.critical", "@pytest.mark.failure_mode('AUTH_SESSION_PERSISTENCE')"]
+    },
+    "DATABASE-004": {
+      "name": "Write to read replica",
+      "impact": 3,
+      "likelihood": 1,
+      "gap": 3,
+      "score": 9,
+      "severity": "MEDIUM",
+      "protected": true,
+      "test_files": [
+        "tests/failure_protection/test_write_to_read_replica.py"
+      ],
+      "tags": ["@pytest.mark.critical", "@pytest.mark.failure_mode('DB_WRITE_TO_REPLICA')"]
+    },
+    "SECURITY-002": {
+      "name": "Secrets leak in logs",
+      "impact": 3,
+      "likelihood": 1,
+      "gap": 3,
+      "score": 9,
+      "severity": "MEDIUM",
+      "protected": true,
+      "test_files": [
+        "tests/failure_protection/test_secrets_leak_detection.py"
+      ],
+      "tags": ["@pytest.mark.critical", "@pytest.mark.failure_mode('SECRETS_LEAK_IN_LOGS')"]
+    },
+    "SECURITY-001": {
+      "name": "Idempotency key collision",
+      "impact": 3,
+      "likelihood": 2,
+      "gap": 1,
+      "score": 6,
+      "severity": "MEDIUM",
+      "protected": true,
+      "test_files": [
+        "tests/failure_protection/test_idempotency_collision.py"
+      ],
+      "tags": ["@pytest.mark.critical", "@pytest.mark.failure_mode('IDEMPOTENCY_COLLISION')"]
+    },
+    "SECURITY-003": {
+      "name": "Input validation bypass",
+      "impact": 3,
+      "likelihood": 2,
+      "gap": 1,
+      "score": 6,
+      "severity": "MEDIUM",
+      "protected": true,
+      "test_files": [
+        "tests/failure_protection/test_input_validation_bypass.py"
+      ],
+      "tags": ["@pytest.mark.critical", "@pytest.mark.failure_mode('INPUT_VALIDATION_BYPASS')"]
+    },
+    "AUTH-006": {
+      "name": "Rate limit bypass",
+      "impact": 2,
+      "likelihood": 2,
+      "gap": 3,
+      "score": 12,
+      "severity": "HIGH",
+      "protected": true,
+      "test_files": [
+        "tests/failure_protection/test_rate_limit_enforcement.py"
+      ],
+      "tags": ["@pytest.mark.critical", "@pytest.mark.failure_mode('AUTH_RATE_LIMIT_BYPASS')"]
+    }
+  },
+  "metrics": {
+    "total_failure_modes": 12,
+    "protected_failure_modes": 12,
+    "unprotected_failure_modes": 0,
+    "critical_protected": 6,
+    "high_protected": 1,
+    "medium_protected": 5,
+    "risk_coverage_percentage": 100.0
+  },
+  "exit_criteria": {
+    "min_risk_coverage": 90.0,
+    "all_critical_protected": true,
+    "ci_gate_enabled": true
+  }
+}

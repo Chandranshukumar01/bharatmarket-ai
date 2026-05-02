@@ -1,0 +1,297 @@
+# City-specific configurations for BharatMarket AI
+# Target cities: Jaipur, Lucknow, Surat, Mumbai
+
+cities:
+  mumbai:
+    display_name: "Mumbai"
+    display_name_hi: "मुंबई"
+    state: "Maharashtra"
+    region: "West India"
+    tier: 1
+    population: 20000000
+
+    # Primary demographics
+    primary_language: "marathi"
+    secondary_languages: ["hindi", "english", "gujarati"]
+
+    # Economic context
+    gdp_per_capita_inr: 450000
+    primary_industries: ["finance", "entertainment", "IT", "textiles"]
+    sme_density: "very_high"
+
+    # Festival calendar
+    key_festivals:
+      - name: "ganesh_chaturthi"
+        local_name: "गणेश चतुर्थी"
+        typical_month: "August-September"
+        commercial_impact: 5
+        peak_sectors: ["sweets", "decorations", "electronics"]
+
+      - name: "diwali"
+        local_name: "दिवाळी"
+        typical_month: "October-November"
+        commercial_impact: 5
+        peak_sectors: ["jewelry", "electronics", "sweets", "real_estate"]
+
+      - name: "navratri"
+        local_name: "नवरात्री"
+        typical_month: "September-October"
+        commercial_impact: 4
+        peak_sectors: ["textiles", "jewelry", "event_sponsorships"]
+
+    # Cultural nuances
+    cultural_context:
+      color_preferences:
+        auspicious: ["orange", "red", "green"]
+        avoid: ["dull_grey"]
+
+      pricing_psychology:
+        preferred_endings: ["99", "999"]
+        avoid: ["random_irregular_numbers"]
+
+      communication_style:
+        tone: "fast_paced_energetic"
+        formality: "casual_professional"
+        key_phrases:
+          - "गणपती बाप्पा मोरया (Ganpati Bappa Morya)"
+        avoid:
+          - "Wasting time"
+
+      timing_preferences:
+        shopping_peak_hours: ["18:00-22:00"] # After office hours
+        avoid_hours: ["08:00-11:00"] # Peak commute
+        best_campaign_days: ["Friday", "Saturday", "Sunday"]
+
+  jaipur:
+    display_name: "Jaipur"
+    display_name_hi: "जयपुर"
+    state: "Rajasthan"
+    region: "North India"
+    tier: 2
+    population: 3100000
+
+    # Primary demographics
+    primary_language: "hindi"
+    secondary_languages: ["english", "marwari"]
+
+    # Economic context
+    gdp_per_capita_inr: 185000
+    primary_industries: ["tourism", "jewelry", "textiles", "handicrafts", "IT"]
+    sme_density: "high"
+
+    # Festival calendar (major commercial impact)
+    key_festivals:
+      - name: "diwali"
+        local_name: "दिवाली"
+        typical_month: "October-November"
+        commercial_impact: 5  # 1-5 scale
+        peak_sectors: ["jewelry", "textiles", "electronics", "sweets"]
+
+      - name: "teej"
+        local_name: "तीज"
+        typical_month: "July-August"
+        commercial_impact: 4
+        peak_sectors: ["textiles", "jewelry", "cosmetics"]
+        notes: ["Women-focused festival, strong in Rajasthan"]
+
+      - name: "gangaur"
+        local_name: "गणगौर"
+        typical_month: "March-April"
+        commercial_impact: 3
+        peak_sectors: ["textiles", "jewelry", "handicrafts"]
+
+      - name: "holi"
+        local_name: "होली"
+        typical_month: "March"
+        commercial_impact: 3
+        peak_sectors: ["sweets", "textiles", "colors"]
+
+      - name: "makar_sankranti"
+        local_name: "मकर संक्रांति"
+        typical_month: "January"
+        commercial_impact: 2
+        peak_sectors: ["sweets", "kites"]
+
+    # Cultural nuances
+    cultural_context:
+      color_preferences:
+        auspicious: ["pink", "orange", "gold", "red"]
+        avoid: ["black_alone", "white_for_celebration"]
+
+      pricing_psychology:
+        preferred_endings: ["99", "49", "29"]
+        avoid: ["13", "round_hundreds"]
+        notes:
+          - "Odd endings create bargain perception"
+
+      communication_style:
+        tone: "warm_traditional"
+        formality: "respectful"
+        key_phrases:
+          - "पधारो म्हारे देस (Welcome to our land)"
+          - "राम राम सा (Traditional greeting)"
+        avoid:
+          - "Overly aggressive sales language"
+          - "Disrespecting elders/tradition"
+
+      timing_preferences:
+        shopping_peak_hours: ["11:00-14:00", "17:00-21:00"]
+        avoid_hours: ["14:00-17:00"]  # Afternoon rest
+        best_campaign_days: ["Tuesday", "Friday", "Sunday"]
+
+  lucknow:
+    display_name: "Lucknow"
+    display_name_hi: "लखनऊ"
+    state: "Uttar Pradesh"
+    region: "Central India"
+    tier: 2
+    population: 3500000
+
+    # Primary demographics
+    primary_language: "hindi"
+    secondary_languages: ["english", "urdu"]
+
+    # Economic context
+    gdp_per_capita_inr: 145000
+    primary_industries: ["textiles", "chikan_embroidery", "food", "IT", "government"]
+    sme_density: "high"
+
+    # Festival calendar
+    key_festivals:
+      - name: "diwali"
+        local_name: "दिवाली"
+        typical_month: "October-November"
+        commercial_impact: 5
+        peak_sectors: ["textiles", "electronics", "sweets", "jewelry"]
+
+      - name: "eid_ul_fitr"
+        local_name: "ईद उल-फ़ित्र"
+        typical_month: "Varies (lunar)"
+        commercial_impact: 5
+        peak_sectors: ["textiles", "jewelry", "food", "perfumes"]
+        notes: ["Major commercial event, mixed demographics"]
+
+      - name: "eid_ul_adha"
+        local_name: "बकरीद"
+        typical_month: "Varies (lunar)"
+        commercial_impact: 4
+        peak_sectors: ["textiles", "jewelry", "food"]
+
+      - name: "holi"
+        local_name: "होली"
+        typical_month: "March"
+        commercial_impact: 3
+        peak_sectors: ["sweets", "textiles", "colors"]
+
+      - name: "navratri"
+        local_name: "नवरात्रि"
+        typical_month: "September-October"
+        commercial_impact: 3
+        peak_sectors: ["textiles", "jewelry", "religious_items"]
+
+    # Cultural nuances
+    cultural_context:
+      color_preferences:
+        auspicious: ["white", "pastel", "gold", "green"]
+        avoid: ["overly_bright_for_elegance"]
+
+      pricing_psychology:
+        preferred_endings: ["00", "50", "500"]
+        avoid: ["odd_endings_seem_cheap"]
+        notes:
+          - "Nawabi culture prefers elegant round numbers"
+
+      communication_style:
+        tone: "refined_nawabi"
+        formality: "high"
+        key_phrases:
+          - "आदाब (Respectful greeting)"
+          - "तहज़ीब की नगरी (City of culture)"
+        avoid:
+          - "Rushed/aggressive tone"
+          - "Ignoring Nawabi heritage"
+
+      timing_preferences:
+        shopping_peak_hours: ["11:00-14:00", "18:00-21:00"]
+        avoid_hours: ["13:00-16:00"]
+        best_campaign_days: ["Friday", "Saturday", "Sunday"]
+
+  surat:
+    display_name: "Surat"
+    display_name_gu: "સુરત"
+    state: "Gujarat"
+    region: "West India"
+    tier: 2
+    population: 6500000
+
+    # Primary demographics
+    primary_language: "gujarati"
+    secondary_languages: ["hindi", "english"]
+
+    # Economic context
+    gdp_per_capita_inr: 320000  # High due to diamond/textile industry
+    primary_industries: ["textiles", "diamonds", "jewelry", "manufacturing", "IT"]
+    sme_density: "very_high"
+
+    # Festival calendar
+    key_festivals:
+      - name: "navratri"
+        local_name: "નવરાત્રી"
+        typical_month: "September-October"
+        commercial_impact: 5
+        peak_sectors: ["textiles", "jewelry", "footwear"]
+        notes: ["9 nights of Garba - massive textile demand"]
+
+      - name: "diwali"
+        local_name: "દિવાળી"
+        typical_month: "October-November"
+        commercial_impact: 5
+        peak_sectors: ["jewelry", "electronics", "textiles", "dry_fruits"]
+
+      - name: "uttarayan"
+        local_name: "ઉત્તરાયણ"
+        typical_month: "January 14"
+        commercial_impact: 4
+        peak_sectors: ["kites", "food", "textiles"]
+        notes: ["Kite festival - unique to Gujarat"]
+
+      - name: "janmashtami"
+        local_name: "જન્માષ્ટમી"
+        typical_month: "August"
+        commercial_impact: 3
+        peak_sectors: ["sweets", "religious_items", "textiles"]
+
+      - name: "dhanteras"
+        local_name: "ધનતેરસ"
+        typical_month: "October-November"
+        commercial_impact: 5
+        peak_sectors: ["jewelry", "electronics", "utensils"]
+        notes: ["Auspicious for buying gold/silver"]
+
+    # Cultural nuances
+    cultural_context:
+      color_preferences:
+        auspicious: ["bright", "festive", "red", "green", "yellow"]
+        avoid: ["dull_colors", "black_for_celebration"]
+
+      pricing_psychology:
+        preferred_endings: ["11", "51", "101"]
+        avoid: ["13"]
+        notes:
+          - "Auspicious numbers very important in Gujarat"
+
+      communication_style:
+        tone: "business_friendly_warm"
+        formality: "medium"
+        key_phrases:
+          - "કેમ છો? (How are you?)"
+          - "આવો, પધારો (Welcome)"
+        avoid:
+          - "Showing off/arrogance"
+          - "Disrespecting vegetarian preferences"
+
+      timing_preferences:
+        shopping_peak_hours: ["10:00-13:00", "17:00-21:00"]
+        avoid_hours: ["14:00-16:00"]
+        best_campaign_days: ["Sunday", "Tuesday", "Thursday"]
+        notes: "Gujaratis start early, end early"

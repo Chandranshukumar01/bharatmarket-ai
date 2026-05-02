@@ -1,0 +1,120 @@
+name: Weekly Chaos Test Review
+
+on:
+  schedule:
+    # Run every Monday at 9:00 AM UTC (after Sunday 2 AM chaos tests)
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+    # Allow manual trigger for testing
+
+jobs:
+  create-review-issue:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+
+    steps:
+      - name: Get last Sunday's date
+        id: date
+        run: |
+          echo "last_sunday=$(date -d 'last sunday' +'%Y-%m-%d')" >> $GITHUB_OUTPUT
+          echo "today=$(date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
+
+      - name: Check chaos test results
+        id: chaos
+        run: |
+          # Get the most recent chaos workflow run
+          WORKFLOW_RUN=$(curl -s \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github.v3+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/chaos.yml/runs?per_page=1")
+
+          CONCLUSION=$(echo "$WORKFLOW_RUN" | jq -r '.workflow_runs[0].conclusion')
+          RUN_ID=$(echo "$WORKFLOW_RUN" | jq -r '.workflow_runs[0].id')
+          HTML_URL=$(echo "$WORKFLOW_RUN" | jq -r '.workflow_runs[0].html_url')
+
+          echo "conclusion=$CONCLUSION" >> $GITHUB_OUTPUT
+          echo "run_id=$RUN_ID" >> $GITHUB_OUTPUT
+          echo "html_url=$HTML_URL" >> $GITHUB_OUTPUT
+
+          if [ "$CONCLUSION" = "success" ]; then
+            echo "status_emoji=✅" >> $GITHUB_OUTPUT
+            echo "status_text=Passed" >> $GITHUB_OUTPUT
+          elif [ "$CONCLUSION" = "failure" ]; then
+            echo "status_emoji=❌" >> $GITHUB_OUTPUT
+            echo "status_text=Failed" >> $GITHUB_OUTPUT
+          else
+            echo "status_emoji=⚠️" >> $GITHUB_OUTPUT
+            echo "status_text=$CONCLUSION" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create review issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const statusEmoji = process.env.STATUS_EMOJI;
+            const statusText = process.env.STATUS_TEXT;
+            const lastSunday = process.env.LAST_SUNDAY;
+            const today = process.env.TODAY;
+            const runUrl = process.env.RUN_URL;
+
+            const issueTitle = `[Chaos Review] Week of ${lastSunday} - ${statusEmoji} ${statusText}`;
+
+            let actionItems = '';
+            if (statusText === 'Failed') {
+              actionItems = `⚠️ **Action Required**: Chaos tests failed. Follow [Chaos Test Failure Playbook](https://github.com/${context.repo.owner}/${context.repo.repo}/blob/main/docs/on-call-runbook.md#2-chaos-test-failure-playbook) to investigate and resolve.`;
+            } else {
+              actionItems = '✅ No immediate action required. Chaos tests passed.';
+            }
+
+            const issueBody = `## Weekly Chaos Test Review
+
+**Chaos Test Run**: [View Results](${runUrl})
+**Test Date**: ${lastSunday} (Sunday 2:00 AM UTC)
+**Review Date**: ${today}
+**Status**: ${statusEmoji} ${statusText}
+
+---
+
+### Review Checklist
+
+- [ ] Review chaos test artifacts (chaos-report.html, chaos-junit.xml)
+- [ ] Check for new failure patterns not in runbook
+- [ ] Verify all P0/P1 failures have follow-up tickets
+- [ ] Update on-call runbook with any new learnings
+- [ ] Close this issue once review is complete
+
+---
+
+### Quick Links
+
+- [On-Call Runbook](https://github.com/${context.repo.owner}/${context.repo.repo}/blob/main/docs/on-call-runbook.md)
+- [Chaos Test Workflow](https://github.com/${context.repo.owner}/${context.repo.repo}/actions/workflows/chaos.yml)
+- [SLOs Documentation](https://github.com/${context.repo.owner}/${context.repo.repo}/blob/main/docs/SLOs.md)
+
+---
+
+### Action Items
+
+${actionItems}
+
+/assign @oncall-engineer
+/label chaos-review,weekly
+`;
+
+            const { data: issue } = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: issueTitle,
+              body: issueBody,
+              labels: ['chaos-review', 'weekly', 'operations'],
+              assignees: []
+            });
+
+            console.log(`Created issue #${issue.number}: ${issue.html_url}`);
+        env:
+          STATUS_EMOJI: ${{ steps.chaos.outputs.status_emoji }}
+          STATUS_TEXT: ${{ steps.chaos.outputs.status_text }}
+          LAST_SUNDAY: ${{ steps.date.outputs.last_sunday }}
+          TODAY: ${{ steps.date.outputs.today }}
+          RUN_URL: ${{ steps.chaos.outputs.html_url }}

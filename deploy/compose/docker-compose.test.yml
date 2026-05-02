@@ -1,0 +1,106 @@
+version: '3.8'
+
+# =============================================================================
+# Test Infrastructure - Deterministic Environment
+# =============================================================================
+#
+# Purpose:
+#   - Provide isolated test services (non-standard ports to avoid conflicts)
+#   - Enforce integration test requirements (fail if not running)
+#   - Ephemeral data (tmpfs volumes - no persistence)
+#
+# Usage:
+#   docker-compose -f docker-compose.test.yml up -d
+#   TEST_MODE=integration pytest -m integration
+#   docker-compose -f docker-compose.test.yml down
+#
+# Ports (non-standard to avoid dev environment conflicts):
+#   - PostgreSQL: 15432 (not 5432)
+#   - Redis: 16379 (not 6379)
+#   - Neo4j: 17687 (not 7687)
+
+services:
+  test-postgres:
+    image: postgres:15-alpine
+    container_name: bharatmarket-test-postgres
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: bharatmarket_test
+    ports:
+      - "15432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data  # Ephemeral - no persistence between runs
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d bharatmarket_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - test-network
+
+  test-redis:
+    image: redis:7-alpine
+    container_name: bharatmarket-test-redis
+    ports:
+      - "16379:6379"
+    command: >
+      redis-server
+      --appendonly no
+      --save ""
+    tmpfs:
+      - /data  # Ephemeral - no persistence
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+      start_period: 2s
+    networks:
+      - test-network
+
+  test-neo4j:
+    image: neo4j:5.15
+    container_name: bharatmarket-test-neo4j
+    environment:
+      NEO4J_AUTH: neo4j/testpass
+      NEO4J_ACCEPT_LICENSE_AGREEMENT: "yes"
+      NEO4J_PLUGINS: '[]'  # No plugins for faster startup
+    ports:
+      - "17687:7687"
+      - "17474:7474"  # Browser (optional)
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p testpass 'RETURN 1' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - test-network
+
+  # ChromaDB for vector tests (optional, can use FakeChromaDB in unit tests)
+  test-chroma:
+    image: chromadb/chroma:latest
+    container_name: bharatmarket-test-chroma
+    ports:
+      - "18000:8000"
+    environment:
+      - IS_PERSISTENT=FALSE
+    tmpfs:
+      - /chroma/chroma
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8000/api/v1/heartbeat"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - test-network
+    profiles:
+      - vector  # Only start when explicitly requested
+
+networks:
+  test-network:
+    driver: bridge
+    name: bharatmarket-test-network

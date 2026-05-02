@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from 'react';
  * Automated Insight Generation Engine
  * AI-powered performance analysis and recommendations
  * Generates actionable insights from campaign data
- * 
+ *
  * Updated with 2026 Market Intelligence:
  * - Indian SME ad spend: ₹1,476 billion (USD 15.9B)
  * - Regional language growth: 68% → 75%
@@ -360,7 +360,7 @@ class InsightEngine {
         confidence: 0.95,
         relatedMetrics: ['cultural_score', 'industry_benchmark_2026'],
         suggestedActions: [
-          'Maintain cultural validation standards', 
+          'Maintain cultural validation standards',
           'Leverage success for regional expansion',
           'Consider 11-language expansion per Meesho strategy'
         ],
@@ -379,7 +379,7 @@ class InsightEngine {
         confidence: 0.85,
         relatedMetrics: ['roi', 'industry_benchmark_2026'],
         suggestedActions: [
-          'Optimize campaign parameters', 
+          'Optimize campaign parameters',
           'Test retail media (Blinkit/Zepto) placements',
           'Leverage quick commerce 10-min delivery loop',
           'Review pricing for ₹1,476B competitive market'
@@ -410,10 +410,10 @@ class InsightEngine {
 
     // Regional language opportunity (2026: 75% preference)
     const hindiCampaigns = campaigns.filter(c => c.language === 'hindi');
-    const regionalCampaigns = campaigns.filter(c => 
+    const regionalCampaigns = campaigns.filter(c =>
       ['gujarati', 'marathi', 'tamil', 'telugu', 'bengali'].includes(c.language)
     );
-    
+
     if (hindiCampaigns.length > 0 && regionalCampaigns.length === 0) {
       insights.push({
         id: this.generateId(),
@@ -455,6 +455,11 @@ class InsightEngine {
     }
 
     return insights;
+  }
+
+  private average(numbers: number[]): number {
+    if (numbers.length === 0) return 0;
+    return numbers.reduce((sum, val) => sum + val, 0) / numbers.length;
   }
 
   private groupBy<T>(array: T[], key: keyof T): Record<string, T[]> {

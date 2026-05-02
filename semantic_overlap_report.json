@@ -1,0 +1,102 @@
+{
+  "directory": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy",
+  "total_clusters": 1,
+  "total_files_in_clusters": 2,
+  "clusters": [
+    {
+      "base_name": "test_adversarial_stress.py",
+      "cluster_size": 2,
+      "keeper": {
+        "filepath": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_adversarial_stress.py",
+        "filename": "test_adversarial_stress.py",
+        "imports": [
+          "asyncio",
+          "backend.services.analytics_store",
+          "pytest",
+          "time",
+          "unittest.mock"
+        ],
+        "test_functions": [
+          "test_actor_queue_backpressure",
+          "test_memory_leak_prevention",
+          "test_registry_lock_contention",
+          "test_single_tenant_overload",
+          "test_tenant_isolation_under_stress"
+        ],
+        "mocked_modules": [
+          "backend.services.analytics_store._get_redis"
+        ],
+        "assertion_patterns": [
+          "actor",
+          "len",
+          "overloaded_actor"
+        ],
+        "setup_patterns": [],
+        "function_under_test": [
+          "adversarial_stress",
+          "record_campaign",
+          "clear",
+          "worker",
+          "import",
+          "test_single_tenant_overload"
+        ]
+      },
+      "variants": [
+        {
+          "filepath": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_concurrency_stress.py",
+          "filename": "test_concurrency_stress.py",
+          "imports": [
+            "asyncio",
+            "backend.services.analytics_store",
+            "pytest",
+            "time",
+            "unittest.mock"
+          ],
+          "test_functions": [
+            "test_contention_single_vs_multi_tenant",
+            "test_high_contention_multi_tenant_global_lock",
+            "test_lock_queue_buildup",
+            "test_tenant_isolation_correctness"
+          ],
+          "mocked_modules": [
+            "backend.services.analytics_store._get_redis"
+          ],
+          "assertion_patterns": [
+            "actor",
+            "store_a",
+            "store_b"
+          ],
+          "setup_patterns": [],
+          "function_under_test": [
+            "concurrency_stress",
+            "record_campaign",
+            "clear",
+            "worker",
+            "test_high_contention_multi_tenant_global_lock",
+            "import"
+          ]
+        }
+      ],
+      "semantic_match_score": 0.7
+    }
+  ],
+  "recommendations": {
+    "test_adversarial_stress.py": {
+      "action": "MERGE_REVIEW",
+      "reason": "2 semantically similar files detected",
+      "keeper": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_adversarial_stress.py",
+      "keeper_size": 5,
+      "variants_to_merge": [],
+      "variants_to_delete": [
+        {
+          "path": "e:\\MBA CSE project\\bharatmarket-ai\\tests_legacy\\test_concurrency_stress.py",
+          "reason": "Subset of keeper functionality"
+        }
+      ]
+    }
+  },
+  "summary": {
+    "files_to_merge_review": 0,
+    "files_safe_to_delete": 1
+  }
+}
