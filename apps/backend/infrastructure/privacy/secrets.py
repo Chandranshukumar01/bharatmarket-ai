@@ -1,10 +1,10 @@
 """Secret management integration with Doppler."""
 
-import os
-from typing import Optional, Dict
-from datetime import datetime, timedelta, timezone
-import httpx
 import logging
+import os
+from datetime import UTC, datetime, timedelta
+
+import httpx
 
 logger = logging.getLogger(__name__)
 
@@ -16,13 +16,11 @@ class SecretsManager:
         self.doppler_token = os.getenv("DOPPLER_TOKEN")
         self.project = os.getenv("DOPPLER_PROJECT", "bharatmarket-ai")
         self.config = os.getenv("DOPPLER_CONFIG", "prd")
-        self._secrets_cache: Dict[str, str] = {}
-        self._cache_loaded_at: Optional[datetime] = None
-        self._cache_ttl_seconds: int = int(
-            os.getenv("SECRETS_CACHE_TTL_SECONDS", "300")
-        )
+        self._secrets_cache: dict[str, str] = {}
+        self._cache_loaded_at: datetime | None = None
+        self._cache_ttl_seconds: int = int(os.getenv("SECRETS_CACHE_TTL_SECONDS", "300"))
 
-    async def fetch_secrets(self) -> Dict[str, str]:
+    async def fetch_secrets(self) -> dict[str, str]:
         """Fetch secrets from Doppler."""
         # Serve from fresh cache when available.
         if self._is_cache_fresh():
@@ -32,7 +30,7 @@ class SecretsManager:
             # Fallback to environment variables for local dev
             env_secrets = self._load_from_env()
             self._secrets_cache = env_secrets
-            self._cache_loaded_at = datetime.now(timezone.utc)
+            self._cache_loaded_at = datetime.now(UTC)
             return self._secrets_cache
 
         url = "https://api.doppler.com/v3/configs/config/secrets/download"
@@ -51,10 +49,10 @@ class SecretsManager:
 
             data = response.json()
             self._secrets_cache = {k: v["raw"] for k, v in data.items()}
-            self._cache_loaded_at = datetime.now(timezone.utc)
+            self._cache_loaded_at = datetime.now(UTC)
             return self._secrets_cache
 
-    def get_secret(self, key: str) -> Optional[str]:
+    def get_secret(self, key: str) -> str | None:
         """Get secret by key."""
         # Check cache first
         if self._is_cache_fresh() and key in self._secrets_cache:
@@ -63,7 +61,7 @@ class SecretsManager:
         # Fallback to environment (for local dev)
         return os.getenv(key)
 
-    def _load_from_env(self) -> Dict[str, str]:
+    def _load_from_env(self) -> dict[str, str]:
         """Load secrets from environment variables."""
         required_secrets = [
             "DATABASE_URL",
@@ -77,7 +75,7 @@ class SecretsManager:
     def _is_cache_fresh(self) -> bool:
         if not self._secrets_cache or self._cache_loaded_at is None:
             return False
-        return datetime.now(timezone.utc) - self._cache_loaded_at < timedelta(
+        return datetime.now(UTC) - self._cache_loaded_at < timedelta(
             seconds=self._cache_ttl_seconds
         )
 

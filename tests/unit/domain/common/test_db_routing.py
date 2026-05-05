@@ -4,23 +4,23 @@ Risk Score: 0.85 (Read/write routing - high failure impact)
 Focus: URL normalization, engine creation, primary/replica routing, failover
 """
 
-import pytest
 import os
 from unittest.mock import AsyncMock, MagicMock, patch
-from hypothesis import given, strategies as st
+
+import pytest
 
 from apps.backend.infrastructure.db_routing import (
     DatabaseRoutingManager,
-    get_routing_manager,
     close_routing_manager,
     get_primary_engine,
     get_replica_engine,
+    get_routing_manager,
 )
-
 
 # ============================================================================
 # A. URL NORMALIZATION
 # ============================================================================
+
 
 class TestURLNormalization:
     """CRITICAL: URL normalization must handle various formats."""
@@ -78,6 +78,7 @@ class TestURLNormalization:
 # ============================================================================
 # B. ENGINE CREATION
 # ============================================================================
+
 
 class TestEngineCreation:
     """CRITICAL: Engine creation must set proper parameters."""
@@ -163,6 +164,7 @@ class TestEngineCreation:
 # C. INITIALIZATION
 # ============================================================================
 
+
 class TestInitialization:
     """CRITICAL: Initialization must set up primary and replicas."""
 
@@ -174,7 +176,9 @@ class TestInitialization:
         """
         manager = DatabaseRoutingManager()
 
-        with patch.object(manager, "_normalize_url", return_value="postgresql+asyncpg://localhost/db"):
+        with patch.object(
+            manager, "_normalize_url", return_value="postgresql+asyncpg://localhost/db"
+        ):
             with patch.object(manager, "_create_engine") as mock_create:
                 mock_engine = MagicMock()
                 mock_create.return_value = mock_engine
@@ -200,7 +204,9 @@ class TestInitialization:
         ]
         manager.settings = mock_settings
 
-        with patch.object(manager, "_normalize_url", return_value="postgresql+asyncpg://localhost/db"):
+        with patch.object(
+            manager, "_normalize_url", return_value="postgresql+asyncpg://localhost/db"
+        ):
             with patch.object(manager, "_create_engine") as mock_create:
                 mock_engine = MagicMock()
                 mock_create.return_value = mock_engine
@@ -223,7 +229,9 @@ class TestInitialization:
         mock_settings.database_replica_urls = []
         manager.settings = mock_settings
 
-        with patch.object(manager, "_normalize_url", return_value="postgresql+asyncpg://localhost/db"):
+        with patch.object(
+            manager, "_normalize_url", return_value="postgresql+asyncpg://localhost/db"
+        ):
             with patch.object(manager, "_create_engine") as mock_create:
                 mock_engine = MagicMock()
                 mock_create.return_value = mock_engine
@@ -236,6 +244,7 @@ class TestInitialization:
 # ============================================================================
 # D. PRIMARY/REPLICA ROUTING
 # ============================================================================
+
 
 class TestPrimaryReplicaRouting:
     """CRITICAL: Must route reads and writes correctly."""
@@ -318,6 +327,7 @@ class TestPrimaryReplicaRouting:
 # E. SINGLETON MANAGEMENT
 # ============================================================================
 
+
 class TestSingletonManagement:
     """HIGH: Must manage singleton routing manager."""
 
@@ -373,6 +383,7 @@ class TestSingletonManagement:
 # F. CLEANUP
 # ============================================================================
 
+
 class TestCleanup:
     """HIGH: Must clean up resources properly."""
 
@@ -410,6 +421,7 @@ class TestCleanup:
 # ============================================================================
 # G. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability."""

@@ -3,9 +3,10 @@
 AI-Powered Auto-Optimizer tests for self-optimizing campaigns.
 """
 
-import pytest
 from datetime import datetime
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from apps.backend.domain.analytics.auto_optimizer import (
     CampaignPerformance,
@@ -192,9 +193,7 @@ async def test_optimize_campaign():
         optimizer = get_auto_optimizer()
         optimizer.min_samples = 10
 
-        with patch.object(
-            optimizer, "get_campaign_performance", return_value=[MagicMock()] * 5
-        ):
+        with patch.object(optimizer, "get_campaign_performance", return_value=[MagicMock()] * 5):
             result = await optimizer.optimize_campaign(campaign_id=1)
             assert result["status"] == "insufficient_data"
             assert result["confidence"] == 0.0
@@ -465,9 +464,7 @@ class TestAutoOptimizerStability:
             allocations.append(performance_a.budget / total)
 
         # Verify: Changes decrease (convergence)
-        changes = [
-            abs(allocations[i] - allocations[i - 1]) for i in range(1, len(allocations))
-        ]
+        changes = [abs(allocations[i] - allocations[i - 1]) for i in range(1, len(allocations))]
 
         # Changes should be decreasing or stable (not increasing = oscillation)
         for i in range(1, len(changes)):
@@ -549,8 +546,7 @@ class TestAutoOptimizerStability:
 
         # Should recommend monitoring, not aggressive changes
         assert any(
-            "review" in r.action.lower() or "monitor" in r.action.lower()
-            for r in recommendations
+            "review" in r.action.lower() or "monitor" in r.action.lower() for r in recommendations
         ), "Stale data should trigger monitoring, not aggressive optimization"
 
     @pytest.mark.unit
@@ -564,9 +560,7 @@ class TestAutoOptimizerStability:
         damping = 0.3  # Only move 30% toward target
 
         # Apply damping
-        new_allocation = (
-            current_allocation + (target_allocation - current_allocation) * damping
-        )
+        new_allocation = current_allocation + (target_allocation - current_allocation) * damping
 
         # Should move gradually, not jump to target
         assert new_allocation == pytest.approx(0.59, 0.01)  # 0.5 + 0.3*0.3
@@ -675,9 +669,7 @@ class TestAutoOptimizerCrossModule:
         # Store: Save budget updates
         for rec in recommendations:
             if rec.type == "budget":
-                store.store_optimization_result(
-                    campaign_id=rec.campaign_id, recommendation=rec
-                )
+                store.store_optimization_result(campaign_id=rec.campaign_id, recommendation=rec)
 
         # Retrieve: Verify budgets unchanged
         stored = store.get_optimization_result(campaign_id=1)
@@ -868,9 +860,7 @@ class TestAutoOptimizerCycle:
         optimizer = get_auto_optimizer()
         optimizer.min_samples = 5
 
-        with patch.object(
-            optimizer, "_fetch_performance", new_callable=AsyncMock
-        ) as mock_fetch:
+        with patch.object(optimizer, "_fetch_performance", new_callable=AsyncMock) as mock_fetch:
             mock_fetch.return_value = [MagicMock()] * 3
             result = await optimizer.analyze_and_optimize(campaign_id=1)
             assert result.status == "insufficient_data"
@@ -914,9 +904,7 @@ class TestAutoOptimizerCycle:
             timestamp=datetime.now(),
         )
 
-        with patch.object(
-            optimizer, "_fetch_performance", new_callable=AsyncMock
-        ) as mock_fetch:
+        with patch.object(optimizer, "_fetch_performance", new_callable=AsyncMock) as mock_fetch:
             mock_fetch.return_value = [perf1, perf2]
             with patch.object(
                 optimizer, "_apply_optimizations", new_callable=AsyncMock
@@ -1002,9 +990,7 @@ class TestAutoOptimizerCycle:
         from backend.domain.analytics.auto_optimizer import get_auto_optimizer
 
         optimizer = get_auto_optimizer()
-        with patch.object(
-            optimizer, "_get_active_campaigns", new_callable=AsyncMock
-        ) as mock_get:
+        with patch.object(optimizer, "_get_active_campaigns", new_callable=AsyncMock) as mock_get:
             mock_get.return_value = []
             await optimizer._run_optimization_cycle()
             assert mock_get.called
@@ -1060,9 +1046,7 @@ class TestAutoOptimizerPromptVariantElite:
         mock_stats = {"avg_roas": 0.9, "confidence": 0.95}
 
         # Patch where the function is defined, not where it's imported
-        with patch(
-            "backend.domain.ai.prompt_optimizer.get_prompt_optimizer"
-        ) as mock_get_prompt:
+        with patch("backend.domain.ai.prompt_optimizer.get_prompt_optimizer") as mock_get_prompt:
             mock_prompt_opt = AsyncMock()
             mock_prompt_opt.get_variant_performance.return_value = mock_winner
             mock_get_prompt.return_value = mock_prompt_opt
@@ -1092,9 +1076,7 @@ class TestAutoOptimizerPromptVariantElite:
         mock_stats = {"avg_roas": 0.7, "confidence": 0.95}  # 0.7 < 0.9
 
         # Patch where the function is defined, not where it's imported
-        with patch(
-            "backend.domain.ai.prompt_optimizer.get_prompt_optimizer"
-        ) as mock_get_prompt:
+        with patch("backend.domain.ai.prompt_optimizer.get_prompt_optimizer") as mock_get_prompt:
             mock_prompt_opt = AsyncMock()
             mock_prompt_opt.get_variant_performance.return_value = mock_winner
             mock_get_prompt.return_value = mock_prompt_opt
@@ -1146,9 +1128,7 @@ class TestAutoOptimizerPromptVariantElite:
         optimizer = get_auto_optimizer()
 
         # Patch where the function is defined, not where it's imported
-        with patch(
-            "backend.domain.ai.prompt_optimizer.get_prompt_optimizer"
-        ) as mock_get_prompt:
+        with patch("backend.domain.ai.prompt_optimizer.get_prompt_optimizer") as mock_get_prompt:
             mock_prompt_opt = AsyncMock()
             mock_prompt_opt.get_variant_performance.return_value = None  # No winner
             mock_get_prompt.return_value = mock_prompt_opt
@@ -1351,8 +1331,8 @@ class TestAutoOptimizerDbMethods:
     async def test_execute_change_behavior(self):
         """BEHAVIOR-FIRST: _execute_change handles recommendation gracefully."""
         from backend.domain.analytics.auto_optimizer import (
-            get_auto_optimizer,
             OptimizationRecommendation,
+            get_auto_optimizer,
         )
 
         optimizer = get_auto_optimizer()
@@ -1396,8 +1376,8 @@ class TestAutoOptimizerFailurePaths:
     async def test_optimization_fails_gracefully_with_invalid_budget(self):
         """BEHAVIOR-FIRST: System handles invalid budget without crashing."""
         from backend.domain.analytics.auto_optimizer import (
-            get_auto_optimizer,
             OptimizationRecommendation,
+            get_auto_optimizer,
         )
 
         optimizer = get_auto_optimizer()
@@ -1426,8 +1406,8 @@ class TestAutoOptimizerFailurePaths:
     async def test_duplicate_optimization_prevented(self):
         """BEHAVIOR-FIRST: Same recommendation executed twice should be handled."""
         from backend.domain.analytics.auto_optimizer import (
-            get_auto_optimizer,
             OptimizationRecommendation,
+            get_auto_optimizer,
         )
 
         optimizer = get_auto_optimizer()
@@ -1464,9 +1444,7 @@ class TestAutoOptimizerFailurePaths:
         optimizer = get_auto_optimizer()
 
         # Given: campaign with no performance data
-        with patch.object(
-            optimizer, "_fetch_performance", new_callable=AsyncMock
-        ) as mock_fetch:
+        with patch.object(optimizer, "_fetch_performance", new_callable=AsyncMock) as mock_fetch:
             mock_fetch.return_value = []  # No data
 
             # When: analyzing

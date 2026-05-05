@@ -4,12 +4,14 @@ Standard: 2026 Industrial (Mutation-Killing Boundary Tests + Integration)
 Spec-locked: SPEC-PS1 through SPEC-PS8
 """
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
+
 from apps.backend.domain.prediction.service import (
-    _strength_from_rating,
     _coerce_peak_window,
     _estimated_window_days,
+    _strength_from_rating,
     predict_festival_sales,
 )
 
@@ -90,9 +92,7 @@ class TestPredictionLogic:
                 "backend.domain.prediction.service.load_festivals",
                 return_value={
                     "diwali": {
-                        "regional_variations": {
-                            "jaipur": {"avg_sales_uplift_percent": 200.0}
-                        },
+                        "regional_variations": {"jaipur": {"avg_sales_uplift_percent": 200.0}},
                         "business_insights": {"jewelry": {"demand_multiplier": 2.5}},
                         "commercial_rating": 5,
                     }
@@ -120,9 +120,7 @@ class TestPredictionLogic:
         mock_festivals = {
             "diwali": {
                 "regional_variations": {"jaipur": {"avg_sales_uplift_percent": 100.0}},
-                "business_insights": {
-                    "jewelry": {"demand_multiplier": 100.0}
-                },  # Extreme
+                "business_insights": {"jewelry": {"demand_multiplier": 100.0}},  # Extreme
                 "commercial_rating": 5,
             }
         }

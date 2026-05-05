@@ -7,9 +7,10 @@ Zero mocks on business logic — only DI injection for dependencies.
 Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @property_based_testing @chaos_testing @contract_testing @state_machine_testing @integration_testing
 """
 
-import pytest
-from datetime import datetime, timedelta, timezone
 import hmac
+from datetime import UTC, datetime, timedelta
+
+import pytest
 
 from apps.backend.domain.privacy.consent import (
     ConsentManager,
@@ -297,7 +298,7 @@ class TestAuditHashProperties:
         """[C15] Same inputs → same hash (deterministic)."""
         manager = ConsentManager()
 
-        ts = datetime.now(timezone.utc)
+        ts = datetime.now(UTC)
         hash1 = manager._build_audit_hash(
             user_id="user_123",
             purpose="authentication",
@@ -320,7 +321,7 @@ class TestAuditHashProperties:
         """[C16] Different consent_id → different hash."""
         manager = ConsentManager()
 
-        ts = datetime.now(timezone.utc)
+        ts = datetime.now(UTC)
         hash1 = manager._build_audit_hash(
             user_id="user_123",
             purpose="authentication",
@@ -342,7 +343,7 @@ class TestAuditHashProperties:
         """[C16] Different user_id → different hash."""
         manager = ConsentManager()
 
-        ts = datetime.now(timezone.utc)
+        ts = datetime.now(UTC)
         hash1 = manager._build_audit_hash(
             user_id="user_123",
             purpose="authentication",
@@ -372,7 +373,7 @@ class TestHashComparisonContract:
         """[C17] Same hash → True."""
         manager = ConsentManager()
 
-        ts = datetime.now(timezone.utc)
+        ts = datetime.now(UTC)
         hash1 = manager._build_audit_hash(
             user_id="user_123",
             purpose="authentication",
@@ -388,7 +389,7 @@ class TestHashComparisonContract:
         """[C17] Different hash → False."""
         manager = ConsentManager()
 
-        ts = datetime.now(timezone.utc)
+        ts = datetime.now(UTC)
         hash1 = manager._build_audit_hash(
             user_id="user_123",
             purpose="authentication",

@@ -4,9 +4,6 @@ BEHAVIOR: Event persistence and validation
 ZERO DB - Mock-based isolation
 """
 
-import pytest
-from unittest.mock import AsyncMock, MagicMock
-
 
 class TestEventValidation:
     """Event data validation before write"""
@@ -17,7 +14,7 @@ class TestEventValidation:
         BEHAVIOR: Event must have event_type field
         """
         event = {"campaign_id": 123}  # Missing type
-        
+
         assert "event_type" not in event
 
     def test_event_requires_campaign_id(self):
@@ -26,7 +23,7 @@ class TestEventValidation:
         BEHAVIOR: Event should have campaign_id for attribution
         """
         event = {"event_type": "click"}  # Missing campaign_id
-        
+
         assert "campaign_id" not in event
 
     def test_valid_event_structure(self):
@@ -40,7 +37,7 @@ class TestEventValidation:
             "user_id": "user_456",
             "timestamp": "2026-04-23T11:30:00Z",
         }
-        
+
         assert event["event_type"] == "campaign_created"
         assert event["campaign_id"] == 123
 
@@ -55,7 +52,7 @@ class TestEventBatching:
         """
         max_batch_size = 100
         batch = list(range(50))
-        
+
         assert len(batch) <= max_batch_size
 
     def test_batch_flush_on_timeout(self):
@@ -64,7 +61,7 @@ class TestEventBatching:
         BEHAVIOR: Batch flushes when timeout reached
         """
         timeout_seconds = 5
-        
+
         assert timeout_seconds > 0
         assert timeout_seconds <= 30  # Reasonable timeout
 
@@ -74,7 +71,7 @@ class TestEventBatching:
         BEHAVIOR: Empty batch should not trigger write
         """
         batch = []
-        
+
         assert len(batch) == 0
 
 
@@ -87,16 +84,16 @@ class TestEventSerialization:
         BEHAVIOR: Event serializes to JSON
         """
         import json
-        
+
         event = {
             "event_type": "test",
             "value": 123,
             "nested": {"key": "value"},
         }
-        
+
         serialized = json.dumps(event)
         deserialized = json.loads(serialized)
-        
+
         assert deserialized["event_type"] == "test"
         assert deserialized["nested"]["key"] == "value"
 
@@ -105,12 +102,12 @@ class TestEventSerialization:
         BEHAVIOR_ID: EVT_008
         BEHAVIOR: Datetime fields serialize correctly
         """
-        from datetime import datetime
         import json
-        
+        from datetime import datetime
+
         event = {
             "timestamp": datetime.now().isoformat(),
         }
-        
+
         serialized = json.dumps(event)
         assert "T" in serialized  # ISO format indicator

@@ -296,14 +296,14 @@ if command -v bandit &>/dev/null; then
   BANDIT_OUT=$(bandit -r backend/ -f screen -ii 2>&1) || true
   MEDIUM_ISSUES=$(echo "$BANDIT_OUT" | grep -c "Severity: Medium\|Severity: High" || echo 0)
   NOSEC_WARNINGS=$(echo "$BANDIT_OUT" | grep -c "WARNING Test in comment" || echo 0)
-  
+
   if [ "$MEDIUM_ISSUES" -gt 0 ]; then
     fail "Bandit: $MEDIUM_ISSUES MEDIUM/HIGH severity issues — CI will fail!"
     echo "$BANDIT_OUT" | grep -A3 "Severity: Medium\|Severity: High" | head -30
   else
     pass "Bandit: 0 MEDIUM/HIGH issues"
   fi
-  
+
   if [ "$NOSEC_WARNINGS" -gt 0 ]; then
     warn "Bandit: $NOSEC_WARNINGS # nosec comment parsing warnings (cosmetic — not blocking)"
     echo "    → Ensure # nosec comments use: # nosec B104  (rule ID, no extra text)"
@@ -386,14 +386,14 @@ if command -v uvicorn &>/dev/null; then
   export CLERK_SECRET_KEY="${CLERK_SECRET_KEY:-test}"
   export CLERK_PUBLISHABLE_KEY="${CLERK_PUBLISHABLE_KEY:-test}"
   export GOOGLE_API_KEY="${GOOGLE_API_KEY:-test}"
-  
+
   uvicorn backend.api.main:app --host 127.0.0.1 --port 8999 &>/tmp/uvicorn_test.log &
   UVICORN_PID=$!
   sleep 3
-  
+
   HEALTH_RESP=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8999/health 2>/dev/null || echo "000")
   kill $UVICORN_PID 2>/dev/null || true
-  
+
   if [ "$HEALTH_RESP" = "200" ]; then
     pass "Health endpoint /health → HTTP 200 ✓"
   elif [ "$HEALTH_RESP" = "000" ]; then
@@ -450,7 +450,7 @@ if [ -f "vercel.json" ]; then
   grep -q "bharatmarket-api.onrender.com" vercel.json && \
     pass "API proxy route → Render backend configured" || \
     fail "API proxy route to Render MISSING from vercel.json"
-  
+
   grep -q "clerk-publishable-key\|CLERK_PUBLISHABLE_KEY\|NEXT_PUBLIC" vercel.json && \
     pass "Clerk/env vars referenced in vercel.json" || \
     warn "Check Clerk publishable key is set in Vercel dashboard"
@@ -474,19 +474,19 @@ fi
 echo -e "\n${CYAN}[7.4] Simulating Vercel build (npm ci + next build)...${NC}"
 if [ -d "$FRONTEND_DIR" ] && [ -f "$FRONTEND_DIR/package.json" ]; then
   cd "$FRONTEND_DIR"
-  
+
   echo "    → Running: npm ci (Vercel uses this, not npm install)..."
   NPM_CI=$(npm ci 2>&1) && \
     pass "npm ci: dependencies installed cleanly" || \
     fail "npm ci FAILED — Vercel build will fail!\n$(echo $NPM_CI | tail -5)"
-  
+
   echo "    → Running: next build..."
   NEXT_BUILD=$(NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-https://bharatmarket-api.onrender.com}" \
                NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-pk_test_placeholder}" \
                npm run build 2>&1) && \
     pass "Next.js build: SUCCESS" || \
     fail "Next.js build FAILED — Vercel will reject deployment!\n$(echo $NEXT_BUILD | tail -20)"
-  
+
   cd "$ROOT"
 else
   skip "Frontend directory not found at $FRONTEND_DIR"

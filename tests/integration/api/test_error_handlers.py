@@ -2,21 +2,21 @@
 
 # Suppress warnings BEFORE any imports to catch import-time warnings
 import warnings
+
 warnings.filterwarnings("ignore", message="ORJSONResponse is deprecated")
 warnings.filterwarnings("ignore", category=DeprecationWarning, module="fastapi")
 
+from unittest.mock import MagicMock
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch, PropertyMock
 
 from apps.backend.api.main import (
-    validation_exception_handler,
-    http_exception_handler,
     general_exception_handler,
-    value_error_handler,
+    http_exception_handler,
     timeout_error_handler,
+    validation_exception_handler,
+    value_error_handler,
 )
-from apps.backend.api import main
-import apps.backend.api.main as main_module
 
 
 class TestValidationExceptionHandler:
@@ -48,9 +48,7 @@ class TestValidationExceptionHandler:
         request = MagicMock()
 
         exc = MagicMock(spec=RequestValidationError)
-        exc.errors.return_value = [
-            {"loc": ["field"], "msg": "value required", "type": "missing"}
-        ]
+        exc.errors.return_value = [{"loc": ["field"], "msg": "value required", "type": "missing"}]
 
         response = await validation_exception_handler(request, exc)
         assert response.status_code == 422

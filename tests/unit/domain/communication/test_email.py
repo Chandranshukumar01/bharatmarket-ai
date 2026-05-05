@@ -11,9 +11,10 @@ BEHAVIORS COVERED:
 - email/singleton_instance
 """
 
-import pytest
 from unittest import mock
 from unittest.mock import AsyncMock
+
+import pytest
 
 
 class TestEmailServiceUnit:
@@ -39,8 +40,9 @@ class TestEmailServiceUnit:
             ) as mock_budget:
                 # Budget manager allows sending (async method)
                 mock_budget.return_value.check_and_increment = AsyncMock(return_value=True)
-                
+
                 from apps.backend.domain.communication.email import EmailService
+
                 svc = EmailService()
                 svc._mock_budget = mock_budget
                 yield svc
@@ -94,6 +96,7 @@ class TestEmailServiceUnit:
             return_value=mock_settings,
         ):
             from apps.backend.domain.communication.email import EmailService
+
             service = EmailService()
 
             result = await service.send_campaign_generated(
@@ -118,6 +121,7 @@ class TestEmailServiceUnit:
             return_value=mock_settings,
         ):
             from apps.backend.domain.communication.email import EmailService
+
             service = EmailService()
 
             result = await service.send_campaign_generated(
@@ -209,6 +213,7 @@ class TestEmailServiceUnit:
             return_value=mock_settings,
         ):
             from apps.backend.domain.communication.email import EmailService
+
             service = EmailService()
 
             stats = {"total_campaigns": 10, "avg_roi": 2.5}
@@ -258,6 +263,7 @@ class TestEmailServiceUnit:
             return_value=mock_settings,
         ):
             from apps.backend.domain.communication.email import EmailService
+
             service = EmailService()
 
             assert service.enabled is True
@@ -273,14 +279,13 @@ class TestEmailServiceUnit:
         BEHAVIOR_ID: COMM_014
         BEHAVIOR: BEHAVIOR_ID: COMM_008
         """
-        from apps.backend.domain.communication.email import (
-            get_email_service,
-            _email_service,
-            EmailService,
-        )
-
         # Reset singleton for test
         import apps.backend.domain.communication.email as email_module
+        from apps.backend.domain.communication.email import (
+            EmailService,
+            get_email_service,
+        )
+
         email_module._email_service = None
 
         service1 = get_email_service()

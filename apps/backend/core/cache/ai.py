@@ -7,11 +7,11 @@ Provides semantic caching capabilities for AI calls with:
 """
 
 import hashlib
-import string
 import re
+import string
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import List, Optional, Any
+from typing import Any
 
 # Constants
 SEMANTIC_SIMILARITY_THRESHOLD_HIGH = 0.95
@@ -26,7 +26,7 @@ class SemanticCacheEntry:
     prompt: str
     model: str
     result: Any
-    embedding: Optional[List[float]] = None
+    embedding: list[float] | None = None
     timestamp: datetime = field(default_factory=datetime.utcnow)
     access_count: int = 0
 
@@ -114,9 +114,7 @@ def calculate_semantic_similarity(prompt1: str, prompt2: str) -> float:
     if bigrams1 and bigrams2:
         bigram_intersection = bigrams1 & bigrams2
         bigram_union = bigrams1 | bigrams2
-        bigram_similarity = (
-            len(bigram_intersection) / len(bigram_union) if bigram_union else 0.0
-        )
+        bigram_similarity = len(bigram_intersection) / len(bigram_union) if bigram_union else 0.0
 
     # Combined score: 60% word, 40% bigram
     # Weight bigrams higher for phrase preservation
@@ -126,9 +124,7 @@ def calculate_semantic_similarity(prompt1: str, prompt2: str) -> float:
     return max(0.0, min(1.0, combined))
 
 
-def generate_cache_key(
-    prompt: str, model: str, *args, api_key: Optional[str] = None, **kwargs
-) -> str:
+def generate_cache_key(prompt: str, model: str, *args, api_key: str | None = None, **kwargs) -> str:
     """
     Generate a deterministic cache key.
 
@@ -158,7 +154,7 @@ class SemanticAICacheManager:
     def __init__(self, max_entries: int = 1000):
         self._max_semantic_entries = max_entries
         # Store as list to maintain order for LRU eviction
-        self._semantic_entries: List[SemanticCacheEntry] = []
+        self._semantic_entries: list[SemanticCacheEntry] = []
 
     async def set_with_embedding(self, prompt: str, model: str, result: Any) -> None:
         """Store entry with automatic eviction if max size reached."""
@@ -185,7 +181,7 @@ class SemanticAICacheManager:
 
     async def find_similar(
         self, prompt: str, threshold: float = SEMANTIC_SIMILARITY_THRESHOLD_HIGH
-    ) -> Optional[SemanticCacheEntry]:
+    ) -> SemanticCacheEntry | None:
         """Find semantically similar entry."""
         best_match = None
         best_score = 0.0
@@ -217,7 +213,7 @@ class SemanticAICacheManager:
 class _MockIntelligentCache:
     """Mock cache for unit tests."""
 
-    async def get(self, key: str) -> Optional[Any]:
+    async def get(self, key: str) -> Any | None:
         return None
 
     async def set(self, key: str, value: Any) -> None:
@@ -231,9 +227,7 @@ intelligent_cache = _MockIntelligentCache()
 ai_cache_manager = intelligent_cache
 
 
-def cache_ai_call(
-    func=None, *, prefix: str = "", l2_ttl: int = 3600, l3_ttl: int = 21600
-):
+def cache_ai_call(func=None, *, prefix: str = "", l2_ttl: int = 3600, l3_ttl: int = 21600):
     """Decorator to cache AI calls - accepts prefix and TTL arguments for backward compatibility."""
     import functools
 

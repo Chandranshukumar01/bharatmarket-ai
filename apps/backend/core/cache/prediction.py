@@ -11,22 +11,24 @@ Features:
   - Singleflight to prevent cache stampede
 """
 
-import json
 import asyncio
 import inspect
+import json
 import logging
 import re
 import time
-from functools import wraps
-from typing import Callable, Optional, Dict, Any, cast
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
-import redis.exceptions as redis_exceptions
-import anyio
+from functools import wraps
+from typing import Any
 
+import anyio
+import redis.exceptions as redis_exceptions
+
+from ...utils.async_singleflight import get_prediction_singleflight
 from ..clients import get_redis_client
 from .ai import calculate_semantic_similarity
-from ...utils.async_singleflight import get_prediction_singleflight
 
 logger = logging.getLogger(__name__)
 
@@ -65,9 +67,7 @@ class PredictionCacheEntry:
         }
 
 
-def _calculate_festival_similarity(
-    festival1: str, city1: str, festival2: str, city2: str
-) -> float:
+def _calculate_festival_similarity(festival1: str, city1: str, festival2: str, city2: str) -> float:
     """Calculate semantic similarity between two festival+city combinations.
 
     2026 Standard: Fuzzy matching for paraphrased queries like:
@@ -96,8 +96,8 @@ class SemanticPredictionCache:
     """
 
     def __init__(self):
-        self._semantic_entries: Dict[str, PredictionCacheEntry] = {}
-        self._canonical_map: Dict[str, str] = {}  # canonical_key -> cache_key
+        self._semantic_entries: dict[str, PredictionCacheEntry] = {}
+        self._canonical_map: dict[str, str] = {}  # canonical_key -> cache_key
         self._lock = anyio.Lock()
         self.stats = {
             "exact_hits": 0,
@@ -112,20 +112,25 @@ class SemanticPredictionCache:
         total = self.stats["total_lookups"]
         return {
             **self.stats,
-            "hit_rate": (self.stats["exact_hits"] + self.stats["semantic_hits"] + self.stats["stale_hits"]) / total
+            "hit_rate": (
+                self.stats["exact_hits"] + self.stats["semantic_hits"] + self.stats["stale_hits"]
+            )
+            / total
             if total > 0
             else 0,
-            "semantic_hit_rate": self.stats["semantic_hits"] / total
-            if total > 0
-            else 0,
+            "semantic_hit_rate": self.stats["semantic_hits"] / total if total > 0 else 0,
             "cache_size": len(self._semantic_entries),
         }
 
     async def find_semantic_match(
-        self, festival: str, city: str, threshold: float = SEMANTIC_SIMILARITY_THRESHOLD, cpu_pool=None
-    ) -> Optional[PredictionCacheEntry]:
+        self,
+        festival: str,
+        city: str,
+        threshold: float = SEMANTIC_SIMILARITY_THRESHOLD,
+        cpu_pool=None,
+    ) -> PredictionCacheEntry | None:
         """Find semantically similar cached prediction via O(1) canonical bucket lookup.
-        
+
         Replaces O(n) fuzzy matching loop with instant hash map lookup.
         """
         canon_key = f"{_canonicalize(festival)}:{_canonicalize(city)}"
@@ -146,9 +151,7 @@ class SemanticPredictionCache:
         c_norm = city.strip().lower()
         canon_key = f"{_canonicalize(f_norm)}:{_canonicalize(c_norm)}"
 
-        entry = PredictionCacheEntry(
-            key=key, festival=f_norm, city=c_norm, result=result
-        )
+        entry = PredictionCacheEntry(key=key, festival=f_norm, city=c_norm, result=result)
 
         async with self._lock:
             if len(self._semantic_entries) >= MAX_SEMANTIC_ENTRIES:
@@ -159,10 +162,12 @@ class SemanticPredictionCache:
                 )
                 evicted = self._semantic_entries.pop(lfu_key, None)
                 if evicted:
-                    evicted_canon = f"{_canonicalize(evicted.festival)}:{_canonicalize(evicted.city)}"
+                    evicted_canon = (
+                        f"{_canonicalize(evicted.festival)}:{_canonicalize(evicted.city)}"
+                    )
                     if self._canonical_map.get(evicted_canon) == lfu_key:
                         self._canonical_map.pop(evicted_canon, None)
-            
+
             self._semantic_entries[key] = entry
             self._canonical_map[canon_key] = key
 
@@ -215,7 +220,7 @@ def _extract_festival_city(args, kwargs):
 
 def cached(
     ttl: int = 3600 * 24,
-    key_builder: Optional[Callable] = None,
+    key_builder: Callable | None = None,
     prefix: str = "cache",
     semantic_check: bool = True,
 ):
@@ -236,7 +241,7 @@ def cached(
 
     def decorator(func: Callable) -> Callable:
         # Per-function stale store and in-flight refresh tracker
-        _stale_store: Dict[str, Any] = {}
+        _stale_store: dict[str, Any] = {}
         _background_refresh: set = set()
 
         @wraps(func)
@@ -251,7 +256,9 @@ def cached(
                 key_parts = [prefix, func.__name__]
                 for k, v in sorted(kwargs.items()):
                     if k == "historical_series":
-                        key_parts.append("historical_series:present" if v else "historical_series:none")
+                        key_parts.append(
+                            "historical_series:present" if v else "historical_series:none"
+                        )
                     else:
                         key_parts.append(f"{k}:{str(v).lower().replace(' ', '_')}")
                 cache_key = ":".join(key_parts)
@@ -269,7 +276,9 @@ def cached(
                         cache_time = (time.time() - start) * 1000
 
                         if cached_value:
-                            logger.info(f"[METRIC] redis_hit=1 key={cache_key} latency_ms={cache_time:.2f}")
+                            logger.info(
+                                f"[METRIC] redis_hit=1 key={cache_key} latency_ms={cache_time:.2f}"
+                            )
                             semantic_prediction_cache.stats["exact_hits"] += 1
                             semantic_prediction_cache.stats["total_lookups"] += 1
                             parsed = json.loads(cached_value)
@@ -281,7 +290,7 @@ def cached(
                                 "match_type": "exact",
                             }
                         logger.debug(f"[METRIC] redis_miss key={cache_key}")
-                    except (redis_exceptions.RedisError, TimeoutError, asyncio.TimeoutError) as e:
+                    except (redis_exceptions.RedisError, TimeoutError) as e:
                         _redis_available = False
                         _last_redis_check = time.time()
                         logger.warning(f"Redis unavailable, tripping circuit breaker: {e}")
@@ -378,7 +387,9 @@ def cached(
                                 logger.warning(f"Redis write failure: {e}")
                         if semantic_check and f_norm and c_norm:
                             try:
-                                await semantic_prediction_cache.store(cache_key, f_norm, c_norm, result)
+                                await semantic_prediction_cache.store(
+                                    cache_key, f_norm, c_norm, result
+                                )
                             except Exception as e:
                                 logger.warning(f"Semantic cache store failure: {e}")
 
@@ -424,7 +435,7 @@ class PredictionCache:
     def __init__(self):
         self.redis = get_redis_client()
 
-    async def get_prediction(self, festival: str, city: str) -> Optional[dict]:
+    async def get_prediction(self, festival: str, city: str) -> dict | None:
         """Get cached prediction for festival/city."""
         if not self.redis:
             return None
@@ -488,7 +499,7 @@ class PredictionCache:
 
 
 # Global cache instance
-_prediction_cache: Optional[PredictionCache] = None
+_prediction_cache: PredictionCache | None = None
 
 
 def get_prediction_cache() -> PredictionCache:
@@ -504,8 +515,6 @@ def cache_prediction(ttl: int = 3600 * 24):
     """Decorator to cache festival predictions."""
     return cached(
         ttl=ttl,
-        key_builder=lambda festival, city, *args, **kwargs: festival_city_key(
-            festival, city
-        ),
+        key_builder=lambda festival, city, *args, **kwargs: festival_city_key(festival, city),
         prefix="prediction",
     )

@@ -6,18 +6,19 @@ Cache hit: < 2ms, Cache miss: compute and store
 """
 
 import hashlib
-import json
 import inspect
+import json
 import logging
 import time
-from functools import wraps
-from typing import Callable, Optional, Dict, Any, cast
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
-import anyio
+from functools import wraps
+from typing import Any, cast
 
-from backend.services.clients import get_redis_client
+import anyio
 from backend.services.ai_cache import calculate_semantic_similarity
+from backend.services.clients import get_redis_client
 from backend.utils.async_singleflight import get_prediction_singleflight
 
 logger = logging.getLogger(__name__)
@@ -55,9 +56,7 @@ class PredictionCacheEntry:
         }
 
 
-def _calculate_festival_similarity(
-    festival1: str, city1: str, festival2: str, city2: str
-) -> float:
+def _calculate_festival_similarity(festival1: str, city1: str, festival2: str, city2: str) -> float:
     """Calculate semantic similarity between two festival+city combinations.
 
     2026 Standard: Fuzzy matching for paraphrased queries like:
@@ -92,7 +91,7 @@ class SemanticPredictionCache:
     """
 
     def __init__(self):
-        self._semantic_entries: Dict[str, PredictionCacheEntry] = {}
+        self._semantic_entries: dict[str, PredictionCacheEntry] = {}
         self._lock = anyio.Lock()
         self.stats = {
             "exact_hits": 0,
@@ -109,24 +108,21 @@ class SemanticPredictionCache:
             "hit_rate": (self.stats["exact_hits"] + self.stats["semantic_hits"]) / total
             if total > 0
             else 0,
-            "semantic_hit_rate": self.stats["semantic_hits"] / total
-            if total > 0
-            else 0,
+            "semantic_hit_rate": self.stats["semantic_hits"] / total if total > 0 else 0,
             "cache_size": len(self._semantic_entries),
         }
 
     async def find_semantic_match(
         self, festival: str, city: str, threshold: float = SEMANTIC_SIMILARITY_THRESHOLD
-    ) -> Optional[PredictionCacheEntry]:
+    ) -> PredictionCacheEntry | None:
         """Find semantically similar cached prediction (offloaded to thread)."""
+
         def _search():
             best_match = None
             best_score = 0.0
 
             for entry in self._semantic_entries.values():
-                score = _calculate_festival_similarity(
-                    festival, city, entry.festival, entry.city
-                )
+                score = _calculate_festival_similarity(festival, city, entry.festival, entry.city)
                 if score > best_score and score >= threshold:
                     best_score = score
                     best_match = entry
@@ -151,9 +147,7 @@ class SemanticPredictionCache:
         f_norm = festival.strip().lower()
         c_norm = city.strip().lower()
 
-        entry = PredictionCacheEntry(
-            key=key, festival=f_norm, city=c_norm, result=result
-        )
+        entry = PredictionCacheEntry(key=key, festival=f_norm, city=c_norm, result=result)
 
         async with self._lock:
             # Maintain size limit
@@ -178,7 +172,7 @@ semantic_prediction_cache = SemanticPredictionCache()
 
 def cached(
     ttl: int = 3600 * 24,
-    key_builder: Optional[Callable] = None,
+    key_builder: Callable | None = None,
     prefix: str = "cache",
     semantic_check: bool = True,  # 2026: Enable semantic similarity by default
 ):  # 24 hours default
@@ -246,9 +240,7 @@ def cached(
                 festival = str(args[0]).strip().lower()
                 city = str(args[1]).strip().lower()
 
-                semantic_match = await semantic_prediction_cache.find_semantic_match(
-                    festival, city
-                )
+                semantic_match = await semantic_prediction_cache.find_semantic_match(festival, city)
                 if semantic_match:
                     semantic_prediction_cache.stats["semantic_hits"] += 1
                     semantic_prediction_cache.stats["total_lookups"] += 1
@@ -297,9 +289,7 @@ def cached(
                     try:
                         f_val = str(args[0]).strip().lower()
                         c_val = str(args[1]).strip().lower()
-                        await semantic_prediction_cache.store(
-                            cache_key, f_val, c_val, result
-                        )
+                        await semantic_prediction_cache.store(cache_key, f_val, c_val, result)
                     except Exception as e:
                         logger.debug(f"Semantic cache store error: {e}")
 
@@ -346,9 +336,12 @@ def cached(
                 try:
                     start = time.time()
                     import asyncio
+
                     try:
                         loop = asyncio.get_running_loop()
-                        cached_value = None # Cannot block synchronously in running loop, skip L2 cache
+                        cached_value = (
+                            None  # Cannot block synchronously in running loop, skip L2 cache
+                        )
                     except RuntimeError:
                         cached_value = asyncio.run(redis.get(cache_key))
                     cache_time = (time.time() - start) * 1000
@@ -369,9 +362,12 @@ def cached(
             if redis and result:
                 try:
                     import asyncio
+
                     try:
                         loop = asyncio.get_running_loop()
-                        loop.create_task(redis.setex(cache_key, ttl, json.dumps(result, default=str)))
+                        loop.create_task(
+                            redis.setex(cache_key, ttl, json.dumps(result, default=str))
+                        )
                     except RuntimeError:
                         asyncio.run(redis.setex(cache_key, ttl, json.dumps(result, default=str)))
                 except Exception as e:
@@ -397,7 +393,7 @@ class PredictionCache:
     def __init__(self):
         self.redis = get_redis_client()
 
-    async def get_prediction(self, festival: str, city: str) -> Optional[dict]:
+    async def get_prediction(self, festival: str, city: str) -> dict | None:
         """Get cached prediction for festival/city."""
         if not self.redis:
             return None
@@ -462,7 +458,7 @@ class PredictionCache:
 
 
 # Global cache instance
-_prediction_cache: Optional[PredictionCache] = None
+_prediction_cache: PredictionCache | None = None
 
 
 def get_prediction_cache() -> PredictionCache:
@@ -480,8 +476,6 @@ def cache_prediction(ttl: int = 3600 * 24):
     """Decorator to cache festival predictions."""
     return cached(
         ttl=ttl,
-        key_builder=lambda festival, city, *args, **kwargs: festival_city_key(
-            festival, city
-        ),
+        key_builder=lambda festival, city, *args, **kwargs: festival_city_key(festival, city),
         prefix="prediction",
     )

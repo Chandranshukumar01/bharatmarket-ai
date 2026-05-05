@@ -5,10 +5,11 @@ Critical: Profiling failures must not affect application. Graceful fallback.
 Tests: pprof unavailable, memory profiling errors, decorator behavior.
 """
 
-import pytest
 import asyncio
 import time
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
+
+import pytest
 
 pytestmark = pytest.mark.unit
 
@@ -16,6 +17,7 @@ pytestmark = pytest.mark.unit
 # =============================================================================
 # FAILURE MODE 1: pprof Unavailable
 # =============================================================================
+
 
 class TestPprofUnavailable:
     """pprof unavailable → graceful fallback."""
@@ -53,6 +55,7 @@ class TestPprofUnavailable:
 # =============================================================================
 # FAILURE MODE 2: Profiling Disabled
 # =============================================================================
+
 
 class TestProfilingDisabled:
     """Profiling disabled → minimal overhead."""
@@ -107,6 +110,7 @@ class TestProfilingDisabled:
 # FAILURE MODE 3: Memory Profiling Errors
 # =============================================================================
 
+
 class TestMemoryProfilingErrors:
     """Memory profiling errors must be handled gracefully."""
 
@@ -133,8 +137,9 @@ class TestMemoryProfilingErrors:
         BEHAVIOR_ID: OBS_185
         BEHAVIOR: BEHAVIOR_ID: OBS_128
         """
-        from apps.backend.observability.profiling import ProfilingManager
         import tracemalloc
+
+        from apps.backend.observability.profiling import ProfilingManager
 
         # Stop any existing tracing
         try:
@@ -155,6 +160,7 @@ class TestMemoryProfilingErrors:
 # =============================================================================
 # FAILURE MODE 4: Block Profile Placeholder
 # =============================================================================
+
 
 class TestBlockProfile:
     """Block profile is placeholder for now."""
@@ -177,6 +183,7 @@ class TestBlockProfile:
 # =============================================================================
 # FAILURE MODE 5: Singleton Behavior
 # =============================================================================
+
 
 class TestSingletonBehavior:
     """ProfilingManager must behave as singleton."""
@@ -217,6 +224,7 @@ class TestSingletonBehavior:
 # FAILURE MODE 6: Stats Calculation
 # =============================================================================
 
+
 class TestStatsCalculation:
     """Stats must be calculated correctly."""
 
@@ -244,6 +252,7 @@ class TestStatsCalculation:
 # =============================================================================
 # FAILURE MODE 7: pprof Endpoints
 # =============================================================================
+
 
 class TestPprofEndpoints:
     """pprof endpoints must be correctly configured."""
@@ -287,6 +296,7 @@ class TestPprofEndpoints:
 # HAPPY PATHS (Tested last)
 # =============================================================================
 
+
 class TestHappyPaths:
     """Correct behavior - tested after failure modes."""
 
@@ -308,8 +318,8 @@ class TestHappyPaths:
         BEHAVIOR_ID: OBS_193
         BEHAVIOR: BEHAVIOR_ID: OBS_136
         """
+
         from apps.backend.observability.profiling import profile_endpoint, profiling_manager
-        import logging
 
         # Enable profiling
         profiling_manager.initialize(enabled=True)

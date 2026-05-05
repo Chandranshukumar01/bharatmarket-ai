@@ -9,20 +9,20 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-from unittest.mock import MagicMock
-
 
 class TestMaximumOrderCount:
     """Upper boundary for order counts."""
 
     @pytest.mark.parametrize("max_orders", [1, 2, 5, 10, 100])
-    def test_max_orders__various_thresholds__criteria_valid(self, segmentation_service_factory, max_orders):
+    def test_max_orders__various_thresholds__criteria_valid(
+        self, segmentation_service_factory, max_orders
+    ):
         """
         BEHAVIOR_ID: SEG_031
         BEHAVIOR: BEHAVIOR_ID: SEG_016
         """
         service = segmentation_service_factory()
-        
+
         for segment_key, segment_def in service.DEFAULT_SEGMENTS.items():
             criteria = segment_def["criteria"]
             if "total_orders_max" in criteria:
@@ -39,7 +39,7 @@ class TestMaximumRecency:
         BEHAVIOR: BEHAVIOR_ID: SEG_017
         """
         service = segmentation_service_factory()
-        
+
         for segment_key, segment_def in service.DEFAULT_SEGMENTS.items():
             criteria = segment_def["criteria"]
             if "days_since_last_order_max" in criteria:
@@ -58,7 +58,7 @@ class TestMaximumAOV:
         BEHAVIOR: BEHAVIOR_ID: SEG_018
         """
         service = segmentation_service_factory()
-        
+
         for segment_key, segment_def in service.DEFAULT_SEGMENTS.items():
             criteria = segment_def["criteria"]
             if "avg_order_value_max" in criteria:
@@ -74,7 +74,7 @@ class TestUpperLimitBoundary:
         BEHAVIOR: BEHAVIOR_ID: SEG_019
         """
         service = segmentation_service_factory()
-        
+
         # Champions criteria should handle very high order counts
         champions_criteria = service.DEFAULT_SEGMENTS["champions"]["criteria"]
         if "total_orders_min" in champions_criteria:

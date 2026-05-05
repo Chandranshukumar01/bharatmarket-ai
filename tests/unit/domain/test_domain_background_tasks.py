@@ -3,14 +3,15 @@
 Background task manager with retries and reliability.
 """
 
+from datetime import UTC, datetime
+
 import pytest
-from datetime import datetime, timezone
 
 from apps.backend.domain.common.background_tasks import (
+    BackgroundTask,
+    BackgroundTaskConfig,
     TaskPriority,
     TaskStatus,
-    BackgroundTaskConfig,
-    BackgroundTask,
 )
 
 
@@ -47,9 +48,7 @@ def test_background_task_config_defaults():
 @pytest.mark.unit
 def test_background_task_config_custom():
     """Test BackgroundTaskConfig with custom values."""
-    config = BackgroundTaskConfig(
-        max_concurrent=20, default_max_retries=5, test_mode=True
-    )
+    config = BackgroundTaskConfig(max_concurrent=20, default_max_retries=5, test_mode=True)
 
     assert config.max_concurrent == 20
     assert config.default_max_retries == 5
@@ -71,7 +70,7 @@ def test_background_task_creation():
         max_retries=3,
         retry_delay=5,
         status=TaskStatus.PENDING,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
     )
 
     assert task.task_id == "task-123"
@@ -87,7 +86,7 @@ def test_background_task_with_optional_fields():
     async def dummy_coro():
         return "done"
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     task = BackgroundTask(
         task_id="task-456",
         name="test_task",

@@ -4,9 +4,9 @@ Services test fixtures - database mocking and async helpers.
 V5 FIX: Now uses shared fixtures from tests.fixtures.mocks
 """
 
-import pytest
-import asyncio
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 # Import shared fixtures to eliminate Ghost Utility redundancy
 from tests.fixtures.mocks.standard import (

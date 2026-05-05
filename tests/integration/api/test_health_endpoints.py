@@ -1,10 +1,12 @@
 """Tests for health check endpoints - liveness, readiness, root."""
 
+from unittest.mock import patch
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch, PropertyMock
-from apps.backend.api import main
-from apps.backend.api.main import root, liveness_probe, readiness_probe
+
 import apps.backend.api.main as main_module
+from apps.backend.api import main
+from apps.backend.api.main import liveness_probe, readiness_probe, root
 
 
 class TestRootEndpoint:

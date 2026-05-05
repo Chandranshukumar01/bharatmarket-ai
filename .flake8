@@ -33,7 +33,7 @@
 select = PT001,PT002,PT003,PT006,PT007,PT008,PT009,PT010,PT011,PT012,PT013,PT014,PT015,PT016,PT017,PT018,PT019,PT023,PT024,PT025,PT026
 
 # Exclude non-test directories
-exclude = 
+exclude =
     .git,
     __pycache__,
     .tox,
@@ -56,7 +56,7 @@ max-complexity = 10
 max-line-length = 120
 
 # Ignore some style rules that conflict with pytest patterns
-ignore = 
+ignore =
     # Allow long test function names for descriptive naming
     N802,
     # Allow underscore prefixes for private fixtures

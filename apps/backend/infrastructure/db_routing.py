@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import os
 import logging
-from typing import Optional
-
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine
-from sqlalchemy.pool import NullPool
+import os
 
 from backend.core.config.settings import get_settings
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.pool import NullPool
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +15,7 @@ logger = logging.getLogger(__name__)
 class DatabaseRoutingManager:
     def __init__(self):
         self.settings = get_settings()
-        self._primary_engine: Optional[AsyncEngine] = None
+        self._primary_engine: AsyncEngine | None = None
         self._replica_engines: list[AsyncEngine] = []
         self._replica_index = 0
 
@@ -31,9 +29,7 @@ class DatabaseRoutingManager:
             return url.replace("postgres://", "postgresql+asyncpg://", 1)
         return url
 
-    def _create_engine(
-        self, url: str, pool_size: int = 10, is_primary: bool = True
-    ) -> AsyncEngine:
+    def _create_engine(self, url: str, pool_size: int = 10, is_primary: bool = True) -> AsyncEngine:
         """Create async engine with optimized settings."""
         connect_args = {"timeout": 5}
         if url.startswith("postgresql"):
@@ -60,9 +56,7 @@ class DatabaseRoutingManager:
     async def initialize(self):
         primary_url = self._normalize_url(self.settings.database_url)
         if primary_url:
-            self._primary_engine = self._create_engine(
-                primary_url, pool_size=15, is_primary=True
-            )
+            self._primary_engine = self._create_engine(primary_url, pool_size=15, is_primary=True)
             logger.info("Primary database engine initialized")
 
         replica_urls = getattr(self.settings, "database_replica_urls", [])
@@ -99,7 +93,7 @@ class DatabaseRoutingManager:
         logger.info("All database engines closed")
 
 
-_routing_manager: Optional[DatabaseRoutingManager] = None
+_routing_manager: DatabaseRoutingManager | None = None
 
 
 async def get_routing_manager() -> DatabaseRoutingManager:

@@ -4,8 +4,6 @@ BEHAVIOR: Role definition, permission assignment, role hierarchy
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
-import pytest
-
 
 class TestRoleDefinition:
     """Roles can be defined with permissions."""

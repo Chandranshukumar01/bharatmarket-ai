@@ -17,20 +17,18 @@ BEHAVIORS COVERED:
 STATUS: Active source of truth for data quality testing
 """
 
-import pytest
-from typing import List
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pandas as pd
-import numpy as np
+import pytest
 
 from apps.backend.domain.common.data_quality import (
     DataQualityChecker,
     QualityCheckLevel,
     QualityIssue,
     check_completeness,
-    check_uniqueness,
     check_range,
+    check_uniqueness,
 )
 
 
@@ -202,10 +200,12 @@ class TestRunChecks:
         checker = DataQualityChecker()
         checker.add_check(check_completeness)
 
-        df = pd.DataFrame({
-            "name": ["Alice", "Bob", "Charlie"],
-            "age": [25, 30, 35],
-        })
+        df = pd.DataFrame(
+            {
+                "name": ["Alice", "Bob", "Charlie"],
+                "age": [25, 30, 35],
+            }
+        )
 
         result = checker.run_checks(df)
 
@@ -221,10 +221,12 @@ class TestRunChecks:
         checker = DataQualityChecker()
         checker.add_check(check_completeness)
 
-        df = pd.DataFrame({
-            "name": ["Alice", None, "Charlie"],
-            "age": [25, 30, None],
-        })
+        df = pd.DataFrame(
+            {
+                "name": ["Alice", None, "Charlie"],
+                "age": [25, 30, None],
+            }
+        )
 
         result = checker.run_checks(df)
 
@@ -248,10 +250,12 @@ class TestRunChecks:
         checker.add_check(check_completeness)
         checker.add_check(lambda df, issues: check_uniqueness(df, issues, "id"))
 
-        df = pd.DataFrame({
-            "id": [1, 2, 2, 4],  # Duplicate 2
-            "name": ["A", "B", "C", None],  # Null
-        })
+        df = pd.DataFrame(
+            {
+                "id": [1, 2, 2, 4],  # Duplicate 2
+                "name": ["A", "B", "C", None],  # Null
+            }
+        )
 
         result = checker.run_checks(df)
 
@@ -265,7 +269,7 @@ class TestRunChecks:
         """
         checker = DataQualityChecker()
 
-        def custom_check(df, issues: List[QualityIssue]):
+        def custom_check(df, issues: list[QualityIssue]):
             if "special" in df.columns:
                 issues.append(
                     QualityIssue(
@@ -323,10 +327,12 @@ class TestCheckCompleteness:
         BEHAVIOR_ID: DATA_QUAL_075
         BEHAVIOR: BEHAVIOR_ID: DATA_QUAL_015
         """
-        df = pd.DataFrame({
-            "a": [1, 2, 3],
-            "b": ["x", "y", "z"],
-        })
+        df = pd.DataFrame(
+            {
+                "a": [1, 2, 3],
+                "b": ["x", "y", "z"],
+            }
+        )
         issues = []
 
         check_completeness(df, issues)
@@ -338,10 +344,12 @@ class TestCheckCompleteness:
         BEHAVIOR_ID: DATA_QUAL_076
         BEHAVIOR: BEHAVIOR_ID: DATA_QUAL_016
         """
-        df = pd.DataFrame({
-            "a": [1, None, 3, None],
-            "b": ["x", "y", None, None],
-        })
+        df = pd.DataFrame(
+            {
+                "a": [1, None, 3, None],
+                "b": ["x", "y", None, None],
+            }
+        )
         issues = []
 
         check_completeness(df, issues)
@@ -475,7 +483,9 @@ class TestCheckRange:
         assert len(issues) == 1
         assert issues[0].check_name == "range_check"
         assert issues[0].level == QualityCheckLevel.ERROR
-        assert issues[0].details["out_of_range_count"] == 3  # 15, 70, and 100 are out of range [18, 65]
+        assert (
+            issues[0].details["out_of_range_count"] == 3
+        )  # 15, 70, and 100 are out of range [18, 65]
 
     def test_range_no_column(self):
         """
@@ -680,9 +690,11 @@ class TestEdgeCases:
         checker = DataQualityChecker()
         checker.add_check(check_completeness)
 
-        df = pd.DataFrame({
-            "col": [1] * 10000 + [None] * 100  # 1% nulls
-        })
+        df = pd.DataFrame(
+            {
+                "col": [1] * 10000 + [None] * 100  # 1% nulls
+            }
+        )
         result = checker.run_checks(df)
 
         assert result["total_checks"] == 1
@@ -698,11 +710,13 @@ class TestEdgeCases:
         checker.add_check(check_completeness)
         checker.add_check(lambda df, issues: check_uniqueness(df, issues, "id"))
 
-        df = pd.DataFrame({
-            "id": [1, 1, 2],  # Duplicate
-            "name": ["A", "B", None],  # Null
-            "age": [25, 30, 35],  # Clean
-        })
+        df = pd.DataFrame(
+            {
+                "id": [1, 1, 2],  # Duplicate
+                "name": ["A", "B", None],  # Null
+                "age": [25, 30, 35],  # Clean
+            }
+        )
 
         result = checker.run_checks(df)
 
@@ -719,24 +733,11 @@ Risk Score: 0.80 (ETL data quality - silent corruption risk)
 Focus: Quality checks, completeness, uniqueness, range validation
 """
 
-import pytest
-from unittest.mock import MagicMock, patch
-from hypothesis import given, strategies as st
-import pandas as pd
-
-from apps.backend.domain.common.data_quality import (
-    QualityCheckLevel,
-    QualityIssue,
-    DataQualityChecker,
-    check_completeness,
-    check_uniqueness,
-    check_range,
-)
-
 
 # ============================================================================
 # B. QUALITY ISSUE
 # ============================================================================
+
 
 class TestQualityIssue:
     """HIGH: Quality issue must capture all details."""
@@ -762,6 +763,7 @@ class TestQualityIssue:
 # ============================================================================
 # C. DATA QUALITY CHECKER
 # ============================================================================
+
 
 class TestDataQualityChecker:
     """CRITICAL: Checker must run all registered checks."""
@@ -937,6 +939,7 @@ class TestDataQualityChecker:
 # D. COMPLETENESS CHECK
 # ============================================================================
 
+
 class TestCompletenessCheck:
     """CRITICAL: Must detect missing values."""
 
@@ -945,10 +948,12 @@ class TestCompletenessCheck:
         BEHAVIOR_ID: DATA_QUAL_105
         BEHAVIOR: BEHAVIOR_ID: DATA_QUAL_045
         """
-        df = pd.DataFrame({
-            "a": [1, 2, None],
-            "b": ["x", None, "z"],
-        })
+        df = pd.DataFrame(
+            {
+                "a": [1, 2, None],
+                "b": ["x", None, "z"],
+            }
+        )
 
         issues = []
         check_completeness(df, issues)
@@ -960,9 +965,11 @@ class TestCompletenessCheck:
         BEHAVIOR_ID: DATA_QUAL_106
         BEHAVIOR: BEHAVIOR_ID: DATA_QUAL_046
         """
-        df = pd.DataFrame({
-            "a": [1, 2, 3, 4, None],  # 20% null
-        })
+        df = pd.DataFrame(
+            {
+                "a": [1, 2, 3, 4, None],  # 20% null
+            }
+        )
 
         issues = []
         check_completeness(df, issues)
@@ -975,9 +982,32 @@ class TestCompletenessCheck:
         BEHAVIOR_ID: DATA_QUAL_107
         BEHAVIOR: BEHAVIOR_ID: DATA_QUAL_047
         """
-        df = pd.DataFrame({
-            "a": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, None],  # 5% null (below 10% threshold for ERROR)
-        })
+        df = pd.DataFrame(
+            {
+                "a": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    None,
+                ],  # 5% null (below 10% threshold for ERROR)
+            }
+        )
 
         issues = []
         check_completeness(df, issues)
@@ -989,9 +1019,11 @@ class TestCompletenessCheck:
         BEHAVIOR_ID: DATA_QUAL_108
         BEHAVIOR: BEHAVIOR_ID: DATA_QUAL_048
         """
-        df = pd.DataFrame({
-            "a": [None, None, None, 4, 5],  # 60% null
-        })
+        df = pd.DataFrame(
+            {
+                "a": [None, None, None, 4, 5],  # 60% null
+            }
+        )
 
         issues = []
         check_completeness(df, issues)
@@ -1003,6 +1035,7 @@ class TestCompletenessCheck:
 # E. UNIQUENESS CHECK
 # ============================================================================
 
+
 class TestUniquenessCheck:
     """CRITICAL: Must detect duplicate values."""
 
@@ -1011,9 +1044,11 @@ class TestUniquenessCheck:
         BEHAVIOR_ID: DATA_QUAL_109
         BEHAVIOR: BEHAVIOR_ID: DATA_QUAL_049
         """
-        df = pd.DataFrame({
-            "id": [1, 2, 2, 3],  # Duplicate 2
-        })
+        df = pd.DataFrame(
+            {
+                "id": [1, 2, 2, 3],  # Duplicate 2
+            }
+        )
 
         issues = []
         check_uniqueness(df, issues, "id")
@@ -1026,9 +1061,11 @@ class TestUniquenessCheck:
         BEHAVIOR_ID: DATA_QUAL_110
         BEHAVIOR: BEHAVIOR_ID: DATA_QUAL_050
         """
-        df = pd.DataFrame({
-            "id": [1, 2, 3, 4],
-        })
+        df = pd.DataFrame(
+            {
+                "id": [1, 2, 3, 4],
+            }
+        )
 
         issues = []
         check_uniqueness(df, issues, "id")
@@ -1040,9 +1077,11 @@ class TestUniquenessCheck:
         BEHAVIOR_ID: DATA_QUAL_111
         BEHAVIOR: BEHAVIOR_ID: DATA_QUAL_051
         """
-        df = pd.DataFrame({
-            "id": [1, 2, 3],
-        })
+        df = pd.DataFrame(
+            {
+                "id": [1, 2, 3],
+            }
+        )
 
         issues = []
         check_uniqueness(df, issues, "nonexistent")
@@ -1054,6 +1093,7 @@ class TestUniquenessCheck:
 # F. RANGE CHECK
 # ============================================================================
 
+
 class TestRangeCheck:
     """CRITICAL: Must detect out-of-range values."""
 
@@ -1062,9 +1102,11 @@ class TestRangeCheck:
         BEHAVIOR_ID: DATA_QUAL_112
         BEHAVIOR: BEHAVIOR_ID: DATA_QUAL_052
         """
-        df = pd.DataFrame({
-            "value": [5, 10, 0, -5],  # 0 and -5 are below min of 1
-        })
+        df = pd.DataFrame(
+            {
+                "value": [5, 10, 0, -5],  # 0 and -5 are below min of 1
+            }
+        )
 
         issues = []
         check_range(df, issues, "value", min_val=1, max_val=100)
@@ -1077,9 +1119,11 @@ class TestRangeCheck:
         BEHAVIOR_ID: DATA_QUAL_113
         BEHAVIOR: BEHAVIOR_ID: DATA_QUAL_053
         """
-        df = pd.DataFrame({
-            "value": [50, 100, 150, 200],  # 150 and 200 are above max of 100
-        })
+        df = pd.DataFrame(
+            {
+                "value": [50, 100, 150, 200],  # 150 and 200 are above max of 100
+            }
+        )
 
         issues = []
         check_range(df, issues, "value", min_val=0, max_val=100)
@@ -1092,9 +1136,11 @@ class TestRangeCheck:
         BEHAVIOR_ID: DATA_QUAL_114
         BEHAVIOR: BEHAVIOR_ID: DATA_QUAL_054
         """
-        df = pd.DataFrame({
-            "value": [10, 20, 30, 40, 50],
-        })
+        df = pd.DataFrame(
+            {
+                "value": [10, 20, 30, 40, 50],
+            }
+        )
 
         issues = []
         check_range(df, issues, "value", min_val=0, max_val=100)
@@ -1106,9 +1152,11 @@ class TestRangeCheck:
         BEHAVIOR_ID: DATA_QUAL_115
         BEHAVIOR: BEHAVIOR_ID: DATA_QUAL_055
         """
-        df = pd.DataFrame({
-            "value": [1, 2, 3],
-        })
+        df = pd.DataFrame(
+            {
+                "value": [1, 2, 3],
+            }
+        )
 
         issues = []
         check_range(df, issues, "nonexistent", min_val=0, max_val=100)
@@ -1119,6 +1167,7 @@ class TestRangeCheck:
 # ============================================================================
 # G. EDGE CASES
 # ============================================================================
+
 
 class TestEdgeCases:
     """HIGH: Must handle edge cases."""
@@ -1171,6 +1220,7 @@ class TestEdgeCases:
 # ============================================================================
 # H. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability."""

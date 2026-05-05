@@ -2,17 +2,22 @@
 Property-based tests for pricing.
 Auto-recovered from actual_test_analysis.json
 """
-import pytest
+
 import asyncio
-from hypothesis import given, strategies as st, settings
+from unittest.mock import AsyncMock
+
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
 from apps.backend.infrastructure.analytics.competitive import DynamicPricingEngine
-from unittest.mock import patch, AsyncMock, MagicMock
 
 
 @given(
-    st.sampled_from(["campaign_generation", "cultural_validation", "forecasting", "analytics_report"]),
+    st.sampled_from(
+        ["campaign_generation", "cultural_validation", "forecasting", "analytics_report"]
+    ),
     st.sampled_from(["mumbai", "delhi", "pune", "unknown_city"]),
-    st.sampled_from(["basic", "standard", "premium"])
+    st.sampled_from(["basic", "standard", "premium"]),
 )
 @settings(max_examples=50)
 def test_optimal_price_always_positive(service, city, user_segment):
@@ -22,7 +27,7 @@ def test_optimal_price_always_positive(service, city, user_segment):
     """
     engine = DynamicPricingEngine()
     engine._get_competitor_avg = AsyncMock(return_value=100.0)
-    
+
     result = asyncio.run(engine.get_optimal_price(service, city, user_segment))
     assert result["price"] > 0, "Price must be positive"
     assert result["currency"] == "INR"
@@ -51,11 +56,13 @@ def test_competitor_adjustment_monotonic(base, comp_avg):
     """
     engine = DynamicPricingEngine()
     adj = engine._calculate_competitor_adjustment(base, comp_avg)
-    
+
     # If competitor is much cheaper, we should decrease price (adjustment <= 0)
     if comp_avg < base * 0.8:
         assert adj <= 0
-        
+
     # If competitor is much more expensive, we might increase price
     if comp_avg > base * 1.3:
-        assert adj >= -0.1  # Depending on logic, it might not be strictly positive, but shouldn't tank
+        assert (
+            adj >= -0.1
+        )  # Depending on logic, it might not be strictly positive, but shouldn't tank

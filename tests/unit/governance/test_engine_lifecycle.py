@@ -4,8 +4,6 @@ BEHAVIOR: Engine initialization, policy registration/unregistration
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
-import pytest
-
 
 class TestEngineInitialization:
     """Engine initializes with required components."""

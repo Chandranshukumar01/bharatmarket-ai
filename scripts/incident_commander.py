@@ -7,47 +7,56 @@ It acts as a state machine for human operators during production incidents,
 removing the cognitive load of reading documentation under stress.
 """
 
-import time
 import sys
+import time
+
 
 def clear_screen():
     print("\033[2J\033[H", end="")
+
 
 def print_header(text, color="\033[96m"):
     print(f"{color}{'=' * 60}")
     print(f" {text}")
     print(f"{'=' * 60}\033[0m\n")
 
+
 def print_warning(text):
     print(f"\033[91m[WARNING] {text}\033[0m\n")
+
 
 def prompt_choice(question, options):
     while True:
         print(f"\033[93m{question}\033[0m")
         for idx, opt in enumerate(options, 1):
             print(f"  {idx}. {opt}")
-        choice = input("\nSelect option (1-{}): ".format(len(options))).strip()
-        
+        choice = input(f"\nSelect option (1-{len(options)}): ").strip()
+
         if choice.isdigit() and 1 <= int(choice) <= len(options):
             return int(choice)
         print("\033[91mInvalid selection. Try again.\033[0m\n")
 
+
 def wait_for_enter(prompt="Press ENTER to continue..."):
     input(f"\n\033[90m{prompt}\033[0m")
+
 
 def mode_1_mitigation():
     clear_screen()
     print_header("🚨 MODE 1: MITIGATION PATH (SERVICE DOWN)", "\033[91m")
     print("STATUS: Users are actively impacted. Goal is to STOP THE BLEEDING.")
     print_warning("DO NOT ATTEMPT TO FIND THE ROOT CAUSE. MITIGATE ONLY.")
-    
-    choice = prompt_choice("What is the primary failing component?", [
-        "API Down / 503 Errors (Complete Outage)",
-        "Database Connection Failures / OOM",
-        "High Latency / Redis Failures",
-        "I don't know / Other"
-    ])
-    
+
+    choice = prompt_choice(
+        "What is the primary failing component?",
+        [
+            "API Down / 503 Errors (Complete Outage)",
+            "Database Connection Failures / OOM",
+            "High Latency / Redis Failures",
+            "I don't know / Other",
+        ],
+    )
+
     clear_screen()
     if choice == 1:
         print_header("🔴 MITIGATION: API DOWN / 503s", "\033[91m")
@@ -73,27 +82,31 @@ def mode_1_mitigation():
         print("ACTION STEPS:")
         print(" 1. Page the Engineering Lead IMMEDIATELY.")
         print(" 2. Declare SEV-1 in #incidents slack channel.")
-        
+
     wait_for_enter("Press ENTER once mitigation actions have been executed...")
     confirm_recovery()
+
 
 def mode_2_triage():
     clear_screen()
     print_header("⚠️ MODE 2: TRIAGE PATH (DEGRADED/SLOW)", "\033[93m")
     print("STATUS: System is degraded but impact is unclear.")
-    
+
     print("ACTION STEPS:")
     print(" 1. View #production-alerts channel or Grafana Dashboards.")
     print(" 2. Verify Externally: Load the production URL yourself.")
     print(" 3. Determine Scope: All users, specific feature, or internal tools?")
-    
+
     wait_for_enter("Press ENTER once you have verified the impact...")
-    
-    choice = prompt_choice("Is the system actually impacting users/customers?", [
-        "YES - Users are seeing errors or severe latency.",
-        "NO - It's an internal issue or false alarm."
-    ])
-    
+
+    choice = prompt_choice(
+        "Is the system actually impacting users/customers?",
+        [
+            "YES - Users are seeing errors or severe latency.",
+            "NO - It's an internal issue or false alarm.",
+        ],
+    )
+
     if choice == 1:
         print("\n\033[91mESCALATING TO MODE 1 (MITIGATION)...\033[0m")
         time.sleep(1.5)
@@ -107,23 +120,27 @@ def mode_2_triage():
         print("\nExiting Incident Commander.")
         sys.exit(0)
 
+
 def mode_3_unknown():
     clear_screen()
     print_header("📡 MODE 3: UNKNOWN ALERT", "\033[94m")
     print("STATUS: Pager/Alert fired, but system status is unknown.")
-    
+
     print("ACTION STEPS:")
     print(" 1. Open docs/runbooks/observability-alerts.md to map the signal.")
     print(" 2. Identify the alert severity (Critical vs Warning).")
-    
+
     wait_for_enter("Press ENTER once you have mapped the alert...")
-    
-    choice = prompt_choice("What is the outcome of the alert mapping?", [
-        "It maps to a CRITICAL issue / Service Down",
-        "It maps to a WARNING / Degraded Performance",
-        "It is a known False Positive"
-    ])
-    
+
+    choice = prompt_choice(
+        "What is the outcome of the alert mapping?",
+        [
+            "It maps to a CRITICAL issue / Service Down",
+            "It maps to a WARNING / Degraded Performance",
+            "It is a known False Positive",
+        ],
+    )
+
     if choice == 1:
         print("\n\033[91mROUTING TO MODE 1 (MITIGATION)...\033[0m")
         time.sleep(1.5)
@@ -136,15 +153,19 @@ def mode_3_unknown():
         print("\n\033[92mAlert acknowledged. Exiting.\033[0m")
         sys.exit(0)
 
+
 def confirm_recovery():
     clear_screen()
     print_header("🔄 CONFIRM RECOVERY", "\033[96m")
-    
-    choice = prompt_choice("Did the mitigation actions stabilize the system?", [
-        "YES - Error rates dropping, latency returning to baseline.",
-        "NO - System is still failing."
-    ])
-    
+
+    choice = prompt_choice(
+        "Did the mitigation actions stabilize the system?",
+        [
+            "YES - Error rates dropping, latency returning to baseline.",
+            "NO - System is still failing.",
+        ],
+    )
+
     if choice == 1:
         clear_screen()
         print_header("🎉 RESOLVE & DELEGATE", "\033[92m")
@@ -162,18 +183,22 @@ def confirm_recovery():
         print(" 2. Escalate to #incidents channel.")
         sys.exit(1)
 
+
 def main():
     clear_screen()
     print_header("BharatMarket AI - INCIDENT COMMANDER", "\033[95m")
     print("WARNING: You are initiating a production incident response session.\n")
-    
-    choice = prompt_choice("What is the current state of the system?", [
-        "[MODE 1] SERVICE DOWN (Users actively impacted)",
-        "[MODE 2] DEGRADED/SLOW (Unclear impact, partial failure)",
-        "[MODE 3] UNKNOWN ALERT (Pager fired, status unknown)",
-        "Exit"
-    ])
-    
+
+    choice = prompt_choice(
+        "What is the current state of the system?",
+        [
+            "[MODE 1] SERVICE DOWN (Users actively impacted)",
+            "[MODE 2] DEGRADED/SLOW (Unclear impact, partial failure)",
+            "[MODE 3] UNKNOWN ALERT (Pager fired, status unknown)",
+            "Exit",
+        ],
+    )
+
     if choice == 1:
         mode_1_mitigation()
     elif choice == 2:
@@ -182,6 +207,7 @@ def main():
         mode_3_unknown()
     else:
         sys.exit(0)
+
 
 if __name__ == "__main__":
     try:

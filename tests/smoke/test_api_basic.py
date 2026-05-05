@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+
 from apps.backend.api.main import app
 
 client = TestClient(app)
@@ -15,8 +16,8 @@ def test_api_health_basic():
 
 def test_imports_basic():
     """Ensure critical modules import and have expected exports."""
-    from backend.services.campaign_critic import CampaignCritic
     from backend.services.auto_optimizer import AutoOptimizer
+    from backend.services.campaign_critic import CampaignCritic
     from backend.utils.async_singleflight import AsyncSingleflight
 
     # Verify key classes are importable and callable

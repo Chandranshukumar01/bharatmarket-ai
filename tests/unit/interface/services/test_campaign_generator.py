@@ -9,9 +9,10 @@ Tests:
 - Error handling
 """
 
-import pytest
-from unittest.mock import Mock, patch, AsyncMock
 import uuid
+from unittest.mock import Mock, patch
+
+import pytest
 
 from apps.backend.services.campaign_generator import CampaignGenerator
 
@@ -26,10 +27,10 @@ class TestCampaignGeneratorInit:
         """
         # Act
         generator = CampaignGenerator()
-        
+
         # Assert
         assert generator is not None
-        assert hasattr(generator, 'templates')
+        assert hasattr(generator, "templates")
 
     def test_generator_init_with_custom_config(self):
         """
@@ -38,10 +39,10 @@ class TestCampaignGeneratorInit:
         """
         # Arrange
         config = {"template_dir": "custom/templates"}
-        
+
         # Act
         generator = CampaignGenerator(config=config)
-        
+
         # Assert
         assert generator is not None
 
@@ -64,7 +65,7 @@ class TestCampaignGeneration:
             "business_type": "retail",
             "budget": 50000,
             "target_audience": "young professionals",
-            "duration_days": 7
+            "duration_days": 7,
         }
 
     @pytest.mark.asyncio
@@ -77,10 +78,13 @@ class TestCampaignGeneration:
                 "sms_text": "Diwali campaign for Mumbai",
                 "offer": "20% off",
                 "cta": "Shop Now",
-                "disclaimer": "Valid until Diwali"
+                "disclaimer": "Valid until Diwali",
             }
         }
-        with patch('apps.backend.models.campaign.graph.generate_campaign_with_langgraph', return_value=mock_result):
+        with patch(
+            "apps.backend.models.campaign.graph.generate_campaign_with_langgraph",
+            return_value=mock_result,
+        ):
             # Act
             result = await generator.generate_campaign(**valid_campaign_input)
 
@@ -94,7 +98,7 @@ class TestCampaignGeneration:
         """Test campaign generation with invalid city."""
         # Arrange
         valid_campaign_input["city"] = ""
-        
+
         # Act & Assert
         with pytest.raises((ValueError, Exception)):
             await generator.generate_campaign(**valid_campaign_input)
@@ -104,21 +108,29 @@ class TestCampaignGeneration:
         """Test campaign generation with negative budget."""
         # Arrange
         valid_campaign_input["budget"] = -1000
-        
+
         # Act & Assert
         with pytest.raises((ValueError, Exception)):
             await generator.generate_campaign(**valid_campaign_input)
 
     @pytest.mark.asyncio
-    async def test_generate_campaign_template_loading_failure(self, generator, valid_campaign_input):
+    async def test_generate_campaign_template_loading_failure(
+        self, generator, valid_campaign_input
+    ):
         """Test error handling when campaign generation fails."""
         # Arrange - Mock LangGraph to raise exception
-        with patch('apps.backend.models.campaign.graph.generate_campaign_with_langgraph', side_effect=Exception("Template not found")):
+        with patch(
+            "apps.backend.models.campaign.graph.generate_campaign_with_langgraph",
+            side_effect=Exception("Template not found"),
+        ):
             # Act & Assert
             with pytest.raises(Exception) as exc_info:
                 await generator.generate_campaign(**valid_campaign_input)
 
-            assert "template" in str(exc_info.value).lower() or "not found" in str(exc_info.value).lower()
+            assert (
+                "template" in str(exc_info.value).lower()
+                or "not found" in str(exc_info.value).lower()
+            )
 
 
 class TestCampaignValidation:
@@ -131,7 +143,7 @@ class TestCampaignValidation:
         """
         # Arrange
         generator = CampaignGenerator()
-        
+
         # Act & Assert
         valid_cities = ["mumbai", "delhi", "bangalore", "chennai"]
         for city in valid_cities:
@@ -158,7 +170,9 @@ class TestCampaignValidation:
                 exceptions_raised += 1
 
         # Verify all invalid cities raised exceptions
-        assert exceptions_raised == len(invalid_cities), "All invalid cities should raise exceptions"
+        assert exceptions_raised == len(
+            invalid_cities
+        ), "All invalid cities should raise exceptions"
 
     def test_validate_budget_valid(self):
         """
@@ -167,7 +181,7 @@ class TestCampaignValidation:
         """
         # Arrange
         generator = CampaignGenerator()
-        
+
         # Act & Assert
         valid_budgets = [1000, 50000, 100000, 999999]
         for budget in valid_budgets:
@@ -193,7 +207,9 @@ class TestCampaignValidation:
                 exceptions_raised += 1
 
         # Verify all invalid budgets raised exceptions
-        assert exceptions_raised == len(invalid_budgets), "All invalid budgets should raise exceptions"
+        assert exceptions_raised == len(
+            invalid_budgets
+        ), "All invalid budgets should raise exceptions"
 
 
 class TestCampaignTemplates:
@@ -211,13 +227,13 @@ class TestCampaignTemplates:
         """
         # Arrange
         template_name = "festival_campaign"
-        
-        with patch.object(generator, '_template_loader') as mock_loader:
+
+        with patch.object(generator, "_template_loader") as mock_loader:
             mock_loader.get_template.return_value = Mock(render=lambda **kwargs: "Rendered content")
-            
+
             # Act
             result = generator._load_template(template_name)
-            
+
             # Assert
             assert result is not None
 

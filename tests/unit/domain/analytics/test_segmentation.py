@@ -11,9 +11,9 @@ BEHAVIORS COVERED:
 - segmentation/criteria_structure
 """
 
-import pytest
 from unittest import mock
-from uuid import UUID
+
+import pytest
 
 
 class TestSegmentationServiceUnit:
@@ -28,6 +28,7 @@ class TestSegmentationServiceUnit:
     def service(self, mock_db):
         """Create SegmentationService with mocked database."""
         from apps.backend.services.segmentation_service import SegmentationService
+
         return SegmentationService(mock_db)
 
     # ==========================================================================
@@ -171,6 +172,7 @@ class TestSegmentationServiceUnit:
     def test_service_initialization(self, mock_db):
         """SegmentationService initializes with database."""
         from backend.domain.analytics.segmentation import SegmentationService
+
         service = SegmentationService(mock_db)
 
         assert service.db is mock_db
@@ -194,8 +196,14 @@ class TestSegmentationServiceUnit:
         """Criteria ranges are logically consistent."""
         # At Risk should have min < max for days
         at_risk = service.DEFAULT_SEGMENTS["at_risk"]
-        assert at_risk["criteria"]["days_since_last_order_min"] < at_risk["criteria"]["days_since_last_order_max"]
+        assert (
+            at_risk["criteria"]["days_since_last_order_min"]
+            < at_risk["criteria"]["days_since_last_order_max"]
+        )
 
         # Hibernating should have higher min than At Risk max
         hibernating = service.DEFAULT_SEGMENTS["hibernating"]
-        assert hibernating["criteria"]["days_since_last_order_min"] >= at_risk["criteria"]["days_since_last_order_max"]
+        assert (
+            hibernating["criteria"]["days_since_last_order_min"]
+            >= at_risk["criteria"]["days_since_last_order_max"]
+        )

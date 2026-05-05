@@ -4,8 +4,9 @@ BEHAVIOR: Service wrapper delegates to predict_festival_sales
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
-import pytest
 from unittest.mock import patch
+
+import pytest
 
 
 class TestPredictionServiceWrapper:
@@ -19,9 +20,15 @@ class TestPredictionServiceWrapper:
 
         service = PredictionService()
 
-        with patch("apps.backend.domain.prediction.service.load_festivals", return_value=sample_festivals), \
-             patch("apps.backend.domain.prediction.service.get_settings", return_value=mock_settings):
-
+        with (
+            patch(
+                "apps.backend.domain.prediction.service.load_festivals",
+                return_value=sample_festivals,
+            ),
+            patch(
+                "apps.backend.domain.prediction.service.get_settings", return_value=mock_settings
+            ),
+        ):
             result = await service.predict(
                 city="mumbai",
                 festival="diwali",
@@ -40,9 +47,15 @@ class TestPredictionServiceWrapper:
 
         service = PredictionService()
 
-        with patch("apps.backend.domain.prediction.service.load_festivals", return_value=sample_festivals), \
-             patch("apps.backend.domain.prediction.service.get_settings", return_value=mock_settings):
-
+        with (
+            patch(
+                "apps.backend.domain.prediction.service.load_festivals",
+                return_value=sample_festivals,
+            ),
+            patch(
+                "apps.backend.domain.prediction.service.get_settings", return_value=mock_settings
+            ),
+        ):
             result = await service.predict(
                 city="mumbai",
                 festival="diwali",

@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Dict, List
 
 import pandas as pd
 
 try:
     import pydantic
     from pydantic_settings import BaseSettings
+
     pydantic.BaseSettings = BaseSettings
 except ImportError:
     pass
@@ -16,7 +16,7 @@ except ImportError:
 from apps.backend.services.rag_chroma import index_campaign_examples
 
 
-def _build_example(row: Dict) -> Dict:
+def _build_example(row: dict) -> dict:
     text_parts = [
         str(row.get("headline", "")),
         str(row.get("offer", "")),
@@ -40,7 +40,7 @@ def _build_example(row: Dict) -> Dict:
     }
 
 
-def load_campaign_examples(data_dir: Path) -> List[Dict]:
+def load_campaign_examples(data_dir: Path) -> list[dict]:
     if not data_dir.exists():
         print(f"DEBUG: Directory not found: {data_dir}")
         return []
@@ -48,8 +48,8 @@ def load_campaign_examples(data_dir: Path) -> List[Dict]:
     print(f"DEBUG: Globbing CSVs in {data_dir}")
     csv_files = list(data_dir.glob("*.csv"))
     print(f"DEBUG: Found {len(csv_files)} CSV files: {[f.name for f in csv_files]}")
-    
-    examples: List[Dict] = []
+
+    examples: list[dict] = []
     for csv_path in csv_files:
         print(f"DEBUG: Reading {csv_path}")
         try:
@@ -63,8 +63,8 @@ def load_campaign_examples(data_dir: Path) -> List[Dict]:
                 except Exception as e:
                     print(f"DEBUG: Error building example row {i}: {e}")
         except Exception as e:
-             print(f"DEBUG: Error reading CSV {csv_path}: {e}")
-            
+            print(f"DEBUG: Error reading CSV {csv_path}: {e}")
+
     return examples
 
 
@@ -81,7 +81,7 @@ def main() -> None:
     print(f"DEBUG: Looking for CSVs in: {data_dir.absolute()}")
     examples = load_campaign_examples(data_dir)
     print(f"DEBUG: Found {len(examples)} examples to index.")
-    
+
     if not examples:
         print("WARN: No campaign CSVs found (or empty). Run scripts/scrape_newspapers.py first.")
         return

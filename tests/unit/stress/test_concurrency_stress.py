@@ -8,14 +8,15 @@ This test demonstrates:
 
 import asyncio
 import time
-import pytest
 from unittest.mock import patch
+
+import pytest
 
 # Test both implementations
 from apps.backend.services.analytics_store import (
-    record_campaign,
-    _tenant_actors,
     _get_tenant_actor,
+    _tenant_actors,
+    record_campaign,
 )
 
 

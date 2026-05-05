@@ -19,13 +19,13 @@ BEHAVIORS COVERED:
 STATUS: Active source of truth for idempotency testing
 """
 
-import pytest
 import asyncio
-import json
 import hashlib
-from datetime import datetime, UTC
-from typing import Dict, Any, Optional
-from unittest.mock import MagicMock, patch
+import json
+from datetime import UTC, datetime
+from unittest.mock import MagicMock
+
+import pytest
 
 from apps.backend.domain.privacy.idempotency import (
     IdempotencyEntry,
@@ -39,10 +39,10 @@ class MockRedis:
     """Mock Redis client for testing."""
 
     def __init__(self):
-        self.data: Dict[str, str] = {}
-        self.ttl: Dict[str, int] = {}
+        self.data: dict[str, str] = {}
+        self.ttl: dict[str, int] = {}
 
-    def get(self, key: str) -> Optional[str]:
+    def get(self, key: str) -> str | None:
         return self.data.get(key)
 
     def setex(self, key: str, seconds: int, value: str) -> bool:
@@ -245,13 +245,15 @@ class TestSerializeDeserialize:
         """
         manager = IdempotencyManager()
 
-        json_data = json.dumps({
-            "key": "test",
-            "request_hash": "hash",
-            "response": {},
-            "timestamp": "2024-01-15T10:30:00+00:00",
-            "status_code": 200,
-        })
+        json_data = json.dumps(
+            {
+                "key": "test",
+                "request_hash": "hash",
+                "response": {},
+                "timestamp": "2024-01-15T10:30:00+00:00",
+                "status_code": 200,
+            }
+        )
 
         entry = manager._deserialize_entry(json_data)
 
@@ -277,9 +279,7 @@ class TestCheckIdempotency:
         """
         BEHAVIOR: Non-existent key returns (False, None).
         """
-        result = await manager_with_mock.check_idempotency(
-            "new-key", {"data": "test"}
-        )
+        result = await manager_with_mock.check_idempotency("new-key", {"data": "test"})
 
         assert result == (False, None)
 
@@ -307,14 +307,13 @@ class TestCheckIdempotency:
         BEHAVIOR: Same key+different request raises IdempotencyError.
         """
         # Store with first request
-        await manager_with_mock.store_response(
-            "my-key", {"amount": 100}, {"status": "success"}
-        )
+        await manager_with_mock.store_response("my-key", {"amount": 100}, {"status": "success"})
 
         # Check with different request
         with pytest.raises(IdempotencyError, match="different request"):
             await manager_with_mock.check_idempotency(
-                "my-key", {"amount": 200}  # Different amount
+                "my-key",
+                {"amount": 200},  # Different amount
             )
 
     @pytest.mark.asyncio
@@ -360,9 +359,7 @@ class TestStoreResponse:
         request_data = {"user_id": "123"}
         response = {"status": "success", "id": "txn-1"}
 
-        result = await manager_with_mock.store_response(
-            "store-key", request_data, response, 201
-        )
+        result = await manager_with_mock.store_response("store-key", request_data, response, 201)
 
         assert result is True
 
@@ -377,9 +374,7 @@ class TestStoreResponse:
         """
         BEHAVIOR: Empty key returns False.
         """
-        result = await manager_with_mock.store_response(
-            "", {"data": "test"}, {"status": "ok"}
-        )
+        result = await manager_with_mock.store_response("", {"data": "test"}, {"status": "ok"})
 
         assert result is False
 
@@ -391,9 +386,7 @@ class TestStoreResponse:
         manager = IdempotencyManager()
         manager.redis = None
 
-        result = await manager.store_response(
-            "key", {"data": "test"}, {"status": "ok"}
-        )
+        result = await manager.store_response("key", {"data": "test"}, {"status": "ok"})
 
         assert result is False
 
@@ -404,9 +397,7 @@ class TestStoreResponse:
         """
         manager_with_mock.ttl_seconds = 3600  # 1 hour
 
-        await manager_with_mock.store_response(
-            "ttl-key", {"data": "test"}, {"status": "ok"}
-        )
+        await manager_with_mock.store_response("ttl-key", {"data": "test"}, {"status": "ok"})
 
         redis_key = manager_with_mock._make_key("ttl-key")
         assert manager_with_mock.redis.ttl.get(redis_key) == 3600
@@ -450,6 +441,7 @@ class TestCheckOrExecute:
         """
         BEHAVIOR: Existing key returns cached response.
         """
+
         # First call
         async def operation1():
             return {"status": "created", "id": "first"}
@@ -481,13 +473,12 @@ class TestCheckOrExecute:
         """
         BEHAVIOR: Key reuse with different request raises error.
         """
+
         # First call
         async def operation1():
             return {"status": "ok"}
 
-        await manager_with_mock.check_or_execute(
-            "reuse-key", {"amount": 100}, operation1
-        )
+        await manager_with_mock.check_or_execute("reuse-key", {"amount": 100}, operation1)
 
         # Second call with same key but different request
         async def operation2():
@@ -495,7 +486,9 @@ class TestCheckOrExecute:
 
         with pytest.raises(IdempotencyError, match="different request"):
             await manager_with_mock.check_or_execute(
-                "reuse-key", {"amount": 200}, operation2  # Different amount
+                "reuse-key",
+                {"amount": 200},
+                operation2,  # Different amount
             )
 
     @pytest.mark.asyncio
@@ -532,9 +525,7 @@ class TestCheckOrExecute:
             call_count += 1
             return {"status": "ok"}
 
-        result, is_cached = await manager.check_or_execute(
-            "key", {"data": "test"}, operation
-        )
+        result, is_cached = await manager.check_or_execute("key", {"data": "test"}, operation)
 
         assert call_count == 1
         assert is_cached is False
@@ -544,6 +535,7 @@ class TestCheckOrExecute:
         """
         BEHAVIOR: Failed operations not cached.
         """
+
         async def failing_operation():
             raise ValueError("Operation failed!")
 
@@ -575,9 +567,7 @@ class TestGetEntry:
         """
         BEHAVIOR: Returns stored entry data.
         """
-        await manager_with_mock.store_response(
-            "get-key", {"data": "test"}, {"status": "ok"}
-        )
+        await manager_with_mock.store_response("get-key", {"data": "test"}, {"status": "ok"})
 
         entry = await manager_with_mock.get_entry("get-key")
 
@@ -625,9 +615,7 @@ class TestDeleteEntry:
         """
         BEHAVIOR: Returns True and removes entry.
         """
-        await manager_with_mock.store_response(
-            "del-key", {"data": "test"}, {"status": "ok"}
-        )
+        await manager_with_mock.store_response("del-key", {"data": "test"}, {"status": "ok"})
 
         result = await manager_with_mock.delete_entry("del-key")
 
@@ -677,12 +665,9 @@ class TestGetStats:
         """
         # Store some entries
         import asyncio
-        asyncio.run(manager_with_mock.store_response(
-            "stat-key-1", {"data": "a"}, {"status": "ok"}
-        ))
-        asyncio.run(manager_with_mock.store_response(
-            "stat-key-2", {"data": "b"}, {"status": "ok"}
-        ))
+
+        asyncio.run(manager_with_mock.store_response("stat-key-1", {"data": "a"}, {"status": "ok"}))
+        asyncio.run(manager_with_mock.store_response("stat-key-2", {"data": "b"}, {"status": "ok"}))
 
         stats = asyncio.run(manager_with_mock.get_stats())
 
@@ -716,6 +701,7 @@ class TestWithIdempotency:
         manager.redis = MockRedis()
         # Replace global instance for test
         import apps.backend.domain.privacy.idempotency as idem_module
+
         idem_module.idempotency_manager = manager
         return manager
 
@@ -731,9 +717,7 @@ class TestWithIdempotency:
             call_count += 1
             return {"status": "ok"}
 
-        result, is_cached = await with_idempotency(
-            None, {"data": "test"}, operation
-        )
+        result, is_cached = await with_idempotency(None, {"data": "test"}, operation)
 
         assert call_count == 1
         assert is_cached is False
@@ -751,15 +735,11 @@ class TestWithIdempotency:
             return {"status": "created"}
 
         # First call
-        result1, cached1 = await with_idempotency(
-            "wrapper-key", {"amount": 100}, operation
-        )
+        result1, cached1 = await with_idempotency("wrapper-key", {"amount": 100}, operation)
         assert cached1 is False
 
         # Second call
-        result2, cached2 = await with_idempotency(
-            "wrapper-key", {"amount": 100}, operation
-        )
+        result2, cached2 = await with_idempotency("wrapper-key", {"amount": 100}, operation)
         assert cached2 is True
         assert call_count == 1
 
@@ -782,12 +762,11 @@ class TestEdgeCases:
         """
         BEHAVIOR: Empty request data handled.
         """
+
         async def operation():
             return {"status": "ok"}
 
-        result, is_cached = await manager_with_mock.check_or_execute(
-            "empty-key", {}, operation
-        )
+        result, is_cached = await manager_with_mock.check_or_execute("empty-key", {}, operation)
 
         assert result == {"status": "ok"}
 
@@ -801,9 +780,7 @@ class TestEdgeCases:
         async def operation():
             return {"status": "ok"}
 
-        result, _ = await manager_with_mock.check_or_execute(
-            "large-key", large_data, operation
-        )
+        result, _ = await manager_with_mock.check_or_execute("large-key", large_data, operation)
 
         assert result == {"status": "ok"}
 
@@ -817,9 +794,7 @@ class TestEdgeCases:
         async def operation():
             return {"message": "成功 🎊"}
 
-        result, _ = await manager_with_mock.check_or_execute(
-            "unicode-key", unicode_data, operation
-        )
+        result, _ = await manager_with_mock.check_or_execute("unicode-key", unicode_data, operation)
 
         assert result["message"] == "成功 🎊"
 
@@ -836,9 +811,7 @@ class TestEdgeCases:
         async def operation():
             return {"status": "ok"}
 
-        result, _ = await manager_with_mock.check_or_execute(
-            "nested-key", nested_data, operation
-        )
+        result, _ = await manager_with_mock.check_or_execute("nested-key", nested_data, operation)
 
         assert result == {"status": "ok"}
 
@@ -851,23 +824,14 @@ Risk Score: 0.84 (Distributed request deduplication)
 Focus: Key hashing, request matching, TTL, collision detection
 """
 
-import pytest
-import hashlib
-import json
-from datetime import datetime, UTC, timedelta
-from unittest.mock import patch, AsyncMock, MagicMock
-from hypothesis import given, settings
-import hypothesis.strategies as st
-from apps.backend.domain.privacy.idempotency import (
-    IdempotencyManager,
-    IdempotencyEntry,
-    IdempotencyError,
-)
+from unittest.mock import AsyncMock
 
+import pytest
 
 # ============================================================================
 # A. REQUEST HASHING (CRITICAL)
 # ============================================================================
+
 
 class TestRequestHashing:
     """CRITICAL: Request hashing must be deterministic."""
@@ -892,13 +856,13 @@ class TestRequestHashing:
         BEHAVIOR: BEHAVIOR_ID: IDEMP_015
         """
         manager = IdempotencyManager()
-        
+
         request1 = {"user_id": "123", "amount": 100}
         request2 = {"user_id": "123", "amount": 200}
-        
+
         hash1 = manager._hash_request(request1)
         hash2 = manager._hash_request(request2)
-        
+
         assert hash1 != hash2
 
     def test_key_order_invariant(self):
@@ -907,13 +871,13 @@ class TestRequestHashing:
         BEHAVIOR: BEHAVIOR_ID: IDEMP_016
         """
         manager = IdempotencyManager()
-        
+
         request1 = {"a": 1, "b": 2}
         request2 = {"b": 2, "a": 1}
-        
+
         hash1 = manager._hash_request(request1)
         hash2 = manager._hash_request(request2)
-        
+
         assert hash1 == hash2
 
     def test_uses_sha256(self):
@@ -922,18 +886,19 @@ class TestRequestHashing:
         BEHAVIOR: BEHAVIOR_ID: IDEMP_017
         """
         manager = IdempotencyManager()
-        
+
         request = {"test": "data"}
         expected = hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
-        
+
         result = manager._hash_request(request)
-        
+
         assert result == expected
 
 
 # ============================================================================
 # B. IDEMPOTENCY KEY CHECKING (CRITICAL)
 # ============================================================================
+
 
 class TestIdempotencyChecking:
     """CRITICAL: Must handle idempotency key collisions correctly."""
@@ -942,21 +907,23 @@ class TestIdempotencyChecking:
     async def test_returns_cached_response_for_same_request(self):
         """CRITICAL: Same key + same request = return cached response."""
         manager = IdempotencyManager()
-        
+
         mock_redis = MagicMock()
-        mock_redis.get = AsyncMock(return_value=json.dumps({
-            "key": "test-key",
-            "request_hash": manager._hash_request({"amount": 100}),
-            "response": {"status": "success", "id": 123},
-            "timestamp": datetime.now(UTC).isoformat(),
-            "status_code": 200,
-        }))
-        manager.redis = mock_redis
-        
-        cached, response = await manager.check_idempotency(
-            "test-key", {"amount": 100}
+        mock_redis.get = AsyncMock(
+            return_value=json.dumps(
+                {
+                    "key": "test-key",
+                    "request_hash": manager._hash_request({"amount": 100}),
+                    "response": {"status": "success", "id": 123},
+                    "timestamp": datetime.now(UTC).isoformat(),
+                    "status_code": 200,
+                }
+            )
         )
-        
+        manager.redis = mock_redis
+
+        cached, response = await manager.check_idempotency("test-key", {"amount": 100})
+
         assert cached is True
         assert response == {"status": "success", "id": 123}
 
@@ -964,18 +931,22 @@ class TestIdempotencyChecking:
     async def test_raises_error_for_different_request(self):
         """CRITICAL: Same key + different request = error (409)."""
         manager = IdempotencyManager()
-        
+
         mock_redis = MagicMock()
         # Cached request was for amount 100, new request is for amount 200
-        mock_redis.get = AsyncMock(return_value=json.dumps({
-            "key": "test-key",
-            "request_hash": manager._hash_request({"amount": 100}),
-            "response": {"status": "success"},
-            "timestamp": datetime.now(UTC).isoformat(),
-            "status_code": 200,
-        }))
+        mock_redis.get = AsyncMock(
+            return_value=json.dumps(
+                {
+                    "key": "test-key",
+                    "request_hash": manager._hash_request({"amount": 100}),
+                    "response": {"status": "success"},
+                    "timestamp": datetime.now(UTC).isoformat(),
+                    "status_code": 200,
+                }
+            )
+        )
         manager.redis = mock_redis
-        
+
         with pytest.raises(IdempotencyError):
             await manager.check_idempotency("test-key", {"amount": 200})
 
@@ -983,15 +954,13 @@ class TestIdempotencyChecking:
     async def test_returns_false_for_new_key(self):
         """HIGH: New key = no cached response."""
         manager = IdempotencyManager()
-        
+
         mock_redis = MagicMock()
         mock_redis.get = AsyncMock(return_value=None)
         manager.redis = mock_redis
-        
-        cached, response = await manager.check_idempotency(
-            "new-key", {"amount": 100}
-        )
-        
+
+        cached, response = await manager.check_idempotency("new-key", {"amount": 100})
+
         assert cached is False
         assert response is None
 
@@ -1000,6 +969,7 @@ class TestIdempotencyChecking:
 # C. STORING RESPONSES
 # ============================================================================
 
+
 class TestStoringResponses:
     """HIGH: Must store responses with TTL."""
 
@@ -1007,18 +977,18 @@ class TestStoringResponses:
     async def test_stores_response_with_ttl(self):
         """CRITICAL: Must store response with TTL."""
         manager = IdempotencyManager(ttl_hours=24)
-        
+
         mock_redis = MagicMock()
         mock_redis.setex = AsyncMock()
         manager.redis = mock_redis
-        
+
         await manager.store_response(
             "test-key",
             {"amount": 100},
             {"status": "success", "id": 123},
             200,
         )
-        
+
         mock_redis.setex.assert_called_once()
         call_args = mock_redis.setex.call_args
         assert call_args.kwargs.get("ex") == 86400 or call_args[0][1] == 86400  # 24 hours
@@ -1027,21 +997,21 @@ class TestStoringResponses:
     async def test_stores_correct_entry_format(self):
         """HIGH: Must store entry in correct format."""
         manager = IdempotencyManager()
-        
+
         mock_redis = MagicMock()
         mock_redis.setex = AsyncMock()
         manager.redis = mock_redis
-        
+
         await manager.store_response(
             "test-key",
             {"amount": 100},
             {"status": "success"},
             201,
         )
-        
+
         call_args = mock_redis.setex.call_args
         stored_data = json.loads(call_args.kwargs.get("value") or call_args[0][2])
-        
+
         assert stored_data["key"] == "test-key"
         assert "request_hash" in stored_data
         assert stored_data["response"] == {"status": "success"}
@@ -1052,6 +1022,7 @@ class TestStoringResponses:
 # D. SERIALIZATION/DESERIALIZATION
 # ============================================================================
 
+
 class TestSerialization:
     """HIGH: Entry serialization must be correct."""
 
@@ -1061,7 +1032,7 @@ class TestSerialization:
         BEHAVIOR: BEHAVIOR_ID: IDEMP_018
         """
         manager = IdempotencyManager()
-        
+
         entry = IdempotencyEntry(
             key="test-key",
             request_hash="abc123",
@@ -1069,9 +1040,9 @@ class TestSerialization:
             timestamp=datetime.now(UTC),
             status_code=200,
         )
-        
+
         serialized = manager._serialize_entry(entry)
-        
+
         data = json.loads(serialized)
         assert data["key"] == "test-key"
         assert data["request_hash"] == "abc123"
@@ -1082,17 +1053,19 @@ class TestSerialization:
         BEHAVIOR: BEHAVIOR_ID: IDEMP_019
         """
         manager = IdempotencyManager()
-        
-        json_data = json.dumps({
-            "key": "test-key",
-            "request_hash": "abc123",
-            "response": {"status": "success"},
-            "timestamp": datetime.now(UTC).isoformat(),
-            "status_code": 200,
-        })
-        
+
+        json_data = json.dumps(
+            {
+                "key": "test-key",
+                "request_hash": "abc123",
+                "response": {"status": "success"},
+                "timestamp": datetime.now(UTC).isoformat(),
+                "status_code": 200,
+            }
+        )
+
         entry = manager._deserialize_entry(json_data)
-        
+
         assert entry.key == "test-key"
         assert entry.request_hash == "abc123"
         assert isinstance(entry.timestamp, datetime)
@@ -1101,6 +1074,7 @@ class TestSerialization:
 # ============================================================================
 # E. TTL CONFIGURATION
 # ============================================================================
+
 
 class TestTTLConfiguration:
     """HIGH: TTL must be configurable."""
@@ -1111,7 +1085,7 @@ class TestTTLConfiguration:
         BEHAVIOR: BEHAVIOR_ID: IDEMP_020
         """
         manager = IdempotencyManager()
-        
+
         assert manager.ttl_seconds == 86400
 
     def test_custom_ttl(self):
@@ -1120,13 +1094,14 @@ class TestTTLConfiguration:
         BEHAVIOR: BEHAVIOR_ID: IDEMP_021
         """
         manager = IdempotencyManager(ttl_hours=48)
-        
+
         assert manager.ttl_seconds == 172800  # 48 hours
 
 
 # ============================================================================
 # F. KEY PREFIXING
 # ============================================================================
+
 
 class TestKeyPrefixing:
     """HIGH: Redis keys must be prefixed."""
@@ -1137,9 +1112,9 @@ class TestKeyPrefixing:
         BEHAVIOR: BEHAVIOR_ID: IDEMP_022
         """
         manager = IdempotencyManager()
-        
+
         redis_key = manager._make_key("user-key")
-        
+
         assert redis_key == "idempotency:user-key"
         assert redis_key.startswith(manager.key_prefix)
 
@@ -1147,6 +1122,7 @@ class TestKeyPrefixing:
 # ============================================================================
 # G. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability."""
@@ -1162,13 +1138,13 @@ class TestContractCompliance:
     async def test_check_idempotency_returns_tuple(self):
         """CRITICAL: check_idempotency must return (bool, Any)."""
         manager = IdempotencyManager()
-        
+
         mock_redis = MagicMock()
         mock_redis.get = AsyncMock(return_value=None)
         manager.redis = mock_redis
-        
+
         result = await manager.check_idempotency("key", {})
-        
+
         assert isinstance(result, tuple)
         assert len(result) == 2
         assert isinstance(result[0], bool)

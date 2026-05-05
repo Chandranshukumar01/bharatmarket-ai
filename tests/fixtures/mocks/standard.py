@@ -15,10 +15,10 @@ Usage:
 V5 Audit Fix: Eliminates Ghost Utility redundancy.
 """
 
+from collections.abc import Generator
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock
-from typing import Generator
-from contextlib import asynccontextmanager
 
 
 @pytest.fixture
@@ -77,6 +77,7 @@ def mock_resend() -> Generator[MagicMock, None, None]:
     - mutants/tests/unit/services/test_email_service.py
     """
     from unittest.mock import patch
+
     resend_mock = MagicMock()
     # resend.Emails.send is synchronous (makes HTTP request)
     resend_mock.Emails = MagicMock()
@@ -201,6 +202,7 @@ def mock_budget_manager() -> Generator[MagicMock, None, None]:
     - tests/unit/legacy_test_email_integration.py
     """
     from unittest.mock import Mock, patch
+
     with patch("apps.backend.domain.communication.email.get_budget_manager") as mock_get:
         mock_manager = Mock()
         mock_manager.check_and_increment = AsyncMock(return_value=True)

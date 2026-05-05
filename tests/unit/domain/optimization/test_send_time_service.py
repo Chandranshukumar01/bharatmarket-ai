@@ -8,6 +8,7 @@ from apps.backend.domain.optimization.send_time_service import (
     SendTimeService,
 )
 
+
 class TestSendTimeFallbacks:
     """HIGH: Correctness of market-average peak time fallbacks."""
 

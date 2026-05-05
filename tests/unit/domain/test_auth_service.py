@@ -17,19 +17,19 @@ BEHAVIORS COVERED:
 STATUS: Active source of truth for authentication testing
 """
 
-import pytest
+from datetime import UTC, datetime
+
 import jwt
-from datetime import datetime, timezone
-from unittest.mock import Mock, MagicMock
+import pytest
 
 from apps.backend.domain.auth_service import (
     User,
     UserRepository,
-    verify_password,
-    generate_token,
     authenticate_user,
-    update_last_login,
+    generate_token,
     increment_failed_attempts,
+    update_last_login,
+    verify_password,
 )
 
 
@@ -48,6 +48,7 @@ class TestVerifyPassword:
         """
         password = "secure_password123"
         import hashlib
+
         expected_hash = hashlib.sha256(password.encode()).hexdigest()
 
         assert verify_password(password, expected_hash) is True
@@ -60,6 +61,7 @@ class TestVerifyPassword:
         password = "correct_password"
         wrong_password = "wrong_password"
         import hashlib
+
         correct_hash = hashlib.sha256(password.encode()).hexdigest()
 
         assert verify_password(wrong_password, correct_hash) is False
@@ -70,7 +72,8 @@ class TestVerifyPassword:
         BEHAVIOR: BEHAVIOR_ID: AUTH_003
         """
         import hashlib
-        empty_hash = hashlib.sha256("".encode()).hexdigest()
+
+        empty_hash = hashlib.sha256(b"").hexdigest()
 
         assert verify_password("", empty_hash) is True
         assert verify_password("not_empty", empty_hash) is False
@@ -94,11 +97,13 @@ class TestGenerateToken:
             email="test@example.com",
             password_hash="hash",
             business_type="retail",
-            city="mumbai"
+            city="mumbai",
         )
 
         token = generate_token(user)
-        decoded = jwt.decode(token, "demo-secret-key-that-is-at-least-32-bytes-long", algorithms=["HS256"])
+        decoded = jwt.decode(
+            token, "demo-secret-key-that-is-at-least-32-bytes-long", algorithms=["HS256"]
+        )
 
         assert decoded["user_id"] == "user_123"
         assert decoded["email"] == "test@example.com"
@@ -115,14 +120,16 @@ class TestGenerateToken:
             email="test@example.com",
             password_hash="hash",
             business_type="retail",
-            city="mumbai"
+            city="mumbai",
         )
 
-        before = datetime.now(timezone.utc).timestamp()
+        before = datetime.now(UTC).timestamp()
         token = generate_token(user)
-        after = datetime.now(timezone.utc).timestamp()
+        after = datetime.now(UTC).timestamp()
 
-        decoded = jwt.decode(token, "demo-secret-key-that-is-at-least-32-bytes-long", algorithms=["HS256"])
+        decoded = jwt.decode(
+            token, "demo-secret-key-that-is-at-least-32-bytes-long", algorithms=["HS256"]
+        )
 
         # Expiry should be ~1 hour from now (3600 seconds)
         assert decoded["exp"] > before + 3500
@@ -133,8 +140,20 @@ class TestGenerateToken:
         BEHAVIOR_ID: AUTH_025
         BEHAVIOR: BEHAVIOR_ID: AUTH_006
         """
-        user1 = User(id="user_1", email="a@example.com", password_hash="h1", business_type="retail", city="mumbai")
-        user2 = User(id="user_2", email="b@example.com", password_hash="h2", business_type="food", city="delhi")
+        user1 = User(
+            id="user_1",
+            email="a@example.com",
+            password_hash="h1",
+            business_type="retail",
+            city="mumbai",
+        )
+        user2 = User(
+            id="user_2",
+            email="b@example.com",
+            password_hash="h2",
+            business_type="food",
+            city="delhi",
+        )
 
         token1 = generate_token(user1)
         token2 = generate_token(user2)
@@ -183,6 +202,7 @@ class TestAuthenticateUser:
     def repository(self):
         """Create mock repository with test user."""
         import hashlib
+
         repo = MockUserRepository()
         password = "correct_password"
         password_hash = hashlib.sha256(password.encode()).hexdigest()
@@ -191,7 +211,7 @@ class TestAuthenticateUser:
             email="test@example.com",
             password_hash=password_hash,
             business_type="retail",
-            city="mumbai"
+            city="mumbai",
         )
         repo.add_user(user)
         return repo
@@ -263,11 +283,11 @@ class TestAuthenticateUser:
         BEHAVIOR_ID: AUTH_031
         BEHAVIOR: BEHAVIOR_ID: AUTH_012
         """
-        before = datetime.now(timezone.utc)
+        before = datetime.now(UTC)
 
         result = authenticate_user("test@example.com", "correct_password", repository)
 
-        after = datetime.now(timezone.utc)
+        after = datetime.now(UTC)
         assert result is not None
 
         # Check that last_login was updated
@@ -282,6 +302,7 @@ class TestAuthenticateUser:
         """
         # Add inactive user
         import hashlib
+
         password = "password123"
         password_hash = hashlib.sha256(password.encode()).hexdigest()
         inactive_user = User(
@@ -290,7 +311,7 @@ class TestAuthenticateUser:
             password_hash=password_hash,
             business_type="retail",
             city="mumbai",
-            is_active=False  # Inactive
+            is_active=False,  # Inactive
         )
         repository.add_user(inactive_user)
 
@@ -327,11 +348,11 @@ class TestUpdateLastLogin:
         BEHAVIOR: BEHAVIOR_ID: AUTH_016
         """
         repo = MockUserRepository()
-        before = datetime.now(timezone.utc)
+        before = datetime.now(UTC)
 
         update_last_login("user_123", repo)
 
-        after = datetime.now(timezone.utc)
+        after = datetime.now(UTC)
         assert "user_123" in repo.last_logins
         assert before <= repo.last_logins["user_123"] <= after
 
@@ -375,7 +396,7 @@ class TestUserDataclass:
             email="test@example.com",
             password_hash="hash123",
             business_type="retail",
-            city="mumbai"
+            city="mumbai",
         )
 
         assert user.id == "user_1"
@@ -392,8 +413,9 @@ class TestUserDataclass:
         BEHAVIOR_ID: AUTH_038
         BEHAVIOR: BEHAVIOR_ID: AUTH_019
         """
-        from datetime import datetime, timezone
-        now = datetime.now(timezone.utc)
+        from datetime import datetime
+
+        now = datetime.now(UTC)
 
         user = User(
             id="user_1",
@@ -403,7 +425,7 @@ class TestUserDataclass:
             city="delhi",
             last_login=now,
             failed_attempts=3,
-            is_active=False
+            is_active=False,
         )
 
         assert user.last_login == now

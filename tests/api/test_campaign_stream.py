@@ -9,30 +9,31 @@ Production-grade test suite with deterministic async patterns:
 
 import asyncio
 import gc
+from unittest.mock import MagicMock, patch
+
 import pytest
-from unittest.mock import patch, MagicMock, AsyncMock
 from fastapi import Request
 from fastapi.responses import StreamingResponse
 
-# Import the manager for state management
-from apps.backend.api.routes.campaign_stream_manager import (
-    campaign_stream_manager,
-    CampaignStatus,
-)
-
 # Import the route functions
 from apps.backend.api.routes.campaign_stream import (
+    campaign_generators,
     campaign_status_generator,
-    update_campaign_status,
     campaign_stream,
     get_campaign_queue,
-    campaign_generators,
+    update_campaign_status,
 )
 
+# Import the manager for state management
+from apps.backend.api.routes.campaign_stream_manager import (
+    CampaignStatus,
+    campaign_stream_manager,
+)
 
 # ============================================================================
 # SYNCHRONOUS FIXTURE - No async loops, no background tasks, no hangs
 # ============================================================================
+
 
 @pytest.fixture(autouse=True)
 def reset_manager():
@@ -65,6 +66,7 @@ def reset_manager():
 # SYNCHRONOUS TESTS - Pure state verification
 # ============================================================================
 
+
 def test_manager_initial_state():
     """Verify manager starts in correct state."""
     assert campaign_stream_manager.get_active_ids() == []
@@ -80,6 +82,7 @@ def test_campaign_generators_export():
 # ============================================================================
 # ASYNC TESTS - Controlled scope, no side effects
 # ============================================================================
+
 
 @pytest.mark.asyncio
 async def test_get_queue_thread_safe():
@@ -183,7 +186,7 @@ async def test_campaign_status_generator_ping():
         nonlocal call_count
         call_count += 1
         if call_count == 1:
-            raise asyncio.TimeoutError()
+            raise TimeoutError()
         # Second call - provide actual data
         return await coro
 
@@ -230,10 +233,9 @@ async def test_stream_campaign_generation():
     with patch("asyncio.sleep", return_value=None):
         # Start generation in background
         from backend.api.routes.campaign_stream import stream_campaign_generation
+
         task = asyncio.create_task(
-            stream_campaign_generation(
-                camp_id, "Jaipur", "Diwali", "Retail", "Hindi"
-            )
+            stream_campaign_generation(camp_id, "Jaipur", "Diwali", "Retail", "Hindi")
         )
 
         # Collect events
@@ -256,12 +258,9 @@ async def test_campaign_stream_route():
 
     # Mock generator to yield once and exit
     async def mock_generator(campaign_id):
-        yield f"event: status\ndata: {{'status': 'test'}}\n\n"
+        yield "event: status\ndata: {'status': 'test'}\n\n"
 
-    with patch(
-        "backend.api.routes.campaign_stream.campaign_status_generator",
-        mock_generator
-    ):
+    with patch("backend.api.routes.campaign_stream.campaign_status_generator", mock_generator):
         response = await campaign_stream(mock_request, camp_id)
 
         assert isinstance(response, StreamingResponse)
@@ -274,6 +273,7 @@ async def test_bounded_queue_backpressure():
     """Test queue has maxsize for backpressure."""
     # Create a manager with small maxsize
     from backend.api.routes.campaign_stream_manager import CampaignStreamManager
+
     small_manager = CampaignStreamManager(queue_maxsize=2)
 
     camp_id = "test_bounded"
@@ -295,7 +295,7 @@ async def test_manager_lifecycle():
     """Test manager startup and shutdown with TaskManager."""
     from backend.api.routes.campaign_stream_manager import CampaignStreamManager
     from backend.utils.task_manager import TaskManager
-    
+
     # Create TaskManager and CampaignStreamManager with proper DI
     task_mgr = TaskManager()
     test_manager = CampaignStreamManager(task_manager=task_mgr)
@@ -314,7 +314,7 @@ async def test_manager_lifecycle():
     # Shutdown
     await test_manager.shutdown(timeout=2.0)
     assert not test_manager.is_started()
-    
+
     # Cleanup TaskManager
     await task_mgr.cancel_all(timeout=2.0)
 

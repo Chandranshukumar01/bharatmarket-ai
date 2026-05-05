@@ -6,12 +6,13 @@ Merges:
 - test_middleware_backfill.py
 """
 
-import pytest
 import asyncio
 import os
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 from fastapi import FastAPI
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
 from apps.backend.api.clerk_auth import ClerkAuthMiddleware
 from apps.backend.api.middleware.body_buffer import BodyBufferMiddleware
@@ -99,9 +100,7 @@ class TestSecurityFirewallMiddleware:
 
     async def test_semantic_firewall_blocked(self):
         app = AsyncMock()
-        with patch(
-            "backend.domain.privacy.semantic_firewall.SemanticFirewall"
-        ) as mock_fw_class:
+        with patch("backend.domain.privacy.semantic_firewall.SemanticFirewall") as mock_fw_class:
             mock_fw = MagicMock()
             mock_fw.inspect_intent.return_value = (False, "Violation")
             mock_fw_class.return_value = mock_fw

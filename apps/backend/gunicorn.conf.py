@@ -61,6 +61,7 @@ def post_fork(server, worker):
     """
     try:
         import uvloop
+
         uvloop.install()
         server.log.info(f"Worker {worker.pid}: uvloop installed")
     except ImportError:

@@ -4,19 +4,21 @@ Transforming predictions into governed business decisions.
 
 import logging
 import uuid
+
+from backend.api.dependencies import get_current_business, get_current_user
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from backend.api.dependencies import get_current_user, get_current_business
-
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
 
 class InventoryDecisionRequest(BaseModel):
     city: str
     festival: str
     business_type: str
     historical_avg_daily_sales: float
+
 
 @router.post("/decision/shop-owner/inventory")
 async def get_inventory_decision(
@@ -29,16 +31,16 @@ async def get_inventory_decision(
     Combines prediction, insight, and risk assessment into a single recommendation.
     """
     from backend.domain.prediction.workflow import get_shop_owner_workflow
-    
+
     try:
         workflow = get_shop_owner_workflow()
         return await workflow.execute(
             city=request.city,
             festival=request.festival,
             business_type=request.business_type,
-            historical_avg_daily_sales=request.historical_avg_daily_sales
+            historical_avg_daily_sales=request.historical_avg_daily_sales,
         )
-    except Exception as e:
+    except Exception:
         logger.exception("Inventory decision workflow failed")
         raise HTTPException(status_code=500, detail="Decision engine failure")
 
@@ -47,6 +49,7 @@ class OutcomeRequest(BaseModel):
     sales_delta: float
     stockout_rate: float
     leftover_inventory: float
+
 
 @router.post("/decision/outcome/{decision_id}")
 async def record_decision_outcome(
@@ -60,10 +63,11 @@ async def record_decision_outcome(
     Classifies result as Success, Failure, or Neutral based on metrics.
     """
     from backend.domain.prediction.outcome import get_outcome_store
-    
+
     store = get_outcome_store()
     outcome = store.record_outcome(decision_id, request.dict())
     return outcome
+
 
 @router.get("/decision/outcome/{decision_id}")
 async def get_decision_outcome(
@@ -75,7 +79,7 @@ async def get_decision_outcome(
     Retrieve the evaluated outcome for a specific decision.
     """
     from backend.domain.prediction.outcome import get_outcome_store
-    
+
     store = get_outcome_store()
     outcome = store.get_outcome(decision_id)
     if not outcome:

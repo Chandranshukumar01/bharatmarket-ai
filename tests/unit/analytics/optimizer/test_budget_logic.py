@@ -4,8 +4,8 @@ BEHAVIOR: Budget state evolution over time
 ZERO DB - Pure calculation logic
 """
 
-import pytest
 from datetime import datetime
+
 from apps.backend.infrastructure.analytics.auto_optimizer import (
     CampaignPerformance,
     get_auto_optimizer,
@@ -22,7 +22,7 @@ class TestBudgetStateEvolution:
         """
         optimizer = get_auto_optimizer()
         allocations = []
-        
+
         for day in range(5):
             performance_a = CampaignPerformance(
                 campaign_id=1,
@@ -37,7 +37,7 @@ class TestBudgetStateEvolution:
                 roi=2.0 + day * 0.1,
                 timestamp=datetime.now(),
             )
-            
+
             performance_b = CampaignPerformance(
                 campaign_id=2,
                 city="delhi",
@@ -51,13 +51,15 @@ class TestBudgetStateEvolution:
                 roi=1.8 - day * 0.1,
                 timestamp=datetime.now(),
             )
-            
+
             total_budget = performance_a.budget + performance_b.budget
-            allocations.append({
-                "day": day,
-                "a_pct": performance_a.budget / total_budget,
-            })
-        
+            allocations.append(
+                {
+                    "day": day,
+                    "a_pct": performance_a.budget / total_budget,
+                }
+            )
+
         for i in range(1, len(allocations)):
             change_a = abs(allocations[i]["a_pct"] - allocations[i - 1]["a_pct"])
             assert change_a < 0.20, f"Day {i}: Change too abrupt: {change_a:.2%}"
@@ -73,7 +75,7 @@ class TestBudgetStateEvolution:
             {"day": 2, "a_pct": 0.55},
             {"day": 3, "a_pct": 0.55},
         ]
-        
+
         assert allocations[2]["a_pct"] == allocations[3]["a_pct"]
 
 
@@ -98,7 +100,7 @@ class TestCampaignPerformanceDataclass:
             roi=2.5,
             timestamp=datetime.now(),
         )
-        
+
         assert perf.campaign_id == 1
         assert perf.city == "mumbai"
         assert perf.roi == 2.5
@@ -121,5 +123,5 @@ class TestCampaignPerformanceDataclass:
             roi=3.0,
             timestamp=datetime.now(),
         )
-        
+
         assert perf.roi > 2.5

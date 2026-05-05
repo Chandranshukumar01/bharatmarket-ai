@@ -17,14 +17,13 @@ BEHAVIORS COVERED:
 STATUS: Active source of truth for cost tracking testing
 """
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
-from datetime import datetime, timedelta, UTC
-from decimal import Decimal
-from typing import Optional
 
 from apps.backend.domain.ai.cost_tracker import (
-    LLMUsage,
     LLMCostTracker,
+    LLMUsage,
     cost_tracker,
 )
 
@@ -510,12 +509,8 @@ class TestCostSummary:
         """
         BEHAVIOR: Costs aggregated by user.
         """
-        tracker.record_usage(
-            "gemini-1.5-flash", 1_000_000, 1_000_000, user_id="user_123"
-        )
-        tracker.record_usage(
-            "gemini-1.5-flash", 1_000_000, 1_000_000, user_id="user_456"
-        )
+        tracker.record_usage("gemini-1.5-flash", 1_000_000, 1_000_000, user_id="user_123")
+        tracker.record_usage("gemini-1.5-flash", 1_000_000, 1_000_000, user_id="user_456")
 
         summary = tracker.get_cost_summary(days=30)
 
@@ -531,9 +526,7 @@ class TestCostSummary:
         """
         # Add usage for 15 different users
         for i in range(15):
-            tracker.record_usage(
-                "gemini-1.5-flash", 1_000_000, 1_000_000, user_id=f"user_{i}"
-            )
+            tracker.record_usage("gemini-1.5-flash", 1_000_000, 1_000_000, user_id=f"user_{i}")
 
         summary = tracker.get_cost_summary(days=30)
 
@@ -670,7 +663,6 @@ class TestGlobalInstance:
         """
         BEHAVIOR: Global cost_tracker instance exists.
         """
-        from apps.backend.domain.ai.cost_tracker import cost_tracker
 
         assert isinstance(cost_tracker, LLMCostTracker)
 
@@ -708,9 +700,7 @@ class TestEdgeCases:
         """
         tracker = LLMCostTracker()
 
-        tracker.record_usage(
-            "gemini-1.5-flash", 1000, 500, user_id="用户_123 🎉"
-        )
+        tracker.record_usage("gemini-1.5-flash", 1000, 500, user_id="用户_123 🎉")
 
         assert tracker.usage_history[0].user_id == "用户_123 🎉"
 
@@ -720,9 +710,7 @@ class TestEdgeCases:
         """
         tracker = LLMCostTracker()
 
-        tracker.record_usage(
-            "gemini-1.5-flash", 1000, 500, campaign_id="कैंपेन_456"
-        )
+        tracker.record_usage("gemini-1.5-flash", 1000, 500, campaign_id="कैंपेन_456")
 
         assert tracker.usage_history[0].campaign_id == "कैंपेन_456"
 
@@ -761,21 +749,15 @@ Risk Score: 1.80 (Budget control - revenue impact)
 Focus: Cost calculation accuracy, context-length surcharges, budget enforcement
 """
 
-import pytest
-from unittest.mock import patch
-from datetime import datetime, UTC, timedelta
-from decimal import Decimal
-from hypothesis import given, settings, assume
-import hypothesis.strategies as st
-from apps.backend.domain.ai.cost_tracker import (
-    LLMCostTracker,
-    LLMUsage,
-)
 
+import hypothesis.strategies as st
+import pytest
+from hypothesis import given, settings
 
 # ============================================================================
 # A. COST CALCULATION ACCURACY (CRITICAL)
 # ============================================================================
+
 
 class TestCostCalculationAccuracy:
     """CRITICAL: Cost calculations must be accurate to prevent budget overruns."""
@@ -783,34 +765,38 @@ class TestCostCalculationAccuracy:
     COST_TEST_CASES = [
         # (model, input_tokens, output_tokens, expected_min, expected_max)
         # Note: 1M tokens triggers 2x context-length surcharge (threshold: 200k)
-        ("gemini-1.5-flash", 1_000_000, 0, 0.149, 0.151),   # ~$0.075 * 2 = $0.15
-        ("gemini-1.5-flash", 0, 1_000_000, 0.59, 0.61),     # ~$0.30 * 2 = $0.60
-        ("gemini-2.5-pro", 1_000_000, 0, 2.49, 2.51),       # ~$1.25 * 2 = $2.50
-        ("gemini-2.5-pro", 0, 1_000_000, 19.9, 20.1),       # ~$10.00 * 2 = $20.00
-        ("gpt-4o", 1_000_000, 0, 4.99, 5.01),               # ~$2.50 * 2 = $5.00
+        ("gemini-1.5-flash", 1_000_000, 0, 0.149, 0.151),  # ~$0.075 * 2 = $0.15
+        ("gemini-1.5-flash", 0, 1_000_000, 0.59, 0.61),  # ~$0.30 * 2 = $0.60
+        ("gemini-2.5-pro", 1_000_000, 0, 2.49, 2.51),  # ~$1.25 * 2 = $2.50
+        ("gemini-2.5-pro", 0, 1_000_000, 19.9, 20.1),  # ~$10.00 * 2 = $20.00
+        ("gpt-4o", 1_000_000, 0, 4.99, 5.01),  # ~$2.50 * 2 = $5.00
     ]
 
     @pytest.mark.parametrize("model,input_tokens,output_tokens,min_cost,max_cost", COST_TEST_CASES)
-    def test_cost_calculation_accuracy(self, model, input_tokens, output_tokens, min_cost, max_cost):
+    def test_cost_calculation_accuracy(
+        self, model, input_tokens, output_tokens, min_cost, max_cost
+    ):
         """CRITICAL: Cost must match pricing table within tolerance."""
         tracker = LLMCostTracker()
         cost = tracker.calculate_cost(model, input_tokens, output_tokens)
 
-        assert min_cost <= cost <= max_cost, f"Cost {cost} outside expected range [{min_cost}, {max_cost}]"
+        assert (
+            min_cost <= cost <= max_cost
+        ), f"Cost {cost} outside expected range [{min_cost}, {max_cost}]"
 
     def test_unknown_model_uses_default(self):
         """HIGH: Unknown models must use safe default pricing."""
         tracker = LLMCostTracker()
-        
+
         cost = tracker.calculate_cost("unknown-model", 1_000_000, 1_000_000)
-        
+
         # Should use gemini-2.5-flash pricing as default
         assert cost > 0
 
     def test_zero_tokens_zero_cost(self):
         """HIGH: Zero tokens must result in zero cost."""
         tracker = LLMCostTracker()
-        
+
         cost = tracker.calculate_cost("gemini-1.5-flash", 0, 0)
         assert cost == 0.0
 
@@ -818,6 +804,7 @@ class TestCostCalculationAccuracy:
 # ============================================================================
 # B. CONTEXT-LENGTH SURCHARGE (CRITICAL)
 # ============================================================================
+
 
 class TestContextLengthSurcharge:
     """CRITICAL: Context > 200k tokens must trigger 2x surcharge."""
@@ -836,33 +823,33 @@ class TestContextLengthSurcharge:
     def test_surcharge_above_threshold(self):
         """CRITICAL: Over 200k tokens = 2x surcharge applied."""
         tracker = LLMCostTracker()
-        
+
         # 250k tokens (above threshold)
         cost_250k = tracker.calculate_cost("gemini-1.5-flash", 250_000, 0)
         base_cost = 0.075 * 0.25  # 250k/1M * $0.075
         expected_with_surcharge = base_cost * 2.0
-        
+
         assert abs(cost_250k - expected_with_surcharge) < 0.001
 
     def test_threshold_exactly_200k(self):
         """EDGE: Exactly 200k tokens = no surcharge."""
         tracker = LLMCostTracker()
-        
+
         cost_200k = tracker.calculate_cost("gemini-1.5-flash", 200_000, 0)
         expected_base = 0.075 * 0.20  # 200k/1M * $0.075
-        
+
         # No surcharge at exactly 200k
         assert abs(cost_200k - expected_base) < 0.001
 
     def test_combined_input_output_for_threshold(self):
         """HIGH: Input + output count toward threshold."""
         tracker = LLMCostTracker()
-        
+
         # 150k input + 100k output = 250k total (above threshold)
         cost = tracker.calculate_cost("gemini-1.5-flash", 150_000, 100_000)
         base_cost = (0.075 * 0.15) + (0.30 * 0.10)  # input + output
         expected_with_surcharge = base_cost * 2.0
-        
+
         assert abs(cost - expected_with_surcharge) < 0.001
 
 
@@ -870,24 +857,25 @@ class TestContextLengthSurcharge:
 # C. USAGE RECORDING
 # ============================================================================
 
+
 class TestUsageRecording:
     """HIGH: Usage must be recorded with all metadata."""
 
     def test_records_usage_with_all_fields(self):
         """HIGH: Usage record must include all required fields."""
         tracker = LLMCostTracker()
-        
+
         cost = tracker.record_usage(
             model="gemini-1.5-flash",
             input_tokens=1000,
             output_tokens=500,
             user_id="user_123",
-            campaign_id="camp_456"
+            campaign_id="camp_456",
         )
 
         assert len(tracker.usage_history) == 1
         usage = tracker.usage_history[0]
-        
+
         assert usage.model == "gemini-1.5-flash"
         assert usage.input_tokens == 1000
         assert usage.output_tokens == 500
@@ -899,10 +887,10 @@ class TestUsageRecording:
     def test_records_cost_calculation(self):
         """HIGH: Recorded cost must match calculated cost."""
         tracker = LLMCostTracker()
-        
+
         calculated = tracker.calculate_cost("gemini-1.5-flash", 1000, 500)
         recorded = tracker.record_usage("gemini-1.5-flash", 1000, 500)
-        
+
         assert calculated == recorded
 
     def test_multiple_records_in_history_extended(self):
@@ -919,7 +907,7 @@ class TestUsageRecording:
         """HIGH: History must roll over at max entries."""
         tracker = LLMCostTracker()
         tracker.max_history_entries = 100
-        
+
         # Add 150 entries
         for i in range(150):
             tracker.record_usage("gemini-1.5-flash", 1000, 500)
@@ -932,15 +920,16 @@ class TestUsageRecording:
 # D. COST SUMMARIES
 # ============================================================================
 
+
 class TestCostSummaries:
     """HIGH: Cost summaries must aggregate correctly."""
 
     def test_summary_with_no_usage(self):
         """EDGE: Empty history should return zero totals."""
         tracker = LLMCostTracker()
-        
+
         summary = tracker.get_cost_summary(days=30)
-        
+
         assert summary["total_cost_usd"] == 0
         assert summary["total_calls"] == 0
         assert summary["avg_cost_per_call"] == 0
@@ -948,13 +937,13 @@ class TestCostSummaries:
     def test_summary_aggregates_recent_usage(self):
         """HIGH: Summary must aggregate usage within time window."""
         tracker = LLMCostTracker()
-        
+
         # Add 3 recent usages
         for _ in range(3):
             tracker.record_usage("gemini-1.5-flash", 1_000_000, 0)
-        
+
         summary = tracker.get_cost_summary(days=30)
-        
+
         assert summary["total_calls"] == 3
         assert summary["total_cost_usd"] > 0
         assert summary["avg_cost_per_call"] > 0
@@ -962,22 +951,22 @@ class TestCostSummaries:
     def test_summary_excludes_old_usage(self):
         """HIGH: Summary must exclude usage outside time window."""
         tracker = LLMCostTracker()
-        
+
         # Add old usage (60 days ago)
         old_usage = LLMUsage(
             model="gemini-1.5-flash",
             input_tokens=1_000_000,
             output_tokens=0,
             cost_usd=0.075,
-            timestamp=datetime.now(UTC) - timedelta(days=60)
+            timestamp=datetime.now(UTC) - timedelta(days=60),
         )
         tracker.usage_history.append(old_usage)
-        
+
         # Add recent usage
         tracker.record_usage("gemini-1.5-flash", 1_000_000, 0)
-        
+
         summary = tracker.get_cost_summary(days=30)
-        
+
         # Should only count the recent one
         assert summary["total_calls"] == 1
 
@@ -997,16 +986,16 @@ class TestCostSummaries:
     def test_summary_top_users(self):
         """HIGH: Summary must show top users by cost."""
         tracker = LLMCostTracker()
-        
+
         # User 1: 3 expensive calls
         for _ in range(3):
             tracker.record_usage("gemini-2.5-pro", 1_000_000, 0, user_id="user_1")
-        
+
         # User 2: 1 cheap call
         tracker.record_usage("gemini-1.5-flash", 100_000, 0, user_id="user_2")
-        
+
         summary = tracker.get_cost_summary(days=30)
-        
+
         assert len(summary["top_users_by_cost"]) > 0
         # User 1 should be top
         top_user = summary["top_users_by_cost"][0]
@@ -1016,6 +1005,7 @@ class TestCostSummaries:
 # ============================================================================
 # E. EDGE CASES AND ROBUSTNESS
 # ============================================================================
+
 
 class TestEdgeCases:
     """HIGH: Cost tracker must handle edge cases."""
@@ -1035,7 +1025,6 @@ class TestEdgeCases:
         """EDGE: Negative tokens should be handled gracefully."""
         tracker = LLMCostTracker()
 
-        
         # This might raise or treat as zero - either is acceptable
         try:
             cost = tracker.calculate_cost("gemini-1.5-flash", -100, 0)
@@ -1049,19 +1038,26 @@ class TestEdgeCases:
 # F. PROPERTY-BASED TESTS
 # ============================================================================
 
+
 class TestCostProperties:
     """Property-based tests for cost calculation."""
 
-    @given(st.integers(min_value=0, max_value=10_000_000), st.integers(min_value=0, max_value=10_000_000))
+    @given(
+        st.integers(min_value=0, max_value=10_000_000),
+        st.integers(min_value=0, max_value=10_000_000),
+    )
     @settings(max_examples=50)
     def test_cost_non_negative(self, input_tokens, output_tokens):
         """Property: Cost must always be non-negative."""
         tracker = LLMCostTracker()
-        
+
         cost = tracker.calculate_cost("gemini-1.5-flash", input_tokens, output_tokens)
         assert cost >= 0
 
-    @given(st.integers(min_value=1000, max_value=1_000_000), st.integers(min_value=1000, max_value=1_000_000))
+    @given(
+        st.integers(min_value=1000, max_value=1_000_000),
+        st.integers(min_value=1000, max_value=1_000_000),
+    )
     @settings(max_examples=30)
     def test_cost_increases_with_tokens(self, input_tokens, output_tokens):
         """Property: More tokens = higher cost (monotonic).
@@ -1080,20 +1076,21 @@ class TestCostProperties:
 # G. CONTRACT TESTS
 # ============================================================================
 
+
 class TestContractCompliance:
     """API contract stability."""
 
     def test_calculate_cost_returns_float(self):
         """CRITICAL: calculate_cost must return float."""
         tracker = LLMCostTracker()
-        
+
         cost = tracker.calculate_cost("gemini-1.5-flash", 1000, 500)
         assert isinstance(cost, float)
 
     def test_record_usage_returns_float(self):
         """CRITICAL: record_usage must return recorded cost."""
         tracker = LLMCostTracker()
-        
+
         cost = tracker.record_usage("gemini-1.5-flash", 1000, 500)
         assert isinstance(cost, float)
         assert cost > 0
@@ -1101,7 +1098,7 @@ class TestContractCompliance:
     def test_get_cost_summary_returns_dict(self):
         """HIGH: Summary must return dictionary."""
         tracker = LLMCostTracker()
-        
+
         summary = tracker.get_cost_summary(days=30)
         assert isinstance(summary, dict)
         assert "total_cost_usd" in summary

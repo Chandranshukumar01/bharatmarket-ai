@@ -28,7 +28,7 @@ spec:
   concurrencyPolicy: Replace
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
-  
+
   jobTemplate:
     spec:
       template:
@@ -46,21 +46,21 @@ spec:
                 - -c
                 - |
                   echo "[PREDICTIVE] Pre-scaling for festival traffic..."
-                  
+
                   # Scale to 70% of max capacity (buffer zone)
                   # Production max = 100 replicas
                   # Buffer = 70 replicas (pre-warmed)
                   kubectl scale deployment bharatmarket-ai-api \
                     --replicas=70 \
                     -n production
-                  
+
                   echo "[PREDICTIVE] Scaled to 70 replicas (buffer capacity)"
-                  
+
                   # Verify scaling
                   kubectl rollout status deployment/bharatmarket-ai-api \
                     -n production \
                     --timeout=300s
-                  
+
                   echo "[PREDICTIVE] Pods ready - system pre-warmed"
 
 ---
@@ -83,7 +83,7 @@ spec:
   concurrencyPolicy: Replace
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
-  
+
   jobTemplate:
     spec:
       template:
@@ -101,12 +101,12 @@ spec:
                 - -c
                 - |
                   echo "[PREDICTIVE] Pre-scaling for evening peak..."
-                  
+
                   # Scale to 50 replicas (50% of max)
                   kubectl scale deployment bharatmarket-ai-api \
                     --replicas=50 \
                     -n production
-                  
+
                   echo "[PREDICTIVE] Scaled to 50 replicas for evening peak"
 
 ---
@@ -127,7 +127,7 @@ spec:
   schedule: "0 23 * * *"
   timeZone: "Asia/Kolkata"
   concurrencyPolicy: Replace
-  
+
   jobTemplate:
     spec:
       template:
@@ -145,13 +145,13 @@ spec:
                 - -c
                 - |
                   echo "[PREDICTIVE] Scaling down after peak hours..."
-                  
+
                   # Return control to HPA (minReplicas = 30)
                   # HPA will scale based on actual demand
                   kubectl scale deployment bharatmarket-ai-api \
                     --replicas=30 \
                     -n production
-                  
+
                   echo "[PREDICTIVE] Scaled to 30 (HPA baseline)"
 
 ---

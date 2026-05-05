@@ -3,8 +3,8 @@
 Simulates cloud free-tier limits, runs a load test, and performs chaos testing.
 
 .DESCRIPTION
-This script starts the free-tier docker compose stack, applies network latency 
-(if requested and supported), runs basic load tests (using apache bench or similar), 
+This script starts the free-tier docker compose stack, applies network latency
+(if requested and supported), runs basic load tests (using apache bench or similar),
 and demonstrates container failure.
 #>
 
@@ -30,7 +30,7 @@ if ($StartStack) {
 if ($LoadTest) {
     Write-Host "[LOAD] Running Advanced Load Test (Spike, Burst, Sustained)..." -ForegroundColor Green
     Write-Host "This requires k6 installed (https://k6.io/)"
-    
+
     try {
         k6 run scripts/k6_load_test.js
     } catch {
@@ -56,10 +56,10 @@ if ($SoakTest) {
 
 if ($ChaosTest) {
     Write-Host "[CHAOS] Running Chaos & Cold Start Testing..." -ForegroundColor Red
-    
+
     Write-Host "1. Simulating Redis Failure (killing redis container)..."
     docker compose -f $ComposeFile kill redis
-    
+
     Write-Host "Testing endpoint without Redis (should degrade gracefully):"
     try {
         $response = Invoke-WebRequest -Uri "http://localhost:8000/health/" -UseBasicParsing -TimeoutSec 5
@@ -67,22 +67,22 @@ if ($ChaosTest) {
     } catch {
         Write-Host "Endpoint failed: $_" -ForegroundColor Red
     }
-    
+
     Write-Host "Restarting Redis..."
     docker compose -f $ComposeFile start redis
     Start-Sleep -Seconds 5
-    
+
     Write-Host "2. Simulating Cold Start & Serverless Wakeups..."
     1..3 | ForEach-Object {
         Write-Host "Restarting backend container (Loop $_/3)..."
         docker compose -f $ComposeFile restart backend
-        $measure = Measure-Command { 
+        $measure = Measure-Command {
             try { Invoke-WebRequest -Uri "http://localhost:8000/health/" -UseBasicParsing } catch {}
         }
         Write-Host "Recovery + Latency Spike: $($measure.TotalMilliseconds) ms" -ForegroundColor Yellow
         Start-Sleep -Seconds 10
     }
-    
+
     Write-Host "3. Simulating Network Delay (Pumba or tc if on linux)..."
     Write-Host "Applying 200ms delay to backend container..."
     try {

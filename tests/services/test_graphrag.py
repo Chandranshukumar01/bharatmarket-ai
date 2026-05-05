@@ -1,8 +1,10 @@
 """Unit tests for GraphRAG service - Neo4j integration with fallback logic."""
 
 import os
+from unittest.mock import MagicMock, patch
+
 import pytest
-from unittest.mock import patch, MagicMock
+
 from apps.backend.services.graphrag import get_festival_graph_context
 
 # Skip all tests in this module if Neo4j is not configured
@@ -24,9 +26,7 @@ class TestGraphRAGFallback:
             assert "festival" in result
             assert "avg_uplift_percent" in result
 
-    @pytest.mark.skip(
-        reason="Requires complex Neo4j mocking - test returns simulated data"
-    )
+    @pytest.mark.skip(reason="Requires complex Neo4j mocking - test returns simulated data")
     def test_returns_real_data_when_neo4j_available(self, mock_neo4j_driver):
         """Should return real data when Neo4j query succeeds - with mocked driver."""
         # Act
@@ -43,9 +43,7 @@ class TestGraphRAGFallback:
         mock_driver = MagicMock()
         mock_driver.session.side_effect = Exception("Connection failed")
 
-        with patch(
-            "backend.services.graphrag.get_neo4j_driver", return_value=mock_driver
-        ):
+        with patch("backend.services.graphrag.get_neo4j_driver", return_value=mock_driver):
             result = get_festival_graph_context(
                 city="jaipur", festival="diwali", business_type="jewelry"
             )

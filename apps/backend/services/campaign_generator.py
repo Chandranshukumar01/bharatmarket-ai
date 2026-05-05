@@ -10,13 +10,13 @@ Architecture: Anti-Corruption Layer (ACL) pattern
 
 import logging
 import uuid
-from typing import Dict, Any, Optional, List
-from datetime import datetime, UTC
+from datetime import UTC, datetime
+from typing import Any
 
 from backend.domain.validators import (
+    validate_business_type,
     validate_city,
     validate_festival,
-    validate_business_type,
 )
 
 logger = logging.getLogger(__name__)
@@ -24,12 +24,12 @@ logger = logging.getLogger(__name__)
 
 class CampaignGenerator:
     """Campaign generator with test-compatible OOP interface.
-    
+
     Wraps the functional LangGraph workflow (campaign_generator node)
     and provides validation helpers expected by test suite.
     """
 
-    def __init__(self, config: Optional[Dict[str, Any]] = None):
+    def __init__(self, config: dict[str, Any] | None = None):
         """Initialize campaign generator.
 
         Args:
@@ -56,9 +56,9 @@ class CampaignGenerator:
         duration_days: int = 7,
         language: str = "hindi",
         tone: str = "balanced",
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Generate a campaign using the LangGraph workflow.
-        
+
         Args:
             business_id: Unique business identifier
             city: Target city
@@ -69,14 +69,14 @@ class CampaignGenerator:
             duration_days: Campaign duration
             language: Content language
             tone: Message tone
-            
+
         Returns:
             Generated campaign with content
         """
         # Validate inputs
         self._validate_city(city)
         self._validate_budget(budget)
-        
+
         # Normalize inputs
         city_key = validate_city(city)
         festival_key = validate_festival(festival)
@@ -85,7 +85,7 @@ class CampaignGenerator:
         # Call the LangGraph workflow
         try:
             from backend.models.campaign.graph import generate_campaign_with_langgraph
-            
+
             result = await generate_campaign_with_langgraph(
                 city=city_key,
                 festival=festival_key,
@@ -94,12 +94,12 @@ class CampaignGenerator:
                 language=language,
                 tone=tone,
             )
-            
+
             # Format result for test expectations
             if result:
                 draft = result.get("draft", {})
                 campaign_id = str(uuid.uuid4())
-                
+
                 return {
                     "campaign_id": campaign_id,
                     "content": draft.get("whatsapp_text", ""),
@@ -121,33 +121,33 @@ class CampaignGenerator:
                 }
             else:
                 raise RuntimeError("Campaign generation returned empty result")
-                
+
         except Exception as e:
             logger.error(f"Campaign generation failed: {e}")
             raise
 
     def _validate_city(self, city: str) -> bool:
         """Validate city name.
-        
+
         Args:
             city: City name to validate
-            
+
         Returns:
             True if valid
-            
+
         Raises:
             ValueError: If city is invalid
             TypeError: If city is not a string
         """
         if city is None:
             raise TypeError("City cannot be None")
-        
+
         if not isinstance(city, str):
             raise TypeError(f"City must be string, got {type(city).__name__}")
-        
+
         if not city.strip():
             raise ValueError("City cannot be empty")
-        
+
         try:
             validate_city(city)
             return True
@@ -156,57 +156,57 @@ class CampaignGenerator:
 
     def _validate_budget(self, budget: float) -> bool:
         """Validate budget amount.
-        
+
         Args:
             budget: Budget amount to validate
-            
+
         Returns:
             True if valid
-            
+
         Raises:
             ValueError: If budget is negative or zero
             TypeError: If budget is not a number
         """
         if budget is None:
             raise TypeError("Budget cannot be None")
-        
+
         if not isinstance(budget, (int, float)):
             raise TypeError(f"Budget must be number, got {type(budget).__name__}")
-        
+
         if budget <= 0:
             raise ValueError(f"Budget must be positive, got {budget}")
-        
+
         return True
 
     def _load_template(self, template_name: str) -> str:
         """Load a campaign template.
-        
+
         Args:
             template_name: Name of template to load
-            
+
         Returns:
             Template string
-            
+
         Raises:
             Exception: If template not found
         """
         # Check cache first
         if template_name in self._templates:
             return self._templates[template_name]
-        
+
         # Template loader would go here
         # For now, return a default template
         template = "Campaign for {city} during {festival}"
         self._templates[template_name] = template
         return template
 
-    def _apply_personalization(self, content: str, context: Dict[str, str]) -> str:
+    def _apply_personalization(self, content: str, context: dict[str, str]) -> str:
         """Apply personalization to campaign content.
-        
+
         Args:
             content: Template content with placeholders
             context: Context dict with replacement values
-            
+
         Returns:
             Personalized content
         """
@@ -218,6 +218,6 @@ class CampaignGenerator:
 
 
 # Factory function for backward compatibility
-def get_campaign_generator(config: Optional[Dict[str, Any]] = None) -> CampaignGenerator:
+def get_campaign_generator(config: dict[str, Any] | None = None) -> CampaignGenerator:
     """Get or create campaign generator instance."""
     return CampaignGenerator(config=config)

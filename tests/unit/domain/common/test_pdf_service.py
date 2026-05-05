@@ -4,21 +4,19 @@ Risk Score: 0.85 (Data ingestion - edge-case explosion module)
 Focus: PDF generation, unicode support, progress callbacks, error handling, empty data
 """
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from datetime import datetime
-from unittest.mock import AsyncMock, MagicMock, patch, ANY
-from hypothesis import given, strategies as st
-import io
 
 from apps.backend.domain.common.pdf_service import (
     PDFExportService,
     get_pdf_service,
 )
 
-
 # ============================================================================
 # A. PDF EXPORT SERVICE - INITIALIZATION
 # ============================================================================
+
 
 class TestPDFServiceInitialization:
     """CRITICAL: Must initialize with correct state."""
@@ -47,6 +45,7 @@ class TestPDFServiceInitialization:
 # ============================================================================
 # B. PDF EXPORT SERVICE - DISABLED STATE
 # ============================================================================
+
 
 class TestPDFServiceDisabled:
     """HIGH: Must handle disabled state gracefully."""
@@ -96,6 +95,7 @@ class TestPDFServiceDisabled:
 # C. PDF EXPORT SERVICE - CAMPAIGN REPORT GENERATION
 # ============================================================================
 
+
 class TestCampaignReportGeneration:
     """CRITICAL: Must generate campaign PDF reports."""
 
@@ -119,7 +119,9 @@ class TestCampaignReportGeneration:
                 }
             ]
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()
+            ):
                 result = await service.generate_campaign_report(campaigns)
 
                 assert result is not None
@@ -136,12 +138,22 @@ class TestCampaignReportGeneration:
             service = PDFExportService()
 
             progress_calls = []
+
             def progress_callback(pct):
                 progress_calls.append(pct)
 
-            campaigns = [{"city": test_city_mumbai, "festival": "diwali", "business_type": "retail", "expected_roi": 2.0}]
+            campaigns = [
+                {
+                    "city": test_city_mumbai,
+                    "festival": "diwali",
+                    "business_type": "retail",
+                    "expected_roi": 2.0,
+                }
+            ]
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()
+            ):
                 await service.generate_campaign_report(campaigns, progress_callback)
 
                 assert len(progress_calls) > 0
@@ -157,7 +169,9 @@ class TestCampaignReportGeneration:
             mock_settings.return_value = MagicMock(enable_pdf_export=True)
             service = PDFExportService()
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()
+            ):
                 result = await service.generate_campaign_report([])
 
                 assert result is not None
@@ -173,11 +187,18 @@ class TestCampaignReportGeneration:
             service = PDFExportService()
 
             campaigns = [
-                {"city": f"city_{i}", "festival": "diwali", "business_type": "retail", "expected_roi": 2.0}
+                {
+                    "city": f"city_{i}",
+                    "festival": "diwali",
+                    "business_type": "retail",
+                    "expected_roi": 2.0,
+                }
                 for i in range(100)  # More than 50
             ]
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()
+            ):
                 result = await service.generate_campaign_report(campaigns)
 
                 assert result is not None
@@ -194,7 +215,9 @@ class TestCampaignReportGeneration:
 
             campaigns = [{"city": test_city_mumbai}]  # Missing other fields
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()
+            ):
                 result = await service.generate_campaign_report(campaigns)
 
                 assert result is not None
@@ -203,6 +226,7 @@ class TestCampaignReportGeneration:
 # ============================================================================
 # D. PDF EXPORT SERVICE - ANALYTICS REPORT GENERATION
 # ============================================================================
+
 
 class TestAnalyticsReportGeneration:
     """CRITICAL: Must generate analytics PDF reports."""
@@ -223,10 +247,12 @@ class TestAnalyticsReportGeneration:
                     "total_campaigns": 100,
                     "avg_roi": 2.5,
                     "total_revenue": 500000,
-                }
+                },
             }
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()
+            ):
                 result = await service.generate_analytics_report(analytics_data)
 
                 assert result is not None
@@ -243,12 +269,15 @@ class TestAnalyticsReportGeneration:
             service = PDFExportService()
 
             progress_calls = []
+
             def progress_callback(pct):
                 progress_calls.append(pct)
 
             analytics_data = {"period": "2026-Q1", "metrics": {}}
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()
+            ):
                 await service.generate_analytics_report(analytics_data, progress_callback)
 
                 assert len(progress_calls) > 0
@@ -266,7 +295,9 @@ class TestAnalyticsReportGeneration:
 
             analytics_data = {}  # Empty data
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()
+            ):
                 result = await service.generate_analytics_report(analytics_data)
 
                 assert result is not None
@@ -283,7 +314,9 @@ class TestAnalyticsReportGeneration:
 
             analytics_data = {"period": "2026-Q1", "metrics": {}}
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()
+            ):
                 result = await service.generate_analytics_report(analytics_data)
 
                 assert result is not None
@@ -292,6 +325,7 @@ class TestAnalyticsReportGeneration:
 # ============================================================================
 # E. PDF EXPORT SERVICE - ERROR HANDLING
 # ============================================================================
+
 
 class TestPDFServiceErrorHandling:
     """CRITICAL: Must handle errors gracefully."""
@@ -306,7 +340,10 @@ class TestPDFServiceErrorHandling:
             mock_settings.return_value = MagicMock(enable_pdf_export=True)
             service = PDFExportService()
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", side_effect=Exception("PDF Error")):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync",
+                side_effect=Exception("PDF Error"),
+            ):
                 with patch("apps.backend.domain.common.pdf_service.logger") as mock_logger:
                     result = await service.generate_campaign_report([])
 
@@ -323,7 +360,10 @@ class TestPDFServiceErrorHandling:
             mock_settings.return_value = MagicMock(enable_pdf_export=True)
             service = PDFExportService()
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", side_effect=Exception("PDF Error")):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync",
+                side_effect=Exception("PDF Error"),
+            ):
                 with patch("apps.backend.domain.common.pdf_service.logger") as mock_logger:
                     result = await service.generate_analytics_report({})
 
@@ -342,7 +382,9 @@ class TestPDFServiceErrorHandling:
 
             campaigns = [{"city": "मुंबई", "festival": "दीवाली"}]  # Hindi text
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()
+            ):
                 result = await service.generate_campaign_report(campaigns)
 
                 assert result is not None
@@ -351,6 +393,7 @@ class TestPDFServiceErrorHandling:
 # ============================================================================
 # F. PDF EXPORT SERVICE - STYLE CREATION
 # ============================================================================
+
 
 class TestPDFStyleCreation:
     """HIGH: Must create PDF styles correctly."""
@@ -392,6 +435,7 @@ class TestPDFStyleCreation:
 # G. PDF EXPORT SERVICE - TABLE FORMATTING
 # ============================================================================
 
+
 class TestPDFTableFormatting:
     """HIGH: Must format tables correctly."""
 
@@ -407,7 +451,9 @@ class TestPDFTableFormatting:
 
             campaigns = [{"city": test_city_mumbai, "expected_roi": 2.5}]
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()) as mock_build:
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()
+            ) as mock_build:
                 with patch("apps.backend.domain.common.pdf_service.Table") as mock_table:
                     await service.generate_campaign_report(campaigns)
 
@@ -424,9 +470,19 @@ class TestPDFTableFormatting:
             mock_settings.return_value = MagicMock(enable_pdf_export=True)
             service = PDFExportService()
 
-            campaigns = [{"city": test_city_mumbai, "festival": "diwali", "business_type": "retail", "expected_roi": 2.5, "cultural_score": 0.8}]
+            campaigns = [
+                {
+                    "city": test_city_mumbai,
+                    "festival": "diwali",
+                    "business_type": "retail",
+                    "expected_roi": 2.5,
+                    "cultural_score": 0.8,
+                }
+            ]
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()
+            ):
                 with patch("apps.backend.domain.common.pdf_service.Table") as mock_table:
                     await service.generate_campaign_report(campaigns)
 
@@ -436,6 +492,7 @@ class TestPDFTableFormatting:
 # ============================================================================
 # H. GLOBAL INSTANCE
 # ============================================================================
+
 
 class TestGlobalPDFService:
     """HIGH: Global instance must be available."""
@@ -463,6 +520,7 @@ class TestGlobalPDFService:
 # I. CONTRACT TESTS
 # ============================================================================
 
+
 class TestContractCompliance:
     """API contract stability."""
 
@@ -476,7 +534,9 @@ class TestContractCompliance:
             mock_settings.return_value = MagicMock(enable_pdf_export=True)
             service = PDFExportService()
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()
+            ):
                 result = await service.generate_campaign_report([])
                 assert result is None or isinstance(result, bytes)
 
@@ -490,7 +550,9 @@ class TestContractCompliance:
             mock_settings.return_value = MagicMock(enable_pdf_export=True)
             service = PDFExportService()
 
-            with patch("apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()):
+            with patch(
+                "apps.backend.domain.common.pdf_service.anyio.to_thread.run_sync", AsyncMock()
+            ):
                 result = await service.generate_analytics_report({})
                 assert result is None or isinstance(result, bytes)
 

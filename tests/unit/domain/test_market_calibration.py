@@ -50,13 +50,9 @@ class TestMC03MultiplierCap:
     def test_total_multiplier_capped(self):
         # Behavioral testing: Simulate a massive historical outlier conceptually by updating data configs,
         # forcing the real get_festival_impact logic to execute and naturally exceed 5.0, proving the cap.
-        original_seasonality = IndianMarketCalendar.BUSINESS_SEASONALITY.get(
-            "jewelry", {}
-        ).copy()
+        original_seasonality = IndianMarketCalendar.BUSINESS_SEASONALITY.get("jewelry", {}).copy()
         try:
-            IndianMarketCalendar.BUSINESS_SEASONALITY["jewelry"]["diwali"] = (
-                15.0  # Force > 5.0
-            )
+            IndianMarketCalendar.BUSINESS_SEASONALITY["jewelry"]["diwali"] = 15.0  # Force > 5.0
 
             base_forecast = [100.0]
             dates = [datetime(2026, 11, 12)]
@@ -169,9 +165,7 @@ class TestMC14EmptyInputs:
     """[MC14] [SPEC-MC8] Empty base_forecast and dates MUST return empty tuples."""
 
     def test_empty_lists_return_cleanly(self):
-        calibrated, factors = IndianMarketCalendar.calibrate_forecast(
-            [], [], "mumbai", "jewelry"
-        )
+        calibrated, factors = IndianMarketCalendar.calibrate_forecast([], [], "mumbai", "jewelry")
         assert calibrated == []
         assert factors == []
 
@@ -186,21 +180,15 @@ class TestSpecComplianceMarketCalibration:
         """[SPEC-MC1] Festival applies start to end date inclusive."""
         # Diwali is 2026-11-12, duration 15. End = 27th
         assert (
-            IndianMarketCalendar.get_festival_impact(
-                datetime(2026, 11, 12), "mumbai", "jewelry"
-            )
+            IndianMarketCalendar.get_festival_impact(datetime(2026, 11, 12), "mumbai", "jewelry")
             > 1.0
         )
         assert (
-            IndianMarketCalendar.get_festival_impact(
-                datetime(2026, 11, 27), "mumbai", "jewelry"
-            )
+            IndianMarketCalendar.get_festival_impact(datetime(2026, 11, 27), "mumbai", "jewelry")
             > 1.0
         )
         assert (
-            IndianMarketCalendar.get_festival_impact(
-                datetime(2026, 11, 28), "mumbai", "jewelry"
-            )
+            IndianMarketCalendar.get_festival_impact(datetime(2026, 11, 28), "mumbai", "jewelry")
             == 1.0
         )
 
@@ -218,10 +206,7 @@ class TestSpecComplianceMarketCalibration:
             31: 0.85,
         }
         for day, expected in boosts.items():
-            assert (
-                IndianMarketCalendar.get_payday_boost(datetime(2026, 1, day))
-                == expected
-            )
+            assert IndianMarketCalendar.get_payday_boost(datetime(2026, 1, day)) == expected
 
     def test_spec_mc4_monsoon_dip_cities(self):
         """[SPEC-MC4] Monsoon applies only to specific cities target."""

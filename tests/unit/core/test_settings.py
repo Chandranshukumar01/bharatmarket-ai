@@ -3,8 +3,8 @@
 Tests for application settings and configuration.
 """
 
-from unittest.mock import patch
 import os
+from unittest.mock import patch
 
 from apps.backend.core.config.settings import (
     Settings,

@@ -1,7 +1,7 @@
 import { useAuth } from '@clerk/nextjs';
 import { getMockStatus } from './mock-init';
-import { 
-  CampaignGenerationRequestSchema, 
+import {
+  CampaignGenerationRequestSchema,
   CampaignResultSchema,
   AnalyticsOverviewSchema,
   type CampaignGenerationRequest,
@@ -26,7 +26,7 @@ export const apiMetrics = {
   mockRequests: 0,
   realRequests: 0,
   errors: [] as Array<{ endpoint: string; error: string; timestamp: number }>,
-  
+
   logRequest(endpoint: string, method: string, isMock: boolean) {
     this.totalRequests++;
     if (isMock) {
@@ -34,35 +34,35 @@ export const apiMetrics = {
     } else {
       this.realRequests++;
     }
-    
+
     if (process.env.NEXT_PUBLIC_MSW_DEBUG === 'true') {
       console.log(`[API] ${method} ${endpoint} (${isMock ? 'mock' : 'real'})`);
     }
   },
-  
+
   logSuccess() {
     this.successfulRequests++;
   },
-  
+
   logFailure(endpoint: string, error: string) {
     this.failedRequests++;
     this.errors.push({ endpoint, error, timestamp: Date.now() });
-    
+
     // Keep only last 100 errors
     if (this.errors.length > 100) {
       this.errors.shift();
     }
   },
-  
+
   logFallback() {
     this.fallbackUsed++;
     console.warn('[API] Fallback data used');
   },
-  
+
   getStats() {
     return {
       ...this,
-      successRate: this.totalRequests > 0 
+      successRate: this.totalRequests > 0
         ? (this.successfulRequests / this.totalRequests * 100).toFixed(1) + '%'
         : 'N/A',
       mockUsage: this.totalRequests > 0
@@ -151,10 +151,10 @@ class ApiClient {
     const url = `${this.baseURL}${endpoint}`;
     const method = options.method || 'GET';
     const isMock = getMockStatus().initialized;
-    
+
     // Log request start
     apiMetrics.logRequest(endpoint, method, isMock);
-    
+
     const config: RequestInit = {
       ...options,
       headers: {
@@ -166,17 +166,17 @@ class ApiClient {
     };
 
     let lastError: Error | null = null;
-    
+
     for (let attempt = 0; attempt < this.retries; attempt++) {
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), this.timeout);
-        
+
         const response = await fetch(url, {
           ...config,
           signal: controller.signal,
         });
-        
+
         clearTimeout(timeoutId);
 
         if (!response.ok) {
@@ -196,17 +196,17 @@ class ApiClient {
         if (contentType?.includes('application/json')) {
           return await response.json();
         }
-        
+
         return null as T;
       } catch (error) {
         lastError = error as Error;
         apiMetrics.logFailure(endpoint, error instanceof Error ? error.message : String(error));
-        
+
         // Don't retry on 4xx errors
         if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
           throw error;
         }
-        
+
         if (attempt < this.retries - 1) {
           const delayMs = Math.pow(2, attempt) * 1000;
           await this.delay(delayMs);
@@ -230,9 +230,9 @@ class ApiClient {
   // Typed methods with strict validation
   async getCampaigns(token?: string, fallbackData?: any[]) {
     const data = await this.requestWithFallback<any[]>(
-      '/campaigns', 
-      { method: 'GET' }, 
-      fallbackData, 
+      '/campaigns',
+      { method: 'GET' },
+      fallbackData,
       token
     );
     // Validate each campaign in list
@@ -240,20 +240,20 @@ class ApiClient {
   }
 
   async generateCampaign(
-    body: CampaignGenerationRequest, 
-    token?: string, 
+    body: CampaignGenerationRequest,
+    token?: string,
     fallbackData?: CampaignResult
   ) {
     // Validate request
     const validatedBody = CampaignGenerationRequestSchema.parse(body);
-    
+
     const data = await this.requestWithFallback<CampaignResult>(
       '/campaigns/generate',
       { method: 'POST', body: JSON.stringify(validatedBody) },
       fallbackData,
       token
     );
-    
+
     return this.validateResponse(CampaignResultSchema, data, '/campaigns/generate');
   }
 
@@ -287,7 +287,7 @@ class ApiClient {
     fallbackGenerator?: () => Response
   ): Promise<Response> {
     const url = `${this.baseURL}${endpoint}`;
-    
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), this.timeout);
 
@@ -312,13 +312,13 @@ class ApiClient {
       return response;
     } catch (error) {
       clearTimeout(timeoutId);
-      
+
       // Return fallback generator if provided
       if (fallbackGenerator) {
         console.warn('[API] Using fallback stream response');
         return fallbackGenerator();
       }
-      
+
       throw error;
     }
   }
@@ -345,24 +345,24 @@ export const apiClient = new ApiClient({
 export const HYBRID_CONFIG = {
   // Which endpoints should use real API vs mocks
   // Format: { endpointPattern: 'mock' | 'real' }
-  mode: (process.env.NEXT_PUBLIC_HYBRID_CONFIG ? 
-    JSON.parse(process.env.NEXT_PUBLIC_HYBRID_CONFIG) : 
+  mode: (process.env.NEXT_PUBLIC_HYBRID_CONFIG ?
+    JSON.parse(process.env.NEXT_PUBLIC_HYBRID_CONFIG) :
     {}
   ) as Record<string, 'mock' | 'real'>,
-  
+
   // Check if endpoint should use real API
   shouldUseReal(endpoint: string): boolean {
     // Check for exact match
     if (this.mode[endpoint] === 'real') return true;
     if (this.mode[endpoint] === 'mock') return false;
-    
+
     // Check for pattern match
     for (const [pattern, mode] of Object.entries(this.mode)) {
       if (endpoint.includes(pattern)) {
         return mode === 'real';
       }
     }
-    
+
     // Default: use global API_MODE
     return process.env.NEXT_PUBLIC_API_MODE === 'real';
   }
@@ -386,7 +386,7 @@ export function useApiClient() {
     fallbackData?: T
   ): Promise<T> => {
     const token = await getAuthToken();
-    
+
     switch (method) {
       case 'get':
         return apiClient.get<T>(endpoint, token || undefined, fallbackData);

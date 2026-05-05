@@ -6,13 +6,14 @@ Tests single-tenant overload, lock contention under extreme load, and backpressu
 
 import asyncio
 import time
-import pytest
 from unittest.mock import patch
 
+import pytest
+
 from apps.backend.services.analytics_store import (
-    record_campaign,
-    _tenant_actors,
     _get_tenant_actor,
+    _tenant_actors,
+    record_campaign,
 )
 
 
@@ -137,9 +138,7 @@ async def test_tenant_isolation_under_stress():
         start = time.perf_counter()
 
         # Run all workloads concurrently
-        await asyncio.gather(
-            hammer_overloaded(), *[work_normal(tid) for tid in normal_tenants]
-        )
+        await asyncio.gather(hammer_overloaded(), *[work_normal(tid) for tid in normal_tenants])
 
         elapsed = time.perf_counter() - start
 

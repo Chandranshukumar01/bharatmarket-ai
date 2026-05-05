@@ -8,12 +8,12 @@ These endpoints provide:
 WARNING: These endpoints should be disabled in production or protected.
 """
 
-from fastapi import APIRouter, HTTPException
-from typing import Dict, Any, List
-import os
-
 import json
+import os
 from datetime import datetime, timedelta
+from typing import Any
+
+from fastapi import APIRouter, HTTPException
 
 # Static Demo Data (Inlined to avoid phantom dependencies on scripts/)
 DEMO_BUSINESSES = [
@@ -156,24 +156,24 @@ def get_demo_storage_path() -> str:
     return os.path.join(data_dir, "demo_data.json")
 
 
-def load_demo_data() -> Dict[str, List[Dict]]:
+def load_demo_data() -> dict[str, list[dict]]:
     path = get_demo_storage_path()
     if os.path.exists(path):
         try:
-            with open(path, "r", encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:
                 return json.load(f)
         except Exception:
             pass
     return {"businesses": [], "campaigns": []}
 
 
-def save_demo_data(data: Dict[str, List[Dict]]) -> None:
+def save_demo_data(data: dict[str, list[dict]]) -> None:
     path = get_demo_storage_path()
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
 
 
-def seed_demo_data(force: bool = False) -> Dict[str, Any]:
+def seed_demo_data(force: bool = False) -> dict[str, Any]:
     existing = load_demo_data()
     if existing.get("businesses") and not force:
         return {
@@ -196,15 +196,15 @@ def seed_demo_data(force: bool = False) -> Dict[str, Any]:
     }
 
 
-def get_demo_businesses() -> List[Dict]:
+def get_demo_businesses() -> list[dict]:
     return load_demo_data().get("businesses", [])
 
 
-def get_demo_campaigns() -> List[Dict]:
+def get_demo_campaigns() -> list[dict]:
     return load_demo_data().get("campaigns", [])
 
 
-def clear_demo_data() -> Dict[str, Any]:
+def clear_demo_data() -> dict[str, Any]:
     path = get_demo_storage_path()
     if os.path.exists(path):
         os.remove(path)
@@ -219,7 +219,7 @@ def is_development():
     return os.getenv("APP_ENV", "development").lower() == "development"
 
 
-@router.post("/seed", response_model=Dict[str, Any])
+@router.post("/seed", response_model=dict[str, Any])
 async def seed_demo_endpoint(force: bool = False):
     """Seed demo data (businesses and campaigns).
 
@@ -244,7 +244,7 @@ async def seed_demo_endpoint(force: bool = False):
     return result
 
 
-@router.get("/businesses", response_model=List[Dict[str, Any]])
+@router.get("/businesses", response_model=list[dict[str, Any]])
 async def get_demo_businesses_endpoint():
     """Get all demo businesses.
 
@@ -260,7 +260,7 @@ async def get_demo_businesses_endpoint():
     return businesses
 
 
-@router.get("/campaigns", response_model=List[Dict[str, Any]])
+@router.get("/campaigns", response_model=list[dict[str, Any]])
 async def get_demo_campaigns_endpoint():
     """Get all demo campaigns.
 
@@ -276,7 +276,7 @@ async def get_demo_campaigns_endpoint():
     return campaigns
 
 
-@router.get("/dashboard", response_model=Dict[str, Any])
+@router.get("/dashboard", response_model=dict[str, Any])
 async def get_demo_dashboard():
     """Get demo data formatted for dashboard display.
 
@@ -305,13 +305,13 @@ async def get_demo_dashboard():
             "cities": ["jaipur", "surat", "mumbai", "lucknow"],
         },
         "businesses": businesses,
-        "recent_campaigns": sorted(
-            campaigns, key=lambda x: x.get("created_at", ""), reverse=True
-        )[:5],
+        "recent_campaigns": sorted(campaigns, key=lambda x: x.get("created_at", ""), reverse=True)[
+            :5
+        ],
     }
 
 
-@router.delete("/clear", response_model=Dict[str, Any])
+@router.delete("/clear", response_model=dict[str, Any])
 async def clear_demo_endpoint():
     """Clear all demo data.
 

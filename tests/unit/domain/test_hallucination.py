@@ -4,6 +4,7 @@ Based on actual implementation in apps/backend/domain/ai/hallucination.py.
 """
 
 import pytest
+
 from apps.backend.domain.ai.hallucination import HallucinationDetector
 
 
@@ -18,9 +19,7 @@ class TestHallucinationDetectionDomain:
 
     def test_fabricated_statistics_detection(self, detector):
         """Test that unverifiable statistics are flagged."""
-        text = (
-            "Our market share grew by 500% off last week."  # Matches regex (\d+)% off
-        )
+        text = "Our market share grew by 500% off last week."  # Matches regex (\d+)% off
         is_clean, issues, fcs_score = detector.detect_hallucinations(text, {})
 
         assert any(i["type"] == "invented_statistic" for i in issues)
@@ -38,12 +37,8 @@ class TestHallucinationDetectionDomain:
     @pytest.mark.timeout(5)
     def test_contradiction_detection_domain(self, detector):
         """Test detection of contradictory claims (domain layer)."""
-        text = (
-            "We are the cheapest in Mumbai. We are also highly premium and expensive."
-        )
-        is_clean, issues, fcs_score = detector.detect_hallucinations(
-            text, {"city": "mumbai"}
-        )
+        text = "We are the cheapest in Mumbai. We are also highly premium and expensive."
+        is_clean, issues, fcs_score = detector.detect_hallucinations(text, {"city": "mumbai"})
 
         assert any(i["type"] == "contradiction" for i in issues)
 
@@ -82,9 +77,7 @@ class TestHallucinationDetectionDomain:
         """Test consistency of FCS scoring."""
         # 1 issue = 0.9 score, 2 issues = 0.8 score (assuming 10 checks)
         is_clean1, issues1, score1 = detector.detect_hallucinations("99% off", {})
-        is_clean2, issues2, score2 = detector.detect_hallucinations(
-            "99% off and 80% off", {}
-        )
+        is_clean2, issues2, score2 = detector.detect_hallucinations("99% off and 80% off", {})
 
         assert score2 < score1
         assert score1 == 0.9

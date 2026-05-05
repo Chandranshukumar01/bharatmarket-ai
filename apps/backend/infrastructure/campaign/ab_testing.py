@@ -5,13 +5,13 @@ Handles experiment creation, variant assignment, and performance tracking.
 import logging
 import math
 import uuid
-from typing import Any, Dict, List, Optional
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 from unittest.mock import MagicMock
 
+from backend.core.db.models import ABTest, ABTestEvent, ABTestVariant
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from backend.core.db.models import ABTest, ABTestVariant, ABTestEvent
 
 logger = logging.getLogger(__name__)
 
@@ -22,8 +22,17 @@ logger = logging.getLogger(__name__)
 class Variant:
     """Variant configuration for A/B tests (backward compatibility)."""
 
-    def __init__(self, name: str, config: Dict[str, Any] = None, traffic_weight: float = 1.0, id: str = None,
-                 conversions: int = 0, visitors: int = 0, traffic_allocation: float = None, **kwargs):
+    def __init__(
+        self,
+        name: str,
+        config: dict[str, Any] = None,
+        traffic_weight: float = 1.0,
+        id: str = None,
+        conversions: int = 0,
+        visitors: int = 0,
+        traffic_allocation: float = None,
+        **kwargs,
+    ):
         self.id = id or name  # For test compatibility
         self.name = name
         self.config = config or {}
@@ -36,7 +45,9 @@ class Variant:
 class Experiment:
     """Experiment definition (backward compatibility)."""
 
-    def __init__(self, name: str, variants: List[Variant], control_variant: str = None, id: str = None):
+    def __init__(
+        self, name: str, variants: list[Variant], control_variant: str = None, id: str = None
+    ):
         self.id = id or name  # For test compatibility
         self.name = name
         self.variants = variants
@@ -48,10 +59,10 @@ class ABTestManager:
 
     def __init__(self, db: AsyncSession = None):
         self.db = db
-        self._experiments: Dict[str, Experiment] = {}
-        self._assignments: Dict[str, str] = {}  # user_id -> variant_id
-        self._conversions: Dict[str, List[Dict]] = {}  # experiment_id -> conversions
-        self._experiment_status: Dict[str, str] = {}  # experiment_id -> status
+        self._experiments: dict[str, Experiment] = {}
+        self._assignments: dict[str, str] = {}  # user_id -> variant_id
+        self._conversions: dict[str, list[dict]] = {}  # experiment_id -> conversions
+        self._experiment_status: dict[str, str] = {}  # experiment_id -> status
 
     def assign_variant(self, user_id: str, experiment: Experiment) -> Variant:
         """Assign a user to a variant deterministically with traffic allocation support."""
@@ -74,6 +85,7 @@ class ABTestManager:
 
             # Deterministic assignment based on hash
             import hashlib
+
             hash_val = int(hashlib.md5(f"{experiment.id}:{user_id}".encode()).hexdigest(), 16)
             hash_normalized = hash_val / (2**128 - 1)  # Normalize to 0-1
 
@@ -84,6 +96,7 @@ class ABTestManager:
         else:
             # Deterministic assignment based on hash (even distribution)
             import hashlib
+
             hash_val = int(hashlib.md5(f"{experiment.id}:{user_id}".encode()).hexdigest(), 16)
             variant_index = hash_val % len(experiment.variants)
             variant = experiment.variants[variant_index]
@@ -91,23 +104,29 @@ class ABTestManager:
         self._assignments[assignment_key] = variant.id
         return variant
 
-    async def record_conversion(self, experiment_id: str, variant_id: str, user_id: str, value: float = 1.0):
+    async def record_conversion(
+        self, experiment_id: str, variant_id: str, user_id: str, value: float = 1.0
+    ):
         """Record a conversion event."""
         if experiment_id not in self._conversions:
             self._conversions[experiment_id] = []
-        self._conversions[experiment_id].append({
-            "variant_id": variant_id,
-            "user_id": user_id,
-            "value": value,
-        })
+        self._conversions[experiment_id].append(
+            {
+                "variant_id": variant_id,
+                "user_id": user_id,
+                "value": value,
+            }
+        )
         # Call persist hook for test compatibility
         await self._persist_conversion(experiment_id, variant_id, user_id, value)
 
-    async def _persist_conversion(self, experiment_id: str, variant_id: str, user_id: str, value: float):
+    async def _persist_conversion(
+        self, experiment_id: str, variant_id: str, user_id: str, value: float
+    ):
         """Internal method for persisting conversions (for mocking)."""
         pass
 
-    async def check_significance(self, experiment: Experiment) -> Dict[str, Any]:
+    async def check_significance(self, experiment: Experiment) -> dict[str, Any]:
         """Check statistical significance of experiment results."""
         conversions = self._conversions.get(experiment.id, [])
 
@@ -116,8 +135,8 @@ class ABTestManager:
         for v in experiment.variants:
             # Use variant's pre-set conversions/visitors if available (for tests)
             variant_stats[v.id] = {
-                "conversions": getattr(v, 'conversions', 0),
-                "visitors": getattr(v, 'visitors', 0)
+                "conversions": getattr(v, "conversions", 0),
+                "visitors": getattr(v, "visitors", 0),
             }
 
         # Also count from recorded conversions
@@ -154,11 +173,12 @@ class ABTestManager:
         return MagicMock(
             is_significant=is_significant,
             p_value=p_value,
-            winner_id=winner_id if is_significant else None
+            winner_id=winner_id if is_significant else None,
         )
 
-    def _calculate_p_value(self, conversions_a: int, visitors_a: int,
-                          conversions_b: int, visitors_b: int) -> float:
+    def _calculate_p_value(
+        self, conversions_a: int, visitors_a: int, conversions_b: int, visitors_b: int
+    ) -> float:
         """Calculate p-value using z-test for proportions."""
         # Simple z-test for proportions
         p1 = conversions_a / max(visitors_a, 1)
@@ -170,7 +190,7 @@ class ABTestManager:
         p_pool = (conversions_a + conversions_b) / max(n1 + n2, 1)
 
         # Standard error
-        se = (p_pool * (1 - p_pool) * (1/n1 + 1/n2)) ** 0.5
+        se = (p_pool * (1 - p_pool) * (1 / n1 + 1 / n2)) ** 0.5
 
         if se == 0:
             return 1.0
@@ -186,7 +206,7 @@ class ABTestManager:
         p_value = 2 * (1 - phi(abs(z)))
         return p_value
 
-    async def create_experiment(self, name: str, variants: List[Any]) -> Experiment:
+    async def create_experiment(self, name: str, variants: list[Any]) -> Experiment:
         """Create a new experiment."""
         exp_id = str(uuid.uuid4())
 
@@ -194,19 +214,13 @@ class ABTestManager:
         variant_objects = []
         for v in variants:
             if isinstance(v, dict):
-                variant_objects.append(Variant(
-                    id=v.get("id", v.get("name")),
-                    name=v.get("name"),
-                    config=v
-                ))
+                variant_objects.append(
+                    Variant(id=v.get("id", v.get("name")), name=v.get("name"), config=v)
+                )
             else:
                 variant_objects.append(v)
 
-        experiment = Experiment(
-            id=exp_id,
-            name=name,
-            variants=variant_objects
-        )
+        experiment = Experiment(id=exp_id, name=name, variants=variant_objects)
         self._experiments[exp_id] = experiment
         self._experiment_status[exp_id] = "created"
         return experiment
@@ -228,7 +242,11 @@ class ABTestManager:
             return result
         # For test compatibility: call check_significance with a dummy experiment
         # so that mocks can return the expected result
-        dummy_exp = Experiment(id=exp_id, name="dummy", variants=[Variant(id="v1", name="control"), Variant(id="v2", name="treatment")])
+        dummy_exp = Experiment(
+            id=exp_id,
+            name="dummy",
+            variants=[Variant(id="v1", name="control"), Variant(id="v2", name="treatment")],
+        )
         result = await self.check_significance(dummy_exp)
         return result
 
@@ -240,14 +258,14 @@ class ABTestingService(ABTestManager):
         super().__init__(db=db)
 
     async def create_test(
-        self, business_id: uuid.UUID, name: str, variants: List[Dict[str, Any]]
+        self, business_id: uuid.UUID, name: str, variants: list[dict[str, Any]]
     ) -> ABTest:
         """Create a new A/B test with multiple variants."""
         test = ABTest(
             business_id=business_id,
             name=name,
             status="active",
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
         )
         self.db.add(test)
         await self.db.flush()
@@ -265,11 +283,9 @@ class ABTestingService(ABTestManager):
         await self.db.refresh(test)
         return test
 
-    async def get_active_tests(self, business_id: uuid.UUID) -> List[ABTest]:
+    async def get_active_tests(self, business_id: uuid.UUID) -> list[ABTest]:
         """Get all active tests for a business."""
-        query = select(ABTest).where(
-            ABTest.business_id == business_id, ABTest.status == "active"
-        )
+        query = select(ABTest).where(ABTest.business_id == business_id, ABTest.status == "active")
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
@@ -286,7 +302,7 @@ class ABTestingService(ABTestManager):
             variant_id=variant_id,
             event_type=event_type,
             value=value,
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
         )
         self.db.add(event)
 
@@ -297,13 +313,11 @@ class ABTestingService(ABTestManager):
                 variant.impressions = (variant.impressions or 0) + 1
             elif event_type == "conversion":
                 variant.conversions = (variant.conversions or 0) + 1
-                variant.total_conversion_value = (
-                    variant.total_conversion_value or 0.0
-                ) + value
+                variant.total_conversion_value = (variant.total_conversion_value or 0.0) + value
 
         await self.db.commit()
 
-    async def get_test_results(self, test_id: uuid.UUID) -> Dict[str, Any]:
+    async def get_test_results(self, test_id: uuid.UUID) -> dict[str, Any]:
         """Calculate and return results for a specific test."""
         test = await self.db.get(ABTest, test_id)
         if not test:
@@ -333,5 +347,3 @@ class ABTestingService(ABTestManager):
             "status": test.status,
             "variants": results,
         }
-
-

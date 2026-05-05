@@ -2,10 +2,12 @@
 Property-based tests for observability.
 Auto-recovered from actual_test_analysis.json
 """
-import pytest
-from hypothesis import given, strategies as st, settings, HealthCheck
-from apps.backend.observability.profiling import ProfilingManager
+
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
 from apps.backend.observability.metrics import MetricsCollector
+from apps.backend.observability.profiling import ProfilingManager
 
 
 @given(st.integers(min_value=0, max_value=1000000))
@@ -22,8 +24,10 @@ def test_counter_total__always_positive(value):
     assert total >= 0, "Counter total must be positive"
 
 
-@given(st.lists(st.floats(min_value=0, max_value=1000), min_size=1, max_size=100),
-       st.integers(min_value=0, max_value=100))
+@given(
+    st.lists(st.floats(min_value=0, max_value=1000), min_size=1, max_size=100),
+    st.integers(min_value=0, max_value=100),
+)
 @settings(max_examples=30)
 def test_histogram_percentile__bounded_by_min_max(values, percentile):
     """

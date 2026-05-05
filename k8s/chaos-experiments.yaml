@@ -26,7 +26,7 @@ spec:
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
-  
+
   jobTemplate:
     metadata:
       labels:
@@ -44,30 +44,30 @@ spec:
                 - -c
                 - |
                   echo "[CHAOS] Starting pod failure experiment..."
-                  
+
                   # Select random pod from production
                   TARGET_POD=$(kubectl get pods -n production \
                     -l app=bharatmarket-ai-api \
                     --field-selector=status.phase=Running \
                     -o jsonpath='{.items[0].metadata.name}')
-                  
+
                   echo "[CHAOS] Target pod: $TARGET_POD"
-                  
+
                   # Record start time
                   START_TIME=$(date +%s)
-                  
+
                   # Kill the pod
                   kubectl delete pod "$TARGET_POD" -n production --force --grace-period=0
-                  
+
                   echo "[CHAOS] Pod deleted. Waiting for recovery..."
-                  
+
                   # Wait for replacement
                   sleep 30
-                  
+
                   # Verify service is still healthy
                   READY_PODS=$(kubectl get deployment bharatmarket-ai-api \
                     -n production -o jsonpath='{.status.readyReplicas}')
-                  
+
                   if [ "$READY_PODS" -ge 1 ]; then
                     echo "[CHAOS] ✅ SUCCESS: Service recovered. Ready pods: $READY_PODS"
                     exit 0
@@ -95,7 +95,7 @@ metadata:
 spec:
   schedule: "0 2 * * 0"  # Sunday 2 AM
   concurrencyPolicy: Forbid
-  
+
   jobTemplate:
     metadata:
       labels:
@@ -113,17 +113,17 @@ spec:
                 - -c
                 - |
                   echo "[CHAOS] Starting node failure experiment..."
-                  
+
                   # Select random worker node (not control plane)
                   TARGET_NODE=$(kubectl get nodes \
                     -l node-type=worker \
                     -o jsonpath='{.items[0].metadata.name}')
-                  
+
                   echo "[CHAOS] Target node: $TARGET_NODE"
-                  
+
                   # Record start time
                   START_TIME=$(date +%s)
-                  
+
                   # Cordon (prevent new pods) + Drain (evict existing)
                   kubectl cordon "$TARGET_NODE"
                   kubectl drain "$TARGET_NODE" \
@@ -132,21 +132,21 @@ spec:
                     --force \
                     --grace-period=30 \
                     --timeout=120s
-                  
+
                   echo "[CHAOS] Node drained. Waiting for pod rescheduling..."
-                  
+
                   # Wait for pods to reschedule
                   sleep 120
-                  
+
                   # Uncordon the node (simulating replacement)
                   kubectl uncordon "$TARGET_NODE"
-                  
+
                   # Check if pods are running on other nodes
                   RUNNING_PODS=$(kubectl get pods -n production \
                     -l app=bharatmarket-ai-api \
                     --field-selector=status.phase=Running \
                     | wc -l)
-                  
+
                   if [ "$RUNNING_PODS" -ge 2 ]; then
                     echo "[CHAOS] ✅ SUCCESS: Pods rescheduled. Running: $RUNNING_PODS"
                     exit 0
@@ -174,7 +174,7 @@ metadata:
 spec:
   schedule: "0 23 * * *"  # Daily 11 PM
   concurrencyPolicy: Forbid
-  
+
   jobTemplate:
     metadata:
       labels:
@@ -192,20 +192,20 @@ spec:
                 - -c
                 - |
                   echo "[CHAOS] Starting network latency experiment..."
-                  
+
                   # This experiment requires Chaos Mesh or similar
                   # For now, we'll log the intent and manual steps
-                  
+
                   echo "[CHAOS] Manual steps to inject 500ms latency:"
                   echo "1. kubectl exec into a pod"
                   echo "2. tc qdisc add dev eth0 root netem delay 500ms"
                   echo "3. Monitor p99 latency metrics"
                   echo "4. Verify circuit breaker opens after threshold"
                   echo "5. tc qdisc del dev eth0 root netem"
-                  
+
                   # Automated version (requires privileged Chaos Mesh)
                   # kubectl apply -f network-delay-chaos.yaml
-                  
+
                   echo "[CHAOS] ⚠️  Manual verification required"
                   echo "[CHAOS] Check: Grafana dashboard for latency spike"
                   echo "[CHAOS] Check: Circuit breaker opens (fallback activated)"
@@ -231,7 +231,7 @@ spec:
   schedule: "0 3 * * 6"  # Saturday 3 AM (bi-weekly manual trigger recommended)
   concurrencyPolicy: Forbid
   suspend: true  # Manual trigger only (too dangerous for auto)
-  
+
   jobTemplate:
     metadata:
       labels:
@@ -252,26 +252,26 @@ spec:
                   echo "[CHAOS] WARNING: DESTRUCTIVE DB FAILURE TEST"
                   echo "[CHAOS] Only run during maintenance window!"
                   echo "[CHAOS] ========================================"
-                  
+
                   # Scale PostgreSQL to 0 (simulate outage)
                   kubectl scale statefulset postgres -n production --replicas=0
-                  
+
                   echo "[CHAOS] PostgreSQL scaled to 0 (simulating outage)"
                   echo "[CHAOS] Waiting 60s for circuit breakers to open..."
                   sleep 60
-                  
+
                   # Check circuit breaker status (via metrics)
                   echo "[CHAOS] Check Grafana: circuit_breaker_state metric"
                   echo "[CHAOS] Expected: circuit_breaker_database = OPEN"
                   echo "[CHAOS] Expected: Fallback to cache activated"
-                  
+
                   # Restore PostgreSQL
                   echo "[CHAOS] Restoring PostgreSQL..."
                   kubectl scale statefulset postgres -n production --replicas=1
-                  
+
                   # Wait for recovery
                   kubectl rollout status statefulset/postgres -n production --timeout=120s
-                  
+
                   echo "[CHAOS] PostgreSQL restored"
                   echo "[CHAOS] Check: Circuit breaker transitions to HALF_OPEN"
                   echo "[CHAOS] Check: Service recovers within 5 minutes"
@@ -294,7 +294,7 @@ metadata:
 spec:
   schedule: "0 1 * * 3"  # Wednesday 1 AM
   concurrencyPolicy: Forbid
-  
+
   jobTemplate:
     metadata:
       labels:
@@ -312,27 +312,27 @@ spec:
                 - -c
                 - |
                   echo "[CHAOS] Starting Redis failure experiment..."
-                  
+
                   # Delete Redis pods (simulating cache cluster failure)
                   kubectl delete pods -n production -l app=redis-cluster --force --grace-period=0
-                  
+
                   echo "[CHAOS] Redis pods deleted"
                   echo "[CHAOS] Waiting 30s for impact..."
                   sleep 30
-                  
+
                   # Verify fallback behavior
                   echo "[CHAOS] Checking fallback to DB..."
                   echo "[CHAOS] Check: Grafana - DB query rate spike expected"
                   echo "[CHAOS] Check: p99 latency < 500ms (SLO maintained)"
                   echo "[CHAOS] Check: Error rate < 0.1%"
-                  
+
                   # Wait for Redis to recover
                   echo "[CHAOS] Waiting for Redis to restart..."
                   sleep 60
-                  
+
                   # Verify Redis is back
                   kubectl wait --for=condition=ready pod -l app=redis -n production --timeout=120s
-                  
+
                   echo "[CHAOS] ✅ Redis recovered"
                   echo "[CHAOS] Check: Cache warming completed"
                   echo "[CHAOS] Check: Service back to normal latency"
@@ -357,17 +357,17 @@ rules:
   - apiGroups: [""]
     resources: ["pods"]
     verbs: ["get", "list", "delete"]
-  
+
   # Node permissions
   - apiGroups: [""]
     resources: ["nodes"]
     verbs: ["get", "list", "patch", "update"]
-  
+
   # Deployment permissions
   - apiGroups: ["apps"]
     resources: ["deployments", "statefulsets"]
     verbs: ["get", "list", "patch", "update"]
-  
+
   # Events (for logging)
   - apiGroups: [""]
     resources: ["events"]
@@ -399,34 +399,34 @@ metadata:
 data:
   chaos-metrics.md: |
     # Chaos Engineering Metrics to Track
-    
+
     ## Success Criteria for Each Experiment
-    
+
     ### Pod Failure
     - [ ] Service remains available (error rate < 0.1%)
     - [ ] HPA replaces pod within 60s
     - [ ] p99 latency < 100ms throughout experiment
-    
+
     ### Node Failure
     - [ ] Pods rescheduled within 30s
     - [ ] New node provisioned within 3min
     - [ ] No data loss
-    
+
     ### Network Latency
     - [ ] Circuit breaker opens within 30s
     - [ ] Fallback activated successfully
     - [ ] Error rate spike < 1% (brief)
-    
+
     ### DB Failure
     - [ ] Circuit breaker opens within 10s
     - [ ] Fallback to cache works
     - [ ] Service degraded but available
-    
+
     ### Redis Failure
     - [ ] Fallback to DB works
     - [ ] Rate limiting prevents DB overload
     - [ ] Service maintains 99.9% availability
-    
+
     ## Game Day Schedule
     - Monday: Pod failure (hourly, business hours)
     - Wednesday: Redis failure (1 AM)
@@ -437,7 +437,7 @@ data:
 # ═══════════════════════════════════════════════════════════════════════════════
 # MANUAL CHAOS TESTING COMMANDS
 # ═══════════════════════════════════════════════════════════════════════════════
-# 
+#
 # Quick Chaos Tests (run manually during Game Days):
 #
 # # 1. Pod failure

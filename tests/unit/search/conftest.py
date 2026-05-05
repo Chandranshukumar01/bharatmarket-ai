@@ -7,8 +7,9 @@ STRICT DISCIPLINE:
 - NO timing-based assertions
 """
 
-import pytest
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 
 @pytest.fixture
@@ -28,10 +29,9 @@ def mock_embedding_service():
     """Mock embedding service for vector generation."""
     embeddings = MagicMock()
     embeddings.embed_query = AsyncMock(return_value=[0.1, 0.2, 0.3, 0.4, 0.5])
-    embeddings.embed_documents = AsyncMock(return_value=[
-        [0.1, 0.2, 0.3, 0.4, 0.5],
-        [0.2, 0.3, 0.4, 0.5, 0.6]
-    ])
+    embeddings.embed_documents = AsyncMock(
+        return_value=[[0.1, 0.2, 0.3, 0.4, 0.5], [0.2, 0.3, 0.4, 0.5, 0.6]]
+    )
     embeddings.is_available = True
     return embeddings
 
@@ -53,6 +53,7 @@ def search_service_factory():
             service._initialized = True
             service.enabled = True
         return service
+
     return _create
 
 
@@ -66,9 +67,21 @@ def search_service(search_service_factory, mock_index, mock_embedding_service):
 def sample_documents():
     """Sample documents for indexing tests."""
     return [
-        {"id": "doc1", "text": "Diwali festival in Mumbai", "metadata": {"city": "mumbai", "type": "festival"}},
-        {"id": "doc2", "text": "Holi celebrations in Delhi", "metadata": {"city": "delhi", "type": "festival"}},
-        {"id": "doc3", "text": "Retail business tips", "metadata": {"category": "business", "type": "guide"}},
+        {
+            "id": "doc1",
+            "text": "Diwali festival in Mumbai",
+            "metadata": {"city": "mumbai", "type": "festival"},
+        },
+        {
+            "id": "doc2",
+            "text": "Holi celebrations in Delhi",
+            "metadata": {"city": "delhi", "type": "festival"},
+        },
+        {
+            "id": "doc3",
+            "text": "Retail business tips",
+            "metadata": {"category": "business", "type": "guide"},
+        },
     ]
 
 
@@ -88,12 +101,12 @@ def mock_vector_results():
             id="doc1",
             text="Diwali festival in Mumbai",
             metadata={"score": 0.95, "city": "mumbai"},
-            distance=0.05
+            distance=0.05,
         ),
         VectorDocument(
             id="doc2",
             text="Holi celebrations in Delhi",
             metadata={"score": 0.85, "city": "delhi"},
-            distance=0.15
+            distance=0.15,
         ),
     ]

@@ -3,18 +3,19 @@
 Quality Policies - Policy implementations for control plane tests.
 """
 
-import pytest
 from datetime import datetime
 from unittest.mock import MagicMock
 
+import pytest
+
+from apps.backend.quality_control.control_plane import ActionType, QualityViolation
 from apps.backend.quality_control.policies import (
-    DriftPolicy,
-    SLOPolicy,
     AnomalyPolicy,
-    PredictionQualityPolicy,
     CompositePolicy,
+    DriftPolicy,
+    PredictionQualityPolicy,
+    SLOPolicy,
 )
-from apps.backend.quality_control.control_plane import QualityViolation, ActionType
 
 
 @pytest.mark.unit
@@ -32,9 +33,7 @@ def test_drift_policy_with_data_detector():
     """Test DriftPolicy with data detector."""
     mock_pred_detector = MagicMock()
     mock_data_detector = MagicMock()
-    policy = DriftPolicy(
-        prediction_detector=mock_pred_detector, data_detector=mock_data_detector
-    )
+    policy = DriftPolicy(prediction_detector=mock_pred_detector, data_detector=mock_data_detector)
 
     assert policy.data_detector == mock_data_detector
 
@@ -191,9 +190,7 @@ def test_anomaly_policy_with_anomaly():
 @pytest.mark.unit
 def test_prediction_quality_policy_init():
     """Test PredictionQualityPolicy initialization."""
-    policy = PredictionQualityPolicy(
-        confidence_threshold=0.75, calibration_threshold=0.15
-    )
+    policy = PredictionQualityPolicy(confidence_threshold=0.75, calibration_threshold=0.15)
 
     assert policy.confidence_threshold == 0.75
     assert policy.calibration_threshold == 0.15

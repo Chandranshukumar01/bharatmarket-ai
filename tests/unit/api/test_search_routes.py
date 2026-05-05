@@ -3,8 +3,9 @@
 Tests for search endpoints and vector store integration.
 """
 
+from unittest.mock import AsyncMock, Mock, patch
+
 import pytest
-from unittest.mock import Mock, patch, AsyncMock
 
 from apps.backend.api.routes.search import (
     SearchRequest,

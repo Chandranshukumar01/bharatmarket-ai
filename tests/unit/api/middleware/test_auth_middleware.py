@@ -4,11 +4,12 @@ Uses: @deep-thinker, @security-audit
 These tests verify middleware logic with a dummy FastAPI app.
 """
 
-import pytest
 import os
-from httpx import AsyncClient, ASGITransport
-from fastapi import FastAPI, Request
 from unittest.mock import patch
+
+import pytest
+from fastapi import FastAPI, Request
+from httpx import ASGITransport, AsyncClient
 
 # CRITICAL: Must set BEFORE any backend imports
 os.environ["TEST_MODE"] = "false"
@@ -91,9 +92,7 @@ async def test_auth_missing_header(auth_client):
     async with auth_client as client:
         response = await client.get("/api/protected")
         if response.status_code != 401:
-            print(
-                f"\n[DEBUG] Expected 401, got {response.status_code}. Response: {response.text}"
-            )
+            print(f"\n[DEBUG] Expected 401, got {response.status_code}. Response: {response.text}")
         assert response.status_code == 401
         assert response.json() == {"error": "Missing or invalid Authorization header"}
 
@@ -102,9 +101,7 @@ async def test_auth_missing_header(auth_client):
 async def test_auth_invalid_token_format(auth_client):
     """Invalid auth scheme (Basic instead of Bearer) returns 401."""
     async with auth_client as client:
-        response = await client.get(
-            "/api/protected", headers={"Authorization": "Basic 123"}
-        )
+        response = await client.get("/api/protected", headers={"Authorization": "Basic 123"})
         assert response.status_code == 401
 
 
@@ -137,9 +134,7 @@ async def test_auth_bypass_test_mode(auth_client):
         from tests.conftest import TEST_AUTH_TOKEN
 
         try:
-            response = await client.get(
-                "/api/protected", headers={"x-test-token": TEST_AUTH_TOKEN}
-            )
+            response = await client.get("/api/protected", headers={"x-test-token": TEST_AUTH_TOKEN})
             assert response.status_code == 200
             assert response.json()["message"] == "Access Granted"
         finally:

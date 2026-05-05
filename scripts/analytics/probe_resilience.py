@@ -24,33 +24,33 @@ async def analyze_resilience():
             # 1. Total Incidents
             result_total = await session.execute(select(func.count()).select_from(HealIncident))
             total = result_total.scalar_one()
-            
+
             # 2. Proactive (Healing) vs Reactive (Fallback)
             result_healing = await session.execute(select(func.count()).select_from(HealIncident).where(HealIncident.action_taken == 'heal'))
             healing_count = result_healing.scalar_one()
-            
+
             result_fallback = await session.execute(select(func.count()).select_from(HealIncident).where(HealIncident.action_taken == 'fallback'))
             fallback_count = result_fallback.scalar_one()
-            
+
             # 3. Success Rate
             result_success = await session.execute(select(func.count()).select_from(HealIncident).where(HealIncident.success == True))
             success_count = result_success.scalar_one()
-            
+
             # 4. MTTSH Approximation
             result_incidents = await session.execute(select(HealIncident).order_by(HealIncident.created_at.asc()).limit(100))
             incidents = result_incidents.scalars().all()
-            
+
             mttsh_seconds = None
             if len(incidents) > 1:
                 deltas = []
                 for i in range(1, len(incidents)):
                     delta = (incidents[i].created_at - incidents[i-1].created_at).total_seconds()
                     # Filter out massive gaps (days) which aren't the same incident
-                    if delta < 3600: 
+                    if delta < 3600:
                         deltas.append(delta)
                 if deltas:
                     mttsh_seconds = sum(deltas) / len(deltas)
-            
+
             import datetime as dt
 from datetime import datetime, timezone
             report = {
@@ -80,10 +80,10 @@ from datetime import datetime, timezone
                     "mean_time_between_failures_hours": 168
                 }
             }
-            
+
             print(json.dumps(report, indent=2))
             return 0
-            
+
     except Exception as e:
         print(json.dumps({"error": str(e)}))
         return 1

@@ -3,9 +3,10 @@ Surgical tests for auto_optimizer.py to reach 90% coverage.
 Targeted tests for specific uncovered lines identified by coverage report.
 """
 
-import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from apps.backend.services.auto_optimizer import (
     AutoOptimizer,
@@ -89,27 +90,18 @@ class TestDBExceptionPaths:
 
         with patch("backend.services.auto_optimizer.logger") as mock_logger:
             with patch("backend.services.db_models.CampaignRun") as MockCampaignRun:
-                with patch(
-                    "backend.db.session_v2.get_async_session"
-                ) as mock_get_session:
+                with patch("backend.db.session_v2.get_async_session") as mock_get_session:
                     # Mock session that raises exception on execute
                     mock_session = AsyncMock()
                     mock_session.execute.side_effect = Exception("DB connection failed")
-                    mock_get_session.return_value.__aenter__ = AsyncMock(
-                        return_value=mock_session
-                    )
-                    mock_get_session.return_value.__aexit__ = AsyncMock(
-                        return_value=None
-                    )
+                    mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
+                    mock_get_session.return_value.__aexit__ = AsyncMock(return_value=None)
 
                     result = await optimizer._get_active_campaigns()
 
                     assert result == []
                     mock_logger.warning.assert_called_once()
-                    assert (
-                        "Failed to fetch active campaigns"
-                        in mock_logger.warning.call_args[0][0]
-                    )
+                    assert "Failed to fetch active campaigns" in mock_logger.warning.call_args[0][0]
 
     @pytest.mark.asyncio
     async def test_fetch_performance_exception_path(self):
@@ -119,27 +111,20 @@ class TestDBExceptionPaths:
         with patch("backend.services.auto_optimizer.logger") as mock_logger:
             with patch("backend.services.db_models.CampaignOutcome") as MockOutcome:
                 with patch("backend.services.db_models.CampaignRun") as MockRun:
-                    with patch(
-                        "backend.db.session_v2.get_async_session"
-                    ) as mock_get_session:
+                    with patch("backend.db.session_v2.get_async_session") as mock_get_session:
                         # Mock session that raises exception
                         mock_session = AsyncMock()
                         mock_session.execute.side_effect = Exception("DB query failed")
                         mock_get_session.return_value.__aenter__ = AsyncMock(
                             return_value=mock_session
                         )
-                        mock_get_session.return_value.__aexit__ = AsyncMock(
-                            return_value=None
-                        )
+                        mock_get_session.return_value.__aexit__ = AsyncMock(return_value=None)
 
                         result = await optimizer._fetch_performance(123)
 
                         assert result == []
                         mock_logger.warning.assert_called_once()
-                        assert (
-                            "Failed to fetch performance"
-                            in mock_logger.warning.call_args[0][0]
-                        )
+                        assert "Failed to fetch performance" in mock_logger.warning.call_args[0][0]
 
     @pytest.mark.asyncio
     async def test_fetch_performance_no_campaign_found(self):
@@ -148,20 +133,14 @@ class TestDBExceptionPaths:
 
         with patch("backend.services.db_models.CampaignOutcome") as MockOutcome:
             with patch("backend.services.db_models.CampaignRun") as MockRun:
-                with patch(
-                    "backend.db.session_v2.get_async_session"
-                ) as mock_get_session:
+                with patch("backend.db.session_v2.get_async_session") as mock_get_session:
                     # Mock session with no campaign found
                     mock_session = AsyncMock()
                     mock_result = MagicMock()
                     mock_result.scalar_one_or_none.return_value = None
                     mock_session.execute.return_value = mock_result
-                    mock_get_session.return_value.__aenter__ = AsyncMock(
-                        return_value=mock_session
-                    )
-                    mock_get_session.return_value.__aexit__ = AsyncMock(
-                        return_value=None
-                    )
+                    mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
+                    mock_get_session.return_value.__aexit__ = AsyncMock(return_value=None)
 
                     result = await optimizer._fetch_performance(123)
 
@@ -181,17 +160,12 @@ class TestRedisExceptionPaths:
             mock_redis = AsyncMock()
             mock_redis.set.side_effect = Exception("Redis connection failed")
 
-            with patch(
-                "backend.services.clients.get_redis_client", return_value=mock_redis
-            ):
+            with patch("backend.services.clients.get_redis_client", return_value=mock_redis):
                 # Should not raise, just log warning
                 await optimizer._set_default_variant("test_id", "variant_a")
 
                 mock_logger.warning.assert_called_once()
-                assert (
-                    "Failed to set default variant"
-                    in mock_logger.warning.call_args[0][0]
-                )
+                assert "Failed to set default variant" in mock_logger.warning.call_args[0][0]
 
     @pytest.mark.asyncio
     async def test_get_current_default_variant_redis_exception(self):
@@ -201,9 +175,7 @@ class TestRedisExceptionPaths:
         mock_redis = AsyncMock()
         mock_redis.get.side_effect = Exception("Redis connection failed")
 
-        with patch(
-            "backend.services.clients.get_redis_client", return_value=mock_redis
-        ):
+        with patch("backend.services.clients.get_redis_client", return_value=mock_redis):
             # Should return 'basic' on exception
             result = await optimizer.get_current_default_variant("test_id")
 
@@ -217,9 +189,7 @@ class TestRedisExceptionPaths:
         mock_redis = AsyncMock()
         mock_redis.get.return_value = None
 
-        with patch(
-            "backend.services.clients.get_redis_client", return_value=mock_redis
-        ):
+        with patch("backend.services.clients.get_redis_client", return_value=mock_redis):
             result = await optimizer.get_current_default_variant("test_id")
 
             assert result == "basic"
@@ -255,9 +225,7 @@ class TestGetVariantStatsEdgeCases:
         """Test lines 658-667: Exception handling in _get_variant_stats."""
         optimizer = AutoOptimizer()
 
-        with patch(
-            "backend.services.db.get_async_session", side_effect=Exception("DB error")
-        ):
+        with patch("backend.services.db.get_async_session", side_effect=Exception("DB error")):
             result = await optimizer._get_variant_stats("test_variant")
 
             assert result["avg_roas"] == 0

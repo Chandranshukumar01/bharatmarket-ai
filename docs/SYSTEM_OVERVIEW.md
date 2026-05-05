@@ -1,12 +1,12 @@
 # System Overview
 
-**BharatMarket AI** is an industrial-grade hyperlocal marketing intelligence platform designed for Indian SMBs. 
+**BharatMarket AI** is an industrial-grade hyperlocal marketing intelligence platform designed for Indian SMBs.
 
-Unlike traditional SaaS platforms that rely on slow, expensive backend servers and real-time AI generation, BharatMarket AI operates as an **Edge-Native Deterministic Inference System**. 
+Unlike traditional SaaS platforms that rely on slow, expensive backend servers and real-time AI generation, BharatMarket AI operates as an **Edge-Native Deterministic Inference System**.
 
 ## What Problem We Solve
 
-Indian SMBs need accurate, culturally-aware marketing predictions (e.g., "How much will my sales increase if I run a WhatsApp campaign for Diwali in Mumbai?"). 
+Indian SMBs need accurate, culturally-aware marketing predictions (e.g., "How much will my sales increase if I run a WhatsApp campaign for Diwali in Mumbai?").
 
 Historically, solving this required:
 1. Expensive AI inference calls (OpenAI/Gemini).
@@ -15,13 +15,13 @@ Historically, solving this required:
 
 ## What Makes It Unique
 
-We realized that while the data feels infinite, the **combinations are finite**. There are only so many cities, festivals, and business types. 
+We realized that while the data feels infinite, the **combinations are finite**. There are only so many cities, festivals, and business types.
 
 Instead of computing the answer every time a user asks, we **precompute every possible answer** offline, and push the results to Vercel's Global Edge Network as tiny static JSON files (2.42MB total).
 
 ## Why It's Fast
 
-When a user requests a prediction, the system does not talk to a backend, does not query a database, and does not wait for an AI model. 
+When a user requests a prediction, the system does not talk to a backend, does not query a database, and does not wait for an AI model.
 
 It simply loads a static JSON file from the CDN closest to the user and returns the precomputed answer in an **O(1) lookup**.
 
@@ -36,10 +36,10 @@ In short: **We deleted the backend from the hot path.**
 
 ## The Business Layer: Who Is This For?
 
-While the engineering under the hood is complex, the target audience is not. 
+While the engineering under the hood is complex, the target audience is not.
 
 **Primary Users:**
-- **Local Indian SMB Owners:** Jewelers, sweet shop owners, electronics retailers. 
+- **Local Indian SMB Owners:** Jewelers, sweet shop owners, electronics retailers.
 - **Marketing Agencies:** Small agencies managing campaigns for local businesses.
 
 **The Business Value (Why It Matters):**

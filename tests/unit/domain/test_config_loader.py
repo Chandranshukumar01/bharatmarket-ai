@@ -19,38 +19,23 @@ STATUS: Active source of truth for config loading testing
 V5 FIX: Now uses shared fixtures from tests.fixtures.mocks
 """
 
-import pytest
-import yaml
 import tempfile
-import os
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
-from apps.backend.domain.common import config_loader
+from apps.backend.core.config import loader as config_loader_core
+from apps.backend.core.config.loader import (
+    _load_cities_data,
+    _load_festivals_data,
+    _repo_root,
+)
 from apps.backend.domain.common.config_loader import (
     load_cities,
     load_festivals,
     reset_config_loader,
 )
-from apps.backend.core.config import loader as config_loader_core
-from apps.backend.core.config.loader import (
-    _repo_root,
-    _load_cities_data,
-    _load_festivals_data,
-)
 
 # V5 FIX: Import shared fixtures to eliminate Ghost Utility redundancy
-from tests.fixtures.mocks.config import (
-    temp_cities_file,
-    temp_festivals_file,
-    temp_empty_cities_file,
-    temp_empty_festivals_file,
-    temp_invalid_yaml_file,
-    temp_unicode_config_file,
-    temp_large_config_file,
-    temp_nested_config_file,
-    temp_single_city_file,
-)
 
 
 class TestRepoRoot:

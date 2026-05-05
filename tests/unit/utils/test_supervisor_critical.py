@@ -7,9 +7,11 @@ Failure modes:
 - No cleanup callback → memory leak
 """
 
-import pytest
 import asyncio
 from unittest.mock import patch
+
+import pytest
+
 from apps.backend.utils.supervisor import Supervisor
 
 

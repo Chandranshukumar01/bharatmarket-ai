@@ -14,8 +14,8 @@ Usage: python scripts/stress_test_runner.py
 import subprocess
 import sys
 import time
-from datetime import datetime
 from collections import defaultdict
+from datetime import datetime
 
 
 def run_stress_test(test_path: str, iterations: int = 100, workers: int = 4):
@@ -37,7 +37,9 @@ def run_stress_test(test_path: str, iterations: int = 100, workers: int = 4):
 
         result = subprocess.run(
             [
-                "python", "-m", "pytest",
+                "python",
+                "-m",
+                "pytest",
                 test_path,
                 "-x",  # Stop on first failure in iteration
                 "--tb=short",
@@ -56,16 +58,18 @@ def run_stress_test(test_path: str, iterations: int = 100, workers: int = 4):
             print(f"✓ Iteration {i+1}/{iterations} - PASS ({elapsed:.2f}s)")
         else:
             results["fail"] += 1
-            failures.append({
-                "iteration": i + 1,
-                "stdout": result.stdout,
-                "stderr": result.stderr,
-            })
+            failures.append(
+                {
+                    "iteration": i + 1,
+                    "stdout": result.stdout,
+                    "stderr": result.stderr,
+                }
+            )
             print(f"✗ Iteration {i+1}/{iterations} - FAIL ({elapsed:.2f}s)")
 
     # Report
     print(f"\n{'='*60}")
-    print(f"STRESS TEST RESULTS")
+    print("STRESS TEST RESULTS")
     print(f"{'='*60}")
     print(f"Passed: {results['pass']}/{iterations}")
     print(f"Failed: {results['fail']}/{iterations}")
@@ -108,11 +112,11 @@ def main():
     for target in test_targets:
         code = run_stress_test(target, iterations=100, workers=4)
         exit_codes.append(code)
-        print("\n" + "="*60 + "\n")
+        print("\n" + "=" * 60 + "\n")
 
     # Summary
     print(f"\n{'='*60}")
-    print(f"FINAL SUMMARY")
+    print("FINAL SUMMARY")
     print(f"{'='*60}")
 
     stable = sum(1 for c in exit_codes if c == 0)

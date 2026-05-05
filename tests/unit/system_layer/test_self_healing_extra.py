@@ -1,6 +1,8 @@
-import pytest
 import unittest.mock as mock
 from datetime import timedelta
+
+import pytest
+
 from apps.backend.core.common.self_healing import SelfHealingManager
 
 
@@ -74,9 +76,7 @@ async def test_handle_failure_cooldown(manager):
 @pytest.mark.asyncio
 async def test_check_database_unhealthy(manager):
     """Test database check failure."""
-    with mock.patch(
-        "backend.core.db.get_async_session", create=True
-    ) as mock_get_session:
+    with mock.patch("backend.core.db.get_async_session", create=True) as mock_get_session:
         mock_session = mock.AsyncMock()
         mock_session.execute.side_effect = Exception("DB error")
         mock_get_session.return_value = mock_session
@@ -112,9 +112,7 @@ async def test_heal_database_action(manager):
     """Test the database healing action."""
     mock_engine = mock.AsyncMock()
     mock_engine.dispose = mock.AsyncMock()
-    with mock.patch(
-        "backend.core.db.get_async_engine", return_value=mock_engine, create=True
-    ):
+    with mock.patch("backend.core.db.get_async_engine", return_value=mock_engine, create=True):
         await manager._heal_database()
         mock_engine.dispose.assert_called_once()
 
@@ -125,10 +123,9 @@ async def test_heal_redis_action(manager):
     mock_clear = mock.AsyncMock()
     mock_redis_client = mock.Mock()
     mock_get_client = mock.Mock(return_value=mock_redis_client)
-    with mock.patch(
-        "backend.core.clients.get_redis_client", mock_get_client, create=True
-    ), mock.patch(
-        "backend.core.clients.clear_redis_cache_global", mock_clear, create=True
+    with (
+        mock.patch("backend.core.clients.get_redis_client", mock_get_client, create=True),
+        mock.patch("backend.core.clients.clear_redis_cache_global", mock_clear, create=True),
     ):
         await manager._heal_redis()
         mock_clear.assert_called_once()

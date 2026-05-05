@@ -13,10 +13,11 @@ MOCKING STRATEGY:
 - Chain calls: session.execute().scalars().all() properly mocked
 - Model objects use MagicMock to simulate SQLAlchemy instances
 """
+
 import uuid
-import pytest
-from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from apps.backend.infrastructure.campaign.ab_testing import ABTestingService
 
@@ -71,18 +72,17 @@ class TestABTestingService:
 
         # Capture the test object created
         created_test = None
+
         def capture_add(obj):
             nonlocal created_test
-            if hasattr(obj, 'business_id'):
+            if hasattr(obj, "business_id"):
                 created_test = obj
             return AsyncMock()
 
         mock_db.add.side_effect = capture_add
 
         result = await ab_service.create_test(
-            business_id=business_id,
-            name="Summer Sale Test",
-            variants=variants
+            business_id=business_id, name="Summer Sale Test", variants=variants
         )
 
         # Verify DB operations
@@ -148,10 +148,7 @@ class TestABTestingService:
         mock_db.get.return_value = mock_variant
 
         await ab_service.record_event(
-            test_id=test_id,
-            variant_id=variant_id,
-            event_type="impression",
-            value=0.0
+            test_id=test_id, variant_id=variant_id, event_type="impression", value=0.0
         )
 
         # Verify event added and variant updated
@@ -165,10 +162,7 @@ class TestABTestingService:
         mock_variant.conversions = 5
 
         await ab_service.record_event(
-            test_id=test_id,
-            variant_id=variant_id,
-            event_type="conversion",
-            value=50.0
+            test_id=test_id, variant_id=variant_id, event_type="conversion", value=50.0
         )
 
         assert mock_variant.conversions == 6
@@ -263,10 +257,7 @@ class TestABTestingService:
         mock_db.get.return_value = None
 
         await ab_service.record_event(
-            test_id=test_id,
-            variant_id=variant_id,
-            event_type="impression",
-            value=0.0
+            test_id=test_id, variant_id=variant_id, event_type="impression", value=0.0
         )
 
         # Event should still be added
@@ -285,17 +276,15 @@ Risk Score: 1.05 (A/B testing framework)
 Focus: Variant assignment, statistical significance, winner selection
 """
 
-import pytest
-from unittest.mock import patch, AsyncMock, MagicMock
-from datetime import datetime, UTC
-from hypothesis import given, settings
-import hypothesis.strategies as st
-from apps.backend.infrastructure.campaign.ab_testing import ABTestManager, Variant, Experiment
 
+import pytest
+
+from apps.backend.infrastructure.campaign.ab_testing import ABTestManager, Experiment, Variant
 
 # ============================================================================
 # A. VARIANT ASSIGNMENT (CRITICAL)
 # ============================================================================
+
 
 class TestVariantAssignment:
     """CRITICAL: Users must be assigned to variants deterministically."""
@@ -306,19 +295,16 @@ class TestVariantAssignment:
         BEHAVIOR: BEHAVIOR_ID: ABTEST_001
         """
         manager = ABTestManager()
-        
+
         experiment = Experiment(
             id="exp_123",
             name="headline_test",
-            variants=[
-                Variant(id="v1", name="control"),
-                Variant(id="v2", name="treatment")
-            ]
+            variants=[Variant(id="v1", name="control"), Variant(id="v2", name="treatment")],
         )
-        
+
         variant1 = manager.assign_variant("user_123", experiment)
         variant2 = manager.assign_variant("user_123", experiment)
-        
+
         assert variant1.id == variant2.id
 
     def test_different_users_distributed(self):
@@ -327,16 +313,13 @@ class TestVariantAssignment:
         BEHAVIOR: BEHAVIOR_ID: ABTEST_002
         """
         manager = ABTestManager()
-        
+
         experiment = Experiment(
             id="exp_123",
             name="headline_test",
-            variants=[
-                Variant(id="v1", name="control"),
-                Variant(id="v2", name="treatment")
-            ]
+            variants=[Variant(id="v1", name="control"), Variant(id="v2", name="treatment")],
         )
-        
+
         variant_counts = {"v1": 0, "v2": 0}
         for i in range(100):
             v = manager.assign_variant(f"user_{i}", experiment)
@@ -352,16 +335,16 @@ class TestVariantAssignment:
         BEHAVIOR: BEHAVIOR_ID: ABTEST_003
         """
         manager = ABTestManager()
-        
+
         experiment = Experiment(
             id="exp_123",
             name="headline_test",
             variants=[
                 Variant(id="v1", name="control", traffic_allocation=0.8),
-                Variant(id="v2", name="treatment", traffic_allocation=0.2)
-            ]
+                Variant(id="v2", name="treatment", traffic_allocation=0.2),
+            ],
         )
-        
+
         variant_counts = {"v1": 0, "v2": 0}
         for i in range(100):
             v = manager.assign_variant(f"user_{i}", experiment)
@@ -369,12 +352,13 @@ class TestVariantAssignment:
 
         # 80/20 split means ~80 control, ~20 treatment
         assert variant_counts["v1"] > 60  # Control should be majority
-        assert variant_counts["v2"] < 40   # Treatment should be minority
+        assert variant_counts["v2"] < 40  # Treatment should be minority
 
 
 # ============================================================================
 # B. CONVERSION TRACKING
 # ============================================================================
+
 
 class TestConversionTracking:
     """CRITICAL: Conversions must be tracked per variant."""
@@ -383,29 +367,26 @@ class TestConversionTracking:
     async def test_records_conversion(self):
         """CRITICAL: Must record conversion event."""
         manager = ABTestManager()
-        
-        with patch.object(manager, '_persist_conversion', new_callable=AsyncMock) as mock_persist:
+
+        with patch.object(manager, "_persist_conversion", new_callable=AsyncMock) as mock_persist:
             await manager.record_conversion(
-                experiment_id="exp_123",
-                variant_id="v1",
-                user_id="user_123",
-                value=50.0
+                experiment_id="exp_123", variant_id="v1", user_id="user_123", value=50.0
             )
-            
+
             mock_persist.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_tracks_multiple_conversions(self):
         """HIGH: Must track multiple conversions per user."""
         manager = ABTestManager()
-        
-        with patch.object(manager, '_persist_conversion', new_callable=AsyncMock) as mock_persist:
+
+        with patch.object(manager, "_persist_conversion", new_callable=AsyncMock) as mock_persist:
             for i in range(5):
                 await manager.record_conversion(
                     experiment_id="exp_123",
                     variant_id="v1",
                     user_id="user_123",
-                    value=10.0 * (i + 1)
+                    value=10.0 * (i + 1),
                 )
             assert mock_persist.call_count == 5
 
@@ -414,6 +395,7 @@ class TestConversionTracking:
 # C. STATISTICAL SIGNIFICANCE
 # ============================================================================
 
+
 class TestStatisticalSignificance:
     """CRITICAL: Must calculate statistical significance correctly."""
 
@@ -421,18 +403,18 @@ class TestStatisticalSignificance:
     async def test_detects_significant_winner(self):
         """CRITICAL: Must detect when variant significantly outperforms."""
         manager = ABTestManager()
-        
+
         experiment = Experiment(
             id="exp_123",
             name="conversion_test",
             variants=[
                 Variant(id="v1", name="control", conversions=10, visitors=100),
-                Variant(id="v2", name="treatment", conversions=25, visitors=100)
-            ]
+                Variant(id="v2", name="treatment", conversions=25, visitors=100),
+            ],
         )
-        
+
         result = await manager.check_significance(experiment)
-        
+
         # 25% vs 10% should be significant with 100 visitors each
         assert result.is_significant is True or result.winner_id == "v2"
 
@@ -440,18 +422,18 @@ class TestStatisticalSignificance:
     async def test_no_winner_when_not_significant(self):
         """CRITICAL: Must not declare winner when not significant."""
         manager = ABTestManager()
-        
+
         experiment = Experiment(
             id="exp_123",
             name="conversion_test",
             variants=[
                 Variant(id="v1", name="control", conversions=10, visitors=100),
-                Variant(id="v2", name="treatment", conversions=11, visitors=100)
-            ]
+                Variant(id="v2", name="treatment", conversions=11, visitors=100),
+            ],
         )
-        
+
         result = await manager.check_significance(experiment)
-        
+
         # 10% vs 11% is not significant
         assert result.is_significant is False or result.winner_id is None
 
@@ -461,18 +443,18 @@ class TestStatisticalSignificance:
         BEHAVIOR: BEHAVIOR_ID: ABTEST_004
         """
         manager = ABTestManager()
-        
+
         result = manager._calculate_p_value(
-            conversions_a=10, visitors_a=100,
-            conversions_b=25, visitors_b=100
+            conversions_a=10, visitors_a=100, conversions_b=25, visitors_b=100
         )
-        
+
         assert 0 <= result <= 1
 
 
 # ============================================================================
 # D. EXPERIMENT LIFECYCLE
 # ============================================================================
+
 
 class TestExperimentLifecycle:
     """HIGH: Experiments must have proper lifecycle management."""
@@ -481,15 +463,15 @@ class TestExperimentLifecycle:
     async def test_creates_experiment(self):
         """HIGH: Must create experiment with variants."""
         manager = ABTestManager()
-        
+
         experiment = await manager.create_experiment(
             name="headline_test",
             variants=[
                 {"name": "control", "content": "Buy Now"},
-                {"name": "treatment", "content": "Shop Today"}
-            ]
+                {"name": "treatment", "content": "Shop Today"},
+            ],
         )
-        
+
         assert experiment.id is not None
         assert len(experiment.variants) == 2
 
@@ -497,28 +479,31 @@ class TestExperimentLifecycle:
     async def test_starts_experiment(self):
         """HIGH: Must start experiment (change status to running)."""
         manager = ABTestManager()
-        
-        with patch.object(manager, '_update_experiment_status', new_callable=AsyncMock) as mock_update:
+
+        with patch.object(
+            manager, "_update_experiment_status", new_callable=AsyncMock
+        ) as mock_update:
             await manager.start_experiment("exp_123")
-            
+
             mock_update.assert_called_once_with("exp_123", "running")
 
     @pytest.mark.asyncio
     async def test_stops_experiment(self):
         """HIGH: Must stop experiment and declare winner if significant."""
         manager = ABTestManager()
-        
-        with patch.object(manager, 'check_significance', new_callable=AsyncMock) as mock_check:
+
+        with patch.object(manager, "check_significance", new_callable=AsyncMock) as mock_check:
             mock_check.return_value = MagicMock(is_significant=True, winner_id="v2")
-            
+
             result = await manager.stop_experiment("exp_123")
-            
+
             assert result.winner_id == "v2"
 
 
 # ============================================================================
 # E. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability."""
@@ -530,10 +515,8 @@ class TestContractCompliance:
         """
         manager = ABTestManager()
         experiment = Experiment(
-            id="exp_123",
-            name="test",
-            variants=[Variant(id="v1", name="control")]
+            id="exp_123", name="test", variants=[Variant(id="v1", name="control")]
         )
-        
+
         result = manager.assign_variant("user_123", experiment)
         assert isinstance(result, Variant)

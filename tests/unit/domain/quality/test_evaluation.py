@@ -10,12 +10,12 @@ Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @prope
 import pytest
 
 from apps.backend.domain.analytics.evaluation import (
-    _normalize_key,
-    _normalize_festival,
     _build_cultural_context,
-    cultural_safety_score,
     _matches_filters,
+    _normalize_festival,
+    _normalize_key,
     compare_campaign_to_experts,
+    cultural_safety_score,
 )
 
 
@@ -215,9 +215,7 @@ class TestCompareCampaignContract:
             "language",
             "source",
         ]:
-            assert (
-                field in result["best_match"]
-            ), f"Missing field in best_match: {field}"
+            assert field in result["best_match"], f"Missing field in best_match: {field}"
 
         # [EV19] warnings is a list
         assert isinstance(result["warnings"], list)
@@ -282,8 +280,7 @@ class TestSimilarityThresholds:
         )
 
         assert any(
-            "No valid expert text" in w or "No expert campaigns" in w
-            for w in result["warnings"]
+            "No valid expert text" in w or "No expert campaigns" in w for w in result["warnings"]
         )
 
     def test_exclude_id_skips_example(self):

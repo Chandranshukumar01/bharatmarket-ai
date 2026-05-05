@@ -3,11 +3,11 @@
 Target: 30+ tests covering happy path, edge cases, failure modes.
 """
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import patch, MagicMock, AsyncMock
 
 from apps.backend.domain.prediction import service as ps
-
 
 # =============================================================================
 # Test Fixtures
@@ -191,9 +191,7 @@ class TestPredictFestivalSalesHappyPath:
     """Happy path tests for predict_festival_sales."""
 
     @pytest.mark.asyncio
-    async def test_basic_prediction_success(
-        self, mock_festivals, base_prediction_params
-    ):
+    async def test_basic_prediction_success(self, mock_festivals, base_prediction_params):
         """Should return prediction with correct structure."""
         with patch(
             "backend.domain.prediction.service.load_festivals",
@@ -260,9 +258,7 @@ class TestPredictFestivalSalesHappyPath:
                 assert "expected_revenue" in result["prediction"]
 
     @pytest.mark.asyncio
-    async def test_prediction_with_timegpt_enabled(
-        self, mock_festivals, mock_timegpt_result
-    ):
+    async def test_prediction_with_timegpt_enabled(self, mock_festivals, mock_timegpt_result):
         """Should use TimeGPT when enabled."""
         with patch(
             "backend.domain.prediction.service.load_festivals",
@@ -555,9 +551,7 @@ class TestPredictFestivalSalesFailureModes:
             "diwali": "not_a_dict"  # Wrong type
         }
 
-        with patch.object(
-            ps, "load_festivals", return_value=corrupted_data, create=True
-        ):
+        with patch.object(ps, "load_festivals", return_value=corrupted_data, create=True):
             with patch(
                 "backend.domain.prediction.service.get_settings", create=True
             ) as mock_settings:
@@ -627,9 +621,7 @@ class TestPredictFestivalSalesTimeGPT:
     """TimeGPT integration specific tests."""
 
     @pytest.mark.asyncio
-    async def test_timegpt_enhances_confidence(
-        self, mock_festivals, mock_timegpt_result
-    ):
+    async def test_timegpt_enhances_confidence(self, mock_festivals, mock_timegpt_result):
         """TimeGPT should increase confidence."""
         with patch(
             "backend.domain.prediction.service.load_festivals",
@@ -659,9 +651,7 @@ class TestPredictFestivalSalesTimeGPT:
                     assert result["confidence"] >= 0.7
 
     @pytest.mark.asyncio
-    async def test_timegpt_forecast_mean_in_factors(
-        self, mock_festivals, mock_timegpt_result
-    ):
+    async def test_timegpt_forecast_mean_in_factors(self, mock_festivals, mock_timegpt_result):
         """Should include TimeGPT forecast in factors."""
         with patch(
             "backend.domain.prediction.service.load_festivals",
@@ -768,13 +758,9 @@ class TestConfidenceCalculation:
     async def test_base_confidence_0_6(self, mock_festivals):
         """Should start with base confidence of 0.6."""
         # Minimal data scenario - no uplift, no insights
-        minimal_festivals = {
-            "diwali": {"regional_variations": {}, "business_insights": {}}
-        }
+        minimal_festivals = {"diwali": {"regional_variations": {}, "business_insights": {}}}
 
-        with patch.object(
-            ps, "load_festivals", return_value=minimal_festivals, create=True
-        ):
+        with patch.object(ps, "load_festivals", return_value=minimal_festivals, create=True):
             with patch(
                 "backend.domain.prediction.service.get_settings", create=True
             ) as mock_settings:

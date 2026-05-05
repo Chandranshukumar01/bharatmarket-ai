@@ -4,9 +4,8 @@ Encapsulates business logic for festival sales predictions,
 separating route handling from prediction computation and persistence.
 """
 
-from typing import Dict, Any, Optional
 import logging
-import time
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -43,10 +42,10 @@ except ImportError:
                 "prediction": {
                     "expected_uplift_percent": 15.5,
                     "confidence": 0.85,
-                    "is_dummy": True
+                    "is_dummy": True,
                 },
                 "confidence": 0.85,
-                "model_used": "DummyModel"
+                "model_used": "DummyModel",
             }
 
     prediction_service = DummyPredictionService()
@@ -79,6 +78,7 @@ try:
     from backend.core.cache.prediction import cached
 except ImportError as e:
     logger.warning(f"Failed to import cached decorator: {e}")
+
     def cached(*args, **kwargs):
         return lambda f: f
 
@@ -101,8 +101,8 @@ async def orchestrate_festival_prediction(
     festival: str,
     business_type: str,
     historical_avg_daily_sales: float,
-    historical_series: Optional[list] = None,
-) -> Dict[str, Any]:
+    historical_series: list | None = None,
+) -> dict[str, Any]:
     """Orchestrate the complete festival prediction workflow.
 
     This is the main business logic entry point for predictions.
@@ -148,9 +148,7 @@ async def orchestrate_festival_prediction(
             historical_series=historical_series,
         )
     except Exception as e:
-        logger.warning(
-            f"Prediction computation failed: {e}. Attempting cache fallback."
-        )
+        logger.warning(f"Prediction computation failed: {e}. Attempting cache fallback.")
 
         # Try to get cached prediction as fallback
         cached_result = None
@@ -160,9 +158,7 @@ async def orchestrate_festival_prediction(
             cache = get_prediction_cache()
             if cache:
                 cache_key = f"{city_key}:{festival}:{business_key}"
-                cached_result = await cache.get_prediction(
-                    festival=festival, city=city_key
-                )
+                cached_result = await cache.get_prediction(festival=festival, city=city_key)
                 if cached_result:
                     logger.info(f"Cache fallback successful for {cache_key}")
         except Exception as cache_error:
@@ -186,9 +182,7 @@ async def orchestrate_festival_prediction(
                 tenant_id=DEFAULT_TENANT_ID,
                 city=city_key,
                 business_type=business_key,
-                predicted_uplift=float(
-                    prediction_data.get("expected_uplift_percent", 0.0)
-                ),
+                predicted_uplift=float(prediction_data.get("expected_uplift_percent", 0.0)),
                 confidence=float(result.get("confidence", 0.0)),
             )
         except Exception:
@@ -214,7 +208,7 @@ async def orchestrate_festival_prediction(
 from backend.core.config.loader import load_cities, load_festivals
 
 
-def get_upcoming_festivals_for_city(city: str, limit: int = 5) -> Dict[str, Any]:
+def get_upcoming_festivals_for_city(city: str, limit: int = 5) -> dict[str, Any]:
     """Get upcoming festivals for a specific city.
 
     Args:
@@ -257,7 +251,7 @@ async def batch_predict_festivals(
     festival: str,
     default_business_type: str = "retail",
     default_baseline_sales: float = 50000.0,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Execute batch predictions for multiple cities in parallel.
 
     Args:

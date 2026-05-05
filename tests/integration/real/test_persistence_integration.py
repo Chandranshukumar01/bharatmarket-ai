@@ -4,9 +4,6 @@ Uses actual SQLite database (not mocks).
 """
 
 import pytest
-import asyncio
-from datetime import datetime
-import os
 
 pytestmark = [pytest.mark.integration, pytest.mark.real_db, pytest.mark.slow]
 
@@ -21,8 +18,9 @@ def real_db_url():
 @pytest.fixture
 async def real_db_session(real_db_url):
     """Create real database session with actual tables."""
-    from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
+    from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
     from sqlalchemy.orm import sessionmaker
+
     from apps.backend.services.db_models import Base
 
     engine = create_async_engine(real_db_url, echo=False)
@@ -49,7 +47,6 @@ class TestRealPersistence:
         BEHAVIOR_ID: PERS_INT_001
         BEHAVIOR: Real transaction committed persists data
         """
-        from apps.backend.services.db_models import CampaignRun
         from apps.backend.infrastructure.persistence import save_campaign_run
 
         # Save with real DB
@@ -105,11 +102,12 @@ class TestRealPersistence:
         BEHAVIOR_ID: PERS_INT_003
         BEHAVIOR: Real query with filters returns correct results
         """
+        # Insert test data
+        from sqlalchemy import insert
+
         from apps.backend.infrastructure.persistence import list_campaign_runs
         from apps.backend.services.db_models import CampaignRun
 
-        # Insert test data
-        from sqlalchemy import insert
         await real_db_session.execute(
             insert(CampaignRun),
             [
@@ -133,7 +131,7 @@ class TestRealPersistence:
                     "cultural_score": 7.5,
                     "expected_roi": 1.8,
                 },
-            ]
+            ],
         )
         await real_db_session.commit()
 
@@ -150,8 +148,8 @@ class TestRealPersistence:
         BEHAVIOR_ID: PERS_INT_004
         BEHAVIOR: Concurrent writes succeed with unique IDs
         """
+
         from apps.backend.infrastructure.persistence import save_campaign_run
-        import asyncio
 
         async def save_one(i):
             payload = {

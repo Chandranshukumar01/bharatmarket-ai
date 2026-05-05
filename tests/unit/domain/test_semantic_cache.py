@@ -15,13 +15,14 @@ NOTE: Surviving mutants are in equivalent/non-behavioral code
 (docstrings, imports, logging). Business logic is fully covered.
 """
 
+from unittest.mock import AsyncMock, patch
+
 import pytest
-from unittest.mock import patch, AsyncMock
 
 from apps.backend.core.cache.ai import (
+    SemanticAICacheManager,
     calculate_semantic_similarity,
     generate_cache_key,
-    SemanticAICacheManager,
 )
 
 

@@ -4,9 +4,10 @@ BEHAVIOR: list_prediction_runs with filtering
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
-import pytest
 from datetime import datetime
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
+import pytest
 
 
 class TestPredictionReadEmptyResults:
@@ -18,7 +19,9 @@ class TestPredictionReadEmptyResults:
         When DB not configured, returns empty list."""
         from apps.backend.core.persistence.service import list_prediction_runs
 
-        with patch("apps.backend.core.persistence.service.is_postgres_configured", return_value=False):
+        with patch(
+            "apps.backend.core.persistence.service.is_postgres_configured", return_value=False
+        ):
             result = await list_prediction_runs()
 
             assert result == []
@@ -29,8 +32,12 @@ class TestPredictionReadEmptyResults:
         When PredictionRun model is None, returns empty list."""
         from apps.backend.core.persistence.service import list_prediction_runs
 
-        with patch("apps.backend.core.persistence.service.is_postgres_configured", return_value=True), \
-             patch("apps.backend.core.persistence.service.PredictionRun", None):
+        with (
+            patch(
+                "apps.backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            patch("apps.backend.core.persistence.service.PredictionRun", None),
+        ):
             result = await list_prediction_runs()
 
             assert result == []
@@ -60,8 +67,15 @@ class TestPredictionReadSuccess:
         mock_execute_result.scalars.return_value.all.return_value = [mock_row]
         mock_db_session.execute.return_value = mock_execute_result
 
-        with patch("apps.backend.core.persistence.service.is_postgres_configured", return_value=True), \
-             patch("apps.backend.core.persistence.service.get_db_session_fallback", return_value=mock_session_cm):
+        with (
+            patch(
+                "apps.backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            patch(
+                "apps.backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_session_cm,
+            ),
+        ):
             result = await list_prediction_runs()
 
             assert len(result) == 1
@@ -79,8 +93,15 @@ class TestPredictionReadSuccess:
         mock_execute_result.scalars.return_value.all.return_value = []
         mock_db_session.execute.return_value = mock_execute_result
 
-        with patch("apps.backend.core.persistence.service.is_postgres_configured", return_value=True), \
-             patch("apps.backend.core.persistence.service.get_db_session_fallback", return_value=mock_session_cm):
+        with (
+            patch(
+                "apps.backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            patch(
+                "apps.backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_session_cm,
+            ),
+        ):
             await list_prediction_runs(city="bangalore")
 
             # Verify query was executed

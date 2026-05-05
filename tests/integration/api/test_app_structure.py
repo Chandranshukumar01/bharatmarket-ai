@@ -1,11 +1,11 @@
 """Tests for FastAPI app structure - routers, configuration, startup."""
 
+from unittest.mock import MagicMock, PropertyMock, patch
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch, PropertyMock
-from apps.backend.api import main
+
 import apps.backend.api.main as main_module
-from apps.backend.api.main import app, settings
-from apps.backend.api.main import health_app
+from apps.backend.api.main import health_app, settings
 
 
 class TestAppConfiguration:
@@ -181,9 +181,7 @@ class TestRouterInclusions:
         """
         routes = [r for r in main_module.app.routes if hasattr(r, "tags")]
         opt_routes = [
-            r
-            for r in routes
-            if getattr(r, "tags", None) and "Revenue Optimization" in r.tags
+            r for r in routes if getattr(r, "tags", None) and "Revenue Optimization" in r.tags
         ]
         assert len(opt_routes) > 0
 
@@ -410,7 +408,7 @@ class TestCustomMetrics:
         # Get custom_metrics from health_app.routes
         custom_metrics_endpoint = None
         for route in health_app.routes:
-            if hasattr(route, 'endpoint') and route.path == "/metrics/custom":
+            if hasattr(route, "endpoint") and route.path == "/metrics/custom":
                 custom_metrics_endpoint = route.endpoint
                 break
 

@@ -4,8 +4,9 @@ BEHAVIOR: predict_festival_sales with YAML-based rules
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
-import pytest
 from unittest.mock import patch
+
+import pytest
 
 
 class TestRuleBasedPredictions:
@@ -17,9 +18,15 @@ class TestRuleBasedPredictions:
         Prediction result has required structure."""
         from apps.backend.domain.prediction.service import predict_festival_sales
 
-        with patch("apps.backend.domain.prediction.service.load_festivals", return_value=sample_festivals), \
-             patch("apps.backend.domain.prediction.service.get_settings", return_value=mock_settings):
-
+        with (
+            patch(
+                "apps.backend.domain.prediction.service.load_festivals",
+                return_value=sample_festivals,
+            ),
+            patch(
+                "apps.backend.domain.prediction.service.get_settings", return_value=mock_settings
+            ),
+        ):
             result = await predict_festival_sales(
                 city="mumbai",
                 festival="diwali",
@@ -38,9 +45,15 @@ class TestRuleBasedPredictions:
         Diwali in Mumbai for retail has high uplift."""
         from apps.backend.domain.prediction.service import predict_festival_sales
 
-        with patch("apps.backend.domain.prediction.service.load_festivals", return_value=sample_festivals), \
-             patch("apps.backend.domain.prediction.service.get_settings", return_value=mock_settings):
-
+        with (
+            patch(
+                "apps.backend.domain.prediction.service.load_festivals",
+                return_value=sample_festivals,
+            ),
+            patch(
+                "apps.backend.domain.prediction.service.get_settings", return_value=mock_settings
+            ),
+        ):
             result = await predict_festival_sales(
                 city="mumbai",
                 festival="diwali",
@@ -57,9 +70,15 @@ class TestRuleBasedPredictions:
         Without TimeGPT, model is rule_based_yaml."""
         from apps.backend.domain.prediction.service import predict_festival_sales
 
-        with patch("apps.backend.domain.prediction.service.load_festivals", return_value=sample_festivals), \
-             patch("apps.backend.domain.prediction.service.get_settings", return_value=mock_settings):
-
+        with (
+            patch(
+                "apps.backend.domain.prediction.service.load_festivals",
+                return_value=sample_festivals,
+            ),
+            patch(
+                "apps.backend.domain.prediction.service.get_settings", return_value=mock_settings
+            ),
+        ):
             result = await predict_festival_sales(
                 city="mumbai",
                 festival="diwali",
@@ -75,9 +94,15 @@ class TestRuleBasedPredictions:
         Unknown festival returns fallback prediction."""
         from apps.backend.domain.prediction.service import predict_festival_sales
 
-        with patch("apps.backend.domain.prediction.service.load_festivals", return_value=sample_festivals), \
-             patch("apps.backend.domain.prediction.service.get_settings", return_value=mock_settings):
-
+        with (
+            patch(
+                "apps.backend.domain.prediction.service.load_festivals",
+                return_value=sample_festivals,
+            ),
+            patch(
+                "apps.backend.domain.prediction.service.get_settings", return_value=mock_settings
+            ),
+        ):
             result = await predict_festival_sales(
                 city="mumbai",
                 festival="unknown_festival",
@@ -106,9 +131,15 @@ class TestConfidenceCalculation:
             }
         }
 
-        with patch("apps.backend.domain.prediction.service.load_festivals", return_value=festivals_no_bonus), \
-             patch("apps.backend.domain.prediction.service.get_settings", return_value=mock_settings):
-
+        with (
+            patch(
+                "apps.backend.domain.prediction.service.load_festivals",
+                return_value=festivals_no_bonus,
+            ),
+            patch(
+                "apps.backend.domain.prediction.service.get_settings", return_value=mock_settings
+            ),
+        ):
             result = await predict_festival_sales(
                 city="mumbai",
                 festival="test",

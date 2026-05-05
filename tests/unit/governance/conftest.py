@@ -3,8 +3,9 @@
 NO EXTERNAL DEPS - Pure Python fixtures only.
 """
 
-import pytest
 from datetime import datetime
+
+import pytest
 
 
 @pytest.fixture

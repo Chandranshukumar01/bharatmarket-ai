@@ -6,7 +6,7 @@ Complete documentation for all BharatMarket AI API endpoints.
 **Last Updated:** May 5, 2026
 **Total Endpoints:** 90+
 
-> 🚀 **EDGE API (Core Product):** For the primary, 15ms sub-latency prediction endpoint (Vercel Edge), please see **[EDGE_API.md](EDGE_API.md)**. 
+> 🚀 **EDGE API (Core Product):** For the primary, 15ms sub-latency prediction endpoint (Vercel Edge), please see **[EDGE_API.md](EDGE_API.md)**.
 > The prediction endpoint listed below under `/predictions/festival` is the *backend fallback* equivalent.
 
 ---
@@ -664,7 +664,7 @@ class BharatMarketClient:
     def __init__(self, api_key, base_url="https://api.bharatmarket.ai/v1"):
         self.api_key = api_key
         self.base_url = base_url
-    
+
     def generate_campaign(self, city, business_type, festival, budget, languages):
         response = requests.post(
             f"{self.base_url}/campaigns/generate",
@@ -706,11 +706,11 @@ class BharatMarketClient {
       },
       body: JSON.stringify(request),
     });
-    
+
     if (!response.ok) {
       throw new Error(`API error: ${response.status}`);
     }
-    
+
     return response.json();
   }
 }

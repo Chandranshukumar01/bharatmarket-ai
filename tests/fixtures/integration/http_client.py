@@ -4,8 +4,9 @@ Provides async HTTP clients for API testing with proper dependency overrides.
 """
 
 import os
-import pytest_asyncio
+
 import httpx
+import pytest_asyncio
 
 # Import TEST_AUTH_TOKEN from conftest - must be available at module level
 from tests.conftest import TEST_AUTH_TOKEN
@@ -51,7 +52,7 @@ async def client_with_mocks(async_client, fake_chroma_store, fake_llm):
     2026 Fix: Uses async_client instead of sync client for compatibility
     with pytest-asyncio strict mode.
     """
-    from apps.backend.api.dependencies import get_vector_store, get_search_service
+    from apps.backend.api.dependencies import get_search_service, get_vector_store
     from apps.backend.services.search_service import SemanticSearchService
 
     mock_search_service = SemanticSearchService(
@@ -61,9 +62,7 @@ async def client_with_mocks(async_client, fake_chroma_store, fake_llm):
     original_overrides = async_client.app.dependency_overrides.copy()
 
     async_client.app.dependency_overrides[get_vector_store] = lambda: fake_chroma_store
-    async_client.app.dependency_overrides[get_search_service] = (
-        lambda: mock_search_service
-    )
+    async_client.app.dependency_overrides[get_search_service] = lambda: mock_search_service
 
     yield async_client
 

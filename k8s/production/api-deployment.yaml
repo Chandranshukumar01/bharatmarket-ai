@@ -37,7 +37,7 @@ spec:
         fsGroup: 2000
         seccompProfile:
           type: RuntimeDefault
-      
+
       # Anti-affinity for HA
       affinity:
         podAntiAffinity:
@@ -60,7 +60,7 @@ spec:
                       values:
                         - bharatmarket-api
                 topologyKey: topology.kubernetes.io/zone
-      
+
       # Topology spread across zones
       topologySpreadConstraints:
         - maxSkew: 1
@@ -69,19 +69,19 @@ spec:
           labelSelector:
             matchLabels:
               app: bharatmarket-api
-      
+
       # Tolerations for dedicated nodes
       tolerations:
         - key: "dedicated"
           operator: "Equal"
           value: "api"
           effect: "NoSchedule"
-      
+
       containers:
         - name: fastapi
           image: bharatmarket/api:v1.0.0-prod
           imagePullPolicy: Always
-          
+
           ports:
             - containerPort: 8000
               name: http
@@ -89,7 +89,7 @@ spec:
             - containerPort: 8080
               name: metrics
               protocol: TCP
-          
+
           env:
             # Application configuration
             - name: PYTHONPATH
@@ -104,7 +104,7 @@ spec:
                 configMapKeyRef:
                   name: app-config
                   key: LOG_LEVEL
-            
+
             # Database configuration (external RDS)
             - name: DATABASE_URL
               valueFrom:
@@ -115,7 +115,7 @@ spec:
               value: "50"
             - name: DB_MAX_OVERFLOW
               value: "20"
-            
+
             # Redis Cluster configuration
             - name: REDIS_CLUSTER_NODES
               valueFrom:
@@ -129,14 +129,14 @@ spec:
                   key: redis-password
             - name: REDIS_CLUSTER_MODE
               value: "true"
-            
+
             # Neo4j configuration
             - name: NEO4J_URI
               valueFrom:
                 secretKeyRef:
                   name: bharatmarket-secrets
                   key: neo4j-uri
-            
+
             # OpenTelemetry
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: "http://otel-collector.monitoring.svc.cluster.local:4317"
@@ -144,7 +144,7 @@ spec:
               value: "bharatmarket-api"
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: "service.name=bharatmarket-api,service.version=v1.0.0,deployment.environment=production"
-            
+
             # Performance tuning
             - name: UVICORN_WORKERS
               value: "4"
@@ -152,13 +152,13 @@ spec:
               value: "5"
             - name: UVICORN_RELOAD
               value: "false"
-            
+
             # Cache settings
             - name: CACHE_TTL_SECONDS
               value: "3600"
             - name: ENABLE_SEMANTIC_CACHE
               value: "true"
-          
+
           resources:
             requests:
               cpu: 1000m
@@ -166,7 +166,7 @@ spec:
             limits:
               cpu: 4000m
               memory: 8Gi
-          
+
           # Probes
           readinessProbe:
             httpGet:
@@ -177,7 +177,7 @@ spec:
             timeoutSeconds: 3
             failureThreshold: 3
             successThreshold: 1
-          
+
           livenessProbe:
             httpGet:
               path: /health/live
@@ -187,7 +187,7 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 3
             successThreshold: 1
-          
+
           startupProbe:
             httpGet:
               path: /health/ready
@@ -196,7 +196,7 @@ spec:
             periodSeconds: 5
             timeoutSeconds: 3
             failureThreshold: 30
-          
+
           # Security context
           securityContext:
             allowPrivilegeEscalation: false
@@ -204,23 +204,23 @@ spec:
             capabilities:
               drop:
                 - ALL
-          
+
           # Volume mounts
           volumeMounts:
             - name: tmp
               mountPath: /tmp
-          
+
           # Lifecycle hooks
           lifecycle:
             preStop:
               exec:
                 command: ["/bin/sh", "-c", "sleep 15"]
-      
+
       # Volumes
       volumes:
         - name: tmp
           emptyDir: {}
-      
+
       terminationGracePeriodSeconds: 60
 
 ---

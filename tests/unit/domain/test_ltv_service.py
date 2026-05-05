@@ -3,11 +3,12 @@
 Predictive LTV Service tests.
 """
 
-import pytest
 import os
+from datetime import UTC, datetime
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
-from datetime import datetime, timezone
-from unittest.mock import MagicMock, AsyncMock, patch
+
+import pytest
 
 from apps.backend.domain.common.optimization.ltv_service import (
     LTVResult,
@@ -88,9 +89,7 @@ async def test_predict_ltv_no_session():
         return_value=None,
     ):
         with patch.dict(os.environ, {"DEMO_MODE": "false"}, clear=True):
-            result = await service.predict_ltv(
-                UUID("12345678-1234-1234-1234-123456789abc")
-            )
+            result = await service.predict_ltv(UUID("12345678-1234-1234-1234-123456789abc"))
 
             assert result is not None
 
@@ -110,9 +109,7 @@ async def test_predict_ltv_customer_not_found():
     ):
         with patch.object(mock_session, "__aenter__", return_value=mock_session):
             with patch.object(mock_session, "__aexit__", return_value=None):
-                result = await service.predict_ltv(
-                    UUID("12345678-1234-1234-1234-123456789abc")
-                )
+                result = await service.predict_ltv(UUID("12345678-1234-1234-1234-123456789abc"))
 
                 assert result is None
 
@@ -152,7 +149,7 @@ def test_extract_rfm():
     mock_customer.total_orders = 10
     mock_customer.total_revenue = 5000.0
     mock_customer.avg_order_value = 500.0
-    mock_customer.last_order_at = datetime.now(timezone.utc)
+    mock_customer.last_order_at = datetime.now(UTC)
     mock_customer.city_tier = 1
 
     rfm = service._extract_rfm(mock_customer)

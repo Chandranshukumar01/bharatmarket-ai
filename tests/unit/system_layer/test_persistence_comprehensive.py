@@ -10,18 +10,19 @@ Missing coverage areas identified:
 6. Edge cases - None values, empty results, database unavailable
 """
 
-import pytest
 import unittest.mock as mock
 from datetime import datetime
+
+import pytest
 
 from apps.backend.core.persistence.service import (
     _run_in_thread,
     _to_iso,
     init_db_schema,
-    save_campaign_run,
-    save_prediction_run,
     list_campaign_runs,
     list_prediction_runs,
+    save_campaign_run,
+    save_prediction_run,
 )
 
 
@@ -127,11 +128,14 @@ class TestInitDbSchema:
     @pytest.mark.asyncio
     async def test_init_db_schema_base_none(self):
         """Test init_db_schema returns False when Base is None."""
-        with mock.patch(
-            "backend.core.persistence.service.get_async_engine",
-            return_value=mock.AsyncMock(),
-            create=True,
-        ), mock.patch("backend.core.persistence.service.Base", None):
+        with (
+            mock.patch(
+                "backend.core.persistence.service.get_async_engine",
+                return_value=mock.AsyncMock(),
+                create=True,
+            ),
+            mock.patch("backend.core.persistence.service.Base", None),
+        ):
             result = await init_db_schema()
             assert result is False
 
@@ -141,10 +145,13 @@ class TestInitDbSchema:
         mock_engine = mock.AsyncMock()
         mock_engine.begin.return_value.__aenter__.side_effect = Exception("DB Error")
 
-        with mock.patch(
-            "backend.core.persistence.service.get_async_engine",
-            return_value=mock_engine,
-        ), mock.patch("backend.core.persistence.service.Base") as mock_base:
+        with (
+            mock.patch(
+                "backend.core.persistence.service.get_async_engine",
+                return_value=mock_engine,
+            ),
+            mock.patch("backend.core.persistence.service.Base") as mock_base,
+        ):
             mock_base.metadata = mock.Mock()
             result = await init_db_schema()
             assert result is False
@@ -166,9 +173,12 @@ class TestSaveCampaignRun:
     @pytest.mark.asyncio
     async def test_save_campaign_run_model_none(self):
         """Test save_campaign_run returns None when CampaignRun is None."""
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch("backend.core.persistence.service.CampaignRun", None):
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch("backend.core.persistence.service.CampaignRun", None),
+        ):
             result = await save_campaign_run(payload={}, result={})
             assert result is None
 
@@ -184,17 +194,19 @@ class TestSaveCampaignRun:
         original_return_value = mock_row
 
         def track_campaign_run(*args, **kwargs):
-            print(
-                f"CampaignRun called, returning mock with id={original_return_value.id}"
-            )
+            print(f"CampaignRun called, returning mock with id={original_return_value.id}")
             return original_return_value
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
-        ), mock.patch("backend.core.persistence.service.CampaignRun") as mock_model:
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
+            mock.patch("backend.core.persistence.service.CampaignRun") as mock_model,
+        ):
             mock_model.side_effect = track_campaign_run
 
             payload = {
@@ -222,12 +234,16 @@ class TestSaveCampaignRun:
         mock_cm, mock_session = create_mock_session()
         mock_session.commit.side_effect = Exception("Commit failed")
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
-        ), mock.patch("backend.core.persistence.service.CampaignRun") as mock_model:
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
+            mock.patch("backend.core.persistence.service.CampaignRun") as mock_model,
+        ):
             mock_model.return_value = mock.Mock()
 
             result = await save_campaign_run(payload={"city": "test"}, result={})
@@ -240,12 +256,16 @@ class TestSaveCampaignRun:
         mock_session.commit.side_effect = Exception("Commit failed")
         mock_session.rollback.side_effect = Exception("Rollback failed")
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
-        ), mock.patch("backend.core.persistence.service.CampaignRun") as mock_model:
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
+            mock.patch("backend.core.persistence.service.CampaignRun") as mock_model,
+        ):
             mock_model.return_value = mock.Mock()
 
             result = await save_campaign_run(payload={"city": "test"}, result={})
@@ -268,9 +288,12 @@ class TestSavePredictionRun:
     @pytest.mark.asyncio
     async def test_save_prediction_run_model_none(self):
         """Test save_prediction_run returns None when PredictionRun is None."""
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch("backend.core.persistence.service.PredictionRun", None):
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch("backend.core.persistence.service.PredictionRun", None),
+        ):
             result = await save_prediction_run(payload={}, result={})
             assert result is None
 
@@ -280,11 +303,14 @@ class TestSavePredictionRun:
         mock_cm, _ = create_mock_session()
         mock_cm.__aenter__.return_value = None
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
         ):
             result = await save_prediction_run(payload={}, result={})
             assert result is None
@@ -297,12 +323,16 @@ class TestSavePredictionRun:
         mock_row = mock.Mock()
         mock_row.id = 789
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
-        ), mock.patch("backend.core.persistence.service.PredictionRun") as mock_model:
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
+            mock.patch("backend.core.persistence.service.PredictionRun") as mock_model,
+        ):
             mock_model.return_value = mock_row
 
             payload = {"city": "Delhi", "historical_avg_daily_sales": 5000}
@@ -317,19 +347,21 @@ class TestSavePredictionRun:
         mock_row = mock.Mock()
         mock_row.id = 789
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
-        ), mock.patch("backend.core.persistence.service.PredictionRun") as mock_model:
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
+            mock.patch("backend.core.persistence.service.PredictionRun") as mock_model,
+        ):
             mock_model.return_value = mock_row
 
             payload = {"city": "Delhi", "historical_avg_daily_sales": 5000}
             # Result is a dict but has no 'prediction' key
-            result = await save_prediction_run(
-                payload=payload, result={"confidence": 0.9}
-            )
+            result = await save_prediction_run(payload=payload, result={"confidence": 0.9})
             assert result == 789
             # Verify expected_uplift_percent defaults to 0.0 since prediction is not present
             call_kwargs = (
@@ -347,18 +379,20 @@ class TestSavePredictionRun:
         mock_row = mock.Mock()
         mock_row.id = 101
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
-        ), mock.patch("backend.core.persistence.service.PredictionRun") as mock_model:
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
+            mock.patch("backend.core.persistence.service.PredictionRun") as mock_model,
+        ):
             mock_model.return_value = mock_row
 
             payload = {"city": "Chennai"}
-            result = await save_prediction_run(
-                payload=payload, result={"prediction": "not a dict"}
-            )
+            result = await save_prediction_run(payload=payload, result={"prediction": "not a dict"})
             assert result == 101
 
     @pytest.mark.asyncio
@@ -367,12 +401,16 @@ class TestSavePredictionRun:
         mock_cm, mock_session = create_mock_session()
         mock_session.commit.side_effect = Exception("Commit failed")
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
-        ), mock.patch("backend.core.persistence.service.PredictionRun") as mock_model:
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
+            mock.patch("backend.core.persistence.service.PredictionRun") as mock_model,
+        ):
             mock_model.return_value = mock.Mock()
 
             result = await save_prediction_run(payload={"city": "test"}, result={})
@@ -396,9 +434,12 @@ class TestListCampaignRuns:
     @pytest.mark.asyncio
     async def test_list_campaign_runs_model_none(self):
         """Test list_campaign_runs returns empty list when CampaignRun is None."""
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch("backend.core.persistence.service.CampaignRun", None):
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch("backend.core.persistence.service.CampaignRun", None),
+        ):
             result = await list_campaign_runs()
             assert result == []
 
@@ -408,11 +449,14 @@ class TestListCampaignRuns:
         mock_cm, _ = create_mock_session()
         mock_cm.__aenter__.return_value = None
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
         ):
             result = await list_campaign_runs()
             assert result == []
@@ -426,11 +470,14 @@ class TestListCampaignRuns:
         mock_execute_result.scalars.return_value.all.return_value = []
         mock_session.execute.return_value = mock_execute_result
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
         ):
             result = await list_campaign_runs()
             assert result == []
@@ -457,11 +504,14 @@ class TestListCampaignRuns:
         mock_execute_result.scalars.return_value.all.return_value = [mock_row]
         mock_session.execute.return_value = mock_execute_result
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
         ):
             result = await list_campaign_runs(city="jaipur")
             assert len(result) == 1
@@ -489,11 +539,14 @@ class TestListCampaignRuns:
         mock_execute_result.scalars.return_value.all.return_value = [mock_row]
         mock_session.execute.return_value = mock_execute_result
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
         ):
             result = await list_campaign_runs(business_type="restaurant")
             assert len(result) == 1
@@ -509,11 +562,14 @@ class TestListCampaignRuns:
         mock_execute_result.scalars.return_value.all.return_value = []
         mock_session.execute.return_value = mock_execute_result
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
         ):
             # Test limit too high
             await list_campaign_runs(limit=500)
@@ -528,11 +584,14 @@ class TestListCampaignRuns:
         mock_cm, mock_session = create_mock_session()
         mock_session.execute.side_effect = Exception("Query failed")
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
         ):
             result = await list_campaign_runs()
             assert result == []
@@ -554,9 +613,12 @@ class TestListPredictionRuns:
     @pytest.mark.asyncio
     async def test_list_prediction_runs_model_none(self):
         """Test list_prediction_runs returns empty list when PredictionRun is None."""
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch("backend.core.persistence.service.PredictionRun", None):
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch("backend.core.persistence.service.PredictionRun", None),
+        ):
             result = await list_prediction_runs()
             assert result == []
 
@@ -566,11 +628,14 @@ class TestListPredictionRuns:
         mock_cm, _ = create_mock_session()
         mock_cm.__aenter__.return_value = None
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
         ):
             result = await list_prediction_runs()
             assert result == []
@@ -584,11 +649,14 @@ class TestListPredictionRuns:
         mock_execute_result.scalars.return_value.all.return_value = []
         mock_session.execute.return_value = mock_execute_result
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
         ):
             result = await list_prediction_runs()
             assert result == []
@@ -613,11 +681,14 @@ class TestListPredictionRuns:
         mock_execute_result.scalars.return_value.all.return_value = [mock_row]
         mock_session.execute.return_value = mock_execute_result
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
         ):
             result = await list_prediction_runs()
             assert len(result) == 1
@@ -645,11 +716,14 @@ class TestListPredictionRuns:
         mock_execute_result.scalars.return_value.all.return_value = [mock_row]
         mock_session.execute.return_value = mock_execute_result
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
         ):
             result = await list_prediction_runs(city="bangalore")
             assert len(result) == 1
@@ -675,11 +749,14 @@ class TestListPredictionRuns:
         mock_execute_result.scalars.return_value.all.return_value = [mock_row]
         mock_session.execute.return_value = mock_execute_result
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
         ):
             result = await list_prediction_runs(business_type="restaurant")
             assert len(result) == 1
@@ -694,11 +771,14 @@ class TestListPredictionRuns:
         mock_execute_result.scalars.return_value.all.return_value = []
         mock_session.execute.return_value = mock_execute_result
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
         ):
             # Test limit too high
             await list_prediction_runs(limit=500)
@@ -713,11 +793,14 @@ class TestListPredictionRuns:
         mock_cm, mock_session = create_mock_session()
         mock_session.execute.side_effect = Exception("Query failed")
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
         ):
             result = await list_prediction_runs()
             assert result == []
@@ -734,12 +817,16 @@ class TestEdgeCases:
         mock_row = mock.Mock()
         mock_row.id = 1
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
-        ), mock.patch("backend.core.persistence.service.CampaignRun") as mock_model:
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
+            mock.patch("backend.core.persistence.service.CampaignRun") as mock_model,
+        ):
             mock_model.return_value = mock_row
 
             # Empty payload and result - should use defaults
@@ -764,12 +851,16 @@ class TestEdgeCases:
         mock_row = mock.Mock()
         mock_row.id = 1
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
-        ), mock.patch("backend.core.persistence.service.PredictionRun") as mock_model:
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
+            mock.patch("backend.core.persistence.service.PredictionRun") as mock_model,
+        ):
             mock_model.return_value = mock_row
 
             result = await save_prediction_run(payload={}, result={})
@@ -793,12 +884,16 @@ class TestEdgeCases:
         mock_row = mock.Mock()
         mock_row.id = 1
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
-        ), mock.patch("backend.core.persistence.service.PredictionRun") as mock_model:
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
+            mock.patch("backend.core.persistence.service.PredictionRun") as mock_model,
+        ):
             mock_model.return_value = mock_row
 
             payload = {"city": "test"}
@@ -818,12 +913,16 @@ class TestEdgeCases:
         mock_cm, _ = create_mock_session()
         mock_cm.__aenter__.return_value = None  # Session is None
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
-        ), mock.patch("backend.core.persistence.service.CampaignRun") as mock_model:
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
+            mock.patch("backend.core.persistence.service.CampaignRun") as mock_model,
+        ):
             mock_model.return_value = mock.Mock()
 
             result = await save_campaign_run(payload={"city": "test"}, result={})
@@ -836,12 +935,16 @@ class TestEdgeCases:
         mock_session.commit.side_effect = Exception("Commit failed")
         mock_session.rollback.side_effect = Exception("Rollback also failed")
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
-        ), mock.patch("backend.core.persistence.service.CampaignRun") as mock_model:
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
+            mock.patch("backend.core.persistence.service.CampaignRun") as mock_model,
+        ):
             mock_model.return_value = mock.Mock()
 
             # Should not raise, should log warning and return None
@@ -855,12 +958,16 @@ class TestEdgeCases:
         mock_session.commit.side_effect = Exception("Commit failed")
         mock_session.rollback.side_effect = Exception("Rollback failed")
 
-        with mock.patch(
-            "backend.core.persistence.service.is_postgres_configured", return_value=True
-        ), mock.patch(
-            "backend.core.persistence.service.get_db_session_fallback",
-            return_value=mock_cm,
-        ), mock.patch("backend.core.persistence.service.PredictionRun") as mock_model:
+        with (
+            mock.patch(
+                "backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            mock.patch(
+                "backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_cm,
+            ),
+            mock.patch("backend.core.persistence.service.PredictionRun") as mock_model,
+        ):
             mock_model.return_value = mock.Mock()
 
             # Should not raise, should handle rollback failure gracefully

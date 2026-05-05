@@ -14,14 +14,14 @@ BEHAVIORS COVERED:
 - login_invalid_password: Wrong credentials are rejected
 - login_invalid_email: Non-existent email handled correctly
 """
-import pytest
+
+from datetime import UTC, datetime
 from unittest.mock import Mock, patch
-from datetime import datetime, timezone
 
 from apps.backend.domain.auth_service import (
-    authenticate_user,
     User,
     UserRepository,
+    authenticate_user,
 )
 
 
@@ -81,7 +81,7 @@ class TestAuthLoginSuccess:
             password_hash="hash",
             business_type="wholesale",
             city="delhi",
-            last_login=datetime(2024, 1, 1, tzinfo=timezone.utc),  # Old timestamp
+            last_login=datetime(2024, 1, 1, tzinfo=UTC),  # Old timestamp
             failed_attempts=2,
         )
         mock_repo = Mock(spec=UserRepository)
@@ -96,7 +96,9 @@ class TestAuthLoginSuccess:
             # Assert
             assert result is not None
             # The key assertion: real function MUST call update_last_login
-            assert mock_repo.update_last_login.called, "update_last_login was NOT called - real function broken"
+            assert (
+                mock_repo.update_last_login.called
+            ), "update_last_login was NOT called - real function broken"
             assert mock_repo.update_last_login.call_count == 1
             # Verify the timestamp passed is recent (within last few seconds)
             call_args = mock_repo.update_last_login.call_args[0]
@@ -166,7 +168,9 @@ class TestAuthLoginInvalidPassword:
             # Assert
             assert result is None, "Should return None for invalid login"
             # CRITICAL: Real function MUST call increment_failed_attempts
-            assert mock_repo.increment_failed_attempts.called, "increment_failed_attempts was NOT called - real function broken"
+            assert (
+                mock_repo.increment_failed_attempts.called
+            ), "increment_failed_attempts was NOT called - real function broken"
             mock_repo.increment_failed_attempts.assert_called_once_with("attempt@test.com")
 
 

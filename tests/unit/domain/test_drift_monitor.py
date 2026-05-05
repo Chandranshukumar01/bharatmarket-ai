@@ -7,8 +7,8 @@ Every test kills at least 1 cataloged mutation.
 Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @property_based_testing @state_machine_testing @chaos_testing
 """
 
-import pytest
 import numpy as np
+import pytest
 
 from apps.backend.domain.analytics.drift_monitor import (
     DriftMonitor,
@@ -123,9 +123,7 @@ class TestMAECalculationProperties:
             ),
         ],
     )
-    def test_mae_properties_consolidated(
-        self, name, predictions, actuals, expected_mae_condition
-    ):
+    def test_mae_properties_consolidated(self, name, predictions, actuals, expected_mae_condition):
         """Consolidated test for MAE calculation properties."""
         monitor = DriftMonitor()
 
@@ -158,9 +156,7 @@ class TestMAECalculationProperties:
                 assert mae > 0
             elif expected_mae_condition == "numpy_match":
                 predictions_np, actuals_np = predictions
-                expected_mae = np.mean(
-                    [abs(p - a) for p, a in zip(predictions_np, actuals_np)]
-                )
+                expected_mae = np.mean([abs(p - a) for p, a in zip(predictions_np, actuals_np)])
                 assert abs(mae - expected_mae) < 1e-10
             else:
                 pytest.fail(f"Unknown expected_mae_condition: {expected_mae_condition}")

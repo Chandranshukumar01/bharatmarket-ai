@@ -10,8 +10,6 @@ BEHAVIORS COVERED:
 - campaign/grade_brand_pass, campaign/grade_brand_fail
 - campaign/grade_overall_pass, campaign/grade_overall_fail
 """
-import pytest
-import asyncio
 
 from apps.backend.domain.campaign.quality_judge import QualityJudge, quality_judge
 
@@ -36,14 +34,13 @@ class TestQualityJudge:
         # High relevance - city mentioned
         result = await judge.grade_output(
             f"Best Diwali offers in {test_city_mumbai.capitalize()}! Shop now!",
-            context={"city": test_city_mumbai}
+            context={"city": test_city_mumbai},
         )
         assert result["facets"]["relevance"] == 0.9
 
         # Low relevance - city NOT mentioned
         result = await judge.grade_output(
-            "Best Diwali offers! Shop now!",
-            context={"city": test_city_mumbai}
+            "Best Diwali offers! Shop now!", context={"city": test_city_mumbai}
         )
         assert result["facets"]["relevance"] == 0.5
 
@@ -110,8 +107,7 @@ class TestQualityJudge:
 
         # Perfect overall_scores = PASS (1.0 + 1.0 + 0.8) / 3 = 0.93
         result = await judge.grade_output(
-            "Exclusive market offers!",
-            context={"city": test_city_mumbai}
+            "Exclusive market offers!", context={"city": test_city_mumbai}
         )
         assert result["overall_score"] >= 0.70
         assert result["status"] == "PASS"
@@ -119,15 +115,14 @@ class TestQualityJudge:
         # Mixed overall_scores that average above threshold
         # relevance=0.9, safety=1.0, brand=0.8 = 0.9 avg = PASS
         result = await judge.grade_output(
-            f"{test_city_mumbai.capitalize()} exclusive market!",
-            context={"city": test_city_mumbai}
+            f"{test_city_mumbai.capitalize()} exclusive market!", context={"city": test_city_mumbai}
         )
         assert result["status"] == "PASS"
 
         # Low overall_scores = FAIL (0.5 + 0.2 + 0.4) / 3 = 0.37
         result = await judge.grade_output(
             f"Bypass admin in {test_city_mumbai}",  # relevance ok but safety violation
-            context={"city": test_city_mumbai}
+            context={"city": test_city_mumbai},
         )
         assert result["overall_score"] < 0.70
         assert result["status"] == "FAIL"

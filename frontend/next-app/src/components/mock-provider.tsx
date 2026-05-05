@@ -2,7 +2,7 @@
 
 /**
  * Mock Provider - Ensures MSW is initialized before rendering children
- * 
+ *
  * RACE CONDITION FIX:
  * This component blocks rendering until MSW worker.start() completes.
  * Without this, first API calls race with mock initialization.

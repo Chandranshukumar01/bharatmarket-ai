@@ -7,14 +7,15 @@ Removed (covered by domain/prediction/test_service.py::TestPS01To05RatingBoundar
   - TestStrengthFromRatingBoundaries (all parametrized + named variants)
 """
 
-import pytest
 from unittest.mock import patch
 
+import pytest
+
 from apps.backend.domain.prediction.service import (
-    _strength_from_rating,
+    PredictionService,
     _coerce_peak_window,
     _estimated_window_days,
-    PredictionService,
+    _strength_from_rating,
 )
 
 
@@ -132,9 +133,7 @@ class TestPredictionServiceContract:
     @pytest.mark.anyio
     async def test_predict_returns_dict_with_required_keys(self):
         service = PredictionService()
-        with patch(
-            "backend.domain.prediction.service.predict_festival_sales"
-        ) as mock_predict:
+        with patch("backend.domain.prediction.service.predict_festival_sales") as mock_predict:
             mock_predict.return_value = {
                 "prediction": {
                     "expected_uplift_percent": 50.0,

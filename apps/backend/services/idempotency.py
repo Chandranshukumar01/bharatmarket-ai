@@ -10,9 +10,10 @@
 import hashlib
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Callable, Dict, Optional
+from typing import Any
 
 from backend.services.clients import get_redis_client
 
@@ -59,7 +60,7 @@ class IdempotencyManager:
         self.ttl_seconds = ttl_hours * 3600
         self.key_prefix = "idempotency:"
 
-    def _hash_request(self, request_data: Dict[str, Any]) -> str:
+    def _hash_request(self, request_data: dict[str, Any]) -> str:
         """Create deterministic hash of request data."""
         # Sort keys for consistency
         canonical = json.dumps(request_data, sort_keys=True, default=str)
@@ -72,7 +73,7 @@ class IdempotencyManager:
     async def check_or_execute(
         self,
         idempotency_key: str,
-        request_data: Dict[str, Any],
+        request_data: dict[str, Any],
         operation: Callable[[], Any],
         status_code: int = 200,
     ) -> tuple[Any, bool]:
@@ -118,9 +119,7 @@ class IdempotencyManager:
                     logger.warning(
                         f"Idempotency key '{idempotency_key}' reused with different request"
                     )
-                    raise IdempotencyError(
-                        "Idempotency key used with different request parameters"
-                    )
+                    raise IdempotencyError("Idempotency key used with different request parameters")
 
                 # Return cached response
                 logger.debug(f"Idempotency cache hit for key: {idempotency_key}")
@@ -149,9 +148,7 @@ class IdempotencyManager:
         }
 
         try:
-            await self.redis.setex(
-                redis_key, self.ttl_seconds, json.dumps(entry, default=str)
-            )
+            await self.redis.setex(redis_key, self.ttl_seconds, json.dumps(entry, default=str))
             logger.debug(f"Idempotency entry stored for key: {idempotency_key}")
         except Exception as e:
             logger.error(f"Failed to store idempotency entry: {e}")
@@ -159,7 +156,7 @@ class IdempotencyManager:
 
         return response, False
 
-    async def get_entry(self, idempotency_key: str) -> Optional[Dict[str, Any]]:
+    async def get_entry(self, idempotency_key: str) -> dict[str, Any] | None:
         """Get stored idempotency entry (for debugging/admin)."""
         if not self.redis:
             return None
@@ -186,7 +183,7 @@ class IdempotencyManager:
             logger.error(f"Error deleting idempotency entry: {e}")
             return False
 
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """Get idempotency layer statistics."""
         if not self.redis:
             return {"enabled": False}
@@ -196,9 +193,7 @@ class IdempotencyManager:
             cursor = 0
             count = 0
             while True:
-                cursor, keys = await self.redis.scan(
-                    cursor, match=f"{self.key_prefix}*", count=100
-                )
+                cursor, keys = await self.redis.scan(cursor, match=f"{self.key_prefix}*", count=100)
                 count += len(keys)
                 if cursor == 0:
                     break
@@ -219,8 +214,8 @@ idempotency_manager = IdempotencyManager()
 
 # Convenience function for route handlers
 async def with_idempotency(
-    idempotency_key: Optional[str],
-    request_data: Dict[str, Any],
+    idempotency_key: str | None,
+    request_data: dict[str, Any],
     operation: Callable[[], Any],
     status_code: int = 200,
 ) -> tuple[Any, bool]:

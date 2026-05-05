@@ -3,14 +3,15 @@
 AI Governance Framework for responsible AI deployment tests.
 """
 
+from datetime import UTC, datetime
+
 import pytest
-from datetime import datetime, timezone
 
 from apps.backend.domain.ai.governance import (
     COMPLIANCE_THRESHOLDS,
-    RiskLevel,
-    ModelDeployment,
     AIGovernanceFramework,
+    ModelDeployment,
+    RiskLevel,
 )
 
 
@@ -39,7 +40,7 @@ def test_model_deployment_creation():
     deployment = ModelDeployment(
         model_name="campaign_generator",
         version="1.2.0",
-        deployment_date=datetime.now(timezone.utc),
+        deployment_date=datetime.now(UTC),
         risk_level=RiskLevel.MEDIUM,
         owner="ai_team",
         approved_by="cto",
@@ -71,7 +72,7 @@ def test_register_deployment():
     deployment = ModelDeployment(
         model_name="test_model",
         version="1.0.0",
-        deployment_date=datetime.now(timezone.utc),
+        deployment_date=datetime.now(UTC),
         risk_level=RiskLevel.LOW,
         owner="team_a",
         approved_by="lead",
@@ -92,7 +93,7 @@ def test_get_deployment():
     deployment = ModelDeployment(
         model_name="campaign_gen",
         version="2.0.0",
-        deployment_date=datetime.now(timezone.utc),
+        deployment_date=datetime.now(UTC),
         risk_level=RiskLevel.MEDIUM,
         owner="ml_team",
         approved_by="director",
@@ -123,7 +124,7 @@ def test_validate_deployment_compliant():
     deployment = ModelDeployment(
         model_name="compliant_model",
         version="1.0.0",
-        deployment_date=datetime.now(timezone.utc),
+        deployment_date=datetime.now(UTC),
         risk_level=RiskLevel.LOW,
         owner="team",
         approved_by="manager",
@@ -167,7 +168,7 @@ def test_check_compliance_status():
     deployment = ModelDeployment(
         model_name="compliance_test",
         version="1.0.0",
-        deployment_date=datetime.now(timezone.utc),
+        deployment_date=datetime.now(UTC),
         risk_level=RiskLevel.LOW,
         owner="team",
         approved_by="manager",

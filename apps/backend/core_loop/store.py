@@ -1,10 +1,9 @@
-from typing import Dict, Any
-
 class OutcomeStore:
     """
     Primitive 2: Record what actually happened.
     No interpretation. Just facts.
     """
+
     def __init__(self):
         self._history = {}
 
@@ -14,6 +13,7 @@ class OutcomeStore:
 
     def get_actual(self, decision_id: str) -> float:
         return self._history.get(decision_id, 0.0)
+
 
 # Singleton
 store = OutcomeStore()

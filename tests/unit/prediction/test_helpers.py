@@ -4,7 +4,6 @@ BEHAVIOR: _strength_from_rating, _coerce_peak_window, _estimated_window_days
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
-import pytest
 import math
 
 

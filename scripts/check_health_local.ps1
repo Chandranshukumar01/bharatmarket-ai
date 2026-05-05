@@ -39,7 +39,7 @@ Write-Host ""
 Write-Host "Checking environment variables..." -ForegroundColor Yellow
 $envVars = @(
     "DATABASE_URL",
-    "REDIS_URL", 
+    "REDIS_URL",
     "NEO4J_URI",
     "NEO4J_USER",
     "NEO4J_PASSWORD",

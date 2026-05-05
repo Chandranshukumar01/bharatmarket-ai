@@ -4,13 +4,15 @@ Risk Score: HIGH — Margin-critical pricing logic with zero prior coverage.
 Focus: Segment-based routing, offer types, and fallback behavior.
 """
 
-import pytest
-from unittest.mock import MagicMock, AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
+
+import pytest
 
 from apps.backend.infrastructure.optimization.pricing_engine import (
     PricingEngine,
 )
+
 
 class TestPricingRules:
     """CRITICAL: Segment-based offer determination rules."""
@@ -26,9 +28,7 @@ class TestPricingRules:
         BEHAVIOR_ID: PRICE_001
         BEHAVIOR: Champions must receive exclusivity offers (0% discount).
         """
-        offer = await self.engine._determine_offer(
-            self.mock_session, "Champions", self.business_id
-        )
+        offer = await self.engine._determine_offer(self.mock_session, "Champions", self.business_id)
         assert offer["type"] == "exclusivity"
         assert offer["value"] == 0
         assert "VIP" in offer["label"]
@@ -64,9 +64,7 @@ class TestPricingRules:
         BEHAVIOR_ID: PRICE_004
         BEHAVIOR: Segment name matching must be case-insensitive.
         """
-        offer = await self.engine._determine_offer(
-            self.mock_session, "cHampIoN", self.business_id
-        )
+        offer = await self.engine._determine_offer(self.mock_session, "cHampIoN", self.business_id)
         assert offer["type"] == "exclusivity"
 
     @pytest.mark.asyncio
@@ -76,13 +74,17 @@ class TestPricingRules:
         BEHAVIOR: Unknown segments without active A/B tests should return fallback or rotate.
         """
         # Mocking session.execute to return no test
-        self.mock_session.execute = AsyncMock(return_value=MagicMock(scalar_one_or_none=lambda: None))
-        
+        self.mock_session.execute = AsyncMock(
+            return_value=MagicMock(scalar_one_or_none=lambda: None)
+        )
+
         # We also need to mock _initialize_default_test to return a test with no variants to hit the fallback
-        self.engine._initialize_default_test = AsyncMock(return_value=MagicMock(id=uuid4(), winner_variant_id=None))
+        self.engine._initialize_default_test = AsyncMock(
+            return_value=MagicMock(id=uuid4(), winner_variant_id=None)
+        )
         self.mock_session.execute.side_effect = [
-            MagicMock(scalar_one_or_none=lambda: None), # For ABTest query
-            MagicMock(scalars=lambda: MagicMock(all=lambda: [])) # For variants query
+            MagicMock(scalar_one_or_none=lambda: None),  # For ABTest query
+            MagicMock(scalars=lambda: MagicMock(all=lambda: [])),  # For variants query
         ]
 
         offer = await self.engine._determine_offer(
@@ -91,6 +93,7 @@ class TestPricingRules:
         # Should hit self._get_fallback_offer() in variants check
         assert offer["type"] == "discount"
         assert offer["value"] == 15
+
 
 class TestFallbackMechanisms:
     """HIGH: Graceful degradation when logic fails."""

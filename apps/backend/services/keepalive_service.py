@@ -31,7 +31,6 @@ import asyncio
 import logging
 import os
 import time
-from typing import Optional
 
 import httpx
 
@@ -47,14 +46,15 @@ _WARMUP_TIMEOUT_S = float(os.environ.get("WARMUP_TIMEOUT_S", "20"))
 # GET-only, idempotent routes whose module chains we want pre-loaded.
 # Each one forces a different set of heavy imports into the interpreter cache.
 _WARMUP_ROUTES = [
-    "/health",                              # FastAPI core + DB ping
-    "/api/v1/predictions/festivals/mumbai", # google-generativeai + IndianMarketCalendar
-    "/api/v1/search/health",               # chromadb + search_service
+    "/health",  # FastAPI core + DB ping
+    "/api/v1/predictions/festivals/mumbai",  # google-generativeai + IndianMarketCalendar
+    "/api/v1/search/health",  # chromadb + search_service
 ]
 
 # ---------------------------------------------------------------------------
 # Warmup implementation
 # ---------------------------------------------------------------------------
+
 
 class StartupWarmer:
     """Fires one-shot GETs at critical routes immediately after boot.
@@ -63,11 +63,10 @@ class StartupWarmer:
     run() returns after warmup completes (or times out).
     """
 
-    def __init__(self, base_url: Optional[str] = None) -> None:
-        self.base_url = (
-            base_url
-            or os.environ.get("PUBLIC_URL", "http://localhost:8000")
-        ).rstrip("/")
+    def __init__(self, base_url: str | None = None) -> None:
+        self.base_url = (base_url or os.environ.get("PUBLIC_URL", "http://localhost:8000")).rstrip(
+            "/"
+        )
         self._result: dict = {}
 
     async def run(self) -> dict:
@@ -92,9 +91,7 @@ class StartupWarmer:
             "routes_ok": ok,
             "elapsed_ms": elapsed,
         }
-        logger.info(
-            f"[StartupWarmer] Done – {ok}/{len(_WARMUP_ROUTES)} OK in {elapsed}ms"
-        )
+        logger.info(f"[StartupWarmer] Done – {ok}/{len(_WARMUP_ROUTES)} OK in {elapsed}ms")
         return self._result
 
     async def _touch(self, client: httpx.AsyncClient, route: str) -> bool:
@@ -113,6 +110,7 @@ class StartupWarmer:
 # FastAPI lifespan helpers
 # ---------------------------------------------------------------------------
 
+
 async def install_keepalive(app, settings) -> None:
     """Run the one-shot startup warmup.
 
@@ -120,9 +118,8 @@ async def install_keepalive(app, settings) -> None:
     The actual periodic keepalive is handled externally by cron-job.org.
     See: deploy/cron_job_setup.md
     """
-    base_url = (
-        getattr(settings, "public_url", None)
-        or os.environ.get("PUBLIC_URL", "http://localhost:8000")
+    base_url = getattr(settings, "public_url", None) or os.environ.get(
+        "PUBLIC_URL", "http://localhost:8000"
     )
     warmer = StartupWarmer(base_url=base_url)
     app.state.startup_warmer = warmer

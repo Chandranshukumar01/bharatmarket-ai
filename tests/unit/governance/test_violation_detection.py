@@ -4,8 +4,6 @@ BEHAVIOR: Pattern matching, severity classification, detection triggering
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
-import pytest
-
 
 class TestViolationPatternDefinition:
     """Violation patterns can be defined with conditions."""

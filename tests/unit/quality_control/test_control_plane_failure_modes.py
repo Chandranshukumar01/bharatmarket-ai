@@ -5,10 +5,10 @@ Critical: This controls all quality gates. Failure = blind production.
 Tests: Policy failures, action execution, state transitions, alert routing.
 """
 
-import pytest
-import asyncio
 from datetime import datetime
-from unittest.mock import MagicMock, AsyncMock
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 pytestmark = pytest.mark.unit
 
@@ -17,13 +17,14 @@ pytestmark = pytest.mark.unit
 # FAILURE MODE 1: Policy Execution Failures
 # =============================================================================
 
+
 class TestPolicyExecutionFailures:
     """Policy failures must be caught and escalated."""
 
     @pytest.mark.asyncio
     async def test_evaluate_quality__policy_raises_exception__violation_created(self):
         """Policy raises exception → violation created for policy failure."""
-        from apps.backend.quality_control.control_plane import QualityControlPlane, QualityViolation
+        from apps.backend.quality_control.control_plane import QualityControlPlane
 
         # Reset singleton for test
         QualityControlPlane.reset_singleton()
@@ -50,6 +51,7 @@ class TestPolicyExecutionFailures:
         plane = QualityControlPlane()
 
         call_count = 0
+
         def good_policy():
             nonlocal call_count
             call_count += 1
@@ -83,13 +85,18 @@ class TestPolicyExecutionFailures:
 # FAILURE MODE 2: Action Execution Failures
 # =============================================================================
 
+
 class TestActionExecutionFailures:
     """Action failures must not crash control plane."""
 
     @pytest.mark.asyncio
     async def test_execute_decision__handler_raises__graceful_failure(self):
         """Action handler raises → logged, not crashed."""
-        from apps.backend.quality_control.control_plane import QualityControlPlane, QualityViolation, ActionType
+        from apps.backend.quality_control.control_plane import (
+            ActionType,
+            QualityControlPlane,
+            QualityViolation,
+        )
 
         QualityControlPlane.reset_singleton()
         plane = QualityControlPlane()
@@ -103,7 +110,7 @@ class TestActionExecutionFailures:
             severity="high",
             description="Test",
             timestamp=datetime.now(),
-            suggested_action=ActionType.ALERT
+            suggested_action=ActionType.ALERT,
         )
 
         decision = await plane.make_decision(violation)
@@ -114,7 +121,11 @@ class TestActionExecutionFailures:
     @pytest.mark.asyncio
     async def test_execute_decision__unknown_action__returns_true(self):
         """Unknown action type → no-op returns True."""
-        from apps.backend.quality_control.control_plane import QualityControlPlane, QualityViolation, ActionType, ControlDecision
+        from apps.backend.quality_control.control_plane import (
+            ActionType,
+            ControlDecision,
+            QualityControlPlane,
+        )
 
         QualityControlPlane.reset_singleton()
         plane = QualityControlPlane()
@@ -125,7 +136,7 @@ class TestActionExecutionFailures:
             action=ActionType.NONE,
             reason="Test",
             executed_at=datetime.now(),
-            success=False
+            success=False,
         )
 
         success = await plane.execute_decision(decision)
@@ -137,6 +148,7 @@ class TestActionExecutionFailures:
 # FAILURE MODE 3: State Machine Edge Cases
 # =============================================================================
 
+
 class TestStateMachineEdgeCases:
     """State machine must handle all violation combinations."""
 
@@ -145,7 +157,11 @@ class TestStateMachineEdgeCases:
         BEHAVIOR_ID: QC_098
         BEHAVIOR: BEHAVIOR_ID: QC_058
         """
-        from apps.backend.quality_control.control_plane import QualityStateMachine, QualityViolation, ActionType
+        from apps.backend.quality_control.control_plane import (
+            ActionType,
+            QualityStateMachine,
+            QualityViolation,
+        )
 
         sm = QualityStateMachine()
 
@@ -154,7 +170,7 @@ class TestStateMachineEdgeCases:
             violation_type="completely_unknown_type",
             severity="medium",
             description="Unknown",
-            timestamp=datetime.now()
+            timestamp=datetime.now(),
         )
 
         action = sm.determine_action(violation)
@@ -166,7 +182,11 @@ class TestStateMachineEdgeCases:
         BEHAVIOR_ID: QC_099
         BEHAVIOR: BEHAVIOR_ID: QC_059
         """
-        from apps.backend.quality_control.control_plane import QualityStateMachine, QualityViolation, ActionType
+        from apps.backend.quality_control.control_plane import (
+            ActionType,
+            QualityStateMachine,
+            QualityViolation,
+        )
 
         sm = QualityStateMachine()
 
@@ -175,7 +195,7 @@ class TestStateMachineEdgeCases:
             violation_type="prediction_drift",
             severity="critical",
             description="Drift detected",
-            timestamp=datetime.now()
+            timestamp=datetime.now(),
         )
 
         action = sm.determine_action(violation)
@@ -187,7 +207,11 @@ class TestStateMachineEdgeCases:
         BEHAVIOR_ID: QC_100
         BEHAVIOR: BEHAVIOR_ID: QC_060
         """
-        from apps.backend.quality_control.control_plane import QualityStateMachine, QualityViolation, ActionType
+        from apps.backend.quality_control.control_plane import (
+            ActionType,
+            QualityStateMachine,
+            QualityViolation,
+        )
 
         sm = QualityStateMachine()
 
@@ -197,7 +221,7 @@ class TestStateMachineEdgeCases:
             severity="critical",
             description="Critical",
             timestamp=datetime.now(),
-            suggested_action=ActionType.WARN  # Even for warn action
+            suggested_action=ActionType.WARN,  # Even for warn action
         )
 
         assert sm.should_require_human(violation, ActionType.WARN) is True
@@ -207,7 +231,11 @@ class TestStateMachineEdgeCases:
         BEHAVIOR_ID: QC_101
         BEHAVIOR: BEHAVIOR_ID: QC_061
         """
-        from apps.backend.quality_control.control_plane import QualityStateMachine, QualityViolation, ActionType
+        from apps.backend.quality_control.control_plane import (
+            ActionType,
+            QualityStateMachine,
+            QualityViolation,
+        )
 
         sm = QualityStateMachine()
 
@@ -216,7 +244,7 @@ class TestStateMachineEdgeCases:
             violation_type="test",
             severity="medium",  # Not critical
             description="Medium",
-            timestamp=datetime.now()
+            timestamp=datetime.now(),
         )
 
         assert sm.should_require_human(violation, ActionType.ROLLBACK) is True
@@ -225,6 +253,7 @@ class TestStateMachineEdgeCases:
 # =============================================================================
 # FAILURE MODE 4: Alert Routing Failures
 # =============================================================================
+
 
 class TestAlertRoutingFailures:
     """Alert routing must handle channel failures gracefully."""
@@ -245,7 +274,7 @@ class TestAlertRoutingFailures:
         await router.send_alert("Test", "high")
 
         good_channel.assert_called_once()  # Good channel was called
-        bad_channel.assert_called_once()   # Bad channel was called (and failed)
+        bad_channel.assert_called_once()  # Bad channel was called (and failed)
 
     @pytest.mark.asyncio
     async def test_send_alert__no_channels__logs_only(self):
@@ -263,6 +292,7 @@ class TestAlertRoutingFailures:
 # =============================================================================
 # FAILURE MODE 5: Singleton Pattern Issues
 # =============================================================================
+
 
 class TestSingletonIssues:
     """Singleton must reset cleanly for tests."""
@@ -320,13 +350,17 @@ class TestSingletonIssues:
 # FAILURE MODE 6: System Mode Transitions
 # =============================================================================
 
+
 class TestSystemModeTransitions:
     """System mode must transition correctly based on violations."""
 
     @pytest.mark.asyncio
     async def test_update_system_mode__3_critical__emergency(self):
         """3 critical violations → EMERGENCY mode."""
-        from apps.backend.quality_control.control_plane import QualityControlPlane, QualityViolation, SystemMode
+        from apps.backend.quality_control.control_plane import (
+            QualityControlPlane,
+            SystemMode,
+        )
 
         QualityControlPlane.reset_singleton()
         plane = QualityControlPlane()
@@ -359,6 +393,7 @@ class TestSystemModeTransitions:
 # HAPPY PATHS (Tested last)
 # =============================================================================
 
+
 class TestHappyPaths:
     """Correct behavior - tested after failure modes."""
 
@@ -379,7 +414,11 @@ class TestHappyPaths:
     @pytest.mark.asyncio
     async def test_execute_decision__alert_action__sends_alert(self):
         """ALERT action → alert sent successfully."""
-        from apps.backend.quality_control.control_plane import QualityControlPlane, QualityViolation, ActionType
+        from apps.backend.quality_control.control_plane import (
+            ActionType,
+            QualityControlPlane,
+            QualityViolation,
+        )
 
         QualityControlPlane.reset_singleton()
         plane = QualityControlPlane()
@@ -392,7 +431,7 @@ class TestHappyPaths:
             severity="high",
             description="Test alert",
             timestamp=datetime.now(),
-            suggested_action=ActionType.ALERT
+            suggested_action=ActionType.ALERT,
         )
 
         decision = await plane.make_decision(violation)

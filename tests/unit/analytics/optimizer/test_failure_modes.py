@@ -4,8 +4,8 @@ BEHAVIOR: Failure paths and error handling
 ZERO DB - Mock-based isolation
 """
 
-import pytest
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
+
 from apps.backend.infrastructure.analytics.auto_optimizer import (
     CampaignPerformance,
     CampaignPerformanceAnalyzer,
@@ -21,9 +21,9 @@ class TestTrendCalculationFailures:
         BEHAVIOR: Insufficient data returns error dict, not crash
         """
         analyzer = CampaignPerformanceAnalyzer()
-        
+
         trends = analyzer.calculate_trends([MagicMock()])
-        
+
         assert "error" in trends
 
     def test_trends_empty_history_returns_error(self):
@@ -32,9 +32,9 @@ class TestTrendCalculationFailures:
         BEHAVIOR: Empty history returns error
         """
         analyzer = CampaignPerformanceAnalyzer()
-        
+
         trends = analyzer.calculate_trends([])
-        
+
         assert "error" in trends or trends == {}
 
 
@@ -47,7 +47,7 @@ class TestAnomalyDetectionFailures:
         BEHAVIOR: Stable history with outlier detection
         """
         analyzer = CampaignPerformanceAnalyzer()
-        
+
         history = []
         for i in range(10):
             history.append(
@@ -65,7 +65,7 @@ class TestAnomalyDetectionFailures:
                     timestamp=MagicMock(),
                 )
             )
-        
+
         history.append(
             CampaignPerformance(
                 campaign_id=1,
@@ -81,9 +81,9 @@ class TestAnomalyDetectionFailures:
                 timestamp=MagicMock(),
             )
         )
-        
+
         anomalies = analyzer.detect_anomalies(history)
-        
+
         assert len(anomalies) > 0
         assert anomalies[0]["severity"] == "high"
 
@@ -93,7 +93,7 @@ class TestAnomalyDetectionFailures:
         BEHAVIOR: Minimal history should not crash
         """
         analyzer = CampaignPerformanceAnalyzer()
-        
+
         history = [
             CampaignPerformance(
                 campaign_id=1,
@@ -109,7 +109,7 @@ class TestAnomalyDetectionFailures:
                 timestamp=MagicMock(),
             )
         ]
-        
+
         anomalies = analyzer.detect_anomalies(history)
-        
+
         assert isinstance(anomalies, list)

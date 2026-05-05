@@ -10,9 +10,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional, Set, Callable, Protocol
+from typing import Any, Protocol
 from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
@@ -29,7 +30,7 @@ class CompetitiveIntelligenceConfig:
     """Configuration for competitive intelligence - enables DI for testing."""
 
     # Competitor definitions
-    default_competitors: List[Dict[str, Any]] = field(
+    default_competitors: list[dict[str, Any]] = field(
         default_factory=lambda: [
             {
                 "name": "HubSpotIndia",
@@ -67,14 +68,14 @@ class CompetitiveIntelligenceConfig:
     price_history_days: int = 30
 
     # Slack settings
-    slack_webhook_url: Optional[str] = None
+    slack_webhook_url: str | None = None
 
     # Test mode - disables real HTTP calls
     test_mode: bool = False
 
     # Injected dependencies (for testing)
-    http_client_factory: Optional[Callable[[], Any]] = None
-    settings_provider: Optional[Callable[[], Any]] = None
+    http_client_factory: Callable[[], Any] | None = None
+    settings_provider: Callable[[], Any] | None = None
 
 
 @dataclass
@@ -99,7 +100,7 @@ class MarketTrend:
     competitor: str = ""  # Which competitor this trend relates to
     direction: str = ""  # up, down, stable
     magnitude: float = 0.0  # Percentage change
-    affected_services: List[str] = None
+    affected_services: list[str] = None
     confidence: float = 0.0
     detected_at: datetime = None
 
@@ -114,11 +115,11 @@ class HttpClientProtocol(Protocol):
     """Protocol for HTTP client - enables injection of real or fake clients."""
 
     async def get(
-        self, url: str, headers: Optional[Dict] = None, timeout: Optional[float] = None
+        self, url: str, headers: dict | None = None, timeout: float | None = None
     ) -> Any: ...
 
     async def post(
-        self, url: str, json: Optional[Dict] = None, headers: Optional[Dict] = None
+        self, url: str, json: dict | None = None, headers: dict | None = None
     ) -> Any: ...
 
 
@@ -135,23 +136,23 @@ class CompetitiveMonitor:
     2026 REFACTOR: Now supports Dependency Injection for testability.
     """
 
-    def __init__(self, config: Optional[CompetitiveIntelligenceConfig] = None):
+    def __init__(self, config: CompetitiveIntelligenceConfig | None = None):
         self.config = config or CompetitiveIntelligenceConfig()
 
-        self.competitors: List[Dict[str, Any]] = []
-        self.price_history: Dict[str, List[CompetitorPricePoint]] = {}
-        self.market_trends: List[MarketTrend] = []
+        self.competitors: list[dict[str, Any]] = []
+        self.price_history: dict[str, list[CompetitorPricePoint]] = {}
+        self.market_trends: list[MarketTrend] = []
         self.running = False
-        self._task: Optional[asyncio.Task] = None
+        self._task: asyncio.Task | None = None
 
         # Use Set for type-safe competitor deduplication
-        self._monitored_domains: Set[str] = set()
+        self._monitored_domains: set[str] = set()
 
         # Load competitors from config
         self._load_competitors()
 
         # HTTP client (injected or created)
-        self._http_client: Optional[HttpClientProtocol] = None
+        self._http_client: HttpClientProtocol | None = None
 
     def _get_http_client(self) -> HttpClientProtocol:
         """Get or create HTTP client with DI support."""
@@ -198,13 +199,11 @@ class CompetitiveMonitor:
             return False
 
         self._monitored_domains.add(domain)
-        self.competitors.append(
-            {"name": name, "url": url, "domain": domain, **metadata}
-        )
+        self.competitors.append({"name": name, "url": url, "domain": domain, **metadata})
         logger.info(f"Added competitor: {name} ({domain})")
         return True
 
-    def get_monitored_domains(self) -> Set[str]:
+    def get_monitored_domains(self) -> set[str]:
         """Get all monitored competitor domains (Set for O(1) lookup)."""
         return self._monitored_domains.copy()
 
@@ -224,9 +223,7 @@ class CompetitiveMonitor:
         """Load competitors from configuration."""
         self.competitors = list(self.config.default_competitors)
         for comp in self.competitors:
-            domain = comp.get("domain") or self._validate_and_extract_domain(
-                comp["url"]
-            )
+            domain = comp.get("domain") or self._validate_and_extract_domain(comp["url"])
             comp["domain"] = domain
             self._monitored_domains.add(domain)
 
@@ -237,9 +234,7 @@ class CompetitiveMonitor:
 
         self.running = True
         # 2026 FIX: Use direct asyncio.create_task - CompetitiveMonitor manages its own task lifecycle
-        self._task = asyncio.create_task(
-            self._monitoring_loop(), name="competitive_monitor_loop"
-        )
+        self._task = asyncio.create_task(self._monitoring_loop(), name="competitive_monitor_loop")
         logger.info("Competitive Monitor started (tracked)")
 
     async def stop(self):
@@ -277,12 +272,10 @@ class CompetitiveMonitor:
             except Exception as e:
                 logger.warning(f"Failed to scan {competitor['name']}: {e}")
 
-    async def _scrape_competitor(self, competitor: Dict[str, Any]) -> Dict[str, Any]:
+    async def _scrape_competitor(self, competitor: dict[str, Any]) -> dict[str, Any]:
         """Scrape competitor website for pricing and service info."""
         if BeautifulSoup is None:
-            logger.info(
-                "Competitive intelligence disabled - BeautifulSoup not installed"
-            )
+            logger.info("Competitive intelligence disabled - BeautifulSoup not installed")
             return {
                 "timestamp": datetime.now(),
                 "html_hash": 0,
@@ -292,9 +285,9 @@ class CompetitiveMonitor:
             }
 
         # SSRF Protection: Validate URL and Host IP before connecting
-        import urllib.parse
-        import socket
         import ipaddress
+        import socket
+        import urllib.parse
 
         try:
             parsed_url = urllib.parse.urlparse(competitor["url"])
@@ -329,17 +322,13 @@ class CompetitiveMonitor:
                     # Guard Content-Length header
                     content_length = response.headers.get("Content-Length")
                     if content_length and int(content_length) > max_bytes:
-                        logger.warning(
-                            f"Target payload size exceeds limit: {competitor['url']}"
-                        )
+                        logger.warning(f"Target payload size exceeds limit: {competitor['url']}")
                         return {"error": "Payload too large"}
 
                     async for chunk in response.aiter_text():
                         text_content += chunk
                         if len(text_content.encode("utf-8")) > max_bytes:
-                            logger.warning(
-                                f"Truncated large response from {competitor['url']}"
-                            )
+                            logger.warning(f"Truncated large response from {competitor['url']}")
                             break
             except Exception as e:
                 logger.warning(f"Failed to scrape {competitor['url']}: {e}")
@@ -361,7 +350,7 @@ class CompetitiveMonitor:
                 "promotions": self._extract_promotions(soup),
             }
 
-    def _extract_pricing(self, soup: BeautifulSoup) -> List[Dict[str, Any]]:
+    def _extract_pricing(self, soup: BeautifulSoup) -> list[dict[str, Any]]:
         """Extract pricing information from HTML."""
         prices = []
 
@@ -390,7 +379,7 @@ class CompetitiveMonitor:
 
         return prices
 
-    def _parse_price_text(self, text: str) -> Optional[Dict[str, Any]]:
+    def _parse_price_text(self, text: str) -> dict[str, Any] | None:
         """Parse price text into structured data."""
         import re
 
@@ -443,7 +432,7 @@ class CompetitiveMonitor:
             return "per_request"
         return "per_campaign"
 
-    def _extract_services(self, soup: BeautifulSoup) -> List[str]:
+    def _extract_services(self, soup: BeautifulSoup) -> list[str]:
         """Extract service offerings from HTML."""
         services = []
 
@@ -459,15 +448,12 @@ class CompetitiveMonitor:
         for selector in feature_selectors:
             for element in soup.select(selector):
                 text = element.get_text().strip().lower()
-                if any(
-                    x in text
-                    for x in ["campaign", "marketing", "analytics", "forecast"]
-                ):
+                if any(x in text for x in ["campaign", "marketing", "analytics", "forecast"]):
                     services.append(text[:50])  # Truncate long text
 
         return list(set(services))[:10]  # Limit to 10 unique services
 
-    def _extract_promotions(self, soup: BeautifulSoup) -> List[Dict[str, Any]]:
+    def _extract_promotions(self, soup: BeautifulSoup) -> list[dict[str, Any]]:
         """Extract promotional offers."""
         promotions = []
 
@@ -481,7 +467,7 @@ class CompetitiveMonitor:
 
         return promotions[:5]  # Limit to 5 promos
 
-    async def _analyze_and_store(self, competitor_name: str, data: Dict[str, Any]):
+    async def _analyze_and_store(self, competitor_name: str, data: dict[str, Any]):
         """Analyze scraped data and store price points."""
         # Store price points
         for price_data in data.get("pricing", []):
@@ -503,9 +489,7 @@ class CompetitiveMonitor:
 
             # Keep only last N days from config
             cutoff = datetime.now() - timedelta(days=self.config.price_history_days)
-            self.price_history[key] = [
-                p for p in self.price_history[key] if p.timestamp > cutoff
-            ]
+            self.price_history[key] = [p for p in self.price_history[key] if p.timestamp > cutoff]
 
         # Detect price changes
         await self._detect_price_changes(competitor_name)
@@ -550,9 +534,7 @@ class CompetitiveMonitor:
 
         settings = self._get_settings()
         webhook_url = self.config.slack_webhook_url or (
-            settings.slack_webhook_url
-            if hasattr(settings, "slack_webhook_url")
-            else None
+            settings.slack_webhook_url if hasattr(settings, "slack_webhook_url") else None
         )
         if not webhook_url or webhook_url == "https://hooks.slack.com/services/STUB":
             logger.debug(f"Slack stub: [{level}] {message}")
@@ -575,14 +557,10 @@ class CompetitiveMonitor:
         except Exception as e:
             logger.error(f"Failed to send Slack alert: {e}")
 
-    async def alert_dpo_high_risk(
-        self, campaign_id: int, reason: str, risk_score: float
-    ):
+    async def alert_dpo_high_risk(self, campaign_id: int, reason: str, risk_score: float):
         """Standard alert for high-risk AI optimizations."""
         msg = f"High-risk AI optimization detected for campaign {campaign_id}.\nReason: {reason}\nRisk Score: {risk_score}"
-        await self._send_compliance_alert(
-            msg, level="CRITICAL" if risk_score > 0.8 else "WARNING"
-        )
+        await self._send_compliance_alert(msg, level="CRITICAL" if risk_score > 0.8 else "WARNING")
 
     async def alert_gro_grievance(self, ticket_id: str, category: str):
         """Standard alert for new regulatory grievances."""
@@ -593,7 +571,7 @@ class CompetitiveMonitor:
         #     async with httpx.AsyncClient() as client:
         #         await client.post(slack_webhook, json={"text": message})
 
-    def get_competitor_summary(self) -> Dict[str, Any]:
+    def get_competitor_summary(self) -> dict[str, Any]:
         """Get summary of competitive landscape."""
         summaries = {}
 
@@ -632,7 +610,7 @@ class CompetitiveMonitor:
             "competitor_details": summaries,
         }
 
-    def get_competitive_positioning(self) -> Dict[str, Any]:
+    def get_competitive_positioning(self) -> dict[str, Any]:
         """
         Returns BharatMarket AI's competitive positioning analysis.
         Used for portfolio demos and investor presentations.
@@ -711,7 +689,7 @@ class DynamicPricingEngine:
     Ensures competitive positioning while maximizing revenue.
     """
 
-    def __init__(self, competitive_monitor: Optional[CompetitiveMonitor] = None):
+    def __init__(self, competitive_monitor: CompetitiveMonitor | None = None):
         self.monitor = competitive_monitor or CompetitiveMonitor()
 
         # Base prices in INR
@@ -743,7 +721,7 @@ class DynamicPricingEngine:
 
     async def get_optimal_price(
         self, service: str, city: str, user_segment: str = "standard"
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Calculate optimal price for a service.
 
@@ -759,9 +737,7 @@ class DynamicPricingEngine:
 
         # 1. Competitor-based adjustment
         competitor_avg = await self._get_competitor_avg(service)
-        competitor_adjustment = self._calculate_competitor_adjustment(
-            base, competitor_avg
-        )
+        competitor_adjustment = self._calculate_competitor_adjustment(base, competitor_avg)
 
         # 2. City-based adjustment
         city_tier = self._get_city_tier(city)
@@ -795,15 +771,13 @@ class DynamicPricingEngine:
             },
             "competitor_intelligence": {
                 "market_avg": competitor_avg,
-                "price_position": "competitive"
-                if competitor_adjustment <= 0
-                else "premium",
+                "price_position": "competitive" if competitor_adjustment <= 0 else "premium",
                 "confidence": 0.7 if competitor_avg else 0.3,
             },
             "valid_until": (datetime.now() + timedelta(hours=1)).isoformat(),
         }
 
-    async def _get_competitor_avg(self, service: str) -> Optional[float]:
+    async def _get_competitor_avg(self, service: str) -> float | None:
         """Get average competitor price for a service."""
         relevant_prices = []
 
@@ -817,9 +791,7 @@ class DynamicPricingEngine:
 
         return None
 
-    def _calculate_competitor_adjustment(
-        self, base: float, competitor_avg: Optional[float]
-    ) -> float:
+    def _calculate_competitor_adjustment(self, base: float, competitor_avg: float | None) -> float:
         """Calculate price adjustment based on competitor pricing."""
         if competitor_avg is None:
             return 0.0  # No data, no adjustment
@@ -889,19 +861,19 @@ class DynamicPricingEngine:
         }
         return multipliers.get(segment, 1.0)
 
-    def get_pricing_dashboard(self) -> Dict[str, Any]:
+    def get_pricing_dashboard(self) -> dict[str, Any]:
         """Get pricing intelligence dashboard."""
         return {
             "base_prices": self.base_prices,
             "city_tiers": self.city_multipliers,
             "time_multipliers": self.time_multipliers,
-            "competitive_summary": self.monitor.get_competitor_summary()
-            if self.monitor
-            else None,
+            "competitive_summary": self.monitor.get_competitor_summary() if self.monitor else None,
             "last_updated": datetime.now().isoformat(),
         }
 
-    def calculate_price(self, base_price: float, competitor_factor: float = 1.0, demand_factor: float = 1.0) -> float:
+    def calculate_price(
+        self, base_price: float, competitor_factor: float = 1.0, demand_factor: float = 1.0
+    ) -> float:
         """Calculate final price with adjustments.
 
         Args:
@@ -927,8 +899,8 @@ class DynamicPricingEngine:
 
 
 # Global instances
-_competitive_monitor: Optional[CompetitiveMonitor] = None
-_pricing_engine: Optional[DynamicPricingEngine] = None
+_competitive_monitor: CompetitiveMonitor | None = None
+_pricing_engine: DynamicPricingEngine | None = None
 
 
 def get_competitive_monitor() -> CompetitiveMonitor:

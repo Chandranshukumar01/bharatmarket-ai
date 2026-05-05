@@ -10,8 +10,9 @@ BEHAVIORS COVERED:
 - whatsapp/production_credentials_check
 """
 
-import pytest
 from unittest import mock
+
+import pytest
 
 
 class TestWhatsAppServiceUnit:
@@ -43,6 +44,7 @@ class TestWhatsAppServiceUnit:
             return_value=mock_settings_dev,
         ):
             from backend.domain.communication.whatsapp import WhatsAppService
+
             svc = WhatsAppService()
             yield svc
 
@@ -54,6 +56,7 @@ class TestWhatsAppServiceUnit:
             return_value=mock_settings_prod_valid,
         ):
             from backend.domain.communication.whatsapp import WhatsAppService
+
             svc = WhatsAppService()
             yield svc
 
@@ -75,6 +78,7 @@ class TestWhatsAppServiceUnit:
             return_value=mock_settings_dev,
         ):
             from backend.domain.communication.whatsapp import WhatsAppService
+
             service = WhatsAppService()
 
             assert service.enabled is False
@@ -93,6 +97,7 @@ class TestWhatsAppServiceUnit:
             return_value=mock_settings_prod_valid,
         ):
             from backend.domain.communication.whatsapp import WhatsAppService
+
             service = WhatsAppService()
 
             assert service.enabled is True
@@ -114,6 +119,7 @@ class TestWhatsAppServiceUnit:
             return_value=settings,
         ):
             from backend.domain.communication.whatsapp import WhatsAppService
+
             with pytest.raises(ValueError, match="WhatsApp API credentials missing") as exc_info:
                 WhatsAppService()
             assert "credentials missing" in str(exc_info.value).lower()
@@ -236,14 +242,13 @@ class TestWhatsAppServiceUnit:
             "backend.domain.communication.whatsapp.get_settings",
             return_value=mock_settings_dev,
         ):
-            from backend.domain.communication.whatsapp import (
-                get_whatsapp_service,
-                _whatsapp_service,
-                WhatsAppService,
-            )
-
             # Reset singleton for test
             import backend.domain.communication.whatsapp as wa_module
+            from backend.domain.communication.whatsapp import (
+                WhatsAppService,
+                get_whatsapp_service,
+            )
+
             wa_module._whatsapp_service = None
 
             service1 = get_whatsapp_service()

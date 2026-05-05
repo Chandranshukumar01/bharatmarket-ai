@@ -11,7 +11,6 @@ Run: python scripts/check_datetime_utcnow.py
 Exit code: 0 if clean, 1 if violations found
 """
 
-import os
 import re
 import sys
 from pathlib import Path
@@ -27,7 +26,7 @@ def check_forbidden_patterns():
 
     # Search for forbidden pattern in Python files
     violations = []
-    pattern = re.compile(r'datetime\.utcnow\(\)')
+    pattern = re.compile(r"datetime\.utcnow\(\)")
 
     for py_file in backend_path.rglob("*.py"):
         try:

@@ -4,29 +4,30 @@ Risk Score: 2.16 (Revenue/Observability - Silent degradation detection)
 Focus: Anomaly detection, percentile correctness, SLO monitoring
 """
 
-import pytest
 import asyncio
 import time
-from datetime import datetime, UTC
-from unittest.mock import patch, MagicMock
-from hypothesis import given, settings, assume
+from datetime import UTC, datetime
+
 import hypothesis.strategies as st
+import pytest
+from hypothesis import assume, given, settings
+
 from apps.backend.domain.analytics.performance_monitor import (
-    calculate_percentile,
     MetricType,
-    SLODefinition,
     PerformanceMetric,
     PerformanceMonitor,
+    SLODefinition,
+    calculate_percentile,
 )
-
 
 # ============================================================================
 # A. PERCENTILE CALCULATION CORRECTNESS (CRITICAL)
 # ============================================================================
 
+
 class TestPercentileCorrectness:
     """CRITICAL: Percentile math must be correct for SLO compliance.
-    
+
     Risk: Wrong p95 = missed SLA violations = revenue loss
     """
 
@@ -50,7 +51,10 @@ class TestPercentileCorrectness:
         result = calculate_percentile(values, percentile)
         assert result == expected, f"p{percentile} of {values} should be {expected}, got {result}"
 
-    @given(st.lists(st.floats(min_value=0, max_value=1000), min_size=1, max_size=50), st.integers(min_value=0, max_value=100))
+    @given(
+        st.lists(st.floats(min_value=0, max_value=1000), min_size=1, max_size=50),
+        st.integers(min_value=0, max_value=100),
+    )
     @settings(max_examples=50)
     def test_percentile_bounds(self, values, percentile):
         """
@@ -58,9 +62,9 @@ class TestPercentileCorrectness:
         BEHAVIOR: Percentile must be within bounds of data.
         """
         assume(len(values) > 0)
-        
+
         result = calculate_percentile(values, percentile)
-        
+
         assert min(values) <= result <= max(values), f"p{percentile} out of bounds"
 
     @given(st.lists(st.floats(min_value=0, max_value=1000), min_size=2, max_size=50))
@@ -72,13 +76,14 @@ class TestPercentileCorrectness:
         """
         p50 = calculate_percentile(values, 50)
         p95 = calculate_percentile(values, 95)
-        
+
         assert p50 <= p95, f"p50 ({p50}) > p95 ({p95})"
 
 
 # ============================================================================
 # B. PERFORMANCE MONITORING ACCURACY
 # ============================================================================
+
 
 class TestPerformanceMonitoring:
     """CRITICAL: Timing measurements must be accurate for SLOs."""
@@ -96,7 +101,7 @@ class TestPerformanceMonitoring:
             return "done"
 
         result = slow_function()
-        
+
         assert result == "done"
         assert len(monitor.metrics) == 1
         assert monitor.metrics[0].name == "test_sync"
@@ -116,7 +121,7 @@ class TestPerformanceMonitoring:
             return "async_done"
 
         result = await async_slow()
-        
+
         assert result == "async_done"
         assert len(monitor.metrics) == 1
         assert monitor.metrics[0].name == "test_async"
@@ -142,6 +147,7 @@ class TestPerformanceMonitoring:
 # C. SLO COMPLIANCE MONITORING
 # ============================================================================
 
+
 class TestSLOCompliance:
     """HIGH: SLO definitions and compliance tracking."""
 
@@ -155,7 +161,7 @@ class TestSLOCompliance:
             metric=MetricType.RESPONSE_TIME,
             threshold_ms=200,
             alert_threshold=0.95,
-            description="95th percentile response time"
+            description="95th percentile response time",
         )
 
         assert slo.name == "response_time_p95"
@@ -177,6 +183,7 @@ class TestSLOCompliance:
 # ============================================================================
 # D. SLOW OPERATION DETECTION
 # ============================================================================
+
 
 class TestSlowOperationDetection:
     """HIGH: Must identify operations exceeding thresholds."""
@@ -216,6 +223,7 @@ class TestSlowOperationDetection:
 # ============================================================================
 # E. SUMMARY STATISTICS
 # ============================================================================
+
 
 class TestSummaryStatistics:
     """HIGH: Summary must provide accurate statistics."""
@@ -279,6 +287,7 @@ class TestSummaryStatistics:
 # F. PROPERTY-BASED TESTS
 # ============================================================================
 
+
 class TestPerformanceProperties:
     """Property-based tests using Hypothesis."""
 
@@ -322,6 +331,7 @@ class TestPerformanceProperties:
 # ============================================================================
 # G. EDGE CASES AND ROBUSTNESS
 # ============================================================================
+
 
 class TestEdgeCases:
     """HIGH: Monitor must handle edge cases gracefully."""
@@ -367,6 +377,7 @@ class TestEdgeCases:
 # H. CONTRACT TESTS
 # ============================================================================
 
+
 class TestContractCompliance:
     """API contract stability tests."""
 
@@ -376,10 +387,7 @@ class TestContractCompliance:
         BEHAVIOR: PerformanceMetric must have required fields.
         """
         metric = PerformanceMetric(
-            name="test",
-            duration_ms=100.0,
-            timestamp=datetime.now(UTC),
-            metadata={"key": "value"}
+            name="test", duration_ms=100.0, timestamp=datetime.now(UTC), metadata={"key": "value"}
         )
 
         assert isinstance(metric.name, str)

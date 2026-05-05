@@ -5,28 +5,30 @@ Note: Lower frequency but EXTREME legal risk makes this Tier 1
 Test Types: Regulatory Scenarios + Idempotency + Contract + Timing
 """
 
-import pytest
 import asyncio
 import json
-from datetime import datetime, UTC, timedelta
-from unittest.mock import AsyncMock, MagicMock, patch, call
-from hypothesis import given, settings, assume
+from datetime import UTC, datetime, timedelta
+from unittest.mock import patch
+
 import hypothesis.strategies as st
+import pytest
+from hypothesis import assume, given, settings
+
 from apps.backend.domain.privacy.breach_notification import (
     BreachNotificationConfig,
+    BreachNotificationService,
     BreachSeverity,
     DataBreachEvent,
-    BreachNotificationService,
 )
-
 
 # ============================================================================
 # A. REGULATORY SCENARIO TESTS (CRITICAL - DPDP Compliance)
 # ============================================================================
 
+
 class TestDPDPComplianceScenarios:
     """CRITICAL: DPDP Act 2023 compliance scenarios.
-    
+
     Risk: Legal penalties up to ₹250 crore, imprisonment
     Requirement: Section 8 notification within 72 hours
     """
@@ -42,7 +44,7 @@ class TestDPDPComplianceScenarios:
             discovery_time=datetime.now(UTC),
             description="Database breach exposing customer PII",
         )
-        
+
         assert event.breach_id == "BR-2026-001"
         assert len(event.affected_users) == 100
         assert event.severity == BreachSeverity.CRITICAL
@@ -60,7 +62,7 @@ class TestDPDPComplianceScenarios:
             discovery_time=datetime.now(UTC),
             description="Internal system log exposure, no PII",
         )
-        
+
         assert event.severity == BreachSeverity.LOW
         assert len(event.data_types) == 1
 
@@ -68,7 +70,7 @@ class TestDPDPComplianceScenarios:
         """BEHAVIOR_ID: PRIV_019
         HIGH: User notification works for medium severity."""
         config = BreachNotificationConfig(test_mode=True)
-        
+
         event = DataBreachEvent(
             breach_id="BR-2026-003",
             affected_users=["user_a", "user_b", "user_c"],
@@ -78,9 +80,13 @@ class TestDPDPComplianceScenarios:
             description="Email addresses exposed",
             config=config,
         )
-        
+
         # Should be able to handle the breach
-        assert event.severity in [BreachSeverity.MEDIUM, BreachSeverity.HIGH, BreachSeverity.CRITICAL]
+        assert event.severity in [
+            BreachSeverity.MEDIUM,
+            BreachSeverity.HIGH,
+            BreachSeverity.CRITICAL,
+        ]
 
     @pytest.mark.asyncio
     async def test_dpbi_notification_flow(self):
@@ -88,7 +94,7 @@ class TestDPDPComplianceScenarios:
         CRITICAL: Notification to DPBI flow works."""
         config = BreachNotificationConfig(test_mode=True)
         service = BreachNotificationService(config)
-        
+
         event = DataBreachEvent(
             breach_id="BR-2026-004",
             affected_users=[f"user_{i}" for i in range(50)],
@@ -98,10 +104,10 @@ class TestDPDPComplianceScenarios:
             description="Critical breach",
             config=config,
         )
-        
+
         # Notify DPBI (async)
         result = await event.notify_data_protection_board()
-        
+
         # Should succeed
         assert result is True
         assert event.notified_board is True
@@ -112,7 +118,7 @@ class TestDPDPComplianceScenarios:
         """BEHAVIOR_ID: PRIV_021
         HIGH: User notification flow works."""
         config = BreachNotificationConfig(test_mode=True)
-        
+
         event = DataBreachEvent(
             breach_id="BR-2026-005",
             affected_users=["user1@example.com", "user2@example.com"],
@@ -122,10 +128,10 @@ class TestDPDPComplianceScenarios:
             description="Email breach",
             config=config,
         )
-        
+
         # Notify users (async)
         result = await event.notify_affected_users()
-        
+
         assert result is True
         assert event.notified_users is True
 
@@ -133,13 +139,13 @@ class TestDPDPComplianceScenarios:
         """BEHAVIOR_ID: PRIV_022
         HIGH: Hours calculation is accurate."""
         service = BreachNotificationService()
-        
+
         discovery_time = datetime(2026, 4, 20, 10, 0, 0, tzinfo=UTC)
         current_time = discovery_time + timedelta(hours=24)
-        
-        with patch.object(service, '_now', return_value=current_time):
+
+        with patch.object(service, "_now", return_value=current_time):
             hours = service._hours_since_discovery(discovery_time)
-        
+
         assert hours == 24.0
 
 
@@ -147,9 +153,10 @@ class TestDPDPComplianceScenarios:
 # B. IDEMPOTENCY AND RETRY SAFETY TESTS
 # ============================================================================
 
+
 class TestIdempotencyAndRetry:
     """CRITICAL: Retry logic works correctly.
-    
+
     Risk: Notification spam, legal confusion, compliance issues
     """
 
@@ -162,7 +169,7 @@ class TestIdempotencyAndRetry:
             dpbi_base_delay=0.1,  # Fast for testing
             test_mode=True,
         )
-        
+
         event = DataBreachEvent(
             breach_id="BR-2026-007",
             affected_users=["user1"],
@@ -172,17 +179,18 @@ class TestIdempotencyAndRetry:
             description="Test breach",
             config=config,
         )
-        
+
         # Track sleep calls
         sleep_calls = []
+
         async def track_sleep(delay):
             sleep_calls.append(delay)
-        
+
         event.config.sleep_fn = track_sleep
-        
+
         # This should work (test mode doesn't actually fail)
         result = await event.notify_data_protection_board()
-        
+
         assert result is True
 
     @pytest.mark.asyncio
@@ -193,7 +201,7 @@ class TestIdempotencyAndRetry:
             max_users_to_notify=100,
             test_mode=True,
         )
-        
+
         event = DataBreachEvent(
             breach_id="BR-2026-009",
             affected_users=[f"user_{i}" for i in range(250)],
@@ -203,9 +211,9 @@ class TestIdempotencyAndRetry:
             description="Mass breach",
             config=config,
         )
-        
+
         result = await event.notify_affected_users()
-        
+
         assert result is True
         assert event.notified_users is True
 
@@ -213,6 +221,7 @@ class TestIdempotencyAndRetry:
 # ============================================================================
 # C. SERVICE HANDLE BREACH WORKFLOW TESTS
 # ============================================================================
+
 
 class TestBreachServiceWorkflow:
     """Tests for the main breach handling workflow."""
@@ -223,7 +232,7 @@ class TestBreachServiceWorkflow:
         CRITICAL: Full workflow for high severity breach."""
         config = BreachNotificationConfig(test_mode=True)
         service = BreachNotificationService(config)
-        
+
         event = DataBreachEvent(
             breach_id="BR-2026-010",
             affected_users=["user1", "user2", "user3"],
@@ -233,10 +242,10 @@ class TestBreachServiceWorkflow:
             description="High severity test",
             config=config,
         )
-        
+
         # Handle the breach
         result = await service.handle_breach(event)
-        
+
         assert result["breach_id"] == "BR-2026-010"
         assert result["dpbi_notified"] is True  # High severity triggers DPBI
         assert result["users_notified"] is True
@@ -247,7 +256,7 @@ class TestBreachServiceWorkflow:
         LOW severity breach may not notify DPBI."""
         config = BreachNotificationConfig(test_mode=True)
         service = BreachNotificationService(config)
-        
+
         event = DataBreachEvent(
             breach_id="BR-2026-011",
             affected_users=["admin1"],
@@ -257,9 +266,9 @@ class TestBreachServiceWorkflow:
             description="Low severity test",
             config=config,
         )
-        
+
         result = await service.handle_breach(event)
-        
+
         assert result["breach_id"] == "BR-2026-011"
         assert result["users_notified"] is True
         # Low severity may or may not notify DPBI depending on implementation
@@ -270,6 +279,7 @@ class TestBreachServiceWorkflow:
 # D. AUDIT AND LOGGING TESTS
 # ============================================================================
 
+
 class TestAuditAndLogging:
     """Tests for breach record keeping."""
 
@@ -277,17 +287,18 @@ class TestAuditAndLogging:
         """BEHAVIOR_ID: PRIV_027
         CRITICAL: Breach log must contain required fields."""
         config = BreachNotificationConfig(test_mode=True)
-        
+
         written_logs = []
+
         def capture_write(path, content):
             written_logs.append(json.loads(content))
-        
+
         config.file_write_fn = capture_write
         config.file_exists_fn = lambda x: False
         config.mkdir_fn = lambda x: None
-        
+
         service = BreachNotificationService(config)
-        
+
         event = DataBreachEvent(
             breach_id="BR-2026-012",
             affected_users=["user1", "user2"],
@@ -297,11 +308,10 @@ class TestAuditAndLogging:
             description="Test breach for logging",
             config=config,
         )
-        
+
         # Manually document the breach
-        import asyncio
         asyncio.run(service._document_breach(event))
-        
+
         # Verify log was written
         assert len(written_logs) == 1
         log = written_logs[0]
@@ -314,6 +324,7 @@ class TestAuditAndLogging:
 # E. CONFIGURATION AND DI TESTS
 # ============================================================================
 
+
 class TestConfiguration:
     """Tests for dependency injection and configuration."""
 
@@ -321,7 +332,7 @@ class TestConfiguration:
         """BEHAVIOR_ID: PRIV_028
         Test mode prevents actual external API calls."""
         config = BreachNotificationConfig(test_mode=True)
-        
+
         assert config.test_mode is True
         assert config.dpbi_max_retries == 3
         assert config.user_max_retries == 3
@@ -336,7 +347,7 @@ class TestConfiguration:
             user_base_delay=0.5,
             test_mode=True,
         )
-        
+
         assert config.dpbi_max_retries == 5
         assert config.dpbi_base_delay == 1.0
         assert config.user_max_retries == 2
@@ -348,13 +359,14 @@ class TestConfiguration:
             max_users_to_notify=50,
             test_mode=True,
         )
-        
+
         assert config.max_users_to_notify == 50
 
 
 # ============================================================================
 # F. PROPERTY-BASED TESTS
 # ============================================================================
+
 
 class TestBreachNotificationProperties:
     """Property-based tests using Hypothesis."""
@@ -365,7 +377,7 @@ class TestBreachNotificationProperties:
         """BEHAVIOR_ID: PRIV_031
         Property: Can create breach event with any valid inputs."""
         assume(len(breach_id) > 0 and user_count > 0)
-        
+
         try:
             event = DataBreachEvent(
                 breach_id=breach_id,
@@ -384,6 +396,7 @@ class TestBreachNotificationProperties:
 # ============================================================================
 # G. SEVERITY ENUM TESTS
 # ============================================================================
+
 
 class TestBreachSeverity:
     """Tests for severity level handling."""
@@ -407,7 +420,7 @@ class TestBreachSeverity:
             discovery_time=datetime.now(UTC),
             description="High",
         )
-        
+
         critical_event = DataBreachEvent(
             breach_id="C-001",
             affected_users=["u1"],
@@ -416,7 +429,7 @@ class TestBreachSeverity:
             discovery_time=datetime.now(UTC),
             description="Critical",
         )
-        
+
         # Both should trigger DPBI
         assert high_event.severity in [BreachSeverity.HIGH, BreachSeverity.CRITICAL]
         assert critical_event.severity in [BreachSeverity.HIGH, BreachSeverity.CRITICAL]

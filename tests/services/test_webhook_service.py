@@ -2,10 +2,11 @@
 Tests for Webhook Service
 """
 
-import pytest
-import hmac
 import hashlib
-from unittest.mock import patch, AsyncMock
+import hmac
+from unittest.mock import AsyncMock, patch
+
+import pytest
 
 from apps.backend.services.webhook_service import WebhookService, get_webhook_service
 
@@ -28,9 +29,7 @@ class TestWebhookService:
         payload = '{"test": "data"}'
         signature = webhook_service._generate_signature(payload)
 
-        expected = hmac.new(
-            "test_secret".encode(), payload.encode(), hashlib.sha256
-        ).hexdigest()
+        expected = hmac.new(b"test_secret", payload.encode(), hashlib.sha256).hexdigest()
 
         assert signature == expected
 

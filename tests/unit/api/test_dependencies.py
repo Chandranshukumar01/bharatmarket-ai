@@ -3,17 +3,18 @@
 FastAPI dependency injection and singleton management tests.
 """
 
-import pytest
 import uuid
 from unittest.mock import MagicMock, patch
-from fastapi import Request, HTTPException
+
+import pytest
+from fastapi import HTTPException, Request
 
 from apps.backend.api.dependencies import (
-    get_current_user,
+    _RESET_REGISTRY,
     get_current_business,
+    get_current_user,
     register_reset,
     reset_singletons,
-    _RESET_REGISTRY,
 )
 
 

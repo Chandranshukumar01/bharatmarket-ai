@@ -2,9 +2,10 @@
 Security test fixtures - minimal, focused on secret isolation.
 """
 
-import pytest
 import os
 from unittest.mock import patch
+
+import pytest
 
 
 @pytest.fixture

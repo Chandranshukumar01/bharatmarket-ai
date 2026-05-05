@@ -4,19 +4,17 @@ Risk Score: 0.82 (Chroma RAG implementation)
 Focus: Campaign indexing, similarity search, document transformation
 """
 
-import pytest
-from unittest.mock import patch, MagicMock
-from hypothesis import given, settings
-import hypothesis.strategies as st
+from unittest.mock import MagicMock, patch
+
 from apps.backend.domain.ai.rag_chroma import (
     index_campaign_examples,
     query_similar_campaigns,
 )
 
-
 # ============================================================================
 # A. CAMPAIGN INDEXING (CRITICAL)
 # ============================================================================
+
 
 class TestCampaignIndexing:
     """CRITICAL: Campaign examples must be indexed for retrieval."""
@@ -30,11 +28,11 @@ class TestCampaignIndexing:
         mock_store = MagicMock()
         mock_store.add_documents.return_value = 1
         mock_get_store.return_value = mock_store
-        
+
         examples = [{"id": "1", "text": "Diwali campaign text", "metadata": {"city": "mumbai"}}]
-        
+
         count = index_campaign_examples(examples)
-        
+
         assert count == 1
         mock_store.add_documents.assert_called_once()
 
@@ -47,15 +45,15 @@ class TestCampaignIndexing:
         mock_store = MagicMock()
         mock_store.add_documents.return_value = 3
         mock_get_store.return_value = mock_store
-        
+
         examples = [
             {"id": "1", "text": "Campaign 1", "metadata": {}},
             {"id": "2", "text": "Campaign 2", "metadata": {}},
             {"id": "3", "text": "Campaign 3", "metadata": {}},
         ]
-        
+
         count = index_campaign_examples(examples)
-        
+
         assert count == 3
 
     @patch("apps.backend.domain.ai.rag_chroma.get_vector_store")
@@ -67,15 +65,15 @@ class TestCampaignIndexing:
         mock_store = MagicMock()
         mock_store.add_documents.return_value = 1
         mock_get_store.return_value = mock_store
-        
+
         examples = [
             {"id": "1", "text": "Valid campaign", "metadata": {}},
             {"id": "2", "text": "", "metadata": {}},  # Empty text
             {"id": "3", "metadata": {}},  # No text field
         ]
-        
+
         count = index_campaign_examples(examples)
-        
+
         # Only 1 valid document
         assert count <= 1
 
@@ -88,11 +86,11 @@ class TestCampaignIndexing:
         mock_store = MagicMock()
         mock_store.add_documents.return_value = 1
         mock_get_store.return_value = mock_store
-        
+
         examples = [{"id": "1", "content": "Campaign content", "metadata": {}}]
-        
+
         count = index_campaign_examples(examples)
-        
+
         assert count == 1
 
     @patch("apps.backend.domain.ai.rag_chroma.get_vector_store")
@@ -104,11 +102,13 @@ class TestCampaignIndexing:
         mock_store = MagicMock()
         mock_store.add_documents.return_value = 1
         mock_get_store.return_value = mock_store
-        
-        examples = [{"id": "1", "text": "Campaign", "metadata": {"city": "mumbai", "festival": "diwali"}}]
-        
+
+        examples = [
+            {"id": "1", "text": "Campaign", "metadata": {"city": "mumbai", "festival": "diwali"}}
+        ]
+
         index_campaign_examples(examples)
-        
+
         # Check metadata was passed
         call_args = mock_store.add_documents.call_args
         docs = call_args[0][0]
@@ -118,6 +118,7 @@ class TestCampaignIndexing:
 # ============================================================================
 # B. SIMILARITY SEARCH
 # ============================================================================
+
 
 class TestSimilaritySearch:
     """CRITICAL: Must retrieve similar campaigns by query."""
@@ -131,7 +132,7 @@ class TestSimilaritySearch:
         mock_store = MagicMock()
         mock_store.query.return_value = []
         mock_get_store.return_value = mock_store
-        
+
         results = query_similar_campaigns(query_text="diwali campaign")
 
         mock_store.query.assert_called_once()
@@ -146,9 +147,9 @@ class TestSimilaritySearch:
         mock_store = MagicMock()
         mock_store.query.return_value = []
         mock_get_store.return_value = mock_store
-        
+
         query_similar_campaigns(query_text="test", n_results=5)
-        
+
         call_args = mock_store.query.call_args
         assert call_args.kwargs.get("n_results") == 5 or call_args[0][1] == 5
 
@@ -161,10 +162,10 @@ class TestSimilaritySearch:
         mock_store = MagicMock()
         mock_store.query.return_value = []
         mock_get_store.return_value = mock_store
-        
+
         filters = {"city": "mumbai", "festival": "diwali"}
         query_similar_campaigns(query_text="test", filters=filters)
-        
+
         call_args = mock_store.query.call_args
         assert call_args.kwargs.get("filters") == filters
 
@@ -175,19 +176,16 @@ class TestSimilaritySearch:
         BEHAVIOR: Must return formatted results.
         """
         from apps.backend.domain.ai.vector_store.base import VectorDocument
-        
+
         mock_doc = VectorDocument(
-            id="1",
-            text="Similar campaign",
-            metadata={"city": "mumbai"},
-            distance=0.85
+            id="1", text="Similar campaign", metadata={"city": "mumbai"}, distance=0.85
         )
         mock_store = MagicMock()
         mock_store.query.return_value = [mock_doc]
         mock_get_store.return_value = mock_store
-        
+
         results = query_similar_campaigns(query_text="diwali")
-        
+
         assert len(results) == 1
         assert "text" in results[0]
         assert "metadata" in results[0]
@@ -202,15 +200,16 @@ class TestSimilaritySearch:
         mock_store = MagicMock()
         mock_store.query.return_value = []
         mock_get_store.return_value = mock_store
-        
+
         results = query_similar_campaigns(query_text="obscure query")
-        
+
         assert results == []
 
 
 # ============================================================================
 # C. DOCUMENT TRANSFORMATION
 # ============================================================================
+
 
 class TestDocumentTransformation:
     """HIGH: Dicts must be transformed to VectorDocuments correctly."""
@@ -224,14 +223,14 @@ class TestDocumentTransformation:
         mock_store = MagicMock()
         mock_store.add_documents.return_value = 1
         mock_get_store.return_value = mock_store
-        
+
         examples = [{"id": "doc_123", "text": "Content", "metadata": {"key": "value"}}]
-        
+
         index_campaign_examples(examples)
-        
+
         call_args = mock_store.add_documents.call_args
         docs = call_args[0][0]
-        
+
         assert len(docs) == 1
         assert docs[0].id == "doc_123"
         assert docs[0].text == "Content"
@@ -245,14 +244,14 @@ class TestDocumentTransformation:
         mock_store = MagicMock()
         mock_store.add_documents.return_value = 1
         mock_get_store.return_value = mock_store
-        
+
         examples = [{"id": 123, "text": "Content", "metadata": {}}]  # Integer ID
-        
+
         index_campaign_examples(examples)
-        
+
         call_args = mock_store.add_documents.call_args
         docs = call_args[0][0]
-        
+
         assert isinstance(docs[0].id, str)
         assert docs[0].id == "123"
 
@@ -260,6 +259,7 @@ class TestDocumentTransformation:
 # ============================================================================
 # D. EDGE CASES
 # ============================================================================
+
 
 class TestEdgeCases:
     """HIGH: Must handle edge cases gracefully."""
@@ -273,9 +273,9 @@ class TestEdgeCases:
         mock_store = MagicMock()
         mock_store.add_documents.return_value = 0
         mock_get_store.return_value = mock_store
-        
+
         count = index_campaign_examples([])
-        
+
         assert count == 0
 
     @patch("apps.backend.domain.ai.rag_chroma.get_vector_store")
@@ -287,14 +287,14 @@ class TestEdgeCases:
         mock_store = MagicMock()
         mock_store.add_documents.return_value = 0
         mock_get_store.return_value = mock_store
-        
+
         examples = [
             {"id": "1", "text": ""},
             {"id": "2"},
         ]
-        
+
         count = index_campaign_examples(examples)
-        
+
         assert count == 0
 
     @patch("apps.backend.domain.ai.rag_chroma.get_vector_store")
@@ -307,17 +307,18 @@ class TestEdgeCases:
         mock_store.add_documents.return_value = 1
         mock_store.query.return_value = []
         mock_get_store.return_value = mock_store
-        
+
         examples = [{"id": "1", "text": "दीवाली की शुभकामनाएं", "metadata": {}}]
-        
+
         count = index_campaign_examples(examples)
-        
+
         assert count == 1
 
 
 # ============================================================================
 # E. INTEGRATION PATTERN
 # ============================================================================
+
 
 class TestIntegrationPattern:
     """HIGH: Must use factory for store access."""
@@ -331,7 +332,7 @@ class TestIntegrationPattern:
         mock_store = MagicMock()
         mock_store.add_documents.return_value = 1
         mock_get_store.return_value = mock_store
-        
+
         index_campaign_examples([{"id": "1", "text": "Test"}])
 
         mock_get_store.assert_called()
@@ -346,7 +347,7 @@ class TestIntegrationPattern:
         mock_store = MagicMock()
         mock_store.query.return_value = []
         mock_get_store.return_value = mock_store
-        
+
         query_similar_campaigns(query_text="test")
 
         mock_get_store.assert_called()
@@ -356,6 +357,7 @@ class TestIntegrationPattern:
 # ============================================================================
 # F. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability."""
@@ -369,9 +371,9 @@ class TestContractCompliance:
         mock_store = MagicMock()
         mock_store.add_documents.return_value = 5
         mock_get_store.return_value = mock_store
-        
+
         result = index_campaign_examples([{"id": "1", "text": "Test"}])
-        
+
         assert isinstance(result, int)
 
     @patch("apps.backend.domain.ai.rag_chroma.get_vector_store")
@@ -383,25 +385,25 @@ class TestContractCompliance:
         mock_store = MagicMock()
         mock_store.query.return_value = []
         mock_get_store.return_value = mock_store
-        
+
         result = query_similar_campaigns(query_text="test")
-        
+
         assert isinstance(result, list)
 
     @patch("apps.backend.domain.ai.rag_chroma.get_vector_store")
     def test_query_result_has_required_fields(self, mock_get_store):
         """CRITICAL: Results must have text, metadata, distance."""
         from apps.backend.domain.ai.vector_store.base import VectorDocument
-        
+
         mock_doc = VectorDocument(id="1", text="Test", metadata={})
         mock_doc.distance = 0.9
-        
+
         mock_store = MagicMock()
         mock_store.query.return_value = [mock_doc]
         mock_get_store.return_value = mock_store
-        
+
         results = query_similar_campaigns(query_text="test")
-        
+
         assert "text" in results[0]
         assert "metadata" in results[0]
         assert "distance" in results[0]

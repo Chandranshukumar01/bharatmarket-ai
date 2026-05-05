@@ -5,9 +5,10 @@ Critical: DPDP compliance for grievances. Idempotency must work correctly.
 Tests: Idempotency conflicts, payload validation, MagicMock defense, SLA handling.
 """
 
-import pytest
-from datetime import datetime, UTC, timedelta, timedelta
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 pytestmark = pytest.mark.unit
 
@@ -15,6 +16,7 @@ pytestmark = pytest.mark.unit
 # =============================================================================
 # FAILURE MODE 1: Idempotency Conflicts
 # =============================================================================
+
 
 class TestIdempotencyConflicts:
     """Idempotency must detect payload mismatches correctly."""
@@ -25,8 +27,8 @@ class TestIdempotencyConflicts:
         BEHAVIOR_ID: GRIEV_001
         BEHAVIOR: Same ticket ID, different payload → returns False (conflict)
         """
-        from apps.backend.db.repositories.grievance import GrievanceTicketRepository
         from apps.backend.core.db.models import GrievanceTicket
+        from apps.backend.db.repositories.grievance import GrievanceTicketRepository
 
         # Create existing ticket with different description
         existing = GrievanceTicket(
@@ -86,6 +88,7 @@ class TestIdempotencyConflicts:
 # =============================================================================
 # FAILURE MODE 2: Database Session Failures
 # =============================================================================
+
 
 class TestSessionFailures:
     """Session failures must return False, never crash."""
@@ -154,6 +157,7 @@ class TestSessionFailures:
 # FAILURE MODE 3: MagicMock Defense
 # =============================================================================
 
+
 class TestMagicMockDefense:
     """Repository must defend against MagicMock in test environments."""
 
@@ -200,6 +204,7 @@ class TestMagicMockDefense:
 # =============================================================================
 # FAILURE MODE 4: SLA Deadline Edge Cases
 # =============================================================================
+
 
 class TestSLAEdgeCases:
     """SLA deadline edge cases must be handled."""
@@ -261,11 +266,14 @@ class TestSLAEdgeCases:
 # FAILURE MODE 5: Payload Validation Edge Cases
 # =============================================================================
 
+
 class TestPayloadValidationEdgeCases:
     """Payload checks must handle all edge cases."""
 
     @pytest.mark.asyncio
-    async def test_get_with_payload_check__ticket_not_found__returns_false_false(self, mock_db_session):
+    async def test_get_with_payload_check__ticket_not_found__returns_false_false(
+        self, mock_db_session
+    ):
         """
         BEHAVIOR_ID: GRIEV_009
         BEHAVIOR: Ticket not found → returns (False, False)
@@ -295,8 +303,8 @@ class TestPayloadValidationEdgeCases:
         BEHAVIOR_ID: GRIEV_010
         BEHAVIOR: Partial payload match → returns (True, False)
         """
-        from apps.backend.db.repositories.grievance import GrievanceTicketRepository
         from apps.backend.core.db.models import GrievanceTicket
+        from apps.backend.db.repositories.grievance import GrievanceTicketRepository
 
         existing = GrievanceTicket(
             id="GRV-20240101-123456",
@@ -315,8 +323,8 @@ class TestPayloadValidationEdgeCases:
         exists, same_payload = await repo.get_with_payload_check(
             ticket_id="GRV-20240101-123456",
             expected_user_id="user-123",  # Same
-            expected_category="access",   # Same
-            expected_status="RESOLVED",   # Different!
+            expected_category="access",  # Same
+            expected_status="RESOLVED",  # Different!
             expected_sla_deadline=datetime.now(UTC) + timedelta(days=7),  # Same
             expected_description="Original description",  # Same
         )
@@ -328,6 +336,7 @@ class TestPayloadValidationEdgeCases:
 # =============================================================================
 # HAPPY PATHS (Tested last)
 # =============================================================================
+
 
 class TestHappyPaths:
     """Correct behavior - tested after failure modes."""
@@ -378,13 +387,15 @@ class TestHappyPaths:
         assert result is True
 
     @pytest.mark.asyncio
-    async def test_get_by_id__ticket_exists__returns_ticket(self, mock_db_session, sample_grievance_ticket):
+    async def test_get_by_id__ticket_exists__returns_ticket(
+        self, mock_db_session, sample_grievance_ticket
+    ):
         """
         BEHAVIOR_ID: GRIEV_013
         BEHAVIOR: Get existing ticket → returns ticket
         """
-        from apps.backend.db.repositories.grievance import GrievanceTicketRepository
         from apps.backend.core.db.models import GrievanceTicket
+        from apps.backend.db.repositories.grievance import GrievanceTicketRepository
 
         # Create a real GrievanceTicket instance
         ticket = GrievanceTicket(
@@ -412,8 +423,8 @@ class TestHappyPaths:
         BEHAVIOR_ID: GRIEV_014
         BEHAVIOR: Create ticket → returns True
         """
-        from apps.backend.db.repositories.grievance import GrievanceTicketRepository
         from apps.backend.core.db.models import GrievanceTicket
+        from apps.backend.db.repositories.grievance import GrievanceTicketRepository
 
         mock_db_session.add = AsyncMock()
         mock_db_session.commit = AsyncMock(return_value=None)

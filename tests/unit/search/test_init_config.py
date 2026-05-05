@@ -5,8 +5,9 @@ LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 NAMING: test_<behavior>__<condition>__<expected>
 """
 
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 pytestmark = pytest.mark.unit
 
@@ -14,13 +15,15 @@ pytestmark = pytest.mark.unit
 class TestServiceInitialization:
     """Service initialization configurations."""
 
-    def test_init__with_injected_deps__uses_provided(self, search_service_factory, mock_index, mock_embedding_service):
+    def test_init__with_injected_deps__uses_provided(
+        self, search_service_factory, mock_index, mock_embedding_service
+    ):
         """
         BEHAVIOR_ID: SRCH_009
         BEHAVIOR: BEHAVIOR_ID: SRCH_005
         """
         service = search_service_factory(mock_index, mock_embedding_service)
-        
+
         assert service._vector_store is mock_index
         assert service._embedding_service is mock_embedding_service
 
@@ -30,7 +33,7 @@ class TestServiceInitialization:
         BEHAVIOR: BEHAVIOR_ID: SRCH_006
         """
         service = search_service_factory()
-        
+
         assert service._vector_store is None
         assert service._embedding_service is None
         assert not service._initialized
@@ -41,7 +44,7 @@ class TestServiceInitialization:
         BEHAVIOR: BEHAVIOR_ID: SRCH_007
         """
         service = search_service_factory()
-        
+
         # Before initialization, enabled should be False
         assert not service.enabled or service._initialized is False
 
@@ -54,14 +57,19 @@ class TestConfigurationLoading:
         """SRCH_INIT_004: ChromaDB failure sets enabled=False gracefully."""
         service = search_service_factory()
         service._embedding_service = MagicMock(is_available=False)
-        
-        with patch('apps.backend.services.search_service.ChromaVectorStore', side_effect=RuntimeError("Unavailable")):
+
+        with patch(
+            "apps.backend.services.search_service.ChromaVectorStore",
+            side_effect=RuntimeError("Unavailable"),
+        ):
             await service._initialize()
-        
+
         assert not service.enabled
         assert service._store is None
 
-    def test_state__when_disabled__search_returns_empty(self, search_service_factory, mock_index, mock_embedding_service):
+    def test_state__when_disabled__search_returns_empty(
+        self, search_service_factory, mock_index, mock_embedding_service
+    ):
         """
         BEHAVIOR_ID: SRCH_012
         BEHAVIOR: BEHAVIOR_ID: SRCH_008
@@ -69,7 +77,7 @@ class TestConfigurationLoading:
         service = search_service_factory(mock_index, mock_embedding_service)
         service.enabled = False
         service._initialized = True
-        
+
         result = service.search("query")
         # Async mock returns coroutine, but for unit test we check the logic path
         assert service.enabled is False

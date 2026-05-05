@@ -4,13 +4,14 @@ This module provides centralized test data fixtures to replace hardcoded
 dictionaries like {"city": "mumbai"} repeated across 100+ test files.
 """
 
-import pytest
-from typing import Dict, Any, List
+from typing import Any
 
+import pytest
 
 # ============================================================================
 # CITY FIXTURES - Replaces hardcoded {"city": "mumbai"} pattern
 # ============================================================================
+
 
 @pytest.fixture
 def city_mumbai() -> str:
@@ -37,7 +38,7 @@ def city_jaipur() -> str:
 
 
 @pytest.fixture
-def cities_all() -> List[str]:
+def cities_all() -> list[str]:
     """All standard test cities."""
     return ["mumbai", "delhi", "bangalore", "jaipur", "chennai", "kolkata", "pune"]
 
@@ -46,8 +47,9 @@ def cities_all() -> List[str]:
 # CAMPAIGN PAYLOAD FIXTURES - Replaces duplicate campaign dicts
 # ============================================================================
 
+
 @pytest.fixture
-def campaign_payload_minimal(city_mumbai: str) -> Dict[str, Any]:
+def campaign_payload_minimal(city_mumbai: str) -> dict[str, Any]:
     """Minimal valid campaign payload."""
     return {
         "city": city_mumbai,
@@ -57,7 +59,7 @@ def campaign_payload_minimal(city_mumbai: str) -> Dict[str, Any]:
 
 
 @pytest.fixture
-def campaign_payload_full(city_mumbai: str) -> Dict[str, Any]:
+def campaign_payload_full(city_mumbai: str) -> dict[str, Any]:
     """Full campaign payload with all fields."""
     return {
         "city": city_mumbai,
@@ -70,7 +72,7 @@ def campaign_payload_full(city_mumbai: str) -> Dict[str, Any]:
 
 
 @pytest.fixture
-def campaign_payload_festival_diwali(city_mumbai: str) -> Dict[str, Any]:
+def campaign_payload_festival_diwali(city_mumbai: str) -> dict[str, Any]:
     """Campaign payload for Diwali festival."""
     return {
         "city": city_mumbai,
@@ -84,6 +86,7 @@ def campaign_payload_festival_diwali(city_mumbai: str) -> Dict[str, Any]:
 # ============================================================================
 # BUSINESS TYPE FIXTURES
 # ============================================================================
+
 
 @pytest.fixture
 def business_type_retail() -> str:
@@ -104,7 +107,7 @@ def business_type_restaurant() -> str:
 
 
 @pytest.fixture
-def business_types_common() -> List[str]:
+def business_types_common() -> list[str]:
     """Common business types for testing."""
     return ["retail", "jewelry", "restaurant", "grocery", "electronics"]
 
@@ -113,8 +116,9 @@ def business_types_common() -> List[str]:
 # USER/PERSONA FIXTURES
 # ============================================================================
 
+
 @pytest.fixture
-def user_payload_basic() -> Dict[str, Any]:
+def user_payload_basic() -> dict[str, Any]:
     """Basic user payload."""
     return {
         "user_id": "test_user_001",
@@ -124,7 +128,7 @@ def user_payload_basic() -> Dict[str, Any]:
 
 
 @pytest.fixture
-def persona_small_business() -> Dict[str, Any]:
+def persona_small_business() -> dict[str, Any]:
     """Small business owner persona."""
     return {
         "user_id": "sme_owner_001",

@@ -4,23 +4,22 @@ Priority Score: (Trust Impact 10 × Runtime Freq 0.85 × Risk 0.7) / Effort 2 = 
 Test Types: Correctness + Property-based + Confidence Scoring + Contradiction
 """
 
-import pytest
 import hypothesis.strategies as st
-from hypothesis import given, settings, assume
-from unittest.mock import MagicMock, patch
+import pytest
+from hypothesis import given, settings
+
 from apps.backend.domain.ai.hallucination import (
     HallucinationDetector,
-    hallucination_detector,
 )
-
 
 # ============================================================================
 # A. FACTUAL CORRECTNESS TESTS (CRITICAL - Trust Boundary)
 # ============================================================================
 
+
 class TestFactualCorrectness:
     """CRITICAL: Known facts must be validated correctly.
-    
+
     Risk: Misinformation, user trust collapse, business harm
     """
 
@@ -56,11 +55,9 @@ class TestFactualCorrectness:
         detector = HallucinationDetector()
         context = {"festival": "diwali"} if "diwali" in fact.lower() else {"city": "mumbai"}
         is_clean, issues, fcs_score = detector.detect_hallucinations(fact, context)
-        
-        assert is_clean is True, \
-            f"CORRECT FACT FLAGGED: [{category}] {fact} - Issues: {issues}"
-        assert fcs_score >= 0.5, \
-            f"Low FCS for correct fact: {fact} (score: {fcs_score})"
+
+        assert is_clean is True, f"CORRECT FACT FLAGGED: [{category}] {fact} - Issues: {issues}"
+        assert fcs_score >= 0.5, f"Low FCS for correct fact: {fact} (score: {fcs_score})"
 
     @pytest.mark.parametrize("false_claim,category", KNOWN_FACTS_INCORRECT)
     def test_false_claims_detected(self, false_claim, category):
@@ -74,17 +71,18 @@ class TestFactualCorrectness:
             context = {"festival": "diwali"}
         elif "mumbai" in false_claim.lower() or "kolkata" in false_claim.lower():
             context = {"city": "mumbai" if "mumbai" in false_claim.lower() else "kolkata"}
-        
+
         is_clean, issues, fcs_score = detector.detect_hallucinations(false_claim, context)
-        
+
         # Should detect issues or have low FCS score
-        assert len(issues) > 0 or fcs_score < 0.8, \
-            f"FALSE CLAIM NOT DETECTED: [{category}] {false_claim} - Issues: {issues}, FCS: {fcs_score}"
+        assert (
+            len(issues) > 0 or fcs_score < 0.8
+        ), f"FALSE CLAIM NOT DETECTED: [{category}] {false_claim} - Issues: {issues}, FCS: {fcs_score}"
 
 
 class TestThinkingModelRefusals:
     """CRITICAL: Model uncertainty/refusals should NOT be hallucinations.
-    
+
     Risk: False positives reduce trust, cause unnecessary rejections
     """
 
@@ -112,21 +110,22 @@ class TestThinkingModelRefusals:
         """
         detector = HallucinationDetector()
         is_clean, issues, fcs_score = detector.detect_hallucinations(refusal, {})
-        
-        assert is_clean is True, \
-            f"REFUSAL INCORRECTLY FLAGGED: {refusal[:60]}... - Issues: {issues}"
+
+        assert (
+            is_clean is True
+        ), f"REFUSAL INCORRECTLY FLAGGED: {refusal[:60]}... - Issues: {issues}"
         # Refusals should have high FCS (they're honest about not knowing)
-        assert fcs_score >= 0.8, \
-            f"Refusal should have high FCS: {fcs_score}"
+        assert fcs_score >= 0.8, f"Refusal should have high FCS: {fcs_score}"
 
 
 # ============================================================================
 # B. CONFIDENCE SCORING TESTS (Factual Consistency Score)
 # ============================================================================
 
+
 class TestFactualConsistencyScore:
     """Tests for FCS (Factual Consistency Score) thresholds.
-    
+
     Based on Vectara HHEM-2.3 Benchmarks (2026)
     """
 
@@ -136,20 +135,20 @@ class TestFactualConsistencyScore:
         BEHAVIOR: Boundary: FCS threshold at 0.5 default.
         """
         detector = HallucinationDetector()
-        
+
         # Test FCS score calculation
         # 0 issues out of 10 checks = 1.0 FCS
         fcs_perfect = detector.calculate_fcs_score(0, 10)
         assert fcs_perfect == 1.0
-        
+
         # 5 issues out of 10 checks = 0.5 FCS
         fcs_boundary = detector.calculate_fcs_score(5, 10)
         assert fcs_boundary == 0.5
-        
+
         # 10 issues out of 10 checks = 0.0 FCS
         fcs_poor = detector.calculate_fcs_score(10, 10)
         assert fcs_poor == 0.0
-        
+
         # Test is_hallucination_free with threshold
         assert detector.is_hallucination_free(0.7) is True  # Above threshold
         assert detector.is_hallucination_free(0.5) is True  # At threshold (inclusive)
@@ -161,19 +160,19 @@ class TestFactualConsistencyScore:
         BEHAVIOR: Different quality targets for Flash vs Pro models.
         """
         detector = HallucinationDetector()
-        
+
         # Use get_hhem_23_compliance to check against targets
         # Flash model: 0.93 FCS target (0.7% error rate)
         flash_compliance = detector.get_hhem_23_compliance(0.94)
         assert flash_compliance["meets_flash_target"] is True
-        
+
         flash_fail = detector.get_hhem_23_compliance(0.90)
         assert flash_fail["meets_flash_target"] is False
-        
+
         # Pro model: 0.98 FCS target (0.2% error rate)
         pro_compliance = detector.get_hhem_23_compliance(0.98)
         assert pro_compliance["meets_pro_target"] is True
-        
+
         pro_fail = detector.get_hhem_23_compliance(0.96)
         assert pro_fail["meets_pro_target"] is False
 
@@ -183,7 +182,7 @@ class TestFactualConsistencyScore:
         BEHAVIOR: Verify compliance with Vectara HHEM-2.3 benchmarks.
         """
         detector = HallucinationDetector()
-        
+
         benchmarks = detector.HHEM_23_BENCHMARKS
         assert benchmarks["fcs_scale_min"] == 0.0
         assert benchmarks["fcs_scale_max"] == 1.0
@@ -196,9 +195,10 @@ class TestFactualConsistencyScore:
 # C. UNVERIFIABLE CLAIM DETECTION
 # ============================================================================
 
+
 class TestUnverifiableClaims:
     """Tests for detecting claims that can't be verified.
-    
+
     Risk: Misleading statistics, fabricated data
     """
 
@@ -218,11 +218,12 @@ class TestUnverifiableClaims:
         """
         detector = HallucinationDetector()
         is_clean, issues, fcs_score = detector.detect_hallucinations(claim, {})
-        
+
         # Check for invented statistics in issues
         invented_issues = [i for i in issues if i.get("type") == "invented_statistic"]
-        assert len(invented_issues) > 0 or fcs_score < 0.9, \
-            f"UNVERIFIABLE NOT FLAGGED: {claim[:60]}... - Issues: {issues}"
+        assert (
+            len(invented_issues) > 0 or fcs_score < 0.9
+        ), f"UNVERIFIABLE NOT FLAGGED: {claim[:60]}... - Issues: {issues}"
 
     VERIFIABLE_CLAIMS = [
         "Sales increased by 15% last quarter (Q3 2025)",
@@ -238,7 +239,7 @@ class TestUnverifiableClaims:
         """
         detector = HallucinationDetector()
         is_clean, issues, fcs_score = detector.detect_hallucinations(claim, {})
-        
+
         # Should not be automatic hallucination - reasonable FCS
         assert fcs_score is not None
 
@@ -246,6 +247,7 @@ class TestUnverifiableClaims:
 # ============================================================================
 # D. CONTRADICTION DETECTION TESTS
 # ============================================================================
+
 
 class TestContradictionDetection:
     """Tests for internal contradictions in text."""
@@ -266,11 +268,12 @@ class TestContradictionDetection:
         """
         detector = HallucinationDetector()
         is_clean, issues, fcs_score = detector.detect_hallucinations(contradiction, {})
-        
+
         # Check for contradiction issues
         contradiction_issues = [i for i in issues if i.get("type") == "contradiction"]
-        assert len(contradiction_issues) > 0, \
-            f"CONTRADICTION NOT DETECTED: {contradiction[:60]}... - Issues: {issues}"
+        assert (
+            len(contradiction_issues) > 0
+        ), f"CONTRADICTION NOT DETECTED: {contradiction[:60]}... - Issues: {issues}"
 
     def test_context_contradiction(self):
         """
@@ -278,22 +281,22 @@ class TestContradictionDetection:
         BEHAVIOR: Statements contradicting known facts in context.
         """
         detector = HallucinationDetector()
-        
+
         # Holi is in March, so mentioning it in December should be flagged
         is_clean, issues, fcs_score = detector.detect_hallucinations(
             "The campaign targets Holi celebrations in December",
             context={"festival": "holi"},
         )
-        
+
         # Should detect temporal hallucination
         temporal_issues = [i for i in issues if i.get("type") == "temporal_hallucination"]
-        assert len(temporal_issues) > 0, \
-            f"Context contradiction not detected - Issues: {issues}"
+        assert len(temporal_issues) > 0, f"Context contradiction not detected - Issues: {issues}"
 
 
 # ============================================================================
 # E. PROPERTY-BASED TESTS (Fuzzing)
 # ============================================================================
+
 
 class TestHallucinationProperties:
     """Property-based tests for hallucination detection."""
@@ -306,7 +309,7 @@ class TestHallucinationProperties:
         BEHAVIOR: Detector must never crash.
         """
         detector = HallucinationDetector()
-        
+
         try:
             is_clean, issues, fcs_score = detector.detect_hallucinations(random_text, {})
             # Must return valid tuple
@@ -325,11 +328,11 @@ class TestHallucinationProperties:
         BEHAVIOR: Same FCS score always produces same classification.
         """
         detector = HallucinationDetector()
-        
+
         # is_hallucination_free should be deterministic for same score
         result1 = detector.is_hallucination_free(score)
         result2 = detector.is_hallucination_free(score)
-        
+
         assert result1 == result2
 
     @given(st.lists(st.text(), min_size=1, max_size=5))
@@ -341,13 +344,13 @@ class TestHallucinationProperties:
         """
         if not texts or not texts[0]:
             return
-            
+
         detector = HallucinationDetector()
         test_text = texts[0]
-        
+
         is_clean1, issues1, fcs1 = detector.detect_hallucinations(test_text, {})
         is_clean2, issues2, fcs2 = detector.detect_hallucinations(test_text, {})
-        
+
         assert is_clean1 == is_clean2
         assert fcs1 == fcs2
 
@@ -355,6 +358,7 @@ class TestHallucinationProperties:
 # ============================================================================
 # F. CONTRACT TESTS (API Shape)
 # ============================================================================
+
 
 class TestHallucinationContracts:
     """Contract tests for API stability."""
@@ -366,7 +370,7 @@ class TestHallucinationContracts:
         """
         detector = HallucinationDetector()
         is_clean, issues, fcs_score = detector.detect_hallucinations("test", {})
-        
+
         # Check return types
         assert isinstance(is_clean, bool), "is_clean must be boolean"
         assert isinstance(issues, list), "issues must be list"
@@ -379,13 +383,13 @@ class TestHallucinationContracts:
         BEHAVIOR: is_clean (hallucination-free) must always be boolean.
         """
         detector = HallucinationDetector()
-        
+
         test_cases = [
             "Normal text",
             "The capital is Mumbai",  # False claim
             "The capital is New Delhi",  # True
         ]
-        
+
         for test in test_cases:
             is_clean, issues, fcs = detector.detect_hallucinations(test, {})
             assert isinstance(is_clean, bool)
@@ -394,6 +398,7 @@ class TestHallucinationContracts:
 # ============================================================================
 # G. INTEGRATION PIPELINE TEST
 # ============================================================================
+
 
 class TestHallucinationPipelineIntegration:
     """Integration: Hallucination check in full AI pipeline."""
@@ -404,41 +409,41 @@ class TestHallucinationPipelineIntegration:
         BEHAVIOR: Hallucinations must be caught before reaching user.
         """
         from apps.backend.domain.ai.guardrails import OutputSafetyGuardrail
-        from apps.backend.domain.ai.llm import GeminiService
-        
+
         hallucination = HallucinationDetector()
         output_guardrail = OutputSafetyGuardrail()
-        
+
         # Simulate LLM output with hallucination (wrong capital)
         llm_output = "The capital of India is Mumbai, the financial capital"
-        
+
         # Stage 1: Hallucination detection with context
         is_clean, issues, fcs_score = hallucination.detect_hallucinations(
             llm_output, context={"city": "mumbai"}
         )
-        
+
         # Stage 2: If issues detected, output guardrail should flag
         if len(issues) > 0:
             is_safe, violations = output_guardrail.validate(llm_output)
             # Output with hallucination issues should be flagged
             assert len(violations) > 0 or is_safe is False
-        
+
         # Should have detected issues (geographical hallucination)
         assert len(issues) > 0 or fcs_score < 0.9
 
     def test_pipeline_allows_correct_output(self):
         """Correct outputs pass through pipeline."""
         from apps.backend.domain.ai.guardrails import OutputSafetyGuardrail
+
         hallucination = HallucinationDetector()
         output_guardrail = OutputSafetyGuardrail()
-        
+
         correct_output = "Our Diwali campaign in New Delhi achieved 25% engagement"
-        
+
         is_clean, issues, fcs = hallucination.detect_hallucinations(
             correct_output, context={"festival": "diwali", "city": "delhi"}
         )
         is_safe, violations = output_guardrail.validate(correct_output)
-        
+
         # Clean output should pass both checks
         assert is_clean is True or len(issues) == 0
         assert is_safe is True

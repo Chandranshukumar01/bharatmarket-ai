@@ -7,9 +7,10 @@ the test isolation failures.
 Rule: Export ONLY factories, never stateful objects.
 """
 
-from fastapi import Request
-from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession
 from contextlib import asynccontextmanager
+
+from fastapi import Request
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 
 @asynccontextmanager
@@ -100,11 +101,11 @@ def create_engine_from_settings(settings):
         # Formula: (pool_size + max_overflow) × workers ≤ pg max_connections
         kwargs.update(
             {
-                "pool_size": 10,         # Base persistent connections per worker
-                "max_overflow": 10,      # Burst capacity (was 0 — no bursts allowed)
-                "pool_timeout": 5,       # Fail fast, don't silently queue
-                "pool_recycle": 1800,    # Recycle connections every 30min
-                "pool_use_lifo": True,   # Reuse hot connections first
+                "pool_size": 10,  # Base persistent connections per worker
+                "max_overflow": 10,  # Burst capacity (was 0 — no bursts allowed)
+                "pool_timeout": 5,  # Fail fast, don't silently queue
+                "pool_recycle": 1800,  # Recycle connections every 30min
+                "pool_use_lifo": True,  # Reuse hot connections first
             }
         )
 

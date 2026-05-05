@@ -1,12 +1,14 @@
-import pytest
 import unittest.mock as mock
 from datetime import datetime
+
+import pytest
+
 from apps.backend.core.persistence.service import (
+    _to_iso,
     init_db_schema,
+    list_campaign_runs,
     save_campaign_run,
     save_prediction_run,
-    list_campaign_runs,
-    _to_iso,
 )
 
 
@@ -30,9 +32,10 @@ async def test_init_db_schema_success():
     mock_engine.begin = mock.Mock(return_value=mock_cm)
 
     # Patch at the SOURCE modules where imports come from
-    with mock.patch(
-        "backend.core.persistence.service.get_async_engine", return_value=mock_engine
-    ), mock.patch("backend.core.persistence.service.Base") as mock_base:
+    with (
+        mock.patch("backend.core.persistence.service.get_async_engine", return_value=mock_engine),
+        mock.patch("backend.core.persistence.service.Base") as mock_base,
+    ):
         mock_base.metadata = mock.Mock()
         mock_base.metadata.create_all = mock.Mock()
 
@@ -42,9 +45,7 @@ async def test_init_db_schema_success():
 
 @pytest.mark.asyncio
 async def test_save_campaign_run_no_db():
-    with mock.patch(
-        "backend.core.persistence.service.is_postgres_configured", return_value=False
-    ):
+    with mock.patch("backend.core.persistence.service.is_postgres_configured", return_value=False):
         res = await save_campaign_run(payload={}, result={})
         assert res is None
 
@@ -63,12 +64,14 @@ async def test_save_prediction_run_success():
     payload = {"city": "jaipur", "festival": "diwali"}
     result = {"prediction": {"expected_uplift_percent": 25.0}, "confidence": 0.85}
 
-    with mock.patch(
-        "backend.core.persistence.service.is_postgres_configured", return_value=True
-    ), mock.patch(
-        "backend.core.persistence.service.get_db_session_fallback",
-        return_value=mock_session,
-    ), mock.patch("backend.core.persistence.service.PredictionRun") as mock_model_class:
+    with (
+        mock.patch("backend.core.persistence.service.is_postgres_configured", return_value=True),
+        mock.patch(
+            "backend.core.persistence.service.get_db_session_fallback",
+            return_value=mock_session,
+        ),
+        mock.patch("backend.core.persistence.service.PredictionRun") as mock_model_class,
+    ):
         # Mock instance
         mock_instance = mock.Mock()
         mock_instance.id = 123
@@ -105,11 +108,12 @@ async def test_list_campaign_runs_success():
     mock_execute_res.scalars.return_value.all.return_value = [mock_row]
     mock_session.execute.return_value = mock_execute_res
 
-    with mock.patch(
-        "backend.core.persistence.service.is_postgres_configured", return_value=True
-    ), mock.patch(
-        "backend.core.persistence.service.get_db_session_fallback",
-        return_value=mock_session,
+    with (
+        mock.patch("backend.core.persistence.service.is_postgres_configured", return_value=True),
+        mock.patch(
+            "backend.core.persistence.service.get_db_session_fallback",
+            return_value=mock_session,
+        ),
     ):
         res = await list_campaign_runs(limit=10)
         assert len(res) == 1

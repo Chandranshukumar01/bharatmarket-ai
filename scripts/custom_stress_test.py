@@ -1,7 +1,9 @@
 import asyncio
-import httpx
-import time
 import statistics
+import time
+
+import httpx
+
 
 async def make_request(client, url):
     start = time.time()
@@ -9,8 +11,9 @@ async def make_request(client, url):
         resp = await client.get(url)
         duration = (time.time() - start) * 1000
         return resp.status_code, duration
-    except Exception as e:
+    except Exception:
         return 500, (time.time() - start) * 1000
+
 
 async def run_stress_test(url, concurrency, total_requests):
     async with httpx.AsyncClient(timeout=10.0) as client:
@@ -18,20 +21,21 @@ async def run_stress_test(url, concurrency, total_requests):
         # Distribute requests
         for _ in range(total_requests):
             tasks.append(make_request(client, url))
-        
+
         # Limit concurrency
         semaphore = asyncio.Semaphore(concurrency)
+
         async def sem_task(task):
             async with semaphore:
                 return await task
-        
+
         start_time = time.time()
         results = await asyncio.gather(*(sem_task(t) for task in tasks for t in [task]))
         total_duration = time.time() - start_time
-        
+
         status_codes = [r[0] for r in results]
         latencies = [r[1] for r in results]
-        
+
         print(f"\nSTRESS TEST RESULTS: {url}")
         print(f"Total Requests: {total_requests}")
         print(f"Concurrency: {concurrency}")
@@ -43,6 +47,7 @@ async def run_stress_test(url, concurrency, total_requests):
         print(f"Max Latency: {max(latencies):.2f}ms")
         print(f"Avg Latency: {statistics.mean(latencies):.2f}ms")
         print(f"P95 Latency: {statistics.quantiles(latencies, n=20)[18]:.2f}ms")
+
 
 if __name__ == "__main__":
     URL = "http://localhost:8000/health/live"

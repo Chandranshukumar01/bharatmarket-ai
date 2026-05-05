@@ -3,9 +3,10 @@
 Idempotency layer for distributed request deduplication tests.
 """
 
-import pytest
 from datetime import datetime
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from apps.backend.domain.privacy.idempotency import (
     IdempotencyEntry,
@@ -82,9 +83,7 @@ async def test_check_idempotency_new_key(mock_get_redis):
 
     manager = IdempotencyManager()
 
-    result = await manager.check_idempotency(
-        key="new-key", request_data={"action": "test"}
-    )
+    result = await manager.check_idempotency(key="new-key", request_data={"action": "test"})
 
     assert result is None  # New key, no previous response
 

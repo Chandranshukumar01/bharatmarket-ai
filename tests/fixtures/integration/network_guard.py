@@ -5,6 +5,7 @@ Any network call in a unit test raises NetworkGuardError immediately.
 """
 
 import socket
+
 import pytest
 
 
@@ -75,9 +76,7 @@ def block_external_network_calls(monkeypatch, request):
         original_urlopen = urllib.request.urlopen
 
         def guarded_urlopen(*args, **kwargs):
-            raise NetworkGuardError(
-                "Unit test attempted urllib call - use mocks instead"
-            )
+            raise NetworkGuardError("Unit test attempted urllib call - use mocks instead")
 
         monkeypatch.setattr(urllib.request, "urlopen", guarded_urlopen)
     except ImportError:
@@ -164,5 +163,5 @@ def allow_network_for_test(request, monkeypatch):
 
 
 # Import here to avoid circular import
-import os
 import contextlib
+import os

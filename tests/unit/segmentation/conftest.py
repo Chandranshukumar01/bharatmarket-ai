@@ -7,9 +7,10 @@ STRICT DISCIPLINE:
 - NO computed expected outputs
 """
 
-import pytest
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
+
+import pytest
 
 
 @pytest.fixture
@@ -21,6 +22,7 @@ def segmentation_service_factory():
         if mock_db is None:
             mock_db = AsyncMock()
         return SegmentationService(db=mock_db)
+
     return _create
 
 

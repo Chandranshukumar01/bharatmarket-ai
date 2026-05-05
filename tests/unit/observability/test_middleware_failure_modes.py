@@ -5,9 +5,10 @@ Critical: Middleware failures affect all requests. Must not crash the app.
 Tests: Exception handling, request ID extraction, header propagation.
 """
 
-import pytest
 import asyncio
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock
+
+import pytest
 
 pytestmark = pytest.mark.unit
 
@@ -15,6 +16,7 @@ pytestmark = pytest.mark.unit
 # =============================================================================
 # FAILURE MODE 1: Exception Handling
 # =============================================================================
+
 
 class TestExceptionHandling:
     """Exceptions in middleware must not crash the application."""
@@ -58,6 +60,7 @@ class TestExceptionHandling:
 # FAILURE MODE 2: Request ID Extraction
 # =============================================================================
 
+
 class TestRequestIDExtraction:
     """Request ID must be extracted from headers correctly."""
 
@@ -76,7 +79,7 @@ class TestRequestIDExtraction:
             "type": "http",
             "method": "GET",
             "path": "/api/test",
-            "headers": [(b"x-request-id", b"existing-req-123")]
+            "headers": [(b"x-request-id", b"existing-req-123")],
         }
 
         send_mock = AsyncMock()
@@ -86,7 +89,7 @@ class TestRequestIDExtraction:
         response_start = send_mock.call_args_list[0][0][0]
         # the header is appended by the middleware
         response_headers = response_start.get("headers", [])
-        
+
         # Check if x-request-id is in the mutated headers
         found = False
         for k, v in response_headers:
@@ -111,7 +114,7 @@ class TestRequestIDExtraction:
 
         response_start = send_mock.call_args_list[0][0][0]
         response_headers = response_start.get("headers", [])
-        
+
         found = False
         for k, v in response_headers:
             if k == b"x-request-id":
@@ -123,6 +126,7 @@ class TestRequestIDExtraction:
 # =============================================================================
 # FAILURE MODE 3: Path Filtering
 # =============================================================================
+
 
 class TestPathFiltering:
     """Certain paths should skip detailed logging."""
@@ -141,7 +145,7 @@ class TestPathFiltering:
 
         send_mock = AsyncMock()
         await middleware(scope, AsyncMock(), send_mock)
-        
+
         assert send_mock.call_count == 1
         assert send_mock.call_args_list[0][0][0]["status"] == 200
 
@@ -159,13 +163,14 @@ class TestPathFiltering:
 
         send_mock = AsyncMock()
         await middleware(scope, AsyncMock(), send_mock)
-        
+
         assert send_mock.call_count == 1
 
 
 # =============================================================================
 # FAILURE MODE 4: Timing Calculation
 # =============================================================================
+
 
 class TestTimingCalculation:
     """Request timing must be calculated correctly."""
@@ -174,8 +179,9 @@ class TestTimingCalculation:
     async def test_request_duration__calculated(self):
         """BEHAVIOR_ID: OBS_219
         Request duration → calculated and logged."""
-        from apps.backend.observability.middleware import LoggingMiddleware
         import time
+
+        from apps.backend.observability.middleware import LoggingMiddleware
 
         async def slow_call_next(scope, receive, send):
             await asyncio.sleep(0.01)  # 10ms
@@ -197,6 +203,7 @@ class TestTimingCalculation:
 # HAPPY PATHS (Tested last)
 # =============================================================================
 
+
 class TestHappyPaths:
     """Correct behavior - tested after failure modes."""
 
@@ -217,7 +224,7 @@ class TestHappyPaths:
 
         response_start = send_mock.call_args_list[0][0][0]
         response_headers = response_start.get("headers", [])
-        
+
         found = False
         for k, v in response_headers:
             if k == b"x-request-id":

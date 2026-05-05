@@ -4,12 +4,9 @@ and demographic data.
 """
 
 import logging
-from datetime import datetime, timedelta, UTC
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
-
-from sqlalchemy import and_, delete, func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.db import get_async_session
 from backend.core.db.models import (
@@ -17,6 +14,8 @@ from backend.core.db.models import (
     CustomerSegment,
     CustomerSegmentMembership,
 )
+from sqlalchemy import and_, delete, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +109,7 @@ class SegmentationService:
 
     async def auto_segment_business(
         self, business_id: UUID, force_recalculation: bool = False
-    ) -> List[CustomerSegment]:
+    ) -> list[CustomerSegment]:
         """Automatically create and populate default segments for a business."""
         logger.info(f"Starting auto-segmentation for business {business_id}")
 
@@ -135,9 +134,7 @@ class SegmentationService:
         for segment in segments:
             await self._calculate_segment_memberships(business_id, segment)
 
-        logger.info(
-            f"Auto-segmentation complete for {business_id}: {len(segments)} segments"
-        )
+        logger.info(f"Auto-segmentation complete for {business_id}: {len(segments)} segments")
         return segments
 
     async def recalculate_customer_rfm(self, customer_id: UUID):
@@ -177,9 +174,7 @@ class SegmentationService:
                 )
 
             await self.db.commit()
-            logger.info(
-                f"RFM updated for customer {customer_id}: {customer.total_orders} orders"
-            )
+            logger.info(f"RFM updated for customer {customer_id}: {customer.total_orders} orders")
 
     async def recalculate_business_rfm(self, business_id: UUID):
         """Batch recalculate RFM for all customers of a business."""
@@ -196,7 +191,7 @@ class SegmentationService:
 
     async def get_segment_customers(
         self, segment_id: UUID, limit: int = 100, offset: int = 0
-    ) -> List[Customer]:
+    ) -> list[Customer]:
         """Get all customers in a specific segment."""
         query = (
             select(Customer)
@@ -209,7 +204,7 @@ class SegmentationService:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
-    async def get_customer_segments(self, customer_id: UUID) -> List[CustomerSegment]:
+    async def get_customer_segments(self, customer_id: UUID) -> list[CustomerSegment]:
         """Get all segments a customer belongs to."""
         query = (
             select(CustomerSegment)
@@ -222,7 +217,7 @@ class SegmentationService:
         return list(result.scalars().all())
 
     async def create_manual_segment(
-        self, business_id: UUID, name: str, description: str, criteria: Dict[str, Any]
+        self, business_id: UUID, name: str, description: str, criteria: dict[str, Any]
     ) -> CustomerSegment:
         """Create a custom manual segment with user-defined criteria."""
         segment = CustomerSegment(
@@ -241,7 +236,7 @@ class SegmentationService:
 
         return segment
 
-    async def get_segment_analytics(self, segment_id: UUID) -> Dict[str, Any]:
+    async def get_segment_analytics(self, segment_id: UUID) -> dict[str, Any]:
         """Get performance analytics for a segment."""
         segment = await self.db.get(CustomerSegment, segment_id)
         if not segment:
@@ -280,7 +275,7 @@ class SegmentationService:
 
     async def _get_recent_segments(
         self, business_id: UUID, max_age_hours: int = 24
-    ) -> Optional[List[CustomerSegment]]:
+    ) -> list[CustomerSegment] | None:
         """Check if segments were calculated recently."""
         cutoff = datetime.now(UTC) - timedelta(hours=max_age_hours)
         query = (
@@ -294,7 +289,7 @@ class SegmentationService:
         return list(segments) if segments else None
 
     async def _get_or_create_segment(
-        self, business_id: UUID, segment_key: str, segment_def: Dict[str, Any]
+        self, business_id: UUID, segment_key: str, segment_def: dict[str, Any]
     ) -> CustomerSegment:
         """Get existing segment or create new one."""
         # Check if segment exists
@@ -354,19 +349,13 @@ class SegmentationService:
 
         # Monetary conditions
         if "avg_order_value_min" in criteria:
-            conditions.append(
-                Customer.avg_order_value >= criteria["avg_order_value_min"]
-            )
+            conditions.append(Customer.avg_order_value >= criteria["avg_order_value_min"])
         if "avg_order_value_max" in criteria:
-            conditions.append(
-                Customer.avg_order_value <= criteria["avg_order_value_max"]
-            )
+            conditions.append(Customer.avg_order_value <= criteria["avg_order_value_max"])
 
         # Discount behavior
         if "discount_usage_rate_min" in criteria:
-            conditions.append(
-                Customer.discount_usage_rate >= criteria["discount_usage_rate_min"]
-            )
+            conditions.append(Customer.discount_usage_rate >= criteria["discount_usage_rate_min"])
 
         # Geographic (City Tier)
         if "city_tier" in criteria and criteria["city_tier"]:

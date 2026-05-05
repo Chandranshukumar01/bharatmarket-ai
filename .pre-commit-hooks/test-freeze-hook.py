@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""
+r"""
 PRE-COMMIT HOOK: Test Generation Freeze Enforcement
 
 Blocks commits that add new test files or functions during freeze period.
@@ -32,99 +32,95 @@ def load_freeze_log():
 def check_new_tests_in_staged_files(files):
     """Check if staged files contain new test functions."""
     import subprocess
-    
+
     new_tests = []
-    
+
     for file_path in files:
-        if not file_path.endswith('.py'):
+        if not file_path.endswith(".py"):
             continue
-        if 'test_' not in file_path:
+        if "test_" not in file_path:
             continue
-            
+
         # Get staged diff for this file
         try:
             result = subprocess.run(
                 ["git", "diff", "--cached", "--no-ext-diff", "-U0", file_path],
                 capture_output=True,
-                text=True
+                text=True,
             )
-            
+
             diff = result.stdout
-            
+
             # Look for added test functions
-            for line in diff.split('\n'):
-                if line.startswith('+') and 'def test_' in line:
+            for line in diff.split("\n"):
+                if line.startswith("+") and "def test_" in line:
                     # Extract test name
-                    match = re.search(r'def\s+(test_\w+)', line)
+                    match = re.search(r"def\s+(test_\w+)", line)
                     if match:
                         test_name = match.group(1)
-                        new_tests.append({
-                            'file': file_path,
-                            'test': test_name
-                        })
-                        
+                        new_tests.append({"file": file_path, "test": test_name})
+
         except Exception as e:
             print(f"Warning: Could not check {file_path}: {e}")
-            
+
     return new_tests
 
 
 def main():
     """Main hook logic."""
     freeze_log = load_freeze_log()
-    
+
     if not freeze_log:
         print("⚠️  Could not load freeze log, allowing commit")
         sys.exit(0)
-    
+
     schema = freeze_log.get("_schema", {})
     rules = freeze_log.get("freeze_rules", {})
-    
+
     # Check if freeze is active
     if schema.get("freeze_status") != "ACTIVE":
         sys.exit(0)  # No freeze, allow
-        
+
     # Check if new tests are allowed
     if rules.get("new_tests_allowed", False):
         sys.exit(0)  # New tests allowed
-    
+
     # Get staged files
     import subprocess
+
     result = subprocess.run(
-        ["git", "diff", "--cached", "--name-only"],
-        capture_output=True,
-        text=True
+        ["git", "diff", "--cached", "--name-only"], capture_output=True, text=True
     )
-    
-    staged_files = result.stdout.strip().split('\n')
-    test_files = [f for f in staged_files if f.startswith('tests/') and f.endswith('.py')]
-    
+
+    staged_files = result.stdout.strip().split("\n")
+    test_files = [f for f in staged_files if f.startswith("tests/") and f.endswith(".py")]
+
     if not test_files:
         sys.exit(0)  # No test files changed
-    
+
     # Check for new test functions
     new_tests = check_new_tests_in_staged_files(test_files)
-    
+
     if new_tests:
-        print("\n" + "="*60)
+        print("\n" + "=" * 60)
         print("🚫 TEST GENERATION FREEZE ACTIVE")
-        print("="*60)
+        print("=" * 60)
         print(f"\nFreeze reason: {schema.get('freeze_reason', 'Unknown')}")
         print("\nNew test functions detected in staged files:")
-        
+
         for test in new_tests:
             print(f"  ❌ {test['file']}::{test['test']}")
-            
+
         print("\n⚠️  ACTION REQUIRED:")
         print("   1. Remove new test functions OR")
         print("   2. Get freeze exemption OR")
         print("   3. Complete consolidation first")
         print("\n   See: memory/test/TEST_FREEZE_LOG.json")
         print("   Run: python scripts/test_governance/consolidate_duplicates.py --report")
-        print("\n" + "="*60)
-        
+        print("\n" + "=" * 60)
+
         sys.exit(1)
-    
+
     sys.exit(0)
 
 

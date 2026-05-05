@@ -32,7 +32,7 @@ https://cron-job.org → Sign up (free, no credit card)
 
 Same settings as Job A, but offset the start time by 5–6 minutes.
 
-**Why two jobs?**  
+**Why two jobs?**
 cron-job.org has no built-in retry-on-failure. If Job A fails once,
 the next attempt is 11 minutes later → total gap = 22 minutes → Render sleeps.
 Job B fires 5 minutes after Job A, giving an effective retry within the 15-min

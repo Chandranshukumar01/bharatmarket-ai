@@ -3,8 +3,9 @@
 Bearer token authentication tests for /metrics endpoint.
 """
 
-import pytest
 from unittest.mock import AsyncMock
+
+import pytest
 
 from apps.backend.api.middleware.metrics_auth import MetricsAuthMiddleware
 
@@ -109,11 +110,14 @@ async def test_metrics_with_trailing_slash():
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("str1,str2,expected", [
-    ("secret123", "secret123", True),   # Equal strings
-    ("secret123", "different", False),  # Different content
-    ("short", "much-longer-string", False),  # Different lengths
-])
+@pytest.mark.parametrize(
+    "str1,str2,expected",
+    [
+        ("secret123", "secret123", True),  # Equal strings
+        ("secret123", "different", False),  # Different content
+        ("short", "much-longer-string", False),  # Different lengths
+    ],
+)
 def test_constant_time_compare(str1, str2, expected):
     """Constant-time comparison returns expected result for all cases."""
     middleware = MetricsAuthMiddleware(AsyncMock(), secret_token="test")

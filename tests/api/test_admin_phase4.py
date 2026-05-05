@@ -25,7 +25,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from apps.backend.api.admin import router, verify_admin
 
-
 # ============================================================================
 # Fixtures
 # ============================================================================
@@ -153,9 +152,7 @@ class TestGetUsage:
 
     def test_get_usage_success(self, client, mock_usage_tracker, mock_settings):
         """Test successful usage report retrieval."""
-        response = client.get(
-            "/admin/usage", headers={"X-Api-Key": "test-admin-key-12345"}
-        )
+        response = client.get("/admin/usage", headers={"X-Api-Key": "test-admin-key-12345"})
 
         assert response.status_code == 200
         data = response.json()
@@ -188,9 +185,7 @@ class TestGetServices:
 
     def test_get_services_success(self, client, mock_loader, mock_settings):
         """Test successful service status retrieval."""
-        response = client.get(
-            "/admin/services", headers={"X-Api-Key": "test-admin-key-12345"}
-        )
+        response = client.get("/admin/services", headers={"X-Api-Key": "test-admin-key-12345"})
 
         assert response.status_code == 200
         data = response.json()
@@ -324,9 +319,7 @@ class TestEdgeCases:
 
         assert exc_info.value.status_code == 403
 
-    def test_service_reset_with_special_characters(
-        self, client, mock_loader, mock_settings
-    ):
+    def test_service_reset_with_special_characters(self, client, mock_loader, mock_settings):
         """Test service reset with special characters in name."""
         # Add a service with special characters
         mock_loader._factories["service-with-dashes"] = lambda: None
@@ -353,12 +346,8 @@ class TestIntegration:
     ):
         """Test a full admin workflow: get usage, check services, reset service, check health."""
         # Mock health checks (they're in backend.api.main)
-        monkeypatch.setattr(
-            "backend.api.main._check_redis", lambda: {"status": "healthy"}
-        )
-        monkeypatch.setattr(
-            "backend.api.main._check_neo4j", lambda: {"status": "healthy"}
-        )
+        monkeypatch.setattr("backend.api.main._check_redis", lambda: {"status": "healthy"})
+        monkeypatch.setattr("backend.api.main._check_neo4j", lambda: {"status": "healthy"})
 
         async def mock_check_postgres():
             return {"status": "healthy"}

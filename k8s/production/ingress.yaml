@@ -9,18 +9,18 @@ metadata:
     kubernetes.io/ingress.class: nginx
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
     nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
-    
+
     # Rate limiting (1000 req/s per IP)
     nginx.ingress.kubernetes.io/limit-rps: "1000"
     nginx.ingress.kubernetes.io/limit-connections: "50"
     nginx.ingress.kubernetes.io/limit-rpm: "60000"
-    
+
     # Timeouts (tuned for API workloads)
     nginx.ingress.kubernetes.io/proxy-connect-timeout: "5"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
     nginx.ingress.kubernetes.io/proxy-next-upstream-timeout: "60"
-    
+
     # Buffering and keepalive
     nginx.ingress.kubernetes.io/proxy-buffering: "on"
     nginx.ingress.kubernetes.io/proxy-buffer-size: "16k"
@@ -30,17 +30,17 @@ metadata:
     nginx.ingress.kubernetes.io/upstream-keepalive-connections: "1000"
     nginx.ingress.kubernetes.io/upstream-keepalive-requests: "10000"
     nginx.ingress.kubernetes.io/upstream-keepalive-timeout: "60"
-    
+
     # CORS (if needed)
     nginx.ingress.kubernetes.io/enable-cors: "true"
     nginx.ingress.kubernetes.io/cors-allow-origin: "*"
     nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, DELETE, OPTIONS"
     nginx.ingress.kubernetes.io/cors-allow-headers: "DNT,X-CustomHeader,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization"
-    
+
     # Health checks
     nginx.ingress.kubernetes.io/healthcheck-uri: /health/ready
     nginx.ingress.kubernetes.io/healthcheck-interval: "10"
-    
+
     # Monitoring
     prometheus.io/scrape: "true"
     prometheus.io/port: "10254"

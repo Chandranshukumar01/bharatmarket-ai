@@ -1,9 +1,11 @@
 import pytest
 from fastapi.testclient import TestClient
+
 from apps.backend.api.main import app
 from apps.backend.domain.prediction.audit import get_audit_store
 
 client = TestClient(app)
+
 
 @pytest.mark.unit
 def test_get_prediction_audit_logs_success():
@@ -17,14 +19,14 @@ def test_get_prediction_audit_logs_success():
     store.record_prediction(
         inputs={"city": "mumbai"},
         result={"prediction": {"predicted_sales": 1000}, "confidence": 0.9},
-        explanation={"primary_driver": "Test Driver"}
+        explanation={"primary_driver": "Test Driver"},
     )
-    
+
     # 2. Action: Call the API
     # Note: In unit tests we might need to bypass auth or use a test user
     # For now, let's assume the app allows test access or we use the existing app instance.
     response = client.get("/api/v1/analytics/prediction-audit")
-    
+
     # 3. Assertions
     # If the app requires auth, we might get 401/403. Let's see.
     if response.status_code == 200:

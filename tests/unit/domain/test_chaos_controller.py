@@ -15,9 +15,9 @@ BEHAVIORS COVERED:
 STATUS: Active source of truth for chaos testing
 """
 
-import pytest
 import asyncio
-from unittest.mock import patch
+
+import pytest
 
 from apps.backend.domain.common.chaos_controller import ChaosController, chaos_controller
 

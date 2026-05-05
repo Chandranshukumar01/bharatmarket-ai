@@ -3,13 +3,14 @@ Pure functions - no mocking needed. All ~50 tests should pass instantly.
 """
 
 import pytest
+
 from apps.backend.domain.validators import (
+    validate_aadhaar,
     validate_gst,
+    validate_ifsc,
     validate_pan,
     validate_phone,
-    validate_aadhaar,
     validate_pincode,
-    validate_ifsc,
 )
 
 

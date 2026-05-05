@@ -13,17 +13,17 @@ metadata:
 spec:
   # 50 pods for 10k RPS (200 RPS per pod = 50 pods)
   replicas: 50
-  
+
   strategy:
     type: RollingUpdate
     rollingUpdate:
       maxSurge: "25%"  # 12 new pods at a time
       maxUnavailable: 0
-  
+
   selector:
     matchLabels:
       app: bharatmarket-api
-  
+
   template:
     metadata:
       labels:
@@ -34,19 +34,19 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8000"
         prometheus.io/path: "/metrics"
-        
+
         # OpenTelemetry
         opentelemetry.io/instrumentation: "true"
-        
+
         # No Istio sidecar injection (CRITICAL: no sidecar latency)
         sidecar.istio.io/inject: "false"
-        
+
         # Config checksum for rolling updates
         checksum/config: "${CONFIG_CHECKSUM}"
-    
+
     spec:
       serviceAccountName: bharatmarket-api-sa
-      
+
       # ═════════════════════════════════════════════════════════════════════════════
       # SECURITY CONTEXT
       # ═════════════════════════════════════════════════════════════════════════════
@@ -56,7 +56,7 @@ spec:
         fsGroup: 2000
         seccompProfile:
           type: RuntimeDefault
-      
+
       # ═════════════════════════════════════════════════════════════════════════════
       # TOPOLOGY (CRITICAL FOR <20ms LATENCY)
       # ═════════════════════════════════════════════════════════════════════════════
@@ -83,7 +83,7 @@ spec:
                       values:
                         - bharatmarket-api
                 topologyKey: topology.kubernetes.io/zone
-      
+
       # Topology spread: ensure even distribution
       topologySpreadConstraints:
         - maxSkew: 2
@@ -98,19 +98,19 @@ spec:
           labelSelector:
             matchLabels:
               app: bharatmarket-api
-      
+
       # ═════════════════════════════════════════════════════════════════════════════
       # NODE SELECTOR (COST OPTIMIZATION)
       # ═════════════════════════════════════════════════════════════════════════════
       nodeSelector:
         workload: api
-      
+
       tolerations:
         - key: "dedicated"
           operator: "Equal"
           value: "api"
           effect: "NoSchedule"
-      
+
       # ═════════════════════════════════════════════════════════════════════════════
       # CONTAINER SPEC
       # ═════════════════════════════════════════════════════════════════════════════
@@ -118,7 +118,7 @@ spec:
         - name: fastapi
           image: bharatmarket/api:v2.0.0-industrial
           imagePullPolicy: Always
-          
+
           ports:
             - containerPort: 8000
               name: http
@@ -126,7 +126,7 @@ spec:
             - containerPort: 8080
               name: metrics
               protocol: TCP
-          
+
           env:
             # Application
             - name: PYTHONPATH
@@ -135,7 +135,7 @@ spec:
               value: "production"
             - name: LOG_LEVEL
               value: "WARNING"  # Reduce log overhead
-            
+
             # ═════════════════════════════════════════════════════════════════════════════
             # UVICORN TUNING (CRITICAL FOR HIGH RPS)
             # ═════════════════════════════════════════════════════════════════════════════
@@ -151,14 +151,14 @@ spec:
               value: "true"
             - name: UVICORN_FORWARDED_ALLOW_IPS
               value: "*"
-            
+
             # ═════════════════════════════════════════════════════════════════════════════
             # DATABASE (PGBOUNCER - SAME ZONE)
             # ═════════════════════════════════════════════════════════════════════════════
             # Use PgBouncer instead of direct RDS connection
             - name: DATABASE_URL
               value: "postgresql://bharatmaster:${DB_PASSWORD}@pgbouncer.production.svc.cluster.local:5432/bharatmarket"
-            
+
             # Asyncpg connection pool
             - name: DB_POOL_SIZE
               value: "20"  # Per worker
@@ -168,7 +168,7 @@ spec:
               value: "3600"
             - name: DB_POOL_PRE_PING
               value: "true"
-            
+
             # ═════════════════════════════════════════════════════════════════════════════
             # REDIS (CLUSTER MODE)
             # ═════════════════════════════════════════════════════════════════════════════
@@ -190,7 +190,7 @@ spec:
               value: "true"
             - name: REDIS_SOCKET_CONNECT_TIMEOUT
               value: "5"
-            
+
             # ═════════════════════════════════════════════════════════════════════════════
             # CACHE (HIGH HIT RATE REQUIRED)
             # ═════════════════════════════════════════════════════════════════════════════
@@ -202,7 +202,7 @@ spec:
               value: "true"
             - name: CACHE_WARM_ON_STARTUP
               value: "true"
-            
+
             # ═════════════════════════════════════════════════════════════════════════════
             # PERFORMANCE TUNING
             # ═════════════════════════════════════════════════════════════════════════════
@@ -212,7 +212,7 @@ spec:
               value: "false"  # Disable for low latency (ingress handles it)
             - name: JSON_SERIALIZER
               value: "orjson"  # Fast JSON library
-            
+
             # ═════════════════════════════════════════════════════════════════════════════
             # OBSERVABILITY
             # ═════════════════════════════════════════════════════════════════════════════
@@ -224,7 +224,7 @@ spec:
               value: "service.name=bharatmarket-api,service.version=v2.0.0,deployment.environment=production"
             - name: ENABLE_PROFILING
               value: "false"  # Disable in production (overhead)
-          
+
           # ═════════════════════════════════════════════════════════════════════════════
           # RESOURCES (OPTIMIZED FOR DENSITY)
           # ═════════════════════════════════════════════════════════════════════════════
@@ -236,7 +236,7 @@ spec:
             limits:
               cpu: 1000m      # NO CPU LIMIT (avoids throttling)
               memory: 2Gi     # Hard memory limit
-          
+
           # ═════════════════════════════════════════════════════════════════════════════
           # PROBES (FAST FAILURE)
           # ═════════════════════════════════════════════════════════════════════════════
@@ -249,7 +249,7 @@ spec:
             timeoutSeconds: 2         # Fast timeout
             failureThreshold: 2
             successThreshold: 1
-          
+
           livenessProbe:
             httpGet:
               path: /health/live
@@ -258,7 +258,7 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
-          
+
           startupProbe:
             httpGet:
               path: /health/ready
@@ -267,7 +267,7 @@ spec:
             periodSeconds: 5
             timeoutSeconds: 3
             failureThreshold: 30  # 150s max startup
-          
+
           # ═════════════════════════════════════════════════════════════════════════════
           # SECURITY
           # ═════════════════════════════════════════════════════════════════════════════
@@ -277,14 +277,14 @@ spec:
             capabilities:
               drop:
                 - ALL
-          
+
           # ═════════════════════════════════════════════════════════════════════════════
           # VOLUMES
           # ═════════════════════════════════════════════════════════════════════════════
           volumeMounts:
             - name: tmp
               mountPath: /tmp
-          
+
           # ═════════════════════════════════════════════════════════════════════════════
           # LIFECYCLE (GRACEFUL SHUTDOWN)
           # ═════════════════════════════════════════════════════════════════════════════
@@ -298,7 +298,7 @@ spec:
                     # Graceful shutdown
                     echo "Received shutdown signal, draining connections..."
                     sleep 15
-      
+
       # ═════════════════════════════════════════════════════════════════════════════
       # VOLUMES
       # ═════════════════════════════════════════════════════════════════════════════
@@ -307,12 +307,12 @@ spec:
           emptyDir:
             medium: Memory  # tmpfs for fast I/O
             sizeLimit: 100Mi
-      
+
       # ═════════════════════════════════════════════════════════════════════════════
       # POD LIFECYCLE
       # ═════════════════════════════════════════════════════════════════════════════
       terminationGracePeriodSeconds: 60
-      
+
       # DNS optimization
       dnsPolicy: ClusterFirst
       dnsConfig:
@@ -336,17 +336,17 @@ metadata:
   annotations:
     # Cilium eBPF load balancing
     io.cilium/lb-ipam-ips: "10.0.100.1"
-    
+
     # Topology hints for same-zone routing
     service.kubernetes.io/topology-aware-hints: "Auto"
 spec:
   type: ClusterIP
   # Topology-aware routing: prefer same zone
   internalTrafficPolicy: Local  # CRITICAL: Route to local endpoints
-  
+
   # Session affinity disabled for even distribution
   sessionAffinity: None
-  
+
   ports:
     - port: 80
       targetPort: 8000
@@ -356,10 +356,10 @@ spec:
       targetPort: 8080
       name: metrics
       protocol: TCP
-  
+
   selector:
     app: bharatmarket-api
-  
+
   # Publish not ready addresses (for fast discovery)
   publishNotReadyAddresses: false
 
@@ -375,11 +375,11 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: bharatmarket-api-industrial
-  
+
   # 50-100 pods for 10k-20k RPS
   minReplicas: 50   # Baseline for 10k RPS
   maxReplicas: 100  # Burst for 20k RPS
-  
+
   metrics:
     # PRIMARY: RPS per pod (200 RPS target)
     - type: Pods
@@ -389,7 +389,7 @@ spec:
         target:
           type: AverageValue
           averageValue: "200"  # 200 RPS per pod
-    
+
     # SECONDARY: CPU
     - type: Resource
       resource:
@@ -397,7 +397,7 @@ spec:
         target:
           type: Utilization
           averageUtilization: 65  # Scale before saturation
-    
+
     # TERTIARY: p95 latency
     - type: Pods
       pods:
@@ -406,7 +406,7 @@ spec:
         target:
           type: AverageValue
           averageValue: "0.015"  # 15ms p95 target
-  
+
   behavior:
     # Scale down slowly (prevent flapping)
     scaleDown:
@@ -419,7 +419,7 @@ spec:
           value: 5
           periodSeconds: 60
       selectPolicy: Min
-    
+
     # Scale up aggressively (handle spikes)
     scaleUp:
       stabilizationWindowSeconds: 0  # Immediate

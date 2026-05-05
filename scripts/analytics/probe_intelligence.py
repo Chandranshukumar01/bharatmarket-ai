@@ -9,15 +9,19 @@ Updated with DPDPA 2026 Compliance:
 - IT Rules 2026: AI content labeling strict enforcement
 """
 
-import sys
 import os
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
-import json
+import sys
+
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 import asyncio
-from datetime import datetime, timezone
-from sqlalchemy import select, func
+import json
+from datetime import UTC, datetime
+
+from sqlalchemy import func, select
+
 from apps.backend.services.db import get_async_session
 from apps.backend.services.db_models import ConsentAudit
+
 
 async def analyze_intelligence():
     """Analyze DPDP Act 2023/2026 Consents and AI Labeling adherence."""
@@ -25,15 +29,23 @@ async def analyze_intelligence():
         async with get_async_session() as session:
             result_total = await session.execute(select(func.count()).select_from(ConsentAudit))
             total_consents = result_total.scalar_one()
-            
-            result_active = await session.execute(select(func.count()).select_from(ConsentAudit).where(ConsentAudit.status == 'granted'))
+
+            result_active = await session.execute(
+                select(func.count())
+                .select_from(ConsentAudit)
+                .where(ConsentAudit.status == "granted")
+            )
             active_consents = result_active.scalar_one()
-            
-            result_withdrawn = await session.execute(select(func.count()).select_from(ConsentAudit).where(ConsentAudit.status == 'withdrawn'))
+
+            result_withdrawn = await session.execute(
+                select(func.count())
+                .select_from(ConsentAudit)
+                .where(ConsentAudit.status == "withdrawn")
+            )
             withdrawn = result_withdrawn.scalar_one()
-            
+
             report = {
-                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
                 "domain": "Governance",
                 "compliance": {
                     "it_rules_2026_active": True,
@@ -45,27 +57,30 @@ async def analyze_intelligence():
                     "total_audit_records": total_consents,
                     "active_consents": active_consents,
                     "withdrawn_consents": withdrawn,
-                    "consent_attrition_rate": f"{(withdrawn/total_consents*100):.1f}%" if total_consents else "0%",
+                    "consent_attrition_rate": f"{(withdrawn/total_consents*100):.1f}%"
+                    if total_consents
+                    else "0%",
                     "retention_policy_years": 1,
                     "breach_notification_hours_dpdpa": 72,
                     "breach_notification_hours_cert_in": 6,
-                    "annual_dpia_required": True  # If classified as SDF
+                    "annual_dpia_required": True,  # If classified as SDF
                 },
                 "security_standards_2026": {
                     "encryption_required": True,
                     "access_controls": "role_based",
                     "monitoring": "continuous",
                     "incident_response_capability": True,
-                    "data_processor_contracts": "mandatory"
-                }
+                    "data_processor_contracts": "mandatory",
+                },
             }
-            
+
             print(json.dumps(report, indent=2))
             return 0
-            
+
     except Exception as e:
         print(json.dumps({"error": str(e)}))
         return 1
+
 
 if __name__ == "__main__":
     if hasattr(asyncio, "WindowsSelectorEventLoopPolicy"):

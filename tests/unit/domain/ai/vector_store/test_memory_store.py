@@ -4,29 +4,37 @@ Risk Score: 0.72 (Fallback vector store)
 Focus: Cosine similarity, persistence, embedding generation, filtering
 """
 
-import pytest
-import numpy as np
 from pathlib import Path
-from unittest.mock import patch, MagicMock
-from hypothesis import given, settings
-import hypothesis.strategies as st
-from apps.backend.domain.ai.vector_store.memory_store import MemoryVectorStore
-from apps.backend.domain.ai.vector_store.base import VectorDocument
+from unittest.mock import patch
 
+import numpy as np
+import pytest
+
+from apps.backend.domain.ai.vector_store.base import VectorDocument
+from apps.backend.domain.ai.vector_store.memory_store import MemoryVectorStore
 
 # ============================================================================
 # A. INITIALIZATION (CRITICAL)
 # ============================================================================
 
+
 @pytest.fixture(autouse=True)
 def mock_dependencies():
-    with patch("apps.backend.domain.ai.vector_store.memory_store.get_embedding_service") as mock_emb:
+    with patch(
+        "apps.backend.domain.ai.vector_store.memory_store.get_embedding_service"
+    ) as mock_emb:
         mock_emb.return_value.embed_documents_sync.return_value = [[0.1, 0.2]]
         mock_emb.return_value.embed_query_sync.return_value = [0.1, 0.2]
-        with patch("apps.backend.domain.ai.vector_store.memory_store.Path.exists", return_value=False):
+        with patch(
+            "apps.backend.domain.ai.vector_store.memory_store.Path.exists", return_value=False
+        ):
             with patch("apps.backend.domain.ai.vector_store.memory_store.Path.write_text"):
-                with patch("apps.backend.domain.ai.vector_store.memory_store.Path.read_text", return_value="[]"):
+                with patch(
+                    "apps.backend.domain.ai.vector_store.memory_store.Path.read_text",
+                    return_value="[]",
+                ):
                     yield mock_emb
+
 
 class TestInitialization:
     """CRITICAL: Store must initialize and load persisted data."""
@@ -38,7 +46,7 @@ class TestInitialization:
         """
         with patch.object(Path, "exists", return_value=False):
             store = MemoryVectorStore()
-            
+
             assert store.persist_path == Path("data/vector_store.json")
             assert store.documents == []
             assert store.embeddings is None
@@ -50,7 +58,7 @@ class TestInitialization:
         """
         with patch.object(Path, "exists", return_value=False):
             store = MemoryVectorStore(persist_path="custom/path.json")
-            
+
             assert store.persist_path == Path("custom/path.json")
 
     def test_loads_existing_data_on_init(self):
@@ -58,14 +66,12 @@ class TestInitialization:
         BEHAVIOR_ID: VECTOR_186
         BEHAVIOR: BEHAVIOR_ID: VECTOR_121
         """
-        mock_data = [
-            {"id": "1", "text": "Test", "metadata": {}, "embedding": [0.1, 0.2]}
-        ]
-        
+        mock_data = [{"id": "1", "text": "Test", "metadata": {}, "embedding": [0.1, 0.2]}]
+
         with patch.object(Path, "exists", return_value=True):
             with patch.object(Path, "read_text", return_value=json.dumps(mock_data)):
                 store = MemoryVectorStore()
-                
+
                 # Should have loaded data
                 assert len(store.documents) == 1
 
@@ -73,6 +79,7 @@ class TestInitialization:
 # ============================================================================
 # B. DOCUMENT ADDING (CRITICAL)
 # ============================================================================
+
 
 class TestDocumentAdding:
     """CRITICAL: Must generate embeddings and store documents."""
@@ -83,13 +90,15 @@ class TestDocumentAdding:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_122
         """
         store = MemoryVectorStore()
-        
-        with patch("apps.backend.domain.ai.vector_store.memory_store.get_embedding_service") as mock_emb:
+
+        with patch(
+            "apps.backend.domain.ai.vector_store.memory_store.get_embedding_service"
+        ) as mock_emb:
             mock_emb.return_value.embed_documents_sync.return_value = [[0.1, 0.2, 0.3]]
-            
+
             docs = [VectorDocument(id="1", text="Test", metadata={})]
             count = store.add_documents(docs)
-            
+
             assert count == 1
             assert len(store.documents) == 1
             assert store.documents[0].embedding == [0.1, 0.2, 0.3]
@@ -100,13 +109,15 @@ class TestDocumentAdding:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_123
         """
         store = MemoryVectorStore()
-        
-        with patch("apps.backend.domain.ai.vector_store.memory_store.get_embedding_service") as mock_emb:
+
+        with patch(
+            "apps.backend.domain.ai.vector_store.memory_store.get_embedding_service"
+        ) as mock_emb:
             mock_emb.return_value.embed_documents_sync.return_value = []
-            
+
             docs = [VectorDocument(id="1", text="Test", metadata={})]
             count = store.add_documents(docs)
-            
+
             # Should still add docs but without embeddings
             assert count == 1
             assert len(store.documents) == 1
@@ -117,19 +128,21 @@ class TestDocumentAdding:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_124
         """
         store = MemoryVectorStore()
-        
-        with patch("apps.backend.domain.ai.vector_store.memory_store.get_embedding_service") as mock_emb:
+
+        with patch(
+            "apps.backend.domain.ai.vector_store.memory_store.get_embedding_service"
+        ) as mock_emb:
             mock_emb.return_value.embed_documents_sync.return_value = [
                 [0.1, 0.2],
                 [0.3, 0.4],
             ]
-            
+
             docs = [
                 VectorDocument(id="1", text="Test 1", metadata={}),
                 VectorDocument(id="2", text="Test 2", metadata={}),
             ]
             store.add_documents(docs)
-            
+
             assert store.embeddings.shape == (2, 2)
 
     def test_persists_after_adding(self):
@@ -138,10 +151,12 @@ class TestDocumentAdding:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_125
         """
         store = MemoryVectorStore()
-        
-        with patch("apps.backend.domain.ai.vector_store.memory_store.get_embedding_service") as mock_emb:
+
+        with patch(
+            "apps.backend.domain.ai.vector_store.memory_store.get_embedding_service"
+        ) as mock_emb:
             mock_emb.return_value.embed_documents_sync.return_value = [[0.1, 0.2]]
-            
+
             with patch.object(store, "persist") as mock_persist:
                 docs = [VectorDocument(id="1", text="Test", metadata={})]
                 store.add_documents(docs)
@@ -154,6 +169,7 @@ class TestDocumentAdding:
 # C. COSINE SIMILARITY QUERY (CRITICAL)
 # ============================================================================
 
+
 class TestCosineSimilarityQuery:
     """CRITICAL: Must find similar documents using cosine similarity."""
 
@@ -163,26 +179,30 @@ class TestCosineSimilarityQuery:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_126
         """
         store = MemoryVectorStore()
-        
+
         # Pre-populate with embeddings
         store.documents = [
             VectorDocument(id="1", text="Diwali celebration", metadata={}),
             VectorDocument(id="2", text="Christmas holiday", metadata={}),
         ]
-        store.embeddings = np.array([
-            [1.0, 0.0],  # Diwali vector
-            [0.0, 1.0],  # Christmas vector
-        ])
+        store.embeddings = np.array(
+            [
+                [1.0, 0.0],  # Diwali vector
+                [0.0, 1.0],  # Christmas vector
+            ]
+        )
         # Set embeddings on docs
         store.documents[0].embedding = [1.0, 0.0]
         store.documents[1].embedding = [0.0, 1.0]
-        
-        with patch("apps.backend.domain.ai.vector_store.memory_store.get_embedding_service") as mock_emb:
+
+        with patch(
+            "apps.backend.domain.ai.vector_store.memory_store.get_embedding_service"
+        ) as mock_emb:
             # Query vector closer to Diwali
             mock_emb.return_value.embed_query_sync.return_value = [0.9, 0.1]
-            
+
             results = store.query("diwali festival", n_results=2)
-            
+
             assert len(results) == 2
             # Diwali should be first (higher similarity)
             assert results[0].id == "1"
@@ -193,9 +213,9 @@ class TestCosineSimilarityQuery:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_127
         """
         store = MemoryVectorStore()
-        
+
         results = store.query("test", n_results=3)
-        
+
         assert results == []
 
     def test_returns_empty_when_no_embeddings(self):
@@ -206,9 +226,9 @@ class TestCosineSimilarityQuery:
         store = MemoryVectorStore()
         store.documents = [VectorDocument(id="1", text="Test", metadata={})]
         store.embeddings = None
-        
+
         results = store.query("test", n_results=3)
-        
+
         assert results == []
 
     def test_handles_zero_norm_query(self):
@@ -219,12 +239,14 @@ class TestCosineSimilarityQuery:
         store = MemoryVectorStore()
         store.documents = [VectorDocument(id="1", text="Test", metadata={})]
         store.embeddings = np.array([[1.0, 0.0]])
-        
-        with patch("apps.backend.domain.ai.vector_store.memory_store.get_embedding_service") as mock_emb:
+
+        with patch(
+            "apps.backend.domain.ai.vector_store.memory_store.get_embedding_service"
+        ) as mock_emb:
             mock_emb.return_value.embed_query_sync.return_value = [0.0, 0.0]
-            
+
             results = store.query("test", n_results=3)
-            
+
             assert results == []
 
     def test_memory_applies_metadata_filters(self):
@@ -233,23 +255,27 @@ class TestCosineSimilarityQuery:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_130
         """
         store = MemoryVectorStore()
-        
+
         store.documents = [
             VectorDocument(id="1", text="Mumbai diwali", metadata={"city": "mumbai"}),
             VectorDocument(id="2", text="Delhi diwali", metadata={"city": "delhi"}),
         ]
-        store.embeddings = np.array([
-            [1.0, 0.0],
-            [1.0, 0.0],  # Same embedding, different metadata
-        ])
+        store.embeddings = np.array(
+            [
+                [1.0, 0.0],
+                [1.0, 0.0],  # Same embedding, different metadata
+            ]
+        )
         store.documents[0].embedding = [1.0, 0.0]
         store.documents[1].embedding = [1.0, 0.0]
-        
-        with patch("apps.backend.domain.ai.vector_store.memory_store.get_embedding_service") as mock_emb:
+
+        with patch(
+            "apps.backend.domain.ai.vector_store.memory_store.get_embedding_service"
+        ) as mock_emb:
             mock_emb.return_value.embed_query_sync.return_value = [1.0, 0.0]
-            
+
             results = store.query("diwali", n_results=3, filters={"city": "mumbai"})
-            
+
             assert len(results) == 1
             assert results[0].id == "1"
 
@@ -259,22 +285,25 @@ class TestCosineSimilarityQuery:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_131
         """
         store = MemoryVectorStore()
-        
+
         store.documents = [VectorDocument(id="1", text="Test", metadata={})]
         store.embeddings = np.array([[1.0, 0.0]])
         store.documents[0].embedding = [1.0, 0.0]
-        
-        with patch("apps.backend.domain.ai.vector_store.memory_store.get_embedding_service") as mock_emb:
+
+        with patch(
+            "apps.backend.domain.ai.vector_store.memory_store.get_embedding_service"
+        ) as mock_emb:
             mock_emb.return_value.embed_query_sync.return_value = [1.0, 0.0]  # Perfect match
-            
+
             results = store.query("test", n_results=1)
-            
+
             assert results[0].distance == 0.0  # 1 - 1.0 = 0.0
 
 
 # ============================================================================
 # D. PERSISTENCE
 # ============================================================================
+
 
 class TestPersistence:
     """HIGH: Must persist to and load from disk."""
@@ -288,10 +317,10 @@ class TestPersistence:
         store.documents = [VectorDocument(id="1", text="Test", metadata={"key": "val"})]
         store.embeddings = np.array([[0.1, 0.2]])
         store.documents[0].embedding = [0.1, 0.2]
-        
+
         with patch.object(Path, "write_text") as mock_write:
             store.persist()
-            
+
             mock_write.assert_called_once()
             written_data = json.loads(mock_write.call_args[0][0])
             assert len(written_data) == 1
@@ -302,6 +331,7 @@ class TestPersistence:
 # E. EDGE CASES
 # ============================================================================
 
+
 class TestEdgeCases:
     """HIGH: Must handle edge cases."""
 
@@ -311,13 +341,15 @@ class TestEdgeCases:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_133
         """
         store = MemoryVectorStore()
-        
-        with patch("apps.backend.domain.ai.vector_store.memory_store.get_embedding_service") as mock_emb:
+
+        with patch(
+            "apps.backend.domain.ai.vector_store.memory_store.get_embedding_service"
+        ) as mock_emb:
             mock_emb.return_value.embed_documents_sync.return_value = [[0.1, 0.2]]
-            
+
             docs = [VectorDocument(id="1", text="दीवाली की शुभकामनाएं", metadata={})]
             count = store.add_documents(docs)
-            
+
             assert count == 1
 
     def test_memory_handles_very_long_text(self):
@@ -326,19 +358,22 @@ class TestEdgeCases:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_134
         """
         store = MemoryVectorStore()
-        
-        with patch("apps.backend.domain.ai.vector_store.memory_store.get_embedding_service") as mock_emb:
+
+        with patch(
+            "apps.backend.domain.ai.vector_store.memory_store.get_embedding_service"
+        ) as mock_emb:
             mock_emb.return_value.embed_documents_sync.return_value = [[0.1, 0.2]]
-            
+
             docs = [VectorDocument(id="1", text="x" * 10000, metadata={})]
             count = store.add_documents(docs)
-            
+
             assert count == 1
 
 
 # ============================================================================
 # F. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability."""
@@ -349,12 +384,14 @@ class TestContractCompliance:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_135
         """
         store = MemoryVectorStore()
-        
-        with patch("apps.backend.domain.ai.vector_store.memory_store.get_embedding_service") as mock_emb:
+
+        with patch(
+            "apps.backend.domain.ai.vector_store.memory_store.get_embedding_service"
+        ) as mock_emb:
             mock_emb.return_value.embed_documents_sync.return_value = []
-            
+
             result = store.add_documents([])
-            
+
             assert isinstance(result, int)
 
     def test_memory_store_query_returns_list(self):
@@ -363,9 +400,9 @@ class TestContractCompliance:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_136
         """
         store = MemoryVectorStore()
-        
+
         result = store.query("test")
-        
+
         assert isinstance(result, list)
 
 

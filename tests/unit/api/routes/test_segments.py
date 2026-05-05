@@ -3,11 +3,12 @@
 Customer Segmentation API Routes tests.
 """
 
-import pytest
-from unittest.mock import AsyncMock, patch
-from fastapi import HTTPException
-from uuid import UUID
 from datetime import datetime
+from unittest.mock import AsyncMock, patch
+from uuid import UUID
+
+import pytest
+from fastapi import HTTPException
 
 from apps.backend.api.routes.segments import (
     auto_segment_customers,

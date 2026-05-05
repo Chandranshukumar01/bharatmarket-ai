@@ -5,10 +5,9 @@ Tests failures BEFORE happy paths - prevent $$$ mistakes.
 Critical: Bad budgets, unsafe optimizations, external failures, unstable decisions.
 """
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-import asyncio
-from datetime import datetime, timezone
-from unittest.mock import patch, MagicMock, AsyncMock
 
 pytestmark = pytest.mark.unit
 
@@ -16,6 +15,7 @@ pytestmark = pytest.mark.unit
 # =============================================================================
 # FAILURE MODE 1: High-Risk Budget Optimizations
 # =============================================================================
+
 
 class TestHighRiskBudgetOptimizations:
     """>20% budget increase = CRITICAL risk. Must be flagged."""
@@ -48,9 +48,9 @@ class TestHighRiskBudgetOptimizations:
                             target_roas=2.5,
                             budget=1500.0,  # 50% increase
                             reason="Test optimization",
-                            session=mock_session
+                            session=mock_session,
                         )
-                        
+
                         assert result is False
                         mock_session.commit.assert_called_once()
 
@@ -83,9 +83,9 @@ class TestHighRiskBudgetOptimizations:
                             target_roas=2.5,
                             budget=800.0,  # 20% decrease
                             reason="Reduce spend",
-                            session=mock_session
+                            session=mock_session,
                         )
-                        
+
                         assert result is True
                         mock_session.commit.assert_called_once()
 
@@ -118,9 +118,9 @@ class TestHighRiskBudgetOptimizations:
                             target_roas=3.0,
                             budget=5000.0,  # 5x increase
                             reason="Aggressive scaling",
-                            session=mock_session
+                            session=mock_session,
                         )
-                        
+
                         assert result is False
                         mock_session.commit.assert_called_once()
 
@@ -128,6 +128,7 @@ class TestHighRiskBudgetOptimizations:
 # =============================================================================
 # FAILURE MODE 2: Campaign Not Found
 # =============================================================================
+
 
 class TestCampaignNotFound:
     """Optimizing non-existent campaign → graceful failure."""
@@ -150,7 +151,7 @@ class TestCampaignNotFound:
                 target_roas=2.5,
                 budget=1000.0,
                 reason="Test",
-                session=mock_session
+                session=mock_session,
             )
 
             assert result is False
@@ -159,6 +160,7 @@ class TestCampaignNotFound:
 # =============================================================================
 # FAILURE MODE 3: Database Transaction Failures
 # =============================================================================
+
 
 class TestDatabaseTransactionFailures:
     """DB failures during optimization → atomic rollback."""
@@ -190,7 +192,7 @@ class TestDatabaseTransactionFailures:
                             target_roas=2.5,
                             budget=1100.0,
                             reason="Test",
-                            session=mock_session
+                            session=mock_session,
                         )
 
                         assert result is False
@@ -199,6 +201,7 @@ class TestDatabaseTransactionFailures:
 # =============================================================================
 # FAILURE MODE 4: Invalid Configuration
 # =============================================================================
+
 
 class TestInvalidConfiguration:
     """Bad config → safe defaults, no unsafe behavior."""
@@ -244,6 +247,7 @@ class TestInvalidConfiguration:
 # FAILURE MODE 5: External Dependency Failures
 # =============================================================================
 
+
 class TestExternalDependencyFailures:
     """External APIs fail → safe fallback."""
 
@@ -256,10 +260,7 @@ class TestExternalDependencyFailures:
 
         with patch("apps.backend.services.auto_optimizer.get_async_session", return_value=None):
             result = await optimizer._apply_optimization_change(
-                campaign_id=1,
-                target_roas=2.5,
-                budget=1000.0,
-                reason="Test"
+                campaign_id=1, target_roas=2.5, budget=1000.0, reason="Test"
             )
 
             assert result is False
@@ -271,12 +272,12 @@ class TestExternalDependencyFailures:
 
         optimizer = AutoOptimizer()
 
-        with patch("apps.backend.services.auto_optimizer.get_async_session", side_effect=Exception("DB down")):
+        with patch(
+            "apps.backend.services.auto_optimizer.get_async_session",
+            side_effect=Exception("DB down"),
+        ):
             result = await optimizer._apply_optimization_change(
-                campaign_id=1,
-                target_roas=2.5,
-                budget=1000.0,
-                reason="Test"
+                campaign_id=1, target_roas=2.5, budget=1000.0, reason="Test"
             )
 
             assert result is False
@@ -285,6 +286,7 @@ class TestExternalDependencyFailures:
 # =============================================================================
 # FAILURE MODE 6: Lifecycle Management
 # =============================================================================
+
 
 class TestLifecycleManagement:
     """Start/stop lifecycle must be robust."""
@@ -355,6 +357,7 @@ class TestLifecycleManagement:
 # FAILURE MODE 7: Stability Requirements
 # =============================================================================
 
+
 class TestStabilityRequirements:
     """Same input → same output (deterministic)."""
 
@@ -376,6 +379,7 @@ class TestStabilityRequirements:
 # HAPPY PATHS (Tested last - only after failures are covered)
 # =============================================================================
 
+
 class TestHappyPaths:
     """Correct behavior - tested after failure modes."""
 
@@ -387,9 +391,7 @@ class TestHappyPaths:
         from apps.backend.services.auto_optimizer import AutoOptimizer
 
         optimizer = AutoOptimizer(
-            min_samples=20,
-            auto_optimize_threshold=0.85,
-            optimization_interval=1800
+            min_samples=20, auto_optimize_threshold=0.85, optimization_interval=1800
         )
 
         assert optimizer.min_samples == 20
@@ -405,7 +407,7 @@ class TestHappyPaths:
         optimizer = AutoOptimizer()
 
         # Mock the loop to prevent actual execution
-        with patch.object(optimizer, '_optimization_loop', new_callable=AsyncMock):
+        with patch.object(optimizer, "_optimization_loop", new_callable=AsyncMock):
             await optimizer.start()
 
             assert optimizer.running is True

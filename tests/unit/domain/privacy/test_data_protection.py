@@ -7,8 +7,9 @@ Zero mocks — real cryptographic operations.
 Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @property_based_testing @fuzz_testing @contract_testing
 """
 
-import pytest
 import os
+
+import pytest
 from cryptography.fernet import Fernet
 
 from apps.backend.domain.privacy.data_protection import (

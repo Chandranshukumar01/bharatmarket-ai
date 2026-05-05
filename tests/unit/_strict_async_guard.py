@@ -21,20 +21,20 @@ RULES ENFORCED:
 
 import asyncio
 import inspect
-import sys
-from typing import Any, Optional
-from unittest.mock import AsyncMock, MagicMock
 import warnings
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
 
 
 def assert_all_awaited(obj: Any, context: str = "") -> None:
     """Assert that object is not an unawaited coroutine.
-    
+
     Args:
         obj: Object to check
         context: Additional context for error message
-        
+
     Raises:
         AssertionError: If obj is an unawaited coroutine
     """
@@ -49,9 +49,9 @@ def assert_all_awaited(obj: Any, context: str = "") -> None:
             f"   Object: {obj}\n"
             f"   Fix: Add 'await' or use 'asyncio.create_task()' with tracking."
         )
-    
+
     # Check for coroutine methods that weren't called with await
-    if hasattr(obj, '__await__') and not asyncio.isfuture(obj):
+    if hasattr(obj, "__await__") and not asyncio.isfuture(obj):
         if not isinstance(obj, (asyncio.Task, asyncio.Future)):
             raise AssertionError(
                 f"❌ Awaitable object not properly awaited{f' in {context}' if context else ''}.\n"
@@ -62,11 +62,11 @@ def assert_all_awaited(obj: Any, context: str = "") -> None:
 
 def assert_async_mock_used(mock: Any, must_be_awaited: bool = True) -> None:
     """Assert that AsyncMock is properly configured and used.
-    
+
     Args:
         mock: Mock object to check
         must_be_awaited: If True, require that mock was actually awaited
-        
+
     Raises:
         AssertionError: If mock is not proper AsyncMock or wasn't awaited
     """
@@ -82,8 +82,8 @@ def assert_async_mock_used(mock: Any, must_be_awaited: bool = True) -> None:
             f"   Type: {type(mock)}\n"
             f"   Fix: Use unittest.mock.AsyncMock"
         )
-    
-    if must_be_awaited and hasattr(mock, 'await_count'):
+
+    if must_be_awaited and hasattr(mock, "await_count"):
         if mock.await_count == 0 and mock.call_count > 0:
             raise AssertionError(
                 f"❌ AsyncMock was called but NOT awaited.\n"
@@ -92,12 +92,12 @@ def assert_async_mock_used(mock: Any, must_be_awaited: bool = True) -> None:
             )
 
 
-def assert_no_pending_tasks(loop: Optional[asyncio.AbstractEventLoop] = None) -> None:
+def assert_no_pending_tasks(loop: asyncio.AbstractEventLoop | None = None) -> None:
     """Assert that no async tasks are pending/leaked.
-    
+
     Args:
         loop: Event loop to check (defaults to running loop)
-        
+
     Raises:
         AssertionError: If there are pending tasks
     """
@@ -107,43 +107,45 @@ def assert_no_pending_tasks(loop: Optional[asyncio.AbstractEventLoop] = None) ->
         except RuntimeError:
             # No loop running - that's fine
             return
-    
+
     pending = [t for t in asyncio.all_tasks(loop) if not t.done()]
-    
+
     if pending:
         # Cancel pending tasks to clean up
         for task in pending:
             task.cancel()
-        
+
         # Wait briefly for cancellation to complete
         if pending:
             try:
                 loop.run_until_complete(asyncio.wait(pending, timeout=1.0))
             except Exception:
                 pass
-        
+
         task_info = [f"  - {t.get_name()}: {t.get_coro()}" for t in pending]
         raise AssertionError(
-            f"❌ Leaked {len(pending)} async task(s):\n" + "\n".join(task_info) + 
-            "\n   Fix: Ensure all tasks complete or are cancelled in test teardown."
+            f"❌ Leaked {len(pending)} async task(s):\n"
+            + "\n".join(task_info)
+            + "\n   Fix: Ensure all tasks complete or are cancelled in test teardown."
         )
 
 
 def assert_no_unawaited_coroutines() -> None:
     """Check for unawaited coroutines using Python's warning system.
-    
+
     Raises:
         AssertionError: If RuntimeWarning about coroutines was triggered
     """
     # Force collection of garbage to trigger any pending coroutine warnings
     import gc
+
     gc.collect()
-    
+
     # Check for warnings that were raised
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
         gc.collect()
-        
+
         for warning in w:
             if issubclass(warning.category, RuntimeWarning):
                 msg = str(warning.message)
@@ -156,19 +158,19 @@ def assert_no_unawaited_coroutines() -> None:
 
 class AsyncTestCase:
     """Base class for async tests with built-in guards.
-    
+
     Example:
         class MyTest(AsyncTestCase):
             async def test_async_function(self):
                 result = await my_async_func()
                 self.assert_async_properly_awaited(result)
     """
-    
+
     def setup_method(self) -> None:
         """Setup with clean event loop state."""
         self._loop = asyncio.new_event_loop()
         asyncio.set_event_loop(self._loop)
-    
+
     def teardown_method(self) -> None:
         """Teardown with leak detection."""
         try:
@@ -180,11 +182,11 @@ class AsyncTestCase:
             if not self._loop.is_closed():
                 self._loop.close()
             asyncio.set_event_loop(None)
-    
+
     def assert_async_properly_awaited(self, result: Any, context: str = "") -> None:
         """Assert that async result was properly handled."""
         assert_all_awaited(result, context)
-    
+
     def assert_mock_is_async(self, mock: Any) -> None:
         """Assert that mock is AsyncMock and properly used."""
         assert_async_mock_used(mock)
@@ -193,7 +195,7 @@ class AsyncTestCase:
 @pytest.fixture
 def strict_async_fixture():
     """Pytest fixture that enforces async cleanliness.
-    
+
     Usage:
         @pytest.mark.usefixtures("strict_async_fixture")
         async def test_something():
@@ -202,9 +204,9 @@ def strict_async_fixture():
     """
     # Pre-test: ensure clean state
     loop = asyncio.get_event_loop()
-    
+
     yield
-    
+
     # Post-test: check for leaks
     assert_no_pending_tasks(loop)
     assert_no_unawaited_coroutines()
@@ -216,15 +218,15 @@ def patch_async_for_test(
     side_effect: Any = None,
 ) -> AsyncMock:
     """Create a properly configured AsyncMock for patching async functions.
-    
+
     Args:
         target: Path to the async function to patch
         return_value: Value the async function should return
         side_effect: Side effect (exception or callable)
-        
+
     Returns:
         Configured AsyncMock ready for use
-        
+
     Example:
         mock = patch_async_for_test(
             "my_module.my_async_func",
@@ -235,7 +237,7 @@ def patch_async_for_test(
             mock.assert_awaited_once()
     """
     mock = AsyncMock()
-    
+
     if side_effect is not None:
         mock.side_effect = side_effect
     elif return_value is not None:
@@ -243,7 +245,7 @@ def patch_async_for_test(
     else:
         # Default: return None for void async functions
         mock.return_value = None
-    
+
     return mock
 
 

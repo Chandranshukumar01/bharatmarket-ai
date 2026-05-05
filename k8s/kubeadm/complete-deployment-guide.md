@@ -1,8 +1,8 @@
 # Complete Advanced Kubeadm Deployment Guide
 ## BharatMarket AI - Single-Node to Production-Ready Cluster
 
-**Version**: Kubernetes v1.32.x (Latest Stable)  
-**Target**: 10k-50k RPS capability with enterprise observability  
+**Version**: Kubernetes v1.32.x (Latest Stable)
+**Target**: 10k-50k RPS capability with enterprise observability
 **Status**: B-007 Validated Infrastructure Ready
 
 ---
@@ -549,7 +549,7 @@ data:
             endpoint: 0.0.0.0:4317
           http:
             endpoint: 0.0.0.0:4318
-    
+
     processors:
       batch:
         timeout: 1s
@@ -562,7 +562,7 @@ data:
       memory_limiter:
         limit_mib: 512
         spike_limit_mib: 128
-    
+
     exporters:
       prometheus:
         endpoint: "0.0.0.0:8889"
@@ -572,7 +572,7 @@ data:
           insecure: true
       logging:
         loglevel: info
-    
+
     service:
       pipelines:
         traces:

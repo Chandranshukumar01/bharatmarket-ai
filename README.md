@@ -13,7 +13,7 @@ BharatMarket AI provides sub-20ms marketing predictions for Indian SMBs. Instead
 
 ## ⚡ 15ms Predictions (Zero Backend)
 
-The core product requires **zero backend compute** and **zero AI API calls** at request time. 
+The core product requires **zero backend compute** and **zero AI API calls** at request time.
 
 ```
 User Request

@@ -37,7 +37,7 @@ spec:
         node-type: worker
         workload-type: general
         cost-optimization: enabled
-    
+
     spec:
       # ═══════════════════════════════════════════════════════════════════════
       # INSTANCE TYPES (FLEXIBILITY = COST OPTIMIZATION)
@@ -47,31 +47,31 @@ spec:
         - key: karpenter.k8s.aws/instance-category
           operator: In
           values: ["c", "m", "r"]  # Compute, Memory, General purpose
-        
+
         - key: karpenter.k8s.aws/instance-cpu
           operator: In
           values: ["4", "8", "16", "32", "64"]  # vCPU options
-        
+
         - key: karpenter.k8s.aws/instance-memory
           operator: Gt
           values: ["16384"]  # At least 16GB RAM
-        
+
         # SPOT INSTANCES (COST SAVINGS)
         - key: karpenter.sh/capacity-type
           operator: In
           values: ["spot", "on-demand"]  # 70% spot, 30% on-demand
-        
+
         # AVAILABILITY ZONES (DISTRIBUTION)
         - key: topology.kubernetes.io/zone
           operator: In
           values: ["ap-south-1a", "ap-south-1b", "ap-south-1c"]
-      
+
       # ═══════════════════════════════════════════════════════════════════════
       # LAUNCH TEMPLATE (CUSTOM AMI, USER DATA)
       # ═══════════════════════════════════════════════════════════════════════
       nodeClassRef:
         name: bharatmarket-node-class
-      
+
       # ═══════════════════════════════════════════════════════════════════════
       # TAINTS (DEDICATED WORKLOADS)
       # ═══════════════════════════════════════════════════════════════════════
@@ -79,21 +79,21 @@ spec:
         - key: workload-type
           value: general
           effect: NoSchedule
-  
+
   # ═══════════════════════════════════════════════════════════════════════════
   # DISRUPTION (CONSOLIDATION & DRAINING)
   # ═══════════════════════════════════════════════════════════════════════════
   disruption:
     # Consolidate nodes when underutilized
     consolidationPolicy: WhenUnderutilized
-    
+
     # Expire nodes after 7 days (force fresh nodes)
     expireAfter: 168h  # 7 days
-    
+
     # Don't disrupt if pods can't be rescheduled
     budgets:
       - nodes: "10%"  # Max 10% of nodes disrupted at once
-  
+
   # ═══════════════════════════════════════════════════════════════════════════
   # LIMITS (COST PROTECTION)
   # ═══════════════════════════════════════════════════════════════════════════
@@ -113,21 +113,21 @@ metadata:
 spec:
   # AMI (Amazon Linux 2 with containerd)
   amiFamily: AL2
-  
+
   # Subnet selection (private subnets)
   subnetSelectorTerms:
     - tags:
         karpenter.sh/discovery: "true"
         kubernetes.io/role/internal-elb: "1"
-  
+
   # Security groups
   securityGroupSelectorTerms:
     - tags:
         karpenter.sh/discovery: "true"
-  
+
   # IAM role for nodes
   role: "arn:aws:iam::${AWS_ACCOUNT_ID}:role/KarpenterNodeRole-${CLUSTER_NAME}"
-  
+
   # Block device (root volume)
   blockDeviceMappings:
     - deviceName: /dev/xvda
@@ -138,14 +138,14 @@ spec:
         throughput: 500
         encrypted: true
         deleteOnTermination: true
-  
+
   # Metadata options (security)
   metadataOptions:
     httpEndpoint: enabled
     httpProtocolIPv6: disabled
     httpPutResponseHopLimit: 1
     httpTokens: required  # IMDSv2 only
-  
+
   # Detailed monitoring (CloudWatch)
   detailedMonitoring: true
 
@@ -163,7 +163,7 @@ spec:
 # ═══════════════════════════════════════════════════════════════════════════════
 # COMPARISON: KARPENTER vs CLUSTER AUTOSCALER
 # ═══════════════════════════════════════════════════════════════════════════════
-# 
+#
 # Feature                  | Cluster Autoscaler | Karpenter
 # -------------------------|-------------------|----------
 # Provisioning time        | 1-3 minutes       | 30-60 seconds ⭐
@@ -173,7 +173,7 @@ spec:
 # Bin packing              | Basic             | Advanced ⭐
 # GPU support              | Manual            | Automatic ⭐
 # Configuration complexity | High (ASG mgmt)   | Low ⭐
-# 
+#
 # WHEN TO USE KARPENTER:
 # - Flash sales (need <1min node provisioning)
 # - Variable workloads (need flexible instance types)
@@ -216,7 +216,7 @@ spec:
         - key: warm-pool
           value: "true"
           effect: NoSchedule
-  
+
   # Keep 3 warm nodes always ready
   # These are "pre-warmed" nodes for instant use
   limits:
@@ -246,17 +246,17 @@ spec:
                 - -c
                 - |
                   echo "[WARM POOL] Activating warm nodes for festival traffic..."
-                  
+
                   # Uncordon warm pool nodes
                   kubectl get nodes -l node-type=warm-pool \
                     -o jsonpath='{.items[*].metadata.name}' | \
                     xargs -I {} kubectl uncordon {}
-                  
+
                   # Remove warm-pool taint to allow scheduling
                   kubectl get nodes -l node-type=warm-pool \
                     -o jsonpath='{.items[*].metadata.name}' | \
                     xargs -I {} kubectl taint nodes {} warm-pool=true:NoSchedule-
-                  
+
                   echo "[WARM POOL] Nodes activated and ready for traffic!"
           restartPolicy: OnFailure
 
@@ -283,22 +283,22 @@ spec:
                 - -c
                 - |
                   echo "[WARM POOL] Deactivating warm nodes..."
-                  
+
                   # Cordon warm pool nodes
                   kubectl get nodes -l node-type=warm-pool \
                     -o jsonpath='{.items[*].metadata.name}' | \
                     xargs -I {} kubectl cordon {}
-                  
+
                   # Add warm-pool taint
                   kubectl get nodes -l node-type=warm-pool \
                     -o jsonpath='{.items[*].metadata.name}' | \
                     xargs -I {} kubectl taint nodes {} warm-pool=true:NoSchedule
-                  
+
                   # Drain workloads back to general pool
                   kubectl get nodes -l node-type=warm-pool \
                     -o jsonpath='{.items[*].metadata.name}' | \
                     xargs -I {} kubectl drain {} \
                     --ignore-daemonsets --delete-emptydir-data --force
-                  
+
                   echo "[WARM POOL] Nodes deactivated and drained"
           restartPolicy: OnFailure

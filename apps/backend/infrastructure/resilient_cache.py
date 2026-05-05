@@ -4,15 +4,13 @@ Phase 2B FIX: Prevents Redis failures from cascading to user-facing errors.
 Provides graceful degradation: Redis → DB → None
 """
 
+import asyncio
 import json
 import logging
-import asyncio
-from typing import Any, Optional, Dict, List
-from datetime import datetime, timedelta
-from functools import wraps
+from typing import Any
 
-from backend.infrastructure.redis_client import get_redis_client
 from backend.core.resilience.circuit_breaker import CircuitBreaker, CircuitBreakerOpen
+from backend.infrastructure.redis_client import get_redis_client
 
 logger = logging.getLogger(__name__)
 
@@ -26,11 +24,11 @@ redis_circuit_breaker = CircuitBreaker(
 )
 
 # In-memory cache for when Redis is unavailable (short-lived)
-_memory_cache: Dict[str, tuple[Any, float]] = {}
+_memory_cache: dict[str, tuple[Any, float]] = {}
 MEMORY_CACHE_TTL = 30  # seconds
 
 
-def _get_memory_cached(key: str) -> Optional[Any]:
+def _get_memory_cached(key: str) -> Any | None:
     """Get from in-memory fallback cache."""
     if key in _memory_cache:
         value, expiry = _memory_cache[key]
@@ -50,36 +48,30 @@ import time
 
 class ResilientCampaignCache:
     """Campaign cache with circuit breaker and fallback strategies.
-    
+
     Layer 1: Redis (fast, primary)
     Layer 2: In-memory (faster, ephemeral)
     Layer 3: Database (slow, reliable)
     Layer 4: None (graceful degradation)
     """
-    
+
     CACHE_TTL = 3600  # 1 hour for Redis
     DB_CACHE_TTL = 86400  # 24 hours for DB cache
-    
+
     @staticmethod
     def get_cache_key(
-        city: str,
-        festival: str,
-        business_type: str,
-        budget: float,
-        languages: List[str]
+        city: str, festival: str, business_type: str, budget: float, languages: list[str]
     ) -> str:
         """Generate cache key for campaign parameters."""
         sorted_langs = sorted(languages)
         return f"campaign:{city}:{festival}:{business_type}:{budget}:{','.join(sorted_langs)}"
-    
+
     @staticmethod
     async def get(
-        campaign_key: str,
-        db_fallback: bool = True,
-        timeout: float = 0.5
-    ) -> Optional[Dict[str, Any]]:
+        campaign_key: str, db_fallback: bool = True, timeout: float = 0.5
+    ) -> dict[str, Any] | None:
         """Get cached campaign with layered fallback.
-        
+
         Priority: Memory → Redis (with CB) → DB → None
         """
         # Layer 1: Check memory cache first (fastest)
@@ -87,7 +79,7 @@ class ResilientCampaignCache:
         if memory_result:
             logger.debug(f"Memory cache hit for {campaign_key}")
             return memory_result
-        
+
         # Layer 2: Try Redis with circuit breaker
         if redis_circuit_breaker.can_execute():
             try:
@@ -105,7 +97,7 @@ class ResilientCampaignCache:
                 redis_circuit_breaker.record_failure()
         else:
             logger.warning(f"Redis circuit breaker OPEN for {campaign_key}")
-        
+
         # Layer 3: Try database fallback
         if db_fallback:
             try:
@@ -116,30 +108,27 @@ class ResilientCampaignCache:
                     return db_result
             except Exception as e:
                 logger.warning(f"DB fallback failed for {campaign_key}: {e}")
-        
+
         # Layer 4: Cache miss (graceful)
         return None
-    
+
     @staticmethod
-    async def _get_from_redis(campaign_key: str, timeout: float = 0.5) -> Optional[Dict[str, Any]]:
+    async def _get_from_redis(campaign_key: str, timeout: float = 0.5) -> dict[str, Any] | None:
         """Get from Redis with timeout."""
         redis_client = get_redis_client()
         if not redis_client:
             return None
-        
+
         try:
             # Use asyncio.wait_for to enforce timeout
-            cached = await asyncio.wait_for(
-                redis_client.get(campaign_key),
-                timeout=timeout
-            )
-            
+            cached = await asyncio.wait_for(redis_client.get(campaign_key), timeout=timeout)
+
             if cached:
                 redis_circuit_breaker.record_success()
                 return json.loads(cached)
             return None
-            
-        except asyncio.TimeoutError:
+
+        except TimeoutError:
             logger.warning(f"Redis GET timeout for {campaign_key}")
             redis_circuit_breaker.record_failure()
             raise
@@ -147,35 +136,35 @@ class ResilientCampaignCache:
             logger.warning(f"Redis GET error for {campaign_key}: {e}")
             redis_circuit_breaker.record_failure()
             raise
-    
+
     @staticmethod
-    async def _get_from_db(campaign_key: str) -> Optional[Dict[str, Any]]:
+    async def _get_from_db(campaign_key: str) -> dict[str, Any] | None:
         """Get from database as fallback."""
         # Phase 2C FIX: DB fallback currently disabled.
         # The CampaignCache DB model doesn't exist in core.db.models.
         # Redis-only cache is sufficient for chaos resilience testing.
         # TODO: Add CampaignCache model or use alternative DB schema.
         return None
-    
+
     @staticmethod
     async def set(
         campaign_key: str,
-        result: Dict[str, Any],
-        ttl: Optional[int] = None,
+        result: dict[str, Any],
+        ttl: int | None = None,
         timeout: float = 0.5,
-        db_backup: bool = True
+        db_backup: bool = True,
     ) -> bool:
         """Set cache with layered storage.
-        
+
         Strategy: Memory (always) → Redis (with CB) → DB (backup)
         """
         ttl = ttl or ResilientCampaignCache.CACHE_TTL
-        
+
         # Always populate memory cache
         _set_memory_cached(campaign_key, result, ttl=MEMORY_CACHE_TTL)
-        
+
         success = False
-        
+
         # Try Redis with circuit breaker
         if redis_circuit_breaker.can_execute():
             try:
@@ -188,7 +177,7 @@ class ResilientCampaignCache:
                 logger.warning(f"Redis circuit open, skipping Redis SET for {campaign_key}")
             except Exception as e:
                 logger.warning(f"Redis SET failed for {campaign_key}: {e}")
-        
+
         # Backup to DB if Redis failed or circuit is open
         if db_backup and not success:
             try:
@@ -196,34 +185,26 @@ class ResilientCampaignCache:
                 success = True
             except Exception as e:
                 logger.warning(f"DB cache backup failed for {campaign_key}: {e}")
-        
+
         return success
-    
+
     @staticmethod
     async def _set_in_redis(
-        campaign_key: str,
-        result: Dict[str, Any],
-        ttl: int,
-        timeout: float = 0.5
+        campaign_key: str, result: dict[str, Any], ttl: int, timeout: float = 0.5
     ) -> bool:
         """Set in Redis with timeout."""
         redis_client = get_redis_client()
         if not redis_client:
             return False
-        
+
         try:
             await asyncio.wait_for(
-                redis_client.setex(
-                    campaign_key,
-                    ttl,
-                    json.dumps(result)
-                ),
-                timeout=timeout
+                redis_client.setex(campaign_key, ttl, json.dumps(result)), timeout=timeout
             )
             redis_circuit_breaker.record_success()
             return True
-            
-        except asyncio.TimeoutError:
+
+        except TimeoutError:
             logger.warning(f"Redis SET timeout for {campaign_key}")
             redis_circuit_breaker.record_failure()
             return False
@@ -231,9 +212,9 @@ class ResilientCampaignCache:
             logger.warning(f"Redis SET error for {campaign_key}: {e}")
             redis_circuit_breaker.record_failure()
             return False
-    
+
     @staticmethod
-    async def _set_in_db(campaign_key: str, result: Dict[str, Any]) -> bool:
+    async def _set_in_db(campaign_key: str, result: dict[str, Any]) -> bool:
         """Backup to database."""
         # Phase 2C FIX: DB fallback currently disabled.
         # The CampaignCache DB model doesn't exist in core.db.models.
@@ -243,37 +224,33 @@ class ResilientCampaignCache:
 
 class ResilientTaskMetadataStore:
     """Task metadata store with circuit breaker resilience."""
-    
+
     METADATA_TTL = 7200  # 2 hours
-    
+
     @staticmethod
-    async def store_metadata(
-        task_id: str,
-        metadata: Dict[str, Any],
-        timeout: float = 0.5
-    ) -> bool:
+    async def store_metadata(task_id: str, metadata: dict[str, Any], timeout: float = 0.5) -> bool:
         """Store task metadata with resilience."""
         try:
             redis_client = get_redis_client()
             if not redis_client:
                 return False
-            
+
             if not redis_circuit_breaker.can_execute():
                 logger.warning("Redis circuit open, skipping metadata store")
                 return False
-            
+
             await asyncio.wait_for(
                 redis_client.setex(
                     f"task_metadata:{task_id}",
                     ResilientTaskMetadataStore.METADATA_TTL,
-                    json.dumps(metadata)
+                    json.dumps(metadata),
                 ),
-                timeout=timeout
+                timeout=timeout,
             )
             redis_circuit_breaker.record_success()
             return True
-            
-        except asyncio.TimeoutError:
+
+        except TimeoutError:
             logger.warning(f"Metadata store timeout for {task_id}")
             redis_circuit_breaker.record_failure()
             return False
@@ -281,33 +258,29 @@ class ResilientTaskMetadataStore:
             logger.warning(f"Metadata store failed for {task_id}: {e}")
             redis_circuit_breaker.record_failure()
             return False
-    
+
     @staticmethod
-    async def get_metadata(
-        task_id: str,
-        timeout: float = 0.5
-    ) -> Optional[Dict[str, Any]]:
+    async def get_metadata(task_id: str, timeout: float = 0.5) -> dict[str, Any] | None:
         """Get task metadata with resilience."""
         try:
             redis_client = get_redis_client()
             if not redis_client:
                 return None
-            
+
             if not redis_circuit_breaker.can_execute():
                 logger.warning("Redis circuit open, cannot get metadata")
                 return None
-            
+
             metadata = await asyncio.wait_for(
-                redis_client.get(f"task_metadata:{task_id}"),
-                timeout=timeout
+                redis_client.get(f"task_metadata:{task_id}"), timeout=timeout
             )
-            
+
             if metadata:
                 redis_circuit_breaker.record_success()
                 return json.loads(metadata)
             return None
-            
-        except asyncio.TimeoutError:
+
+        except TimeoutError:
             logger.warning(f"Metadata get timeout for {task_id}")
             redis_circuit_breaker.record_failure()
             return None

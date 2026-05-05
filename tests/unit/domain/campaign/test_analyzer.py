@@ -1,5 +1,7 @@
-import pytest
 import unittest.mock as mock
+
+import pytest
+
 from apps.backend.models.campaign.nodes.analyzer import festival_analyzer
 from apps.backend.models.campaign.state import CampaignState
 
@@ -28,23 +30,22 @@ def base_state() -> CampaignState:
 
 def test_festival_analyzer_basic(base_state):
     # Mock services
-    with mock.patch(
-        "backend.models.campaign.nodes.analyzer.load_festivals"
-    ) as mock_load:
+    with mock.patch("backend.models.campaign.nodes.analyzer.load_festivals") as mock_load:
         mock_load.return_value = {
-            "diwali": {
-                "regional_variations": {"jaipur": {"avg_sales_uplift_percent": 45}}
-            }
+            "diwali": {"regional_variations": {"jaipur": {"avg_sales_uplift_percent": 45}}}
         }
         with mock.patch(
             "backend.models.campaign.nodes.analyzer.get_festival_graph_context"
         ) as mock_graph:
             mock_graph.return_value = {"avg_uplift_percent": 50}
-            with mock.patch(
-                "backend.models.campaign.nodes.analyzer.query_similar_campaigns"
-            ) as mock_query, mock.patch(
-                "backend.models.campaign.nodes.analyzer.query_festival_embeddings"
-            ) as mock_vector:
+            with (
+                mock.patch(
+                    "backend.models.campaign.nodes.analyzer.query_similar_campaigns"
+                ) as mock_query,
+                mock.patch(
+                    "backend.models.campaign.nodes.analyzer.query_festival_embeddings"
+                ) as mock_vector,
+            ):
                 mock_query.return_value = []
                 mock_vector.return_value = []
 
@@ -59,15 +60,16 @@ def test_festival_analyzer_fallback(base_state):
     # Test fallback ROI
     base_state["festival"] = "unknown_fest"
 
-    with mock.patch(
-        "backend.models.campaign.nodes.analyzer.load_festivals"
-    ) as mock_load:
+    with mock.patch("backend.models.campaign.nodes.analyzer.load_festivals") as mock_load:
         mock_load.return_value = {}
-        with mock.patch(
-            "backend.models.campaign.nodes.analyzer.query_similar_campaigns"
-        ) as mock_query, mock.patch(
-            "backend.models.campaign.nodes.analyzer.query_festival_embeddings"
-        ) as mock_vector:
+        with (
+            mock.patch(
+                "backend.models.campaign.nodes.analyzer.query_similar_campaigns"
+            ) as mock_query,
+            mock.patch(
+                "backend.models.campaign.nodes.analyzer.query_festival_embeddings"
+            ) as mock_vector,
+        ):
             mock_query.return_value = []
             mock_vector.return_value = []
 

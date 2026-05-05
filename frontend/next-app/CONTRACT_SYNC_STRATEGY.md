@@ -81,7 +81,7 @@ jobs:
         run: npm test
         env:
           NEXT_PUBLIC_API_MODE: mock
-      
+
       # 2. Run smoke tests against staging
       - name: Smoke test real backend
         run: npm run test:smoke:real
@@ -89,7 +89,7 @@ jobs:
           NEXT_PUBLIC_API_URL: https://staging-api.bharatmarket.ai/api/v1
           NEXT_PUBLIC_STRICT_VALIDATION: true
         continue-on-error: false  # Fail on contract violation
-      
+
       # 3. Verify schema exports
       - name: Check contract exports
         run: npx ts-node scripts/verify-contract.ts
@@ -177,7 +177,7 @@ http.post('/campaigns/generate/stream', async () => {
       controller.enqueue('data: [DONE]\n\n');
     }
   });
-  
+
   return new HttpResponse(stream, {
     headers: {
       'Content-Type': 'text/event-stream',

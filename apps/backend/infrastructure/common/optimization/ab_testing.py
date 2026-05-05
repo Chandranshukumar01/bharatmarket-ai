@@ -9,14 +9,13 @@ Features:
 import hashlib
 import logging
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime
+from typing import Any
 
+from backend.core.db.models import ABTest, ABTestEvent, ABTestVariant
 from scipy import stats
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from backend.core.db.models import ABTest, ABTestVariant, ABTestEvent
 
 logger = logging.getLogger(__name__)
 
@@ -55,8 +54,8 @@ class CampaignABTest:
         self.consistent_hash = ConsistentHash()
 
     async def assign_variant(
-        self, business_id: str, test_id: str, user_id: Optional[str] = None
-    ) -> Dict[str, Any]:
+        self, business_id: str, test_id: str, user_id: str | None = None
+    ) -> dict[str, Any]:
         """Assign variant using consistent hashing for stickiness.
 
         2026 FIX: Race-condition-free assignment using database UNIQUE constraint.
@@ -153,18 +152,14 @@ class CampaignABTest:
                 # ATTEMPT 2: Fetch the winning assignment
                 existing_stmt = (
                     select(ABTestEvent)
-                    .where(
-                        ABTestEvent.test_id == test_uuid, ABTestEvent.user_id == user_id
-                    )
+                    .where(ABTestEvent.test_id == test_uuid, ABTestEvent.user_id == user_id)
                     .order_by(ABTestEvent.created_at.desc())
                 )
                 existing_result = await self.session.execute(existing_stmt)
                 existing = existing_result.scalar_one_or_none()
 
                 if existing:
-                    winner_variant = await self.session.get(
-                        ABTestVariant, existing.variant_id
-                    )
+                    winner_variant = await self.session.get(ABTestVariant, existing.variant_id)
                     logger.debug(
                         f"Returning existing assignment: user={user_id}, variant={existing.variant_id}"
                     )
@@ -203,7 +198,7 @@ class CampaignABTest:
         self,
         test_id: str,
         variant_id: str,
-        user_id: Optional[str] = None,
+        user_id: str | None = None,
         conversion_value: float = 1.0,
     ) -> bool:
         """Record a conversion event for a variant.
@@ -254,7 +249,7 @@ class CampaignABTest:
         self,
         test_id: str,
         variant_id: str,
-        user_id: Optional[str] = None,
+        user_id: str | None = None,
         event_type: str = "conversion",
         value: float = 1.0,
     ) -> bool:
@@ -293,7 +288,7 @@ class CampaignABTest:
             await self.session.rollback()
             return False
 
-    async def get_test_statistics(self, test_id: str) -> Dict[str, Any]:
+    async def get_test_statistics(self, test_id: str) -> dict[str, Any]:
         """Get statistical summary of A/B test.
 
         Returns:
@@ -348,9 +343,7 @@ class CampaignABTest:
     # Alias for backward compatibility with tests
     get_test_results = get_test_statistics
 
-    async def _calculate_statistics(
-        self, variant_data: Dict[str, Any]
-    ) -> Dict[str, Any]:
+    async def _calculate_statistics(self, variant_data: dict[str, Any]) -> dict[str, Any]:
         """Calculate statistics from variant data (for tests).
 
         Args:
@@ -385,7 +378,7 @@ class CampaignABTest:
             logger.warning(f"Statistics calculation failed: {e}")
             return {"p_value": None, "significant": False}
 
-    async def _calculate_chi_square(self, test_id: str) -> Optional[Dict[str, Any]]:
+    async def _calculate_chi_square(self, test_id: str) -> dict[str, Any] | None:
         """Calculate chi-square test for statistical significance."""
         test_uuid = _ensure_uuid(test_id)
 
@@ -428,8 +421,8 @@ class CampaignABTest:
             return None
 
     def _select_winner(
-        self, results: Dict[str, Any], confidence_threshold: float = 0.95
-    ) -> Optional[str]:
+        self, results: dict[str, Any], confidence_threshold: float = 0.95
+    ) -> str | None:
         """Select winning variant from results.
 
         Args:
@@ -456,7 +449,7 @@ class CampaignABTest:
 
         return winner_name
 
-    async def check_statistical_significance(self, test_id: str) -> Optional[str]:
+    async def check_statistical_significance(self, test_id: str) -> str | None:
         """Check if test has reached statistical significance.
 
         Returns:
@@ -472,9 +465,7 @@ class CampaignABTest:
         # Need significant p-value and minimum sample size
         min_sample_size = 100  # Minimum conversions per variant
 
-        has_enough_data = all(
-            v["conversions"] >= min_sample_size for v in stats["variants"]
-        )
+        has_enough_data = all(v["conversions"] >= min_sample_size for v in stats["variants"])
 
         if chi_square["is_significant"] and has_enough_data:
             # Select winner (highest conversion rate)
@@ -512,7 +503,7 @@ class CampaignABTest:
 
             test.winner_variant_id = variant_uuid
             test.status = "completed"
-            test.completed_at = datetime.now(timezone.utc)
+            test.completed_at = datetime.now(UTC)
 
             await self.session.commit()
 
@@ -522,9 +513,7 @@ class CampaignABTest:
             await self.session.rollback()
             return False
 
-    async def create_test(
-        self, name: str, business_id: str, variants: List[Dict[str, Any]]
-    ) -> str:
+    async def create_test(self, name: str, business_id: str, variants: list[dict[str, Any]]) -> str:
         """Create a new A/B test.
 
         Args:
@@ -553,9 +542,7 @@ class CampaignABTest:
                 name=variant_config["name"],
                 description=variant_config.get("description", ""),
                 offer_details=variant_config.get("offer_details", {}),
-                traffic_percentage=variant_config.get(
-                    "traffic_percentage", 100 / len(variants)
-                ),
+                traffic_percentage=variant_config.get("traffic_percentage", 100 / len(variants)),
             )
             self.session.add(variant)
 
@@ -563,7 +550,7 @@ class CampaignABTest:
 
         return {"test_id": str(test.id)}
 
-    async def get_user_variant(self, test_id: str, user_id: str) -> Optional[str]:
+    async def get_user_variant(self, test_id: str, user_id: str) -> str | None:
         """Get variant assignment for a user, or assign new one if not exists.
 
         Args:
@@ -598,9 +585,7 @@ class CampaignABTest:
 
         return assignment.get("variant_id")
 
-    async def end_test(
-        self, test_id: str, winner_variant: Optional[str] = None
-    ) -> Dict[str, Any]:
+    async def end_test(self, test_id: str, winner_variant: str | None = None) -> dict[str, Any]:
         """End an A/B test and optionally select a winner.
 
         Args:
@@ -624,9 +609,7 @@ class CampaignABTest:
             # Select winner if provided
             if winner_variant:
                 await self.select_winner(test_id, winner_variant)
-                winner_info = await self.session.get(
-                    ABTestVariant, _ensure_uuid(winner_variant)
-                )
+                winner_info = await self.session.get(ABTestVariant, _ensure_uuid(winner_variant))
             else:
                 # Auto-select from stats if available
                 winner_info = None

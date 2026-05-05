@@ -12,17 +12,17 @@ data:
     # Connection to RDS PostgreSQL
     # Format: host=RDS_ENDPOINT port=5432 dbname=bharatmarket
     bharatmarket = host=${RDS_ENDPOINT} port=5432 dbname=bharatmarket
-    
+
     [pgbouncer]
     # ═════════════════════════════════════════════════════════════════════════════
     # LISTEN CONFIGURATION
     # ═════════════════════════════════════════════════════════════════════════════
     listen_addr = 0.0.0.0
     listen_port = 5432
-    
+
     # Socket directory for local connections (not used in K8s)
     unix_socket_dir = /tmp
-    
+
     # ═════════════════════════════════════════════════════════════════════════════
     # POOL MODE (CRITICAL FOR LATENCY)
     # ═════════════════════════════════════════════════════════════════════════════
@@ -30,107 +30,107 @@ data:
     # transaction: connection held per transaction (BEST FOR APIs)
     # statement: connection held per statement (fastest, but no transactions)
     pool_mode = transaction  # ← Best for REST APIs with short transactions
-    
+
     # ═════════════════════════════════════════════════════════════════════════════
     # CONNECTION LIMITS (TUNED FOR 10k RPS)
     # ═════════════════════════════════════════════════════════════════════════════
     # Total server connections to RDS (limited by RDS max_connections)
     # RDS max_connections = 500, reserve 100 for admin
     max_server_conn = 400
-    
+
     # Reserve pool for fast failover
     reserve_pool = 25
     reserve_pool_timeout = 3
     reserve_pool_size = 50
-    
+
     # Client connections (much higher than server connections)
     # 50 API pods × 4 workers × 20 connections = 4000 max
     max_client_conn = 5000
-    
+
     # Default pool size per database
     # 400 server / 50 API pods = 8 connections per pod average
     default_pool_size = 100
     min_pool_size = 20  # Keep warm connections
-    
+
     # Connection lifetime (recycle connections)
     server_lifetime = 3600  # 1 hour
     server_idle_timeout = 600  # 10 minutes
     server_connect_timeout = 5  # Fast fail
     server_login_retry = 3
-    
+
     # ═════════════════════════════════════════════════════════════════════════════
     # TIMEOUTS (AGGRESSIVE FOR LOW LATENCY)
     # ═════════════════════════════════════════════════════════════════════════════
     # Query timeout (fail fast)
     query_timeout = 30000  # 30 seconds
     query_wait_timeout = 120000  # 2 minutes
-    
+
     # Client idle timeout
     client_idle_timeout = 0  # Never disconnect idle clients
     client_login_timeout = 60
-    
+
     # Server idle timeout
     server_idle_timeout = 600
     server_lifetime = 3600
     server_connect_timeout = 5
-    
+
     # Cancel wait timeout
     cancel_wait_timeout = 10
-    
+
     # ═════════════════════════════════════════════════════════════════════════════
     # PERFORMANCE TUNING
     # ═════════════════════════════════════════════════════════════════════════════
     # Number of worker threads
     # 2 for moderate load, increase if CPU bound
     num_workers = 4
-    
+
     # Maximum queries per connection before recycling
     max_query_count = 0  # Unlimited (recycle by time only)
-    
+
     # Packet size limits
     max_packet_size = 0  # Unlimited
     pkt_buf = 8192
-    
+
     # ═════════════════════════════════════════════════════════════════════════════
     # LOGGING (MINIMAL FOR PERFORMANCE)
     # ═════════════════════════════════════════════════════════════════════════════
     # Log level: fatal, error, warning, notice, info, debug
     log_level = warning
-    
+
     # What to log
     log_connections = 0
     log_disconnections = 0
     log_pooler_errors = 1
     log_stats = 0  # Disable stats logging (use metrics instead)
-    
+
     # Syslog (disabled for K8s)
     syslog = 0
-    
+
     # ═════════════════════════════════════════════════════════════════════════════
     # ADMIN SETTINGS
     # ═════════════════════════════════════════════════════════════════════════════
     # Admin users
     admin_users = postgres, bharatmaster
     stats_users = monitoring
-    
+
     # Remote access to admin console
-    remote_tls_servername = 
+    remote_tls_servername =
     remote_tls_sslmode = prefer
-    
+
     # Auth type
     auth_type = md5
     auth_file = /etc/pgbouncer/userlist.txt
-    
+
     # Pool cleanup
     server_reset_query = DISCARD ALL
     server_reset_query_always = 0  # Only reset when needed
-    
+
     # DNS settings
     dns_max_ttl = 15
     dns_nxdomain_ttl = 15
     dns_zone_check_period = 0
     resolv_conf = /etc/resolv.conf
-    
+
     # ═════════════════════════════════════════════════════════════════════════════
     # TCP KEEPALIVE (CRITICAL FOR CONNECTION STABILITY)
     # ═════════════════════════════════════════════════════════════════════════════
@@ -138,7 +138,7 @@ data:
     tcp_keepcnt = 3
     tcp_keepidle = 30
     tcp_keepintvl = 10
-    
+
     # TCP user timeout
     tcp_user_timeout = 0
 
@@ -181,7 +181,7 @@ spec:
                 matchLabels:
                   app: pgbouncer
               topologyKey: kubernetes.io/hostname
-      
+
       containers:
         - name: pgbouncer
           image: pgbouncer/pgbouncer:1.22.0
@@ -192,7 +192,7 @@ spec:
             - containerPort: 9932
               name: stats
               protocol: TCP
-          
+
           # Resources (lightweight)
           resources:
             requests:
@@ -201,7 +201,7 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
-          
+
           env:
             # Pass RDS endpoint
             - name: RDS_ENDPOINT
@@ -209,25 +209,25 @@ spec:
                 secretKeyRef:
                   name: bharatmarket-secrets
                   key: rds-endpoint
-            
+
             # Database passwords (for auth file)
             - name: DB_PASSWORD_HASH
               valueFrom:
                 secretKeyRef:
                   name: bharatmarket-secrets
                   key: db-password-hash
-            
+
             - name: POSTGRES_PASSWORD_HASH
               valueFrom:
                 secretKeyRef:
                   name: bharatmarket-secrets
                   key: postgres-password-hash
-          
+
           volumeMounts:
             - name: config
               mountPath: /etc/pgbouncer
               readOnly: true
-          
+
           livenessProbe:
             tcpSocket:
               port: pgbouncer
@@ -235,7 +235,7 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
-          
+
           readinessProbe:
             exec:
               command:
@@ -248,7 +248,7 @@ spec:
             periodSeconds: 5
             timeoutSeconds: 3
             failureThreshold: 3
-          
+
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -257,7 +257,7 @@ spec:
             capabilities:
               drop:
                 - ALL
-      
+
       volumes:
         - name: config
           configMap:
@@ -267,7 +267,7 @@ spec:
                 path: pgbouncer.ini
               - key: userlist.txt
                 path: userlist.txt
-      
+
       # Topology: prefer same zone as database
       topologySpreadConstraints:
         - maxSkew: 1

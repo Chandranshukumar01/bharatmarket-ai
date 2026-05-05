@@ -3,26 +3,23 @@ Uses TimeGPT + Ensemble models for festival-driven sales forecasting.
 """
 
 import logging
-from typing import List, Optional
-
-from fastapi import APIRouter, HTTPException
-from fastapi_cache.decorator import cache
-from ...core.cache.prediction import cached, festival_city_key
-from pydantic import BaseModel, Field
 
 from backend.domain.prediction.orchestrator import (
-    orchestrate_festival_prediction,
-    get_upcoming_festivals_for_city,
-    batch_predict_festivals,
-    PredictionValidationError,
     PredictionServiceError,
+    PredictionValidationError,
+    batch_predict_festivals,
+    get_upcoming_festivals_for_city,
+    orchestrate_festival_prediction,
 )
+from fastapi import APIRouter, HTTPException
+from fastapi_cache.decorator import cache
+from pydantic import BaseModel, Field
 
 
 class BatchPredictionRequest(BaseModel):
     """Request model for batch festival sales prediction."""
 
-    cities: List[str] = Field(..., description="List of city IDs")
+    cities: list[str] = Field(..., description="List of city IDs")
     festival: str = Field(..., description="Festival ID (e.g., diwali_2024)")
 
 
@@ -51,7 +48,7 @@ class FestivalPredictionRequest(BaseModel):
     historical_avg_daily_sales: float = Field(
         ..., gt=0, le=1_000_000_000, description="Average daily sales in INR"
     )
-    historical_series: Optional[List[dict]] = Field(
+    historical_series: list[dict] | None = Field(
         default=None,
         max_length=730,
         description="Optional daily historical series for TimeGPT as list of {ds, y} objects",
@@ -80,6 +77,7 @@ class FestivalPredictionResponse(BaseModel):
 
 from fastapi.responses import ORJSONResponse
 
+
 @router.post("/festival", response_class=ORJSONResponse)
 async def predict_festival_sales(prediction_request: FestivalPredictionRequest):
     """Predict sales uplift for a specific festival (Synchronous)."""
@@ -107,7 +105,7 @@ async def predict_festival_sales_async(prediction_request: FestivalPredictionReq
     """
     try:
         from backend.tasks.prediction_tasks import generate_prediction_async
-        
+
         task = generate_prediction_async.delay(
             city=prediction_request.city,
             festival=prediction_request.festival,
@@ -115,11 +113,11 @@ async def predict_festival_sales_async(prediction_request: FestivalPredictionReq
             historical_avg_daily_sales=prediction_request.historical_avg_daily_sales,
             historical_series=prediction_request.historical_series,
         )
-        
+
         return {
             "task_id": str(task.id),
             "status": "submitted",
-            "message": "Prediction task submitted to background workers"
+            "message": "Prediction task submitted to background workers",
         }
     except Exception as e:
         logger.exception("Async prediction submission failed")

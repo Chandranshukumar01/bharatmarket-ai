@@ -10,7 +10,7 @@ import { http, HttpResponse, delay } from 'msw';
 const CHAOS_CONFIG = {
   // Enable chaos mode
   enabled: process.env.NEXT_PUBLIC_CHAOS_MODE === 'true',
-  
+
   // Error injection rates (0-1)
   errorRate: parseFloat(process.env.NEXT_PUBLIC_CHAOS_ERROR_RATE || '0.1'),
   timeoutRate: parseFloat(process.env.NEXT_PUBLIC_CHAOS_TIMEOUT_RATE || '0.05'),
@@ -28,17 +28,17 @@ const errorResponses = {
     { success: false, error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } },
     { status: 500 }
   ),
-  
+
   503: () => HttpResponse.json(
     { success: false, error: { code: 'SERVICE_UNAVAILABLE', message: 'Service temporarily unavailable' } },
     { status: 503 }
   ),
-  
+
   429: () => HttpResponse.json(
     { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests' } },
     { status: 429, headers: { 'Retry-After': '5' } }
   ),
-  
+
   timeout: () => new Promise(() => {}) as Promise<Response>, // Never resolves
 };
 

@@ -4,10 +4,10 @@ Target: privacy.py (201 lines)
 Focus: Quality tests for DPDPA compliance endpoints.
 """
 
-from unittest.mock import MagicMock, patch, AsyncMock
-from fastapi.testclient import TestClient
-from fastapi import FastAPI
+from unittest.mock import AsyncMock, MagicMock, patch
 
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 # Create test app
 app = FastAPI()
@@ -29,12 +29,8 @@ class TestConsentGrant:
 
     def test_consent_grant_success(self):
         """Test successful consent grant."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_123"}
-        ):
-            with patch(
-                "backend.api.routes.privacy.get_consent_manager"
-            ) as mock_get_manager:
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_123"}):
+            with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
                 mock_manager = MagicMock()
 
                 mock_get_manager.return_value = mock_manager
@@ -58,9 +54,7 @@ class TestConsentGrant:
 
     def test_consent_grant_unauthorized(self):
         """Test consent grant with mismatched user_id."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_456"}
-        ):
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_456"}):
             response = client.post(
                 "/api/v1/privacy/consent/grant",
                 json={
@@ -74,18 +68,12 @@ class TestConsentGrant:
 
     def test_consent_grant_invalid_purpose(self):
         """Test consent grant with invalid purpose."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_123"}
-        ):
-            with patch(
-                "backend.api.routes.privacy.get_consent_manager"
-            ) as mock_get_manager:
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_123"}):
+            with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
                 mock_manager = MagicMock()
 
                 mock_get_manager.return_value = mock_manager
-                mock_manager.request_consent = AsyncMock(
-                    side_effect=ValueError("Invalid purpose")
-                )
+                mock_manager.request_consent = AsyncMock(side_effect=ValueError("Invalid purpose"))
 
                 response = client.post(
                     "/api/v1/privacy/consent/grant",
@@ -105,12 +93,8 @@ class TestConsentWithdraw:
 
     def test_consent_withdraw_success(self):
         """Test successful consent withdrawal."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_123"}
-        ):
-            with patch(
-                "backend.api.routes.privacy.get_consent_manager"
-            ) as mock_get_manager:
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_123"}):
+            with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
                 mock_manager = MagicMock()
 
                 mock_get_manager.return_value = mock_manager
@@ -131,12 +115,8 @@ class TestConsentWithdraw:
 
     def test_consent_withdraw_not_found(self):
         """Test consent withdrawal when consent not found."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_123"}
-        ):
-            with patch(
-                "backend.api.routes.privacy.get_consent_manager"
-            ) as mock_get_manager:
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_123"}):
+            with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
                 mock_manager = MagicMock()
 
                 mock_get_manager.return_value = mock_manager
@@ -162,12 +142,8 @@ class TestConsentVerify:
 
     def test_consent_verify_granted(self):
         """Test verifying granted consent."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_123"}
-        ):
-            with patch(
-                "backend.api.routes.privacy.get_consent_manager"
-            ) as mock_get_manager:
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_123"}):
+            with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
                 mock_manager = MagicMock()
                 mock_get_manager.return_value = mock_manager
                 mock_manager.verify_consent = AsyncMock(return_value=True)
@@ -180,12 +156,8 @@ class TestConsentVerify:
 
     def test_consent_verify_not_granted(self):
         """Test verifying non-granted consent."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_123"}
-        ):
-            with patch(
-                "backend.api.routes.privacy.get_consent_manager"
-            ) as mock_get_manager:
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_123"}):
+            with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
                 mock_manager = MagicMock()
                 mock_get_manager.return_value = mock_manager
                 mock_manager.verify_consent = AsyncMock(return_value=False)
@@ -218,9 +190,7 @@ class TestRightToErasure:
 
     def test_erasure_success(self):
         """Test successful data erasure."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_123"}
-        ):
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_123"}):
             with patch("backend.api.routes.privacy.rights_service") as mock_service:
                 mock_service.right_to_erasure = AsyncMock(return_value=True)
 
@@ -235,9 +205,7 @@ class TestRightToErasure:
 
     def test_erasure_partial_success(self):
         """Test erasure when some archives require manual scrubbing."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_123"}
-        ):
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_123"}):
             with patch("backend.api.routes.privacy.rights_service") as mock_service:
                 mock_service.right_to_erasure = AsyncMock(return_value=False)
 
@@ -250,12 +218,8 @@ class TestRightToErasure:
 
     def test_erasure_unauthorized(self):
         """Test erasure request for different user."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_456"}
-        ):
-            response = client.post(
-                "/api/v1/privacy/rights/erasure", json={"user_id": "user_123"}
-            )
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_456"}):
+            response = client.post("/api/v1/privacy/rights/erasure", json={"user_id": "user_123"})
 
             assert response.status_code == 403
 
@@ -270,9 +234,7 @@ class TestRightToAccess:
 
     def test_access_success(self):
         """Test successful data access request."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_123"}
-        ):
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_123"}):
             with patch("backend.api.routes.privacy.rights_service") as mock_service:
                 mock_service.right_to_access = AsyncMock(
                     return_value={
@@ -290,9 +252,7 @@ class TestRightToAccess:
 
     def test_access_unauthorized(self):
         """Test access request for different user."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_456"}
-        ):
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_456"}):
             response = client.get("/api/v1/privacy/rights/access/user_123")
 
             assert response.status_code == 403
@@ -308,9 +268,7 @@ class TestRightToCorrection:
 
     def test_correction_success(self):
         """Test successful data correction."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_123"}
-        ):
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_123"}):
             with patch("backend.api.routes.privacy.rights_service") as mock_service:
                 mock_service.right_to_correction = AsyncMock(return_value=True)
 
@@ -329,9 +287,7 @@ class TestRightToCorrection:
 
     def test_correction_failure(self):
         """Test failed data correction."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_123"}
-        ):
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_123"}):
             with patch("backend.api.routes.privacy.rights_service") as mock_service:
                 mock_service.right_to_correction = AsyncMock(return_value=False)
 
@@ -354,13 +310,9 @@ class TestFileGrievance:
 
     def test_grievance_filing_success(self):
         """Test successful grievance filing."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_123"}
-        ):
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_123"}):
             with patch("backend.api.routes.privacy.rights_service") as mock_service:
-                mock_service.right_to_grievance = AsyncMock(
-                    return_value="GRV-20240115-user_123"
-                )
+                mock_service.right_to_grievance = AsyncMock(return_value="GRV-20240115-user_123")
 
                 response = client.post(
                     "/api/v1/privacy/grievance/file",
@@ -379,9 +331,7 @@ class TestFileGrievance:
 
     def test_grievance_filing_unauthorized(self):
         """Test grievance filing for different user."""
-        with patch.dict(
-            app.dependency_overrides, {get_current_user: lambda: "user_456"}
-        ):
+        with patch.dict(app.dependency_overrides, {get_current_user: lambda: "user_456"}):
             response = client.post(
                 "/api/v1/privacy/grievance/file",
                 json={

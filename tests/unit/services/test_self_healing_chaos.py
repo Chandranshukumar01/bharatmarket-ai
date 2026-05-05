@@ -5,10 +5,10 @@ Chaos-style tests: system must stabilize, not worsen.
 Critical: Multi-failure scenarios, infinite loop prevention, delayed recovery.
 """
 
-import pytest
-import asyncio
 from datetime import datetime, timedelta
-from unittest.mock import patch, MagicMock, AsyncMock
+from unittest.mock import MagicMock, patch
+
+import pytest
 
 pytestmark = pytest.mark.unit
 
@@ -16,6 +16,7 @@ pytestmark = pytest.mark.unit
 # =============================================================================
 # CHAOS 1: Confidence Monitor Threshold Breaches
 # =============================================================================
+
 
 class TestConfidenceMonitorChaos:
     """Monitor must track confidence and alert on threshold breaches."""
@@ -121,6 +122,7 @@ class TestConfidenceMonitorChaos:
 # CHAOS 2: Hierarchical Fallback Manager
 # =============================================================================
 
+
 class TestHierarchicalFallbackChaos:
     """Fallback manager must handle cascading failures."""
 
@@ -138,9 +140,7 @@ class TestHierarchicalFallbackChaos:
             return "secondary_result"
 
         result = await fallback.execute_with_fallback(
-            operation_name="test_op",
-            primary=primary,
-            secondary=secondary
+            operation_name="test_op", primary=primary, secondary=secondary
         )
 
         assert result == "secondary_result"
@@ -156,15 +156,14 @@ class TestHierarchicalFallbackChaos:
             return "primary_result"
 
         secondary_called = False
+
         async def secondary():
             nonlocal secondary_called
             secondary_called = True
             return "secondary_result"
 
         result = await fallback.execute_with_fallback(
-            operation_name="test_op",
-            primary=primary,
-            secondary=secondary
+            operation_name="test_op", primary=primary, secondary=secondary
         )
 
         assert result == "primary_result"
@@ -185,9 +184,7 @@ class TestHierarchicalFallbackChaos:
 
         with pytest.raises(Exception, match="Secondary also failed"):
             await fallback.execute_with_fallback(
-                operation_name="test_op",
-                primary=primary,
-                secondary=secondary
+                operation_name="test_op", primary=primary, secondary=secondary
             )
 
     @pytest.mark.asyncio
@@ -198,6 +195,7 @@ class TestHierarchicalFallbackChaos:
         fallback = HierarchicalFallbackManager()
 
         custom_called = False
+
         async def custom_strategy():
             nonlocal custom_called
             custom_called = True
@@ -209,9 +207,7 @@ class TestHierarchicalFallbackChaos:
             raise Exception("Primary failed")
 
         result = await fallback.execute_with_fallback(
-            operation_name="test_op",
-            primary=primary,
-            fallback_strategy="custom"
+            operation_name="test_op", primary=primary, fallback_strategy="custom"
         )
 
         assert result == "custom_result"
@@ -229,15 +225,14 @@ class TestHierarchicalFallbackChaos:
 
         with pytest.raises(ValueError, match="Unknown fallback strategy"):
             await fallback.execute_with_fallback(
-                operation_name="test_op",
-                primary=primary,
-                fallback_strategy="nonexistent"
+                operation_name="test_op", primary=primary, fallback_strategy="nonexistent"
             )
 
 
 # =============================================================================
 # CHAOS 3: Remediation Policy Enforcement
 # =============================================================================
+
 
 class TestRemediationPolicyChaos:
     """Policy enforcement must prevent infinite loops and excessive retries."""
@@ -268,7 +263,7 @@ class TestRemediationPolicyChaos:
             backoff_base=2.0,
             timeout_seconds=30,
             failure_threshold=3,
-            escalation_enabled=True
+            escalation_enabled=True,
         )
 
         assert policy.retry_attempts == 5
@@ -281,6 +276,7 @@ class TestRemediationPolicyChaos:
 # =============================================================================
 # CHAOS 4: Multi-Failure Scenarios
 # =============================================================================
+
 
 class TestMultiFailureScenarios:
     """Multiple simultaneous failures must be handled."""
@@ -300,7 +296,7 @@ class TestMultiFailureScenarios:
                                 check_interval=60,
                                 heal_cooldown=300,
                                 failure_threshold=3,
-                                memory_limit_percent=85.0
+                                memory_limit_percent=85.0,
                             )
 
                             # Simulate multiple failures
@@ -327,9 +323,15 @@ class TestMultiFailureScenarios:
                             manager = SelfHealingManager()
 
                             # Increment different services
-                            manager.failure_counts["service1"] = manager.failure_counts.get("service1", 0) + 1
-                            manager.failure_counts["service2"] = manager.failure_counts.get("service2", 0) + 1
-                            manager.failure_counts["service1"] = manager.failure_counts.get("service1", 0) + 1
+                            manager.failure_counts["service1"] = (
+                                manager.failure_counts.get("service1", 0) + 1
+                            )
+                            manager.failure_counts["service2"] = (
+                                manager.failure_counts.get("service2", 0) + 1
+                            )
+                            manager.failure_counts["service1"] = (
+                                manager.failure_counts.get("service1", 0) + 1
+                            )
 
                             assert manager.failure_counts["service1"] == 2
                             assert manager.failure_counts["service2"] == 1
@@ -361,6 +363,7 @@ class TestMultiFailureScenarios:
 # CHAOS 5: Infinite Loop Prevention
 # =============================================================================
 
+
 class TestInfiniteLoopPrevention:
     """Cooldown and threshold prevent infinite healing loops."""
 
@@ -369,8 +372,9 @@ class TestInfiniteLoopPrevention:
         BEHAVIOR_ID: SVC_165
         BEHAVIOR: BEHAVIOR_ID: SVC_109
         """
+        from datetime import datetime
+
         from apps.backend.infrastructure.common.self_healing import SelfHealingManager
-        from datetime import datetime, timedelta
 
         with patch("apps.backend.domain.common.self_healing.get_async_engine"):
             with patch("apps.backend.domain.common.self_healing.get_async_session"):
@@ -414,6 +418,7 @@ class TestInfiniteLoopPrevention:
 # =============================================================================
 # CHAOS 6: Lifecycle Management
 # =============================================================================
+
 
 class TestLifecycleChaos:
     """Start/stop must handle edge cases."""
@@ -486,6 +491,7 @@ class TestLifecycleChaos:
 # HAPPY PATHS (Tested last - only after chaos is covered)
 # =============================================================================
 
+
 class TestHappyPaths:
     """Correct behavior - tested after failure modes."""
 
@@ -514,9 +520,6 @@ class TestHappyPaths:
         async def primary():
             return "success"
 
-        result = await fallback.execute_with_fallback(
-            operation_name="test",
-            primary=primary
-        )
+        result = await fallback.execute_with_fallback(operation_name="test", primary=primary)
 
         assert result == "success"

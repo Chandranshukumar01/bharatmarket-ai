@@ -4,15 +4,16 @@ Tests for input validation utilities.
 """
 
 import pytest
+
 from apps.backend.domain.validators import (
-    normalize_key,
-    normalize_festival_key,
     ValidationError,
+    normalize_festival_key,
+    normalize_key,
+    validate_business_type,
+    validate_channels,
     validate_city,
     validate_festival,
-    validate_business_type,
     validate_languages,
-    validate_channels,
 )
 
 
@@ -96,9 +97,7 @@ class TestValidateBusinessType:
 
     def test_validate_business_type_success(self):
         """Test validating valid business types."""
-        result = validate_business_type(
-            "retail", allowed_types={"retail", "restaurant"}
-        )
+        result = validate_business_type("retail", allowed_types={"retail", "restaurant"})
         assert result == "retail"
 
     def test_validate_business_type_raises_on_invalid(self):
@@ -140,9 +139,7 @@ class TestValidateChannels:
 
     def test_validate_channels_success(self):
         """Test validating channels."""
-        result = validate_channels(
-            ["whatsapp", "sms"], allowed_channels={"whatsapp", "sms"}
-        )
+        result = validate_channels(["whatsapp", "sms"], allowed_channels={"whatsapp", "sms"})
         assert result == ["whatsapp", "sms"]
 
     def test_validate_channels_defaults_to_whatsapp(self):

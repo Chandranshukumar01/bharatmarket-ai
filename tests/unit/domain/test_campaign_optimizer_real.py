@@ -5,12 +5,11 @@ Tests the actual business logic in backend/domain/campaign/optimizer.py
 
 from datetime import datetime, timedelta
 
-
 from apps.backend.domain.campaign.optimizer import (
     CampaignPerformance,
+    CampaignPerformanceAnalyzer,
     OptimizationRecommendation,
     OptimizationResult,
-    CampaignPerformanceAnalyzer,
 )
 
 
@@ -247,9 +246,7 @@ class TestOptimizationResultReal:
 
     def test_result_default_lists(self):
         """REAL: Default empty lists for recommendations."""
-        result = OptimizationResult(
-            campaign_id=123, status="insufficient_data", confidence=0.0
-        )
+        result = OptimizationResult(campaign_id=123, status="insufficient_data", confidence=0.0)
 
         assert result.recommendations == []
         assert result.changes_applied == []

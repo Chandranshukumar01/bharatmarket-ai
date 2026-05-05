@@ -3,11 +3,11 @@
 aiosqlitepool Integration Module tests.
 """
 
-import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
-
 # Mock aiosqlite before importing - BUT save original to restore after import
 import sys
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 _original_aiosqlite = sys.modules.get("aiosqlite")
 _original_aiosqlitepool = sys.modules.get("aiosqlitepool")
@@ -20,12 +20,12 @@ sys.modules["aiosqlite"] = mock_aiosqlite
 sys.modules["aiosqlitepool"] = MagicMock()
 
 from apps.backend.domain.common.sqlite_pool import (
-    SQLITE_PRAGMAS,
-    POOL_CONFIG,
     AIOSQLITE_AVAILABLE,
-    init_pool,
+    POOL_CONFIG,
+    SQLITE_PRAGMAS,
     close_pool,
     get_db_connection,
+    init_pool,
     is_native_async_available,
 )
 
@@ -112,9 +112,7 @@ async def test_init_pool_success():
     """Test successful pool initialization."""
     with patch("backend.domain.common.sqlite_pool.AIOSQLITE_AVAILABLE", True):
         with patch("backend.domain.common.sqlite_pool._sqlite_pool", None):
-            with patch(
-                "backend.domain.common.sqlite_pool.SQLiteConnectionPool"
-            ) as mock_pool_class:
+            with patch("backend.domain.common.sqlite_pool.SQLiteConnectionPool") as mock_pool_class:
                 mock_pool = AsyncMock()
                 mock_pool_class.return_value = mock_pool
 
@@ -130,9 +128,7 @@ async def test_init_pool_failure():
     """Test pool initialization failure."""
     with patch("backend.domain.common.sqlite_pool.AIOSQLITE_AVAILABLE", True):
         with patch("backend.domain.common.sqlite_pool._sqlite_pool", None):
-            with patch(
-                "backend.domain.common.sqlite_pool.SQLiteConnectionPool"
-            ) as mock_pool_class:
+            with patch("backend.domain.common.sqlite_pool.SQLiteConnectionPool") as mock_pool_class:
                 mock_pool_class.side_effect = Exception("Init failed")
 
                 result = await init_pool()
@@ -207,9 +203,7 @@ async def test_get_db_connection_success():
     mock_context = AsyncMock()
     mock_context.__aenter__ = AsyncMock(return_value=mock_conn)
     mock_context.__aexit__ = AsyncMock(return_value=None)
-    mock_pool.connection = MagicMock(
-        return_value=mock_context
-    )  # MagicMock, not AsyncMock
+    mock_pool.connection = MagicMock(return_value=mock_context)  # MagicMock, not AsyncMock
 
     with patch("backend.domain.common.sqlite_pool.AIOSQLITE_AVAILABLE", True):
         with patch("backend.domain.common.sqlite_pool._sqlite_pool", mock_pool):

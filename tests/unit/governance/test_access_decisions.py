@@ -4,8 +4,6 @@ BEHAVIOR: Allow/deny decisions based on context and rules
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
-import pytest
-
 
 class TestAccessAllowDecisions:
     """Access is allowed when rules match."""

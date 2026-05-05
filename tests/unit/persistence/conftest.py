@@ -6,15 +6,13 @@ V5 FIX: Now uses shared fixtures from tests.fixtures.mocks
 """
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock
 
 # Import shared fixtures to eliminate Ghost Utility redundancy
 from tests.fixtures.mocks.standard import (
     mock_db_session,
-    mock_session_cm,
     mock_execute_result,
+    mock_session_cm,
 )
-
 
 # Re-export shared fixtures
 __all__ = [

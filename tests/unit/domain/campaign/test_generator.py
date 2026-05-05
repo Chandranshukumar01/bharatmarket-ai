@@ -1,5 +1,7 @@
-import pytest
 import unittest.mock as mock
+
+import pytest
+
 from apps.backend.models.campaign.nodes.generator import campaign_generator
 
 
@@ -32,13 +34,9 @@ async def test_campaign_generator_llm_failure_mapping():
     }
 
     # Mock budget manager to allowed but LLM to fail
-    with mock.patch(
-        "backend.models.campaign.nodes.generator.get_budget_manager"
-    ) as mock_budget:
+    with mock.patch("backend.models.campaign.nodes.generator.get_budget_manager") as mock_budget:
         mock_budget.return_value.check_and_increment.return_value = True
-        with mock.patch(
-            "backend.models.campaign.nodes.generator._generate_with_llm"
-        ) as mock_gen:
+        with mock.patch("backend.models.campaign.nodes.generator._generate_with_llm") as mock_gen:
             mock_gen.return_value = None  # Failure
 
             result = await campaign_generator(state)

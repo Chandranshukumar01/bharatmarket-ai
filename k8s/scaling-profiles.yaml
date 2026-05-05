@@ -25,12 +25,12 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: bharatmarket-ai-api
-  
+
   # Low traffic: 2-5 pods (minimal baseline)
   # Rationale: Bursty pattern, unpredictable, don't waste cost
   minReplicas: 2
   maxReplicas: 10
-  
+
   metrics:
     # Primary: CPU (simpler for low traffic)
     - type: Resource
@@ -39,7 +39,7 @@ spec:
         target:
           type: Utilization
           averageUtilization: 70
-  
+
   behavior:
     scaleUp:
       stabilizationWindowSeconds: 60   # Slower (not urgent)
@@ -72,12 +72,12 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: bharatmarket-ai-api
-  
+
   # Steady traffic: 20-30% buffer
   # Rationale: Predictable patterns, optimize for cost + performance
   minReplicas: 20    # 20% of maxReplicas: 100
   maxReplicas: 100
-  
+
   metrics:
     # Primary: RPS (for steady traffic, optimize per-pod throughput)
     - type: Pods
@@ -87,7 +87,7 @@ spec:
         target:
           type: AverageValue
           averageValue: "200"
-    
+
     # Secondary: CPU
     - type: Resource
       resource:
@@ -95,7 +95,7 @@ spec:
         target:
           type: Utilization
           averageUtilization: 65
-  
+
   behavior:
     scaleUp:
       stabilizationWindowSeconds: 0
@@ -128,12 +128,12 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: bharatmarket-ai-api
-  
+
   # Critical traffic: 50% buffer (max availability)
   # Rationale: Cannot afford cold-start latency during Diwali sale
   minReplicas: 50    # 50% of maxReplicas: 100
   maxReplicas: 100
-  
+
   metrics:
     # Primary: RPS (aggressive scaling)
     - type: Pods
@@ -143,7 +143,7 @@ spec:
         target:
           type: AverageValue
           averageValue: "150"  # Lower target = more aggressive scaling
-    
+
     # Secondary: Latency (scale if slow)
     - type: ContainerResource
       containerResource:
@@ -151,7 +151,7 @@ spec:
         target:
           type: Utilization
           averageUtilization: 50  # Scale earlier
-  
+
   behavior:
     # Aggressive scale-up (festival needs)
     scaleUp:
@@ -164,7 +164,7 @@ spec:
           value: 20
           periodSeconds: 10   # Or +20 pods
       selectPolicy: Max
-    
+
     # Conservative scale-down (don't kill capacity early)
     scaleDown:
       stabilizationWindowSeconds: 600   # 10min cooldown
@@ -192,12 +192,12 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: bharatmarket-ai-api
-  
+
   # Bursty: Scale from zero (KEDA) or minimal baseline
   # Rationale: Zero traffic for hours, then 10k RPS spike
   minReplicas: 1     # Scale from zero (KEDA)
   maxReplicas: 50
-  
+
   metrics:
     # Use KEDA for event-driven scaling (queue-based)
     # This HPA is fallback only
@@ -207,7 +207,7 @@ spec:
         target:
           type: Utilization
           averageUtilization: 80
-  
+
   behavior:
     scaleUp:
       stabilizationWindowSeconds: 0
@@ -242,14 +242,14 @@ spec:
 # ═══════════════════════════════════════════════════════════════════════════════
 # COST vs PERFORMANCE TRADE-OFF TABLE
 # ═══════════════════════════════════════════════════════════════════════════════
-# 
+#
 # Traffic Class    | minReplicas | Cost Impact | Latency Risk | Use Case
 # -----------------|-------------|-------------|--------------|------------------
 # Low              | 2           | $$$         | Medium       | Admin panels
 # Steady           | 20 (20%)    | $$          | Low          | SaaS APIs
 # Critical         | 50 (50%)    | $           | Very Low     | Festival sales
 # Bursty           | 1           | $$$$        | High*        | Webhooks
-# 
+#
 # * Bursty uses KEDA to scale from zero, eliminating cost when idle
 
 ---

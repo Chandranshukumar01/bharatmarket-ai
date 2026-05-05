@@ -1,19 +1,17 @@
 """Tests for budget_manager.py (backend/domain/analytics/budget_manager.py)."""
 
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
+
 from apps.backend.domain.analytics.budget_manager import BudgetManager, get_budget_manager
 
 
 @pytest.fixture
 def budget_manager():
     """Fixture for clean BudgetManager instance."""
-    with patch(
-        "backend.domain.analytics.budget_manager.get_redis_client", return_value=None
-    ):
-        with patch(
-            "backend.domain.analytics.budget_manager.get_settings"
-        ) as mock_settings:
+    with patch("backend.domain.analytics.budget_manager.get_redis_client", return_value=None):
+        with patch("backend.domain.analytics.budget_manager.get_settings") as mock_settings:
             manager = BudgetManager()
             manager._local_storage.clear()
             return manager
@@ -196,9 +194,7 @@ def test_get_key_timezone(budget_manager):
     """Test that generated key changes if window specifies different scopes."""
 
     key_min = budget_manager._get_key("gemini_api")
-    assert (
-        "minute" not in key_min
-    )  # Just ensuring it executes cleanly without traceback
+    assert "minute" not in key_min  # Just ensuring it executes cleanly without traceback
     assert key_min.startswith("budget:gemini_api:")
 
     key_total = budget_manager._get_key("supabase_storage")

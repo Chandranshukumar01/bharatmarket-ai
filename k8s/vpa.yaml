@@ -32,7 +32,7 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: bharatmarket-ai-api
-  
+
   # ═════════════════════════════════════════════════════════════════════════════
   # UPDATE MODE (CRITICAL - START WITH "Off")
   # ═════════════════════════════════════════════════════════════════════════════
@@ -42,11 +42,11 @@ spec:
   # Auto: Automatically updates requests (CAUTION - pod restarts)
   updatePolicy:
     updateMode: "Off"  # Recommendation mode only
-    
+
     # Minimum replicas for VPA to trigger updates (if enabled)
     # Prevents thrashing on small deployments
     minReplicas: 2
-  
+
   # ═════════════════════════════════════════════════════════════════════════════
   # RESOURCE POLICY (CONTROL WHICH RESOURCES VPA MANAGES)
   # ═════════════════════════════════════════════════════════════════════════════
@@ -55,14 +55,14 @@ spec:
   resourcePolicy:
     containerPolicies:
       - containerName: "api"
-        
+
         # ═══════════════════════════════════════════════════════════════════════
         # CONTROLLED RESOURCES
         # ═══════════════════════════════════════════════════════════════════════
         # Memory: Safe for VPA (HPA typically doesn't scale on memory)
         # CPU: HPA manages this → exclude from VPA
         controlledResources: ["memory"]
-        
+
         # ═══════════════════════════════════════════════════════════════════════
         # MIN/MAX BOUNDS (SAFETY GUARDRAILS)
         # ═══════════════════════════════════════════════════════════════════════
@@ -71,7 +71,7 @@ spec:
           memory: "128Mi"   # Minimum: 128MB
         maxAllowed:
           memory: "4Gi"     # Maximum: 4GB (prevents runaway growth)
-        
+
         # ═══════════════════════════════════════════════════════════════════════
         # CONTROLLED VALUES
         # ═══════════════════════════════════════════════════════════════════════
@@ -89,10 +89,10 @@ spec:
 # spec:
 #   # History length for recommendations (how far back to look)
 #   historyLength: "24h"
-#   
+#
 #   # Recommendation interval
 #   recommendationInterval: "1h"
-#   
+#
 #   # Safety margin (adds buffer to recommendations)
 #   safetyMarginFraction: 0.15  # 15% buffer
 

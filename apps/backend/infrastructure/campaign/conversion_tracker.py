@@ -10,13 +10,12 @@ enabling the auto-optimizer to make data-driven recommendations.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, UTC
-from typing import Any, Dict, List, Optional
-
-from sqlalchemy import func, select  # type: ignore
+from datetime import UTC, datetime
+from typing import Any
 
 from backend.core.db import get_async_session
 from backend.core.db.models import CampaignOutcome, CampaignRun
+from sqlalchemy import func, select  # type: ignore
 
 logger = logging.getLogger(__name__)
 
@@ -31,9 +30,7 @@ class CampaignConversionTracker:
     - Campaign effectiveness analytics
     """
 
-    async def record_outcome(
-        self, campaign_run_id: int, metrics: Dict[str, Any]
-    ) -> Optional[int]:
+    async def record_outcome(self, campaign_run_id: int, metrics: dict[str, Any]) -> int | None:
         """
         Record a campaign outcome/metrics update.
 
@@ -90,9 +87,7 @@ class CampaignConversionTracker:
             logger.error(f"Failed to record campaign outcome: {e}")
             return None
 
-    async def get_campaign_performance(
-        self, campaign_run_id: int
-    ) -> Optional[Dict[str, Any]]:
+    async def get_campaign_performance(self, campaign_run_id: int) -> dict[str, Any] | None:
         """
         Get aggregated performance for a campaign.
 
@@ -155,7 +150,7 @@ class CampaignConversionTracker:
             logger.error(f"Failed to get campaign performance: {e}")
             return None
 
-    async def get_channel_analytics(self, campaign_run_id: int) -> List[Dict[str, Any]]:
+    async def get_channel_analytics(self, campaign_run_id: int) -> list[dict[str, Any]]:
         """Get performance breakdown by channel (whatsapp, sms, email)."""
         if CampaignOutcome is None:
             return []
@@ -204,9 +199,7 @@ class CampaignConversionTracker:
             logger.error(f"Failed to get channel analytics: {e}")
             return []
 
-    async def get_city_comparison(
-        self, business_type: Optional[str] = None
-    ) -> List[Dict[str, Any]]:
+    async def get_city_comparison(self, business_type: str | None = None) -> list[dict[str, Any]]:
         """Compare campaign performance across cities."""
         if CampaignOutcome is None:
             return []
@@ -251,7 +244,7 @@ class CampaignConversionTracker:
 
 
 # Global tracker instance
-_conversion_tracker: Optional[CampaignConversionTracker] = None
+_conversion_tracker: CampaignConversionTracker | None = None
 
 
 def get_conversion_tracker() -> CampaignConversionTracker:

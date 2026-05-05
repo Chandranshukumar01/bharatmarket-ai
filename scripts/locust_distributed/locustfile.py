@@ -1,9 +1,11 @@
-from locust import FastHttpUser, task, between, LoadTestShape
 import random
+
+from locust import FastHttpUser, LoadTestShape, between, task
 
 CITIES = ["mumbai", "hyderabad", "chennai", "kolkata", "jaipur", "pune", "surat", "lucknow"]
 BUSINESS_TYPES = ["retail", "grocery", "restaurant", "salon", "electronics", "clothing"]
 FESTIVALS = ["diwali", "holi", "eid", "dhanteras", "raksha_bandhan"]
+
 
 class BharatMarketUser(FastHttpUser):
     # Simulates real user think time (1 to 5 seconds between actions)
@@ -14,15 +16,16 @@ class BharatMarketUser(FastHttpUser):
         """Simulate a user searching for campaign ideas (60% of traffic)"""
         city = random.choice(CITIES)
         business_type = random.choice(BUSINESS_TYPES)
-        self.client.post("/api/v1/search", json={
-            "query": f"marketing ideas for {business_type} in {city}",
-            "filters": {
-                "city": city,
-                "business_type": business_type
+        self.client.post(
+            "/api/v1/search",
+            json={
+                "query": f"marketing ideas for {business_type} in {city}",
+                "filters": {"city": city, "business_type": business_type},
+                "hybrid": False,
+                "limit": 10,
             },
-            "hybrid": False,
-            "limit": 10
-        }, name="1. Search Campaigns")
+            name="1. Search Campaigns",
+        )
 
     @task(3)
     def generate_campaign(self):
@@ -30,13 +33,17 @@ class BharatMarketUser(FastHttpUser):
         city = random.choice(CITIES)
         business_type = random.choice(BUSINESS_TYPES)
         festival = random.choice(FESTIVALS)
-        self.client.post("/api/v1/campaigns/generate", json={
-            "city": city,
-            "business_type": business_type,
-            "festival": festival,
-            "budget": random.randint(10000, 50000),
-            "languages": ["hindi", "english"]
-        }, name="2. Generate Campaign")
+        self.client.post(
+            "/api/v1/campaigns/generate",
+            json={
+                "city": city,
+                "business_type": business_type,
+                "festival": festival,
+                "budget": random.randint(10000, 50000),
+                "languages": ["hindi", "english"],
+            },
+            name="2. Generate Campaign",
+        )
 
     @task(1)
     def view_history(self):
@@ -52,7 +59,7 @@ class StagedRampShape(LoadTestShape):
     Duration: 3 minutes (180s) of steady state at each step.
     This helps us pinpoint exactly where the latency curve bends upward.
     """
-    
+
     stages = [
         {"duration": 60, "users": 100, "spawn_rate": 10},
         {"duration": 120, "users": 500, "spawn_rate": 50},

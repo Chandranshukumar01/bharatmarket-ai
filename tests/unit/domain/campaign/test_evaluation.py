@@ -4,24 +4,21 @@ Risk Score: 0.60 (Campaign quality evaluation)
 Focus: Cultural safety scoring, expert comparison, normalization
 """
 
-import pytest
 import json
-from pathlib import Path
-from unittest.mock import patch, MagicMock
-from hypothesis import given, settings
-import hypothesis.strategies as st
+from unittest.mock import patch
+
 from apps.backend.domain.campaign.evaluation import (
+    _build_cultural_context,
+    _normalize_festival,
+    _normalize_key,
     cultural_safety_score,
     load_expert_campaigns,
-    _normalize_key,
-    _normalize_festival,
-    _build_cultural_context,
 )
-
 
 # ============================================================================
 # A. KEY NORMALIZATION (CRITICAL)
 # ============================================================================
+
 
 class TestKeyNormalization:
     """CRITICAL: Key normalization must be consistent."""
@@ -56,6 +53,7 @@ class TestKeyNormalization:
 # B. FESTIVAL NORMALIZATION (CRITICAL)
 # ============================================================================
 
+
 class TestFestivalNormalization:
     """CRITICAL: Festival names must be normalized."""
 
@@ -86,6 +84,7 @@ class TestFestivalNormalization:
 # ============================================================================
 # C. CULTURAL CONTEXT BUILDING
 # ============================================================================
+
 
 class TestCulturalContextBuilding:
     """HIGH: Must build cultural context from city config."""
@@ -119,9 +118,9 @@ class TestCulturalContextBuilding:
                     }
                 }
             }
-            
+
             context = _build_cultural_context("mumbai")
-            
+
             assert isinstance(context, dict)
             assert context["tone"] == "friendly"
             assert context["formality"] == "informal"
@@ -134,9 +133,9 @@ class TestCulturalContextBuilding:
         """
         with patch("apps.backend.domain.campaign.evaluation.load_cities") as mock_load:
             mock_load.return_value = {}
-            
+
             context = _build_cultural_context("unknown_city")
-            
+
             assert isinstance(context, dict)
             assert context["tone"] == ""
 
@@ -147,15 +146,16 @@ class TestCulturalContextBuilding:
         """
         with patch("apps.backend.domain.campaign.evaluation.load_cities") as mock_load:
             mock_load.return_value = {"mumbai": {}}
-            
+
             context = _build_cultural_context("mumbai")
-            
+
             assert isinstance(context, dict)
 
 
 # ============================================================================
 # D. CULTURAL SAFETY SCORING
 # ============================================================================
+
 
 class TestCulturalSafetyScoring:
     """CRITICAL: Must evaluate cultural safety correctly."""
@@ -167,17 +167,19 @@ class TestCulturalSafetyScoring:
         """
         with patch("apps.backend.domain.campaign.evaluation.evaluate_cultural_safety") as mock_eval:
             mock_eval.return_value = {"score": 0.85, "safe": True}
-            
-            with patch("apps.backend.domain.campaign.evaluation._build_cultural_context") as mock_build:
+
+            with patch(
+                "apps.backend.domain.campaign.evaluation._build_cultural_context"
+            ) as mock_build:
                 mock_build.return_value = {"tone": "friendly"}
-                
+
                 result = cultural_safety_score(
                     text="Celebrate Diwali with us!",
                     city="mumbai",
                     cta="Shop Now",
                     offer="20% off",
                 )
-                
+
                 mock_eval.assert_called_once()
                 call_args = mock_eval.call_args
                 assert call_args.kwargs["text"] == "Celebrate Diwali with us!"
@@ -190,13 +192,13 @@ class TestCulturalSafetyScoring:
         """
         with patch("apps.backend.domain.campaign.evaluation.evaluate_cultural_safety") as mock_eval:
             mock_eval.return_value = {"score": 0.85, "safe": True, "warnings": []}
-            
+
             with patch("apps.backend.domain.campaign.evaluation._build_cultural_context"):
                 result = cultural_safety_score(
                     text="Test content",
                     city="mumbai",
                 )
-                
+
                 assert "score" in result
                 assert result["score"] == 0.85
 
@@ -204,6 +206,7 @@ class TestCulturalSafetyScoring:
 # ============================================================================
 # E. EXPERT CAMPAIGN LOADING
 # ============================================================================
+
 
 class TestExpertCampaignLoading:
     """HIGH: Must load expert campaigns from ground truth."""
@@ -215,9 +218,9 @@ class TestExpertCampaignLoading:
         """
         with patch("apps.backend.domain.campaign.evaluation.DATA_PATH") as mock_path:
             mock_path.exists.return_value = False
-            
+
             campaigns = load_expert_campaigns()
-            
+
             assert isinstance(campaigns, list)
 
     def test_handles_missing_file(self):
@@ -227,9 +230,9 @@ class TestExpertCampaignLoading:
         """
         with patch("apps.backend.domain.campaign.evaluation.DATA_PATH") as mock_path:
             mock_path.exists.return_value = False
-            
+
             campaigns = load_expert_campaigns()
-            
+
             assert campaigns == []
 
     def test_parses_jsonl_lines(self):
@@ -237,15 +240,19 @@ class TestExpertCampaignLoading:
         BEHAVIOR_ID: EVAL_014
         BEHAVIOR: Must parse JSONL format.
         """
-        mock_content = json.dumps({"id": "1", "text": "Campaign 1"}) + "\n" + \
-                       json.dumps({"id": "2", "text": "Campaign 2"}) + "\n"
-        
+        mock_content = (
+            json.dumps({"id": "1", "text": "Campaign 1"})
+            + "\n"
+            + json.dumps({"id": "2", "text": "Campaign 2"})
+            + "\n"
+        )
+
         with patch("apps.backend.domain.campaign.evaluation.DATA_PATH") as mock_path:
             mock_path.exists.return_value = True
             mock_path.read_text.return_value = mock_content
-            
+
             campaigns = load_expert_campaigns()
-            
+
             assert len(campaigns) == 2
             assert campaigns[0]["id"] == "1"
             assert campaigns[1]["id"] == "2"
@@ -255,34 +262,39 @@ class TestExpertCampaignLoading:
         BEHAVIOR_ID: EVAL_015
         BEHAVIOR: Must skip invalid JSON lines.
         """
-        mock_content = json.dumps({"id": "1", "text": "Valid"}) + "\n" + \
-                       "invalid json\n" + \
-                       json.dumps({"id": "2", "text": "Also valid"}) + "\n"
-        
+        mock_content = (
+            json.dumps({"id": "1", "text": "Valid"})
+            + "\n"
+            + "invalid json\n"
+            + json.dumps({"id": "2", "text": "Also valid"})
+            + "\n"
+        )
+
         with patch("apps.backend.domain.campaign.evaluation.DATA_PATH") as mock_path:
             mock_path.exists.return_value = True
             mock_path.read_text.return_value = mock_content
-            
+
             campaigns = load_expert_campaigns()
-            
+
             assert len(campaigns) == 2
 
     def test_skips_empty_lines(self):
         """HIGH: Must skip empty lines."""
         mock_content = json.dumps({"id": "1"}) + "\n\n\n" + json.dumps({"id": "2"}) + "\n"
-        
+
         with patch("apps.backend.domain.campaign.evaluation.DATA_PATH") as mock_path:
             mock_path.exists.return_value = True
             mock_path.read_text.return_value = mock_content
-            
+
             campaigns = load_expert_campaigns()
-            
+
             assert len(campaigns) == 2
 
 
 # ============================================================================
 # F. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability."""
@@ -301,7 +313,7 @@ class TestContractCompliance:
         """CRITICAL: _build_cultural_context must return dict."""
         with patch("apps.backend.domain.campaign.evaluation.load_cities") as mock_load:
             mock_load.return_value = {}
-            
+
             result = _build_cultural_context("mumbai")
             assert isinstance(result, dict)
 
@@ -309,6 +321,6 @@ class TestContractCompliance:
         """CRITICAL: load_expert_campaigns must return list."""
         with patch("apps.backend.domain.campaign.evaluation.DATA_PATH") as mock_path:
             mock_path.exists.return_value = False
-            
+
             result = load_expert_campaigns()
             assert isinstance(result, list)

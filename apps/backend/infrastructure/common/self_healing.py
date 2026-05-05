@@ -10,21 +10,21 @@ exponential backoff for healing attempts.
 from __future__ import annotations
 
 import asyncio
-import logging
-import psutil
 import gc
+import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Dict, Optional, Any, List, Callable
 from enum import Enum
-from opentelemetry import trace
+from typing import Any
 
-from backend.core.observability.drift_monitor import drift_monitor
-from backend.domain.privacy.red_team_agent import get_red_team
+import psutil
+from backend.core.clients import get_redis_client
 from backend.core.common.lazy_loader import loader
+from backend.core.observability.drift_monitor import drift_monitor
 from backend.db.session_v2 import get_async_session
-from backend.core.db.engine import get_async_engine
-from backend.core.clients import get_redis_client, clear_redis_cache_global
+from backend.domain.privacy.red_team_agent import get_red_team
+from opentelemetry import trace
 from sqlalchemy import text
 
 tracer = trace.get_tracer("aiops.self_healing")
@@ -38,7 +38,7 @@ class RemediationPolicy:
     service_name: str = "default"
     failure_threshold: int = 3
     cooldown_seconds: int = 300
-    action: Optional[Callable[[], Any]] = None
+    action: Callable[[], Any] | None = None
     max_retries: int = 5
     critical: bool = False
     # Additional fields for test compatibility
@@ -79,7 +79,7 @@ class ConfidenceMonitor:
     """
 
     def __init__(self, threshold: float = 0.8, window_size: int = 100):
-        self.scores: List[float] = []
+        self.scores: list[float] = []
         self.window_size = window_size
         self.threshold = threshold
         self.degradation_threshold = 0.15  # 15% drop triggers alert
@@ -110,7 +110,7 @@ class ConfidenceMonitor:
             return 1.0
         return sum(self.scores) / len(self.scores)
 
-    def calculate_average(self, confidences: List[float] = None) -> float:
+    def calculate_average(self, confidences: list[float] = None) -> float:
         """Calculate average confidence from list or window.
 
         Args:
@@ -177,15 +177,15 @@ class HierarchicalFallbackManager:
 
     def __init__(self):
         self.current_level = 0
-        self.circuit_states: Dict[str, CircuitBreakerState] = {
+        self.circuit_states: dict[str, CircuitBreakerState] = {
             level["name"]: CircuitBreakerState.CLOSED for level in self.FALLBACK_CHAIN
         }
-        self.failure_counts: Dict[str, int] = {}
+        self.failure_counts: dict[str, int] = {}
         self.failure_threshold = 3
         self.recovery_timeout = timedelta(minutes=5)
-        self.last_failure: Dict[str, datetime] = {}
+        self.last_failure: dict[str, datetime] = {}
 
-    def get_current_provider(self) -> Dict:
+    def get_current_provider(self) -> dict:
         """Get current service provider in fallback chain."""
         return self.FALLBACK_CHAIN[self.current_level]
 
@@ -226,7 +226,7 @@ class HierarchicalFallbackManager:
 
         return False
 
-    def fallback(self) -> Optional[Dict]:
+    def fallback(self) -> dict | None:
         """Execute fallback to next level in chain."""
         if self.current_level < len(self.FALLBACK_CHAIN) - 1:
             old_level = self.FALLBACK_CHAIN[self.current_level]["name"]
@@ -247,7 +247,7 @@ class HierarchicalFallbackManager:
             self.current_level = 0
         logger.info(f"Circuit breaker manually reset for {level}")
 
-    def get_status(self) -> Dict:
+    def get_status(self) -> dict:
         """Get full fallback status."""
         return {
             "current_level": self.current_level,
@@ -258,15 +258,15 @@ class HierarchicalFallbackManager:
 
     def register_strategy(self, name: str, strategy: Callable[[], Any]):
         """Register a custom fallback strategy."""
-        self._custom_strategies = getattr(self, '_custom_strategies', {})
+        self._custom_strategies = getattr(self, "_custom_strategies", {})
         self._custom_strategies[name] = strategy
 
     async def execute_with_fallback(
         self,
         operation_name: str,
         primary: Callable[[], Any],
-        secondary: Optional[Callable[[], Any]] = None,
-        fallback_strategy: Optional[str] = None,
+        secondary: Callable[[], Any] | None = None,
+        fallback_strategy: str | None = None,
     ) -> Any:
         """Execute operation with fallback support.
 
@@ -294,7 +294,7 @@ class HierarchicalFallbackManager:
 
         # Try custom strategy if specified
         if fallback_strategy:
-            custom_strategies = getattr(self, '_custom_strategies', {})
+            custom_strategies = getattr(self, "_custom_strategies", {})
             if fallback_strategy not in custom_strategies:
                 raise ValueError(f"Unknown fallback strategy: {fallback_strategy}")
             try:
@@ -309,7 +309,9 @@ class HierarchicalFallbackManager:
         # Try secondary if provided
         if secondary:
             try:
-                result = await secondary() if asyncio.iscoroutinefunction(secondary) else secondary()
+                result = (
+                    await secondary() if asyncio.iscoroutinefunction(secondary) else secondary()
+                )
                 self.report_success("secondary")
                 return result
             except Exception as secondary_err:
@@ -322,7 +324,9 @@ class HierarchicalFallbackManager:
             logger.info(f"Using built-in fallback: {fallback_provider['name']}")
             # Built-in fallbacks don't execute operations, just return provider info
             # The caller should handle retry with the fallback provider
-            raise Exception(f"Built-in fallback activated for {operation_name}, manual retry needed")
+            raise Exception(
+                f"Built-in fallback activated for {operation_name}, manual retry needed"
+            )
 
         raise Exception(f"All fallbacks exhausted for {operation_name}")
 
@@ -354,12 +358,12 @@ class SelfHealingManager:
         memory_limit_percent: float = 85.0,
     ):
         self.check_interval = check_interval
-        self.failure_counts: Dict[str, int] = {}
-        self.last_heal: Dict[str, datetime] = {}
+        self.failure_counts: dict[str, int] = {}
+        self.last_heal: dict[str, datetime] = {}
         self.heal_cooldown = timedelta(seconds=heal_cooldown)
         self.failure_threshold = failure_threshold
         self._running = False
-        self._task: Optional[asyncio.Task] = None
+        self._task: asyncio.Task | None = None
 
         # 2026 AIOps components
         self.confidence_monitor = ConfidenceMonitor()
@@ -369,7 +373,7 @@ class SelfHealingManager:
         self.last_audit = datetime.now()
 
         # 2026 Industrial Enhancements
-        self.policies: Dict[str, RemediationPolicy] = {}
+        self.policies: dict[str, RemediationPolicy] = {}
         self.memory_limit_percent = memory_limit_percent
         self.rca_window = timedelta(minutes=10)
         self._setup_default_policies()
@@ -377,14 +381,10 @@ class SelfHealingManager:
     def _setup_default_policies(self):
         """Register default industrial remediation policies."""
         self.register_policy(
-            RemediationPolicy(
-                service_name="database", action=self._heal_database, critical=True
-            )
+            RemediationPolicy(service_name="database", action=self._heal_database, critical=True)
         )
         self.register_policy(
-            RemediationPolicy(
-                service_name="redis", action=self._heal_redis, critical=True
-            )
+            RemediationPolicy(service_name="redis", action=self._heal_redis, critical=True)
         )
         self.register_policy(
             RemediationPolicy(
@@ -408,9 +408,7 @@ class SelfHealingManager:
         # Start monitoring loop
         self._running = True
         # 2026 FIX: Use asyncio.create_task directly - SelfHealingManager manages its own task lifecycle
-        self._task = asyncio.create_task(
-            self._monitor_loop(), name="self_healing_monitor"
-        )
+        self._task = asyncio.create_task(self._monitor_loop(), name="self_healing_monitor")
 
         # 2026 Fix: Give the task a moment to actually start and register
         # This prevents race conditions in tests that check _task immediately
@@ -501,9 +499,7 @@ class SelfHealingManager:
         """Monitor memory pressure and trigger aggressive clearing if needed."""
         mem = psutil.virtual_memory()
         if mem.percent > self.memory_limit_percent:
-            logger.warning(
-                f"HIGH_MEMORY_PRESSURE: {mem.percent}% used. Triggering OOM Guard."
-            )
+            logger.warning(f"HIGH_MEMORY_PRESSURE: {mem.percent}% used. Triggering OOM Guard.")
             await self._handle_failure("memory", self._heal_memory)
         else:
             self._clear_failure("memory")
@@ -565,8 +561,8 @@ class SelfHealingManager:
         service_name: str,
         action_taken: str,
         success: bool,
-        error_message: Optional[str] = None,
-        fallback_level: Optional[str] = None,
+        error_message: str | None = None,
+        fallback_level: str | None = None,
     ):
         """Persist self-healing action to database for AIOps audits."""
         try:
@@ -576,9 +572,7 @@ class SelfHealingManager:
             async with get_async_session() as session:
                 incident = HealIncident(
                     service_name=service_name,
-                    failure_count=self.failure_counts.get(
-                        service_name, self.failure_threshold
-                    ),
+                    failure_count=self.failure_counts.get(service_name, self.failure_threshold),
                     action_taken=action_taken,
                     success=success,
                     error_message=error_message,
@@ -603,6 +597,7 @@ class SelfHealingManager:
             if engine:
                 raw_dispose = engine.dispose()
                 import inspect
+
                 if inspect.isawaitable(raw_dispose):
                     await raw_dispose
                 logger.info("Database connection pool refreshed")
@@ -613,7 +608,7 @@ class SelfHealingManager:
     async def _heal_redis(self):
         """Heal Redis by clearing cache."""
         try:
-            from backend.core.clients import get_redis_client, clear_redis_cache_global
+            from backend.core.clients import clear_redis_cache_global, get_redis_client
 
             redis_client = get_redis_client()
 
@@ -645,9 +640,7 @@ class SelfHealingManager:
             loader.reset(service)
         # 3. Request GC
         gc.collect()
-        logger.info(
-            "Memory Guard completed. Caches cleared and non-critical services reset."
-        )
+        logger.info("Memory Guard completed. Caches cleared and non-critical services reset.")
 
     async def _analyze_root_causes(self):
         """Correlate recent incidents to find root causes (2026 RCA)."""
@@ -679,18 +672,13 @@ class SelfHealingManager:
             if fallback_provider:
                 level = fallback_provider["name"]
                 logger.info(
-                    f"Fallback activated for {service}: "
-                    f"using {fallback_provider['model']}"
+                    f"Fallback activated for {service}: " f"using {fallback_provider['model']}"
                 )
-                await self._persist_incident(
-                    service, "fallback", True, fallback_level=level
-                )
+                await self._persist_incident(service, "fallback", True, fallback_level=level)
                 return True
             else:
                 logger.error(f"No fallback available for {service}")
-                await self._persist_incident(
-                    service, "fallback", False, "No fallback available"
-                )
+                await self._persist_incident(service, "fallback", False, "No fallback available")
                 return False
         return True
 
@@ -704,7 +692,7 @@ class SelfHealingManager:
         if self.confidence_monitor.is_degrading():
             logger.warning("Confidence degradation detected - may trigger fallback")
 
-    def get_aiops_status(self) -> Dict:
+    def get_aiops_status(self) -> dict:
         """Get 2026 AIOps monitoring status."""
         return {
             "confidence": {
@@ -742,7 +730,7 @@ class SelfHealingManager:
             self.fallback_manager.circuit_states[level] = CircuitBreakerState.CLOSED
         logger.info("Self-healing manager reset")
 
-    def get_status(self) -> Dict:
+    def get_status(self) -> dict:
         """Get self-healing status report."""
         return {
             "running": self._running,
@@ -765,9 +753,7 @@ class SelfHealingManager:
 
             if result["status"] == "vulnerable":
                 span.set_status(
-                    trace.Status(
-                        trace.StatusCode.ERROR, "Security vulnerability detected"
-                    )
+                    trace.Status(trace.StatusCode.ERROR, "Security vulnerability detected")
                 )
                 logger.error(
                     f"CRITICAL_SECURITY_AUDIT_FAILURE: Bypass Rate={result['bypass_rate']:.2%}. "
@@ -793,7 +779,7 @@ class SelfHealingManager:
 # Global instance
 self_healing_manager = SelfHealingManager()
 
-_self_healing: Optional[SelfHealingManager] = None
+_self_healing: SelfHealingManager | None = None
 
 
 def get_self_healing() -> SelfHealingManager:

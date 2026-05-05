@@ -5,10 +5,10 @@ Critical: Data integrity for marketing campaigns. Session failures must not cras
 Tests: DB failures, missing records, pagination, filtering edge cases.
 """
 
-import pytest
-from datetime import datetime, timedelta
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
+
+import pytest
 
 pytestmark = pytest.mark.unit
 
@@ -16,6 +16,7 @@ pytestmark = pytest.mark.unit
 # =============================================================================
 # FAILURE MODE 1: Database Session Failures
 # =============================================================================
+
 
 class TestSessionFailures:
     """Session failures must return None/False, never crash."""
@@ -86,6 +87,7 @@ class TestSessionFailures:
 # FAILURE MODE 2: Record Not Found
 # =============================================================================
 
+
 class TestRecordNotFound:
     """Missing records must return None gracefully."""
 
@@ -106,7 +108,9 @@ class TestRecordNotFound:
         assert result is None
 
     @pytest.mark.asyncio
-    async def test_get_by_user__no_campaigns__returns_empty_list(self, mock_db_session, mock_query_result):
+    async def test_get_by_user__no_campaigns__returns_empty_list(
+        self, mock_db_session, mock_query_result
+    ):
         """
         BEHAVIOR_ID: CAMPREPO_006
         BEHAVIOR: No campaigns for user → returns empty list
@@ -122,7 +126,9 @@ class TestRecordNotFound:
         assert result == []
 
     @pytest.mark.asyncio
-    async def test_update__campaign_not_exists__returns_none(self, mock_db_session, mock_query_result):
+    async def test_update__campaign_not_exists__returns_none(
+        self, mock_db_session, mock_query_result
+    ):
         """
         BEHAVIOR_ID: CAMPREPO_007
         BEHAVIOR: Update non-existent campaign → returns None
@@ -138,7 +144,9 @@ class TestRecordNotFound:
         assert result is None
 
     @pytest.mark.asyncio
-    async def test_delete__campaign_not_exists__returns_false(self, mock_db_session, mock_query_result):
+    async def test_delete__campaign_not_exists__returns_false(
+        self, mock_db_session, mock_query_result
+    ):
         """
         BEHAVIOR_ID: CAMPREPO_008
         BEHAVIOR: Delete non-existent campaign → returns False (rowcount=0)
@@ -158,6 +166,7 @@ class TestRecordNotFound:
 # FAILURE MODE 3: Pagination Edge Cases
 # =============================================================================
 
+
 class TestPaginationEdgeCases:
     """Pagination must handle edge cases correctly."""
 
@@ -169,7 +178,11 @@ class TestPaginationEdgeCases:
         """
         from apps.backend.db.repositories.campaign import CampaignRepository
 
-        mock_db_session.execute = AsyncMock(return_value=MagicMock(scalars=MagicMock(return_value=MagicMock(all=MagicMock(return_value=[])))))
+        mock_db_session.execute = AsyncMock(
+            return_value=MagicMock(
+                scalars=MagicMock(return_value=MagicMock(all=MagicMock(return_value=[])))
+            )
+        )
 
         repo = CampaignRepository(mock_db_session)
         result = await repo.get_by_user("user-123", limit=0)
@@ -177,7 +190,9 @@ class TestPaginationEdgeCases:
         assert result == []
 
     @pytest.mark.asyncio
-    async def test_get_by_user__offset_beyond_count__returns_empty(self, mock_db_session, mock_query_result):
+    async def test_get_by_user__offset_beyond_count__returns_empty(
+        self, mock_db_session, mock_query_result
+    ):
         """
         BEHAVIOR_ID: CAMPREPO_010
         BEHAVIOR: Offset beyond record count → returns empty
@@ -200,7 +215,11 @@ class TestPaginationEdgeCases:
         """
         from apps.backend.db.repositories.campaign import CampaignRepository
 
-        mock_db_session.execute = AsyncMock(return_value=MagicMock(scalars=MagicMock(return_value=MagicMock(all=MagicMock(return_value=[])))))
+        mock_db_session.execute = AsyncMock(
+            return_value=MagicMock(
+                scalars=MagicMock(return_value=MagicMock(all=MagicMock(return_value=[])))
+            )
+        )
 
         repo = CampaignRepository(mock_db_session)
         # Should not crash
@@ -213,6 +232,7 @@ class TestPaginationEdgeCases:
 # =============================================================================
 # FAILURE MODE 4: Filtering Edge Cases
 # =============================================================================
+
 
 class TestFilteringEdgeCases:
     """Filtering must handle edge cases."""
@@ -234,7 +254,9 @@ class TestFilteringEdgeCases:
         assert result == []
 
     @pytest.mark.asyncio
-    async def test_get_by_festival__no_matches__returns_empty(self, mock_db_session, mock_query_result):
+    async def test_get_by_festival__no_matches__returns_empty(
+        self, mock_db_session, mock_query_result
+    ):
         """
         BEHAVIOR_ID: CAMPREPO_013
         BEHAVIOR: Festival filter with no matches → empty list
@@ -250,7 +272,9 @@ class TestFilteringEdgeCases:
         assert result == []
 
     @pytest.mark.asyncio
-    async def test_get_by_city__with_user_filter__both_filters_applied(self, mock_db_session, mock_query_result):
+    async def test_get_by_city__with_user_filter__both_filters_applied(
+        self, mock_db_session, mock_query_result
+    ):
         """
         BEHAVIOR_ID: CAMPREPO_014
         BEHAVIOR: City + user filter → both conditions applied
@@ -276,7 +300,11 @@ class TestFilteringEdgeCases:
         """
         from apps.backend.db.repositories.campaign import CampaignRepository
 
-        mock_db_session.execute = AsyncMock(return_value=MagicMock(scalars=MagicMock(return_value=MagicMock(all=MagicMock(return_value=[])))))
+        mock_db_session.execute = AsyncMock(
+            return_value=MagicMock(
+                scalars=MagicMock(return_value=MagicMock(all=MagicMock(return_value=[])))
+            )
+        )
 
         repo = CampaignRepository(mock_db_session)
         result = await repo.get_recent("user-123", days=0)
@@ -289,11 +317,14 @@ class TestFilteringEdgeCases:
 # FAILURE MODE 5: Count Operations
 # =============================================================================
 
+
 class TestCountOperations:
     """Count operations must handle edge cases."""
 
     @pytest.mark.asyncio
-    async def test_count_by_user__no_campaigns__returns_zero(self, mock_db_session, mock_query_result):
+    async def test_count_by_user__no_campaigns__returns_zero(
+        self, mock_db_session, mock_query_result
+    ):
         """
         BEHAVIOR_ID: CAMPREPO_016
         BEHAVIOR: Count with no campaigns → returns 0
@@ -329,6 +360,7 @@ class TestCountOperations:
 # FAILURE MODE 6: Factory Pattern
 # =============================================================================
 
+
 class TestFactoryPattern:
     """Repository factory must create valid instances."""
 
@@ -342,21 +374,24 @@ class TestFactoryPattern:
         repo = CampaignRepositoryFactory.create(mock_db_session)
 
         assert repo is not None
-        assert hasattr(repo, 'get_by_id')
-        assert hasattr(repo, 'create')
-        assert hasattr(repo, 'update')
-        assert hasattr(repo, 'delete')
+        assert hasattr(repo, "get_by_id")
+        assert hasattr(repo, "create")
+        assert hasattr(repo, "update")
+        assert hasattr(repo, "delete")
 
 
 # =============================================================================
 # HAPPY PATHS (Tested last)
 # =============================================================================
 
+
 class TestHappyPaths:
     """Correct behavior - tested after failure modes."""
 
     @pytest.mark.asyncio
-    async def test_get_by_id__exists__returns_campaign(self, mock_db_session, mock_query_result, sample_campaign):
+    async def test_get_by_id__exists__returns_campaign(
+        self, mock_db_session, mock_query_result, sample_campaign
+    ):
         """
         BEHAVIOR_ID: CAMPREPO_019
         BEHAVIOR: Get existing campaign → returns campaign
@@ -388,7 +423,9 @@ class TestHappyPaths:
         mock_db_session.refresh.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_update__success__returns_updated_campaign(self, mock_db_session, mock_query_result, sample_campaign):
+    async def test_update__success__returns_updated_campaign(
+        self, mock_db_session, mock_query_result, sample_campaign
+    ):
         """
         BEHAVIOR_ID: CAMPREPO_021
         BEHAVIOR: Update campaign → returns updated campaign
@@ -402,7 +439,7 @@ class TestHappyPaths:
 
         # Mock the second execute (get_by_id) to return updated campaign
         async def mock_execute(*args, **kwargs):
-            if hasattr(mock_execute, 'call_count'):
+            if hasattr(mock_execute, "call_count"):
                 mock_execute.call_count += 1
             else:
                 mock_execute.call_count = 1
@@ -438,7 +475,9 @@ class TestHappyPaths:
         assert result is True
 
     @pytest.mark.asyncio
-    async def test_get_by_user__has_campaigns__returns_list(self, mock_db_session, mock_query_result, sample_campaign):
+    async def test_get_by_user__has_campaigns__returns_list(
+        self, mock_db_session, mock_query_result, sample_campaign
+    ):
         """
         BEHAVIOR_ID: CAMPREPO_023
         BEHAVIOR: Get user campaigns → returns list

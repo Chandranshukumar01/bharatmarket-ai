@@ -1,9 +1,9 @@
 # 🏭 K8s Industrial Upgrade - FULL RECHECK COMPLETE
 ## BharatMarket AI: All K8s Manifests Verified & Updated to v2.0.0 Industrial
 
-**Status**: ✅ **ALL FILES RECHECKED AND UPDATED**  
-**Version**: v2.0.0 Industrial  
-**Date**: April 21, 2026  
+**Status**: ✅ **ALL FILES RECHECKED AND UPDATED**
+**Version**: v2.0.0 Industrial
+**Date**: April 21, 2026
 **Scope**: Entire `k8s/` directory + subdirectories
 
 ---
@@ -116,7 +116,7 @@ labels:
 
 Added PDBs for:
 - Prometheus
-- Grafana  
+- Grafana
 - OTel Collector
 - Jaeger
 

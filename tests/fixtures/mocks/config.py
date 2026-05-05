@@ -6,12 +6,13 @@ NamedTemporaryFile invocations in test_config_loader.py.
 V5 Audit Fix: Replaces manual tempfile logic with reliable pytest fixtures.
 """
 
+import os
+import tempfile
+from collections.abc import Generator
+from pathlib import Path
+
 import pytest
 import yaml
-import tempfile
-import os
-from pathlib import Path
-from typing import Dict, Any, Generator
 
 
 @pytest.fixture
@@ -32,26 +33,30 @@ def temp_cities_file() -> Generator[str, None, None]:
 
     temp_path = config_dir / "cities.yaml"
     with open(temp_path, "w", encoding="utf-8") as f:
-        yaml.dump({
-            "cities": {
-                "mumbai": {
-                    "name": "Mumbai",
-                    "state": "Maharashtra",
-                    "population": 20000000,
-                },
-                "delhi": {
-                    "name": "Delhi",
-                    "state": "Delhi",
-                    "population": 30000000,
-                },
-            }
-        }, f)
+        yaml.dump(
+            {
+                "cities": {
+                    "mumbai": {
+                        "name": "Mumbai",
+                        "state": "Maharashtra",
+                        "population": 20000000,
+                    },
+                    "delhi": {
+                        "name": "Delhi",
+                        "state": "Delhi",
+                        "population": 30000000,
+                    },
+                }
+            },
+            f,
+        )
 
     yield str(temp_path)
 
     # Cleanup
     try:
         import shutil
+
         shutil.rmtree(temp_dir)
     except FileNotFoundError:
         pass
@@ -75,26 +80,30 @@ def temp_festivals_file() -> Generator[str, None, None]:
 
     temp_path = config_dir / "festivals.yaml"
     with open(temp_path, "w", encoding="utf-8") as f:
-        yaml.dump({
-            "festivals": {
-                "diwali": {
-                    "name": "Diwali",
-                    "month": "October/November",
-                    "duration_days": 5,
-                },
-                "holi": {
-                    "name": "Holi",
-                    "month": "March",
-                    "duration_days": 2,
-                },
-            }
-        }, f)
+        yaml.dump(
+            {
+                "festivals": {
+                    "diwali": {
+                        "name": "Diwali",
+                        "month": "October/November",
+                        "duration_days": 5,
+                    },
+                    "holi": {
+                        "name": "Holi",
+                        "month": "March",
+                        "duration_days": 2,
+                    },
+                }
+            },
+            f,
+        )
 
     yield str(temp_path)
 
     # Cleanup
     try:
         import shutil
+
         shutil.rmtree(temp_dir)
     except FileNotFoundError:
         pass
@@ -153,11 +162,15 @@ def temp_unicode_config_file() -> Generator[str, None, None]:
     - test_unicode_in_config
     """
     with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False, encoding="utf-8") as f:
-        yaml.dump({
-            "cities": {
-                "मुंबई": {"name": "मुंबई", "state": "महाराष्ट्र"},
-            }
-        }, f, allow_unicode=True)
+        yaml.dump(
+            {
+                "cities": {
+                    "मुंबई": {"name": "मुंबई", "state": "महाराष्ट्र"},
+                }
+            },
+            f,
+            allow_unicode=True,
+        )
         temp_path = f.name
 
     yield temp_path
@@ -209,7 +222,7 @@ def temp_nested_config_file() -> Generator[str, None, None]:
                         "total": 20000000,
                         "density": 25000,
                     }
-                }
+                },
             }
         }
     }

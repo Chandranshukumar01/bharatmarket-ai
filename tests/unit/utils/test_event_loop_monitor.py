@@ -2,13 +2,15 @@
 
 import logging
 import time
-import pytest
 from unittest.mock import patch
+
+import pytest
+
 from apps.backend.utils.event_loop_monitor import (
     EventLoopMonitor,
-    start_global_monitor,
-    get_global_monitor,
     check_loop_health,
+    get_global_monitor,
+    start_global_monitor,
 )
 
 

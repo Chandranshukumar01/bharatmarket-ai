@@ -3,17 +3,17 @@
 Unit tests for backend/domain/campaign/optimizer.py
 """
 
-import pytest
 from datetime import datetime, timedelta
-from unittest.mock import patch, AsyncMock
+from unittest.mock import AsyncMock, patch
 
+import pytest
 
 from apps.backend.domain.campaign.optimizer import (
+    AutoOptimizer,
     CampaignPerformance,
     CampaignPerformanceAnalyzer,
     OptimizationRecommendation,
     OptimizationResult,
-    AutoOptimizer,
 )
 
 
@@ -382,12 +382,8 @@ class TestConfidenceCalculation:
         declining_trend = {"trend_direction": "declining"}
         stable_trend = {"trend_direction": "stable"}
 
-        confidence_declining = optimizer._calculate_confidence(
-            recommendations, declining_trend, 20
-        )
-        confidence_stable = optimizer._calculate_confidence(
-            recommendations, stable_trend, 20
-        )
+        confidence_declining = optimizer._calculate_confidence(recommendations, declining_trend, 20)
+        confidence_stable = optimizer._calculate_confidence(recommendations, stable_trend, 20)
 
         assert confidence_declining > confidence_stable
 
@@ -467,9 +463,7 @@ class TestAutoOptimizerAsync:
         """Test analysis with sufficient data."""
         optimizer = AutoOptimizer(min_samples=5)
 
-        with patch.object(
-            optimizer, "_fetch_performance", return_value=sample_performances
-        ):
+        with patch.object(optimizer, "_fetch_performance", return_value=sample_performances):
             result = await optimizer.analyze_and_optimize(1)
 
         assert result.campaign_id == 1
@@ -481,15 +475,11 @@ class TestAutoOptimizerAsync:
         optimizer = AutoOptimizer()
 
         recommendations = [
-            OptimizationRecommendation(
-                "alert", "pause_and_review", "High risk", 5, 0.0
-            ),
+            OptimizationRecommendation("alert", "pause_and_review", "High risk", 5, 0.0),
             OptimizationRecommendation("targeting", "expand", "Low CTR", 4, 0.1),
         ]
 
-        with patch.object(
-            optimizer, "_execute_change", new_callable=AsyncMock
-        ) as mock_execute:
+        with patch.object(optimizer, "_execute_change", new_callable=AsyncMock) as mock_execute:
             mock_execute.return_value = {"status": "applied"}
 
             changes = await optimizer._apply_optimizations(1, recommendations)
@@ -511,9 +501,7 @@ class TestCampaignPerformanceIntegration:
         anomalies = analyzer.detect_anomalies(sample_performances)
 
         latest = sample_performances[-1]
-        recommendations = optimizer._generate_recommendations(
-            1, trends, latest, anomalies
-        )
+        recommendations = optimizer._generate_recommendations(1, trends, latest, anomalies)
 
         confidence = optimizer._calculate_confidence(
             recommendations, trends, len(sample_performances)

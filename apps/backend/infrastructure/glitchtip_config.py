@@ -11,14 +11,13 @@ Setup:
 """
 
 import os
-from typing import Optional
 
 
 class GlitchTipConfig:
     """GlitchTip configuration helper."""
 
     @staticmethod
-    def get_dsn() -> Optional[str]:
+    def get_dsn() -> str | None:
         """Get GlitchTip DSN from environment."""
         return os.getenv("GLITCHTIP_DSN") or os.getenv("SENTRY_DSN")
 
@@ -36,12 +35,8 @@ class GlitchTipConfig:
 
         return {
             "dsn": dsn,
-            "traces_sample_rate": float(
-                os.getenv("GLITCHTIP_TRACES_SAMPLE_RATE", "0.1")
-            ),
-            "profiles_sample_rate": float(
-                os.getenv("GLITCHTIP_PROFILES_SAMPLE_RATE", "0.1")
-            ),
+            "traces_sample_rate": float(os.getenv("GLITCHTIP_TRACES_SAMPLE_RATE", "0.1")),
+            "profiles_sample_rate": float(os.getenv("GLITCHTIP_PROFILES_SAMPLE_RATE", "0.1")),
             "environment": os.getenv("APP_ENV", "development"),
             "release": os.getenv("VERSION", "0.1.0"),
         }

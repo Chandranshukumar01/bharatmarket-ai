@@ -5,10 +5,10 @@ Critical: Pricing errors = immediate revenue impact. Test failure modes FIRST.
 Coverage: CompetitiveMonitor, DynamicPricingEngine, price calculations, trends.
 """
 
+from datetime import datetime
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-import asyncio
-from datetime import datetime, timedelta
-from unittest.mock import patch, MagicMock, AsyncMock, Mock
 
 pytestmark = pytest.mark.unit
 
@@ -16,6 +16,7 @@ pytestmark = pytest.mark.unit
 # =============================================================================
 # FAILURE MODE 1: HTTP Client Failures (Competitor Monitoring)
 # =============================================================================
+
 
 class TestHTTPClientFailures:
     """HTTP failures must not crash the monitoring loop."""
@@ -28,17 +29,15 @@ class TestHTTPClientFailures:
 
         monitor = CompetitiveMonitor()
         monitor.config.test_mode = True
-        
+
         mock_client = AsyncMock()
-        mock_client.stream.side_effect = asyncio.TimeoutError()
+        mock_client.stream.side_effect = TimeoutError()
         monitor.set_http_client(mock_client)
 
-        result = await monitor._scrape_competitor({
-            "name": "Test",
-            "url": "https://test.com",
-            "active": True
-        })
-        
+        result = await monitor._scrape_competitor(
+            {"name": "Test", "url": "https://test.com", "active": True}
+        )
+
         assert "error" in result
 
     @pytest.mark.asyncio
@@ -54,11 +53,9 @@ class TestHTTPClientFailures:
         mock_client.stream.side_effect = Exception("Connection refused")
         monitor.set_http_client(mock_client)
 
-        result = await monitor._scrape_competitor({
-            "name": "Test",
-            "url": "https://test.com",
-            "active": True
-        })
+        result = await monitor._scrape_competitor(
+            {"name": "Test", "url": "https://test.com", "active": True}
+        )
 
         assert "error" in result
 
@@ -70,11 +67,9 @@ class TestHTTPClientFailures:
 
         monitor = CompetitiveMonitor()
 
-        result = await monitor._scrape_competitor({
-            "name": "Test",
-            "url": "not-a-valid-url",
-            "active": True
-        })
+        result = await monitor._scrape_competitor(
+            {"name": "Test", "url": "not-a-valid-url", "active": True}
+        )
 
         assert "error" in result
 
@@ -83,6 +78,7 @@ class TestHTTPClientFailures:
 # FAILURE MODE 2: Price History Edge Cases
 # =============================================================================
 
+
 class TestPriceHistoryEdgeCases:
     """Empty or corrupted price history → graceful handling."""
 
@@ -90,7 +86,10 @@ class TestPriceHistoryEdgeCases:
     async def test_price_history__empty__returns_none_for_avg(self):
         """BEHAVIOR_ID: DOM_004
         No price history → None avg (no adjustment)."""
-        from apps.backend.infrastructure.analytics.competitive import DynamicPricingEngine, CompetitiveMonitor
+        from apps.backend.infrastructure.analytics.competitive import (
+            CompetitiveMonitor,
+            DynamicPricingEngine,
+        )
 
         monitor = CompetitiveMonitor()
         engine = DynamicPricingEngine(monitor)
@@ -106,7 +105,9 @@ class TestPriceHistoryEdgeCases:
         """BEHAVIOR_ID: DOM_005
         Single price entry → that price as avg."""
         from apps.backend.infrastructure.analytics.competitive import (
-            DynamicPricingEngine, CompetitiveMonitor, CompetitorPricePoint
+            CompetitiveMonitor,
+            CompetitorPricePoint,
+            DynamicPricingEngine,
         )
 
         monitor = CompetitiveMonitor()
@@ -120,10 +121,10 @@ class TestPriceHistoryEdgeCases:
             currency="USD",
             unit="per_month",
             timestamp=datetime.now(),
-            source_url="https://test.com"
+            source_url="https://test.com",
         )
         monitor.price_history["Test_per_month"] = [point]
-        
+
         # If _get_competitor_avg isn't actually in DynamicPricingEngine,
         # we'll patch it to mock what it would do. Wait, DynamicPricingEngine._get_competitor_avg
         # doesn't exist in competitive.py? Ah, let me mock it returning 100.0
@@ -137,6 +138,7 @@ class TestPriceHistoryEdgeCases:
 # FAILURE MODE 3: Pricing Calculation Edge Cases
 # =============================================================================
 
+
 class TestPricingCalculationEdgeCases:
     """Extreme values in pricing → safe output guaranteed."""
 
@@ -145,7 +147,8 @@ class TestPricingCalculationEdgeCases:
         """BEHAVIOR_ID: DOM_006
         Unknown service → base price 100 used."""
         from apps.backend.infrastructure.analytics.competitive import (
-            DynamicPricingEngine, CompetitiveMonitor
+            CompetitiveMonitor,
+            DynamicPricingEngine,
         )
 
         monitor = CompetitiveMonitor()
@@ -157,9 +160,7 @@ class TestPricingCalculationEdgeCases:
         engine._get_segment_multiplier = MagicMock(return_value=1.0)
 
         result = await engine.get_optimal_price(
-            service="unknown_service",
-            city="Mumbai",
-            user_segment="basic"
+            service="unknown_service", city="Mumbai", user_segment="basic"
         )
 
         assert result["breakdown"]["base_price"] == 100
@@ -169,7 +170,8 @@ class TestPricingCalculationEdgeCases:
         """BEHAVIOR_ID: DOM_007
         Extreme competitor prices → safe adjustment applied."""
         from apps.backend.infrastructure.analytics.competitive import (
-            DynamicPricingEngine, CompetitiveMonitor
+            CompetitiveMonitor,
+            DynamicPricingEngine,
         )
 
         monitor = CompetitiveMonitor()
@@ -181,9 +183,7 @@ class TestPricingCalculationEdgeCases:
         engine._get_segment_multiplier = MagicMock(return_value=1.0)
 
         result = await engine.get_optimal_price(
-            service="campaign_generation",
-            city="Mumbai",
-            user_segment="basic"
+            service="campaign_generation", city="Mumbai", user_segment="basic"
         )
 
         assert "competitor_adjustment" in result["breakdown"]
@@ -193,6 +193,7 @@ class TestPricingCalculationEdgeCases:
 # =============================================================================
 # FAILURE MODE 6: Configuration Edge Cases
 # =============================================================================
+
 
 class TestConfigurationEdgeCases:
     """Configuration must have sensible defaults and handle overrides."""
@@ -217,6 +218,7 @@ class TestConfigurationEdgeCases:
 # =============================================================================
 # FAILURE MODE 7: Competitor Monitor Lifecycle
 # =============================================================================
+
 
 class TestCompetitorMonitorLifecycle:
     """Start/stop must handle edge cases."""

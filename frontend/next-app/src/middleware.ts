@@ -27,7 +27,7 @@ export const config = {
   matcher: [
     // Skip all static files, Next.js internals
     '/((?!_next|.*\\.).*)',
-    // Run on API routes  
+    // Run on API routes
     '/(api|trpc)(.*)',
   ],
 };

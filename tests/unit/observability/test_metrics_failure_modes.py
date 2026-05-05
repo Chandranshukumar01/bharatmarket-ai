@@ -5,10 +5,10 @@ Critical: Metric cardinality = cost risk. Prometheus unavailable = no crash.
 Tests: Cardinality limits, retention, aggregation, Prometheus fallback.
 """
 
-import pytest
 import time
-from datetime import datetime
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
+import pytest
 
 pytestmark = pytest.mark.unit
 
@@ -16,6 +16,7 @@ pytestmark = pytest.mark.unit
 # =============================================================================
 # FAILURE MODE 1: Prometheus Unavailable
 # =============================================================================
+
 
 class TestPrometheusUnavailable:
     """Prometheus unavailable → graceful fallback (no-op metrics)."""
@@ -33,6 +34,7 @@ class TestPrometheusUnavailable:
         mock_counter.labels.return_value = mock_counter
 
         from apps.backend.observability.metrics import Counter as CustomCounter
+
         counter = CustomCounter("test_counter", "docs", labelnames=("method",))
 
         # Should not raise
@@ -53,6 +55,7 @@ class TestPrometheusUnavailable:
         mock_hist.labels.return_value = mock_hist
 
         from apps.backend.observability.metrics import Histogram as CustomHistogram
+
         histogram = CustomHistogram("test_hist", "docs", labelnames=("endpoint",))
 
         # Should not raise
@@ -73,6 +76,7 @@ class TestPrometheusUnavailable:
         mock_gauge.labels.return_value = mock_gauge
 
         from apps.backend.observability.metrics import Gauge as CustomGauge
+
         gauge = CustomGauge("test_gauge", "docs", labelnames=("service",))
 
         # Should not raise
@@ -90,6 +94,7 @@ class TestPrometheusUnavailable:
         """
         mock_gen.return_value = b""
         from apps.backend.observability.metrics import generate_latest
+
         # When PROMETHEUS_AVAILABLE is patched to False, generate_latest returns b""
         result = generate_latest()
         assert result == b""
@@ -98,6 +103,7 @@ class TestPrometheusUnavailable:
 # =============================================================================
 # FAILURE MODE 2: Label Cardinality Limits
 # =============================================================================
+
 
 class TestLabelCardinalityLimits:
     """Label cardinality limits prevent memory explosion."""
@@ -141,6 +147,7 @@ class TestLabelCardinalityLimits:
 # =============================================================================
 # FAILURE MODE 3: Metric Retention/Expiration
 # =============================================================================
+
 
 class TestMetricRetention:
     """Old metrics must expire correctly."""
@@ -188,6 +195,7 @@ class TestMetricRetention:
 # =============================================================================
 # FAILURE MODE 4: Histogram Edge Cases
 # =============================================================================
+
 
 class TestHistogramEdgeCases:
     """Histogram calculations with edge cases."""
@@ -273,6 +281,7 @@ class TestHistogramEdgeCases:
 # FAILURE MODE 5: Gauge Edge Cases
 # =============================================================================
 
+
 class TestGaugeEdgeCases:
     """Gauge operations with edge cases."""
 
@@ -309,6 +318,7 @@ class TestGaugeEdgeCases:
 # =============================================================================
 # FAILURE MODE 6: Counter Label Aggregation
 # =============================================================================
+
 
 class TestCounterLabelAggregation:
     """Counter aggregation across labels."""
@@ -355,6 +365,7 @@ class TestCounterLabelAggregation:
 # =============================================================================
 # FAILURE MODE 7: Export Format Edge Cases
 # =============================================================================
+
 
 class TestExportFormatEdgeCases:
     """Export formats with edge cases."""
@@ -428,6 +439,7 @@ class TestExportFormatEdgeCases:
 # HAPPY PATHS (Tested last)
 # =============================================================================
 
+
 class TestHappyPaths:
     """Correct behavior - tested after failure modes."""
 
@@ -457,8 +469,10 @@ class TestHappyPaths:
         BEHAVIOR_ID: OBS_178
         BEHAVIOR: BEHAVIOR_ID: OBS_121
         """
-        from apps.backend.observability.metrics import Counter, Histogram, Gauge
         import uuid
+
+        from apps.backend.observability.metrics import Counter, Gauge, Histogram
+
         unique_id = str(uuid.uuid4())[:8]
         # These should be real Prometheus classes if available
         counter = Counter(f"test_counter_{unique_id}", "Test counter")

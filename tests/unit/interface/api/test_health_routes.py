@@ -1,5 +1,5 @@
 """
-Health Routes Unit Tests  
+Health Routes Unit Tests
 B-004: Coverage increase for health endpoints
 
 Tests:
@@ -9,9 +9,9 @@ Tests:
 - Response format and headers
 """
 
+from unittest.mock import patch
+
 import pytest
-import time
-from unittest.mock import Mock, patch, AsyncMock
 from fastapi.testclient import TestClient
 
 from apps.backend.api.main import app
@@ -32,7 +32,7 @@ class TestHealthLive:
         """
         # Act
         response = client.get("/health/live")
-        
+
         # Assert
         assert response.status_code == 200
         data = response.json()
@@ -46,7 +46,7 @@ class TestHealthLive:
         """
         # Act
         response = client.head("/health/live")
-        
+
         # Assert
         assert response.status_code == 200
 
@@ -65,13 +65,14 @@ class TestHealthReady:
         BEHAVIOR: BEHAVIOR_ID: INT_API_140
         """
         # Arrange - mock healthy dependencies
-        with patch('apps.backend.api.main._check_redis', return_value="ok"), \
-             patch('apps.backend.api.main._check_neo4j', return_value="ok"), \
-             patch('apps.backend.api.main._check_postgres', return_value="ok"):
-            
+        with (
+            patch("apps.backend.api.main._check_redis", return_value="ok"),
+            patch("apps.backend.api.main._check_neo4j", return_value="ok"),
+            patch("apps.backend.api.main._check_postgres", return_value="ok"),
+        ):
             # Act
             response = client.get("/health/ready")
-            
+
             # Assert
             assert response.status_code == 200
             assert response.json()["status"] == "healthy"
@@ -82,12 +83,13 @@ class TestHealthReady:
         BEHAVIOR: BEHAVIOR_ID: INT_API_141
         """
         # 2026 Fix: Mock dependencies to ensure consistent response
-        with patch('apps.backend.api.main._check_redis', return_value="ok"), \
-             patch('apps.backend.api.main._check_neo4j', return_value="not_configured"), \
-             patch('apps.backend.api.main._check_postgres', return_value="ok"):
-            
+        with (
+            patch("apps.backend.api.main._check_redis", return_value="ok"),
+            patch("apps.backend.api.main._check_neo4j", return_value="not_configured"),
+            patch("apps.backend.api.main._check_postgres", return_value="ok"),
+        ):
             response = client.get("/health/ready")
-            
+
             assert response.status_code == 200
             data = response.json()
             assert "status" in data
@@ -113,7 +115,7 @@ class TestHealthRoot:
         """
         # Act
         response = client.get("/health/")
-        
+
         # Assert
         assert response.status_code == 200
         assert response.json()["status"] == "running"
@@ -134,7 +136,7 @@ class TestPingAlternative:
         """
         # Act
         response = client.get("/ping")
-        
+
         # Assert
         assert response.status_code == 200
         assert response.json()["ping"] == "pong"
@@ -156,7 +158,7 @@ class TestMetricsCustom:
         # Act - no auth header
         # The /health/metrics/custom endpoint in health_app enforces auth
         response = client.get("/health/metrics/custom")
-        
+
         # Assert - should require bearer token
         assert response.status_code == 401
 

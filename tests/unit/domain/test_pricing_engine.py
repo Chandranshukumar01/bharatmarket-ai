@@ -3,9 +3,10 @@
 Dynamic Pricing & A/B Testing Engine tests.
 """
 
-import pytest
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
-from unittest.mock import MagicMock, AsyncMock, patch
+
+import pytest
 
 from apps.backend.domain.common.optimization.pricing_engine import (
     PricingEngine,

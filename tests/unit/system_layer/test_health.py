@@ -1,8 +1,10 @@
-import pytest
 import unittest.mock as mock
+
+import pytest
 from fastapi.testclient import TestClient
-from apps.backend.api.main import app
+
 from apps.backend.api.clerk_auth import ClerkAuthMiddleware
+from apps.backend.api.main import app
 
 
 @pytest.fixture(autouse=True)
@@ -47,9 +49,11 @@ def test_liveness(client):
 
 def test_readiness_healthy(client):
     """Test readiness probe with mocked healthy dependencies."""
-    with mock.patch("backend.api.main._check_redis", return_value="ok"), mock.patch(
-        "backend.api.main._check_neo4j", return_value="ok"
-    ), mock.patch("backend.api.main._check_postgres", return_value="ok"):
+    with (
+        mock.patch("backend.api.main._check_redis", return_value="ok"),
+        mock.patch("backend.api.main._check_neo4j", return_value="ok"),
+        mock.patch("backend.api.main._check_postgres", return_value="ok"),
+    ):
         response = client.get("/health/ready")
         assert response.status_code == 200
         data = response.json()
@@ -59,9 +63,11 @@ def test_readiness_healthy(client):
 
 def test_readiness_unhealthy(client):
     """Test readiness probe with critical failure (Postgres down)."""
-    with mock.patch("backend.api.main._check_redis", return_value="ok"), mock.patch(
-        "backend.api.main._check_neo4j", return_value="ok"
-    ), mock.patch("backend.api.main._check_postgres", return_value="error"):
+    with (
+        mock.patch("backend.api.main._check_redis", return_value="ok"),
+        mock.patch("backend.api.main._check_neo4j", return_value="ok"),
+        mock.patch("backend.api.main._check_postgres", return_value="error"),
+    ):
         # Should return 503 as postgres is critical
         response = client.get("/health/ready")
         assert response.status_code == 503
@@ -78,13 +84,17 @@ def test_templates_endpoint(client):
     async def bypass_auth(self, scope, receive, send):
         return await self.app(scope, receive, send)
 
-    with mock.patch(
-        "backend.api.routes.campaigns.templates.load_cities",
-        return_value={"jaipur": {"region": "north"}},
-    ), mock.patch(
-        "backend.api.routes.campaigns.templates.load_festivals",
-        return_value={"diwali": {"date": "2026-11-01"}},
-    ), mock.patch.object(ClerkAuthMiddleware, "__call__", bypass_auth):
+    with (
+        mock.patch(
+            "backend.api.routes.campaigns.templates.load_cities",
+            return_value={"jaipur": {"region": "north"}},
+        ),
+        mock.patch(
+            "backend.api.routes.campaigns.templates.load_festivals",
+            return_value={"diwali": {"date": "2026-11-01"}},
+        ),
+        mock.patch.object(ClerkAuthMiddleware, "__call__", bypass_auth),
+    ):
         response = client.get("/api/v1/campaigns/templates/jaipur/diwali")
         assert response.status_code == 200
         data = response.json()

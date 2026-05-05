@@ -18,19 +18,19 @@ BEHAVIORS COVERED:
 STATUS: Active source of truth for checkpoint testing
 """
 
-import pytest
 import uuid
-from typing import Dict, Any, Optional
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from apps.backend.domain.common.checkpointer import (
-    CheckpointStateSnapshot,
+    ATOMIC_RETRY_ATTEMPTS,
+    PERSISTENCE_VERSION,
     Checkpointer,
+    CheckpointerFactory,
+    CheckpointStateSnapshot,
     MemoryCheckpointer,
     PostgresCheckpointer,
-    CheckpointerFactory,
-    PERSISTENCE_VERSION,
-    ATOMIC_RETRY_ATTEMPTS,
 )
 
 
@@ -658,22 +658,14 @@ Risk Score: 0.82 (State persistence - atomic transition risk)
 Focus: Atomic saves, rollback, validation, checkpoint chain
 """
 
+
 import pytest
-from unittest.mock import MagicMock
-from hypothesis import given, strategies as st
-
-from apps.backend.domain.common.checkpointer import (
-    PERSISTENCE_VERSION,
-    ATOMIC_RETRY_ATTEMPTS,
-    CheckpointStateSnapshot,
-    Checkpointer,
-)
-
 
 # ============================================================================
 # ============================================================================
 # B. CHECKPOINT STATE SNAPSHOT
 # ============================================================================
+
 
 class TestCheckpointStateSnapshot:
     """CRITICAL: Snapshot must capture complete state."""
@@ -724,6 +716,7 @@ class TestCheckpointStateSnapshot:
 # C. CHECKPOINTER BASE CLASS
 # ============================================================================
 
+
 class TestCheckpointerBase:
     """CRITICAL: Base class must define abstract interface."""
 
@@ -732,6 +725,7 @@ class TestCheckpointerBase:
         BEHAVIOR_ID: CHECK_102
         BEHAVIOR: BEHAVIOR_ID: CHECK_044
         """
+
         class MockCheckpointer(Checkpointer):
             def save(self, checkpoint, **kwargs):
                 pass
@@ -750,6 +744,7 @@ class TestCheckpointerBase:
         BEHAVIOR_ID: CHECK_103
         BEHAVIOR: BEHAVIOR_ID: CHECK_045
         """
+
         class MockCheckpointer(Checkpointer):
             def __init__(self):
                 super().__init__()
@@ -772,6 +767,7 @@ class TestCheckpointerBase:
 # D. ATOMIC SAVE (CRITICAL)
 # ============================================================================
 
+
 class TestAtomicSave:
     """CRITICAL: Atomic save must implement all-or-nothing semantics."""
 
@@ -780,6 +776,7 @@ class TestAtomicSave:
         BEHAVIOR_ID: CHECK_104
         BEHAVIOR: BEHAVIOR_ID: CHECK_046
         """
+
         class MockCheckpointer(Checkpointer):
             def __init__(self):
                 super().__init__()
@@ -808,6 +805,7 @@ class TestAtomicSave:
         BEHAVIOR_ID: CHECK_105
         BEHAVIOR: BEHAVIOR_ID: CHECK_047
         """
+
         class MockCheckpointer(Checkpointer):
             def __init__(self):
                 super().__init__()
@@ -839,6 +837,7 @@ class TestAtomicSave:
         BEHAVIOR_ID: CHECK_106
         BEHAVIOR: BEHAVIOR_ID: CHECK_048
         """
+
         class MockCheckpointer(Checkpointer):
             def __init__(self):
                 super().__init__()
@@ -865,6 +864,7 @@ class TestAtomicSave:
         BEHAVIOR_ID: CHECK_107
         BEHAVIOR: BEHAVIOR_ID: CHECK_049
         """
+
         class FailingCheckpointer(Checkpointer):
             def __init__(self):
                 super().__init__()
@@ -893,6 +893,7 @@ class TestAtomicSave:
         BEHAVIOR_ID: CHECK_108
         BEHAVIOR: BEHAVIOR_ID: CHECK_050
         """
+
         class AlwaysFailingCheckpointer(Checkpointer):
             def __init__(self):
                 super().__init__()
@@ -921,6 +922,7 @@ class TestAtomicSave:
 # E. CHECKPOINT VALIDATION
 # ============================================================================
 
+
 class TestCheckpointValidation:
     """HIGH: Must validate checkpoints before saving."""
 
@@ -929,6 +931,7 @@ class TestCheckpointValidation:
         BEHAVIOR_ID: CHECK_109
         BEHAVIOR: BEHAVIOR_ID: CHECK_051
         """
+
         class MockCheckpointer(Checkpointer):
             def save(self, checkpoint, **kwargs):
                 pass
@@ -958,6 +961,7 @@ class TestCheckpointValidation:
         BEHAVIOR_ID: CHECK_110
         BEHAVIOR: BEHAVIOR_ID: CHECK_052
         """
+
         class MockCheckpointer(Checkpointer):
             def save(self, checkpoint, **kwargs):
                 pass
@@ -982,6 +986,7 @@ class TestCheckpointValidation:
 # F. ROLLBACK
 # ============================================================================
 
+
 class TestRollback:
     """CRITICAL: Must support rollback to previous checkpoint."""
 
@@ -990,6 +995,7 @@ class TestRollback:
         BEHAVIOR_ID: CHECK_111
         BEHAVIOR: BEHAVIOR_ID: CHECK_053
         """
+
         class MockCheckpointer(Checkpointer):
             def __init__(self):
                 super().__init__()
@@ -1028,6 +1034,7 @@ class TestRollback:
         BEHAVIOR_ID: CHECK_112
         BEHAVIOR: BEHAVIOR_ID: CHECK_054
         """
+
         class MockCheckpointer(Checkpointer):
             def save(self, checkpoint, **kwargs):
                 pass
@@ -1049,6 +1056,7 @@ class TestRollback:
 # G. CONTRACT TESTS
 # ============================================================================
 
+
 class TestContractCompliance:
     """API contract stability."""
 
@@ -1057,6 +1065,7 @@ class TestContractCompliance:
         BEHAVIOR_ID: CHECK_113
         BEHAVIOR: BEHAVIOR_ID: CHECK_055
         """
+
         class MockCheckpointer(Checkpointer):
             def save(self, checkpoint, **kwargs):
                 pass
@@ -1079,6 +1088,7 @@ class TestContractCompliance:
         BEHAVIOR_ID: CHECK_114
         BEHAVIOR: BEHAVIOR_ID: CHECK_056
         """
+
         class MockCheckpointer(Checkpointer):
             def save(self, checkpoint, **kwargs):
                 pass
@@ -1100,6 +1110,7 @@ class TestContractCompliance:
         BEHAVIOR_ID: CHECK_115
         BEHAVIOR: BEHAVIOR_ID: CHECK_057
         """
+
         class MockCheckpointer(Checkpointer):
             def save(self, checkpoint, **kwargs):
                 pass
@@ -1121,6 +1132,7 @@ class TestContractCompliance:
         BEHAVIOR_ID: CHECK_116
         BEHAVIOR: BEHAVIOR_ID: CHECK_058
         """
+
         class MockCheckpointer(Checkpointer):
             def save(self, checkpoint, **kwargs):
                 pass

@@ -18,7 +18,6 @@ Usage:
 
 import argparse
 import asyncio
-import json
 import logging
 import time
 
@@ -29,30 +28,90 @@ logger = logging.getLogger("chaos")
 
 # Known good combos (MUST be in precomputed shards)
 KNOWN_COMBOS = [
-    {"city": "mumbai", "festival": "diwali", "business_type": "jewelry", "historical_avg_daily_sales": 50000},
-    {"city": "delhi", "festival": "holi", "business_type": "textiles", "historical_avg_daily_sales": 75000},
-    {"city": "jaipur", "festival": "dhanteras", "business_type": "electronics", "historical_avg_daily_sales": 30000},
-    {"city": "bangalore", "festival": "ganesh chaturthi", "business_type": "food", "historical_avg_daily_sales": 40000},
-    {"city": "chennai", "festival": "pongal", "business_type": "retail", "historical_avg_daily_sales": 60000},
+    {
+        "city": "mumbai",
+        "festival": "diwali",
+        "business_type": "jewelry",
+        "historical_avg_daily_sales": 50000,
+    },
+    {
+        "city": "delhi",
+        "festival": "holi",
+        "business_type": "textiles",
+        "historical_avg_daily_sales": 75000,
+    },
+    {
+        "city": "jaipur",
+        "festival": "dhanteras",
+        "business_type": "electronics",
+        "historical_avg_daily_sales": 30000,
+    },
+    {
+        "city": "bangalore",
+        "festival": "ganesh chaturthi",
+        "business_type": "food",
+        "historical_avg_daily_sales": 40000,
+    },
+    {
+        "city": "chennai",
+        "festival": "pongal",
+        "business_type": "retail",
+        "historical_avg_daily_sales": 60000,
+    },
 ]
 
 # Normalization edge cases (should all resolve to valid keys)
 NORMALIZATION_FUZZ = [
-    {"city": "MUMBAI", "festival": "Diwali_2024", "business_type": "JEWELRY", "historical_avg_daily_sales": 50000},
-    {"city": "  delhi  ", "festival": "  holi  ", "business_type": "  textiles  ", "historical_avg_daily_sales": 50000},
-    {"city": "Mumbai", "festival": "diwali", "business_type": "Jewelry", "historical_avg_daily_sales": 50000},
-    {"city": "JAIPUR", "festival": "DHANTERAS", "business_type": "Electronics", "historical_avg_daily_sales": 50000},
+    {
+        "city": "MUMBAI",
+        "festival": "Diwali_2024",
+        "business_type": "JEWELRY",
+        "historical_avg_daily_sales": 50000,
+    },
+    {
+        "city": "  delhi  ",
+        "festival": "  holi  ",
+        "business_type": "  textiles  ",
+        "historical_avg_daily_sales": 50000,
+    },
+    {
+        "city": "Mumbai",
+        "festival": "diwali",
+        "business_type": "Jewelry",
+        "historical_avg_daily_sales": 50000,
+    },
+    {
+        "city": "JAIPUR",
+        "festival": "DHANTERAS",
+        "business_type": "Electronics",
+        "historical_avg_daily_sales": 50000,
+    },
 ]
 
 # Unknown combos (should trigger backend fallback or 400)
 UNKNOWN_COMBOS = [
-    {"city": "atlantis", "festival": "diwali", "business_type": "jewelry", "historical_avg_daily_sales": 50000},
-    {"city": "mumbai", "festival": "thanksgiving", "business_type": "jewelry", "historical_avg_daily_sales": 50000},
+    {
+        "city": "atlantis",
+        "festival": "diwali",
+        "business_type": "jewelry",
+        "historical_avg_daily_sales": 50000,
+    },
+    {
+        "city": "mumbai",
+        "festival": "thanksgiving",
+        "business_type": "jewelry",
+        "historical_avg_daily_sales": 50000,
+    },
 ]
 
 # Abuse patterns (garbage data)
 ABUSE_PAYLOADS = [
-    {"city": "x" * 1000, "festival": "diwali", "business_type": "jewelry", "historical_avg_daily_sales": 50000},
+    {
+        "city": "x" * 1000,
+        "festival": "diwali",
+        "business_type": "jewelry",
+        "historical_avg_daily_sales": 50000,
+    },
     {"city": "mumbai", "festival": "", "business_type": "", "historical_avg_daily_sales": 50000},
     {"city": "", "festival": "", "business_type": ""},
     {},
@@ -64,7 +123,9 @@ async def test_edge_hit(client: httpx.AsyncClient, base: str) -> dict:
     results = {"pass": 0, "fail": 0, "details": []}
 
     for combo in KNOWN_COMBOS:
-        resp = await client.post(f"{base}/api/predictions/festival", json=combo, follow_redirects=False)
+        resp = await client.post(
+            f"{base}/api/predictions/festival", json=combo, follow_redirects=False
+        )
         layer = resp.headers.get("x-cache-layer", "unknown")
         latency = resp.headers.get("x-latency-ms", "?")
         try:
@@ -75,14 +136,16 @@ async def test_edge_hit(client: httpx.AsyncClient, base: str) -> dict:
 
         passed = layer == "edge-hit" and source == "edge_static"
         results["pass" if passed else "fail"] += 1
-        results["details"].append({
-            "combo": f"{combo['city']}/{combo['festival']}/{combo['business_type']}",
-            "status": resp.status_code,
-            "layer": layer,
-            "source": source,
-            "latency_ms": latency,
-            "verdict": "✅" if passed else "❌ NOT EDGE HIT",
-        })
+        results["details"].append(
+            {
+                "combo": f"{combo['city']}/{combo['festival']}/{combo['business_type']}",
+                "status": resp.status_code,
+                "layer": layer,
+                "source": source,
+                "latency_ms": latency,
+                "verdict": "✅" if passed else "❌ NOT EDGE HIT",
+            }
+        )
 
     return results
 
@@ -92,7 +155,9 @@ async def test_normalization_fuzz(client: httpx.AsyncClient, base: str) -> dict:
     results = {"pass": 0, "fail": 0, "details": []}
 
     for combo in NORMALIZATION_FUZZ:
-        resp = await client.post(f"{base}/api/predictions/festival", json=combo, follow_redirects=False)
+        resp = await client.post(
+            f"{base}/api/predictions/festival", json=combo, follow_redirects=False
+        )
         layer = resp.headers.get("x-cache-layer", "unknown")
         try:
             body = resp.json() if resp.status_code == 200 else {}
@@ -103,12 +168,14 @@ async def test_normalization_fuzz(client: httpx.AsyncClient, base: str) -> dict:
 
         passed = source == "edge_static"
         results["pass" if passed else "fail"] += 1
-        results["details"].append({
-            "input": f"{combo['city']}/{combo['festival']}/{combo['business_type']}",
-            "lookup_key": lookup,
-            "source": source,
-            "verdict": "✅" if passed else f"❌ resolved to {source}",
-        })
+        results["details"].append(
+            {
+                "input": f"{combo['city']}/{combo['festival']}/{combo['business_type']}",
+                "lookup_key": lookup,
+                "source": source,
+                "verdict": "✅" if passed else f"❌ resolved to {source}",
+            }
+        )
 
     return results
 
@@ -118,18 +185,22 @@ async def test_unknown_fallback(client: httpx.AsyncClient, base: str) -> dict:
     results = {"pass": 0, "fail": 0, "details": []}
 
     for combo in UNKNOWN_COMBOS:
-        resp = await client.post(f"{base}/api/predictions/festival", json=combo, follow_redirects=False)
+        resp = await client.post(
+            f"{base}/api/predictions/festival", json=combo, follow_redirects=False
+        )
         layer = resp.headers.get("x-cache-layer", "unknown")
 
         # Any non-500 response is acceptable (400 = validation, 200 = backend computed, 503 = backend down)
         passed = resp.status_code != 500
         results["pass" if passed else "fail"] += 1
-        results["details"].append({
-            "combo": f"{combo['city']}/{combo['festival']}/{combo['business_type']}",
-            "status": resp.status_code,
-            "layer": layer,
-            "verdict": "✅" if passed else "❌ SERVER ERROR",
-        })
+        results["details"].append(
+            {
+                "combo": f"{combo['city']}/{combo['festival']}/{combo['business_type']}",
+                "status": resp.status_code,
+                "layer": layer,
+                "verdict": "✅" if passed else "❌ SERVER ERROR",
+            }
+        )
 
     return results
 
@@ -140,21 +211,27 @@ async def test_abuse_protection(client: httpx.AsyncClient, base: str) -> dict:
 
     for payload in ABUSE_PAYLOADS:
         try:
-            resp = await client.post(f"{base}/api/predictions/festival", json=payload, follow_redirects=False)
+            resp = await client.post(
+                f"{base}/api/predictions/festival", json=payload, follow_redirects=False
+            )
             passed = resp.status_code in (400, 422, 429)  # Should reject, not crash
             results["pass" if passed else "fail"] += 1
-            results["details"].append({
-                "payload": str(payload)[:80],
-                "status": resp.status_code,
-                "verdict": "✅ rejected" if passed else f"⚠️ status {resp.status_code}",
-            })
+            results["details"].append(
+                {
+                    "payload": str(payload)[:80],
+                    "status": resp.status_code,
+                    "verdict": "✅ rejected" if passed else f"⚠️ status {resp.status_code}",
+                }
+            )
         except Exception as e:
             results["fail"] += 1
-            results["details"].append({
-                "payload": str(payload)[:80],
-                "error": str(e),
-                "verdict": "❌ EXCEPTION",
-            })
+            results["details"].append(
+                {
+                    "payload": str(payload)[:80],
+                    "error": str(e),
+                    "verdict": "❌ EXCEPTION",
+                }
+            )
 
     return results
 
@@ -166,7 +243,9 @@ async def test_latency_consistency(client: httpx.AsyncClient, base: str) -> dict
 
     for _ in range(20):
         start = time.time()
-        resp = await client.post(f"{base}/api/predictions/festival", json=combo, follow_redirects=False)
+        resp = await client.post(
+            f"{base}/api/predictions/festival", json=combo, follow_redirects=False
+        )
         elapsed = (time.time() - start) * 1000
         latencies.append(elapsed)
 
@@ -228,7 +307,9 @@ async def run_all(target: str):
         logger.info("")
         logger.info("Test 5: Latency Consistency (20 hits, same key)")
         r5 = await test_latency_consistency(client, target)
-        logger.info(f"  {r5['verdict']} p50={r5['p50_ms']}ms p95={r5['p95_ms']}ms p99={r5['p99_ms']}ms")
+        logger.info(
+            f"  {r5['verdict']} p50={r5['p50_ms']}ms p95={r5['p95_ms']}ms p99={r5['p99_ms']}ms"
+        )
 
     # Final scorecard
     total_pass = r1["pass"] + r2["pass"] + r3["pass"] + r4["pass"]
@@ -236,7 +317,7 @@ async def run_all(target: str):
 
     logger.info("")
     logger.info("=" * 60)
-    logger.info(f"  CHAOS VALIDATION SCORECARD")
+    logger.info("  CHAOS VALIDATION SCORECARD")
     logger.info(f"  Total: {total_pass} pass / {total_fail} fail")
     logger.info(f"  Edge hit rate: {r1['pass']}/{r1['pass']+r1['fail']}")
     logger.info(f"  Normalization: {r2['pass']}/{r2['pass']+r2['fail']}")
@@ -253,6 +334,8 @@ async def run_all(target: str):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Chaos validation suite")
-    parser.add_argument("--target", default="http://localhost:3000", help="Base URL of the frontend")
+    parser.add_argument(
+        "--target", default="http://localhost:3000", help="Base URL of the frontend"
+    )
     args = parser.parse_args()
     asyncio.run(run_all(args.target))

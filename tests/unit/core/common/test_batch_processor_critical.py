@@ -7,8 +7,10 @@ Failure modes:
 - No progress on large batches → timeout
 """
 
-import pytest
 import asyncio
+
+import pytest
+
 from apps.backend.core.common.batch_processor import BatchProcessor, BatchProcessorConfig
 
 
@@ -18,9 +20,7 @@ class TestBatchProcessorCriticalPaths:
     @pytest.mark.asyncio
     async def test_batch_processor_processes_all_items(self):
         """P0: Should process all items in batches."""
-        processor = BatchProcessor(
-            config=BatchProcessorConfig(batch_size=10, max_workers=2)
-        )
+        processor = BatchProcessor(config=BatchProcessorConfig(batch_size=10, max_workers=2))
 
         items = list(range(25))
 

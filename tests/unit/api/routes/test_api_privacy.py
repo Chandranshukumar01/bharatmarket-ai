@@ -1,7 +1,8 @@
 """Elite tests for Privacy API Routes - DPDPA compliance endpoints."""
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import patch, MagicMock, AsyncMock
 from fastapi.testclient import TestClient
 
 from apps.backend.api.main import app
@@ -39,9 +40,7 @@ def make_client():
 class TestPrivacyConsentGrant:
     @pytest.mark.asyncio
     async def test_consent_grant_creates_record(self, auth_client):
-        with patch(
-            "backend.api.routes.privacy.get_consent_manager"
-        ) as mock_get_manager:
+        with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
             mock_manager = MagicMock()
             mock_get_manager.return_value = mock_manager
             mock_record = MagicMock()
@@ -71,9 +70,7 @@ class TestPrivacyConsentGrant:
 class TestPrivacyConsentWithdraw:
     @pytest.mark.asyncio
     async def test_consent_withdraw_updates_status(self, auth_client):
-        with patch(
-            "backend.api.routes.privacy.get_consent_manager"
-        ) as mock_get_manager:
+        with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
             mock_manager = MagicMock()
             mock_get_manager.return_value = mock_manager
             mock_record = MagicMock()
@@ -93,14 +90,10 @@ class TestPrivacyConsentWithdraw:
 
     @pytest.mark.asyncio
     async def test_consent_withdraw_no_existing_returns_404(self, auth_client):
-        with patch(
-            "backend.api.routes.privacy.get_consent_manager"
-        ) as mock_get_manager:
+        with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
             mock_manager = MagicMock()
             mock_get_manager.return_value = mock_manager
-            mock_manager.withdraw_consent = AsyncMock(
-                side_effect=ValueError("No consent found")
-            )
+            mock_manager.withdraw_consent = AsyncMock(side_effect=ValueError("No consent found"))
 
             response = auth_client.post(
                 "/api/v1/privacy/consent/withdraw",
@@ -115,9 +108,7 @@ class TestPrivacyConsentWithdraw:
 class TestPrivacyConsentCheck:
     @pytest.mark.asyncio
     async def test_consent_check_returns_current_status(self, auth_client):
-        with patch(
-            "backend.api.routes.privacy.get_consent_manager"
-        ) as mock_get_manager:
+        with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
             mock_manager = MagicMock()
             mock_get_manager.return_value = mock_manager
             mock_manager.verify_consent = AsyncMock(return_value=True)
@@ -132,9 +123,7 @@ class TestPrivacyConsentCheck:
 
     @pytest.mark.asyncio
     async def test_consent_check_expired_returns_false(self, auth_client):
-        with patch(
-            "backend.api.routes.privacy.get_consent_manager"
-        ) as mock_get_manager:
+        with patch("backend.api.routes.privacy.get_consent_manager") as mock_get_manager:
             mock_manager = MagicMock()
             mock_get_manager.return_value = mock_manager
             mock_manager.verify_consent = AsyncMock(return_value=False)
@@ -195,9 +184,7 @@ class TestPrivacyGrievance:
     @pytest.mark.asyncio
     async def test_grievance_filing_creates_ticket(self, auth_client):
         with patch("backend.api.routes.privacy.rights_service") as mock_service:
-            mock_service.right_to_grievance = AsyncMock(
-                return_value="GRV-20260411-abc123"
-            )
+            mock_service.right_to_grievance = AsyncMock(return_value="GRV-20260411-abc123")
 
             response = auth_client.post(
                 "/api/v1/privacy/grievance/file",
@@ -225,9 +212,7 @@ class TestPrivacyGrievance:
 
         with patch("backend.api.routes.privacy.rights_service") as mock_service:
             for category in categories:
-                mock_service.right_to_grievance = AsyncMock(
-                    return_value=f"GRV-{category}-123"
-                )
+                mock_service.right_to_grievance = AsyncMock(return_value=f"GRV-{category}-123")
                 response = auth_client.post(
                     "/api/v1/privacy/grievance/file",
                     json={

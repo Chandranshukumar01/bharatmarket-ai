@@ -2,16 +2,17 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from statistics import mean
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
 from apps.backend.services.evaluation import compare_campaign_to_experts, load_expert_campaigns
+
 OUTPUT_PATH = ROOT / "data" / "evaluation" / "baseline.json"
 
 
@@ -24,7 +25,7 @@ def _normalize_festival(value: str) -> str:
     return festival_key.split("_")[0] if festival_key else festival_key
 
 
-def _bucket_key(example: Dict[str, Any]) -> Tuple[str, str, str, str]:
+def _bucket_key(example: dict[str, Any]) -> tuple[str, str, str, str]:
     return (
         _normalize_key(example.get("city", "")),
         _normalize_festival(example.get("festival", "")),
@@ -39,15 +40,15 @@ def main() -> int:
         print("No expert campaigns found. Add data/ground_truth/expert_campaigns.jsonl first.")
         return 1
 
-    bucket_counts: Dict[Tuple[str, str, str, str], int] = {}
+    bucket_counts: dict[tuple[str, str, str, str], int] = {}
     for example in examples:
         key = _bucket_key(example)
         bucket_counts[key] = bucket_counts.get(key, 0) + 1
 
-    similarity_scores: List[float] = []
-    cultural_scores: List[float] = []
-    low_similarity: List[Dict[str, Any]] = []
-    per_example: List[Dict[str, Any]] = []
+    similarity_scores: list[float] = []
+    cultural_scores: list[float] = []
+    low_similarity: list[dict[str, Any]] = []
+    per_example: list[dict[str, Any]] = []
 
     for example in examples:
         key = _bucket_key(example)
@@ -86,7 +87,7 @@ def main() -> int:
     avg_cultural = round(mean(cultural_scores), 3) if cultural_scores else 0.0
 
     summary = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "total_examples": len(examples),
         "avg_similarity": avg_similarity,
         "avg_cultural_safety": avg_cultural,

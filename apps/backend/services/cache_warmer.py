@@ -42,14 +42,13 @@ import asyncio
 import logging
 import time
 from dataclasses import dataclass
-from typing import List, Optional
 
-from backend.services.cache_manager import intelligent_cache
 from backend.core.cache.prediction import (
-    semantic_prediction_cache,
     festival_city_key,
+    semantic_prediction_cache,
 )
 from backend.core.clients import get_redis_client
+from backend.services.cache_manager import intelligent_cache
 
 logger = logging.getLogger(__name__)
 
@@ -58,34 +57,52 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 # Top-10 cities by SMB density + platform usage signals
-TOP_CITIES: List[str] = [
-    "mumbai", "delhi", "bangalore", "hyderabad", "ahmedabad",
-    "jaipur", "surat", "pune", "lucknow", "chennai",
+TOP_CITIES: list[str] = [
+    "mumbai",
+    "delhi",
+    "bangalore",
+    "hyderabad",
+    "ahmedabad",
+    "jaipur",
+    "surat",
+    "pune",
+    "lucknow",
+    "chennai",
 ]
 
 # Top-8 commercially significant festivals (from IndianMarketCalendar.FESTIVALS_2026)
-TOP_FESTIVALS: List[str] = [
-    "diwali", "dhanteras", "holi", "eid", "christmas",
-    "durga_puja", "onam", "pongal",
+TOP_FESTIVALS: list[str] = [
+    "diwali",
+    "dhanteras",
+    "holi",
+    "eid",
+    "christmas",
+    "durga_puja",
+    "onam",
+    "pongal",
 ]
 
 # Top-5 business types by platform registration
-TOP_BUSINESS_TYPES: List[str] = [
-    "jewelry", "textiles", "electronics", "restaurant", "pharmacy",
+TOP_BUSINESS_TYPES: list[str] = [
+    "jewelry",
+    "textiles",
+    "electronics",
+    "restaurant",
+    "pharmacy",
 ]
 
 # High-priority combos that MUST be warm â€“ hand-curated based on festival calendar
 # Format: (city, festival) â€“ business type is wildcard for these
-PRIORITY_PAIRS: List[tuple] = [
-    ("mumbai",    "diwali"),
-    ("delhi",     "diwali"),
-    ("jaipur",    "diwali"),
-    ("mumbai",    "dhanteras"),
-    ("delhi",     "dhanteras"),
-    ("mumbai",    "holi"),
-    ("kolkata",   "durga_puja"),
-    ("kochi",     "onam"),
-    ("chennai",   "pongal"),
+PRIORITY_PAIRS: list[tuple] = [
+    ("mumbai", "diwali"),
+    ("delhi", "diwali"),
+    ("jaipur", "diwali"),
+    ("mumbai", "dhanteras"),
+    ("delhi", "dhanteras"),
+    ("mumbai", "holi"),
+    ("kolkata", "durga_puja"),
+    ("kochi", "onam"),
+    ("chennai", "pongal"),
     ("hyderabad", "eid"),
 ]
 
@@ -120,14 +137,14 @@ class CacheWarmer:
     """
 
     WARMUP_INTERVAL_S = 12 * 3600  # Re-warm every 12 hours (expand when real traffic data exists)
-    REFRESH_THRESHOLD_S = 3600     # Refresh entries expiring within 1 hour
-    CONCURRENCY = 3                # Low concurrency – MVP stage, no real traffic data yet
+    REFRESH_THRESHOLD_S = 3600  # Refresh entries expiring within 1 hour
+    CONCURRENCY = 3  # Low concurrency – MVP stage, no real traffic data yet
 
     def __init__(self) -> None:
         self._running = False
-        self._last_run: Optional[float] = None
+        self._last_run: float | None = None
         self._last_stats = WarmStats()
-        self._semaphore: Optional[asyncio.Semaphore] = None
+        self._semaphore: asyncio.Semaphore | None = None
 
     # â”€â”€ public interface â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -187,12 +204,9 @@ class CacheWarmer:
                 tasks.append((city, festival, biz))
 
         stats.attempted = len(tasks)
-        logger.info(f'[CacheWarmer] {phase}: warming {len(tasks)} combos (priority pairs only)')
+        logger.info(f"[CacheWarmer] {phase}: warming {len(tasks)} combos (priority pairs only)")
 
-        coros = [
-            self._warm_one(city, festival, biz, stats)
-            for city, festival, biz in tasks
-        ]
+        coros = [self._warm_one(city, festival, biz, stats) for city, festival, biz in tasks]
         await asyncio.gather(*coros, return_exceptions=True)
         stats.finished_at = time.time()
         self._last_run = stats.finished_at
@@ -232,7 +246,7 @@ class CacheWarmer:
                     await intelligent_cache.set(
                         full_key,
                         result,
-                        l1_ttl=300,    # 5 min
+                        l1_ttl=300,  # 5 min
                         l2_ttl=21600,  # 6 hr
                         l3_ttl=86400,  # 24 hr
                     )
@@ -240,30 +254,32 @@ class CacheWarmer:
                     if redis:
                         try:
                             import json
+
                             await redis.setex(redis_key, 86400, json.dumps(result, default=str))
                         except Exception:
                             pass
 
                     # Register in semantic cache
-                    await semantic_prediction_cache.store(
-                        redis_key, festival, city, result
-                    )
+                    await semantic_prediction_cache.store(redis_key, festival, city, result)
                     stats.seeded += 1
             except Exception as exc:
                 stats.errors += 1
-                logger.debug(f"[CacheWarmer] warm_one error {city}/{festival}/{business_type}: {exc}")
+                logger.debug(
+                    f"[CacheWarmer] warm_one error {city}/{festival}/{business_type}: {exc}"
+                )
 
     async def _compute_prediction(
         self,
         city: str,
         festival: str,
         business_type: str,
-    ) -> Optional[dict]:
+    ) -> dict | None:
         """Run the deterministic prediction pipeline (NO Gemini call)."""
         try:
             from backend.domain.prediction.orchestrator import (
                 orchestrate_festival_prediction,
             )
+
             # Use a sensible default avg daily sales for warm-up purposes
             result = await orchestrate_festival_prediction(
                 city=city,
@@ -282,7 +298,7 @@ class CacheWarmer:
         tasks = []
         for peer_city in TOP_CITIES:
             if peer_city != city:
-                for biz in TOP_BUSINESS_TYPES[:3]:   # top-3 biz types only
+                for biz in TOP_BUSINESS_TYPES[:3]:  # top-3 biz types only
                     tasks.append(self._warm_one(peer_city, festival, biz, WarmStats()))
 
         if tasks:
@@ -293,6 +309,7 @@ class CacheWarmer:
 # ---------------------------------------------------------------------------
 # L2 (Redis) eviction probe â€“ cache hit rate diagnostic
 # ---------------------------------------------------------------------------
+
 
 async def get_cache_hit_rate_stats() -> dict:
     """Pull Redis keyspace_hits / keyspace_misses for a real hit-rate figure.
@@ -339,6 +356,7 @@ async def get_cache_hit_rate_stats() -> dict:
 # Convenience installer
 # ---------------------------------------------------------------------------
 
+
 async def install_cache_warmer(app) -> None:
     """Register CacheWarmer in FastAPI app.state and start the background task."""
     warmer = CacheWarmer()
@@ -350,7 +368,7 @@ async def install_cache_warmer(app) -> None:
 
 async def shutdown_cache_warmer(app) -> None:
     """Cancel the cache warmer task cleanly."""
-    warmer: Optional[CacheWarmer] = getattr(app.state, "cache_warmer", None)
+    warmer: CacheWarmer | None = getattr(app.state, "cache_warmer", None)
     if warmer:
         warmer.stop()
 
@@ -359,6 +377,6 @@ async def shutdown_cache_warmer(app) -> None:
         task.cancel()
         try:
             await asyncio.wait_for(task, timeout=5.0)
-        except (asyncio.CancelledError, asyncio.TimeoutError):
+        except (TimeoutError, asyncio.CancelledError):
             pass
     logger.info("[CacheWarmer] Shutdown complete")

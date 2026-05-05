@@ -5,11 +5,11 @@ NO DB ACCESS - Pure logic and mock-based.
 V5 FIX: Now uses shared fixtures from tests.fixtures.mocks
 """
 
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock
 
 # Import shared fixtures to eliminate Ghost Utility redundancy
-from tests.fixtures.mocks.standard import mock_db_session
 
 
 @pytest.fixture

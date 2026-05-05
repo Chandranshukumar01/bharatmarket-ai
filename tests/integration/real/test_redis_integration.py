@@ -3,9 +3,9 @@ Real Redis integration tests.
 Uses actual Redis instance (or skips if not available).
 """
 
-import pytest
 import asyncio
-import os
+
+import pytest
 
 pytestmark = [pytest.mark.integration, pytest.mark.real_redis, pytest.mark.slow]
 
@@ -15,7 +15,8 @@ def redis_available():
     """Check if Redis is available."""
     try:
         import redis.asyncio as redis
-        r = redis.Redis(host='localhost', port=6379, decode_responses=True)
+
+        r = redis.Redis(host="localhost", port=6379, decode_responses=True)
         asyncio.run(r.ping())
         return True
     except Exception:
@@ -29,7 +30,8 @@ async def real_redis_client(redis_available):
         pytest.skip("Redis not available")
 
     import redis.asyncio as redis
-    client = redis.Redis(host='localhost', port=6379, decode_responses=True)
+
+    client = redis.Redis(host="localhost", port=6379, decode_responses=True)
 
     yield client
 
@@ -113,11 +115,15 @@ class TestRealRedisIntegration:
         BEHAVIOR_ID: REDIS_INT_004
         BEHAVIOR: Connection failure handled gracefully
         """
-        from apps.backend.services.analytics_store import _get_redis
         from unittest.mock import patch
 
+        from apps.backend.services.analytics_store import _get_redis
+
         # Mock connection failure
-        with patch("apps.backend.services.analytics_store.get_redis_client", side_effect=Exception("Connection refused")):
+        with patch(
+            "apps.backend.services.analytics_store.get_redis_client",
+            side_effect=Exception("Connection refused"),
+        ):
             result = _get_redis()
             assert result is None  # Graceful degradation
 

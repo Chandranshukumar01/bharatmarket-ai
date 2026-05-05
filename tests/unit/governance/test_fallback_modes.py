@@ -4,8 +4,9 @@ BEHAVIOR: Service degradation, fallback mode, safe defaults
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
-import pytest
 from unittest.mock import patch
+
+import pytest
 
 
 class TestServiceDegradation:

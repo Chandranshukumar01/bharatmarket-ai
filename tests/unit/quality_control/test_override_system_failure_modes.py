@@ -5,9 +5,9 @@ Critical: Safety valve for automated decisions. Must work correctly.
 Tests: Permission enforcement, expiration, audit integrity, emergency flow.
 """
 
-import pytest
 from datetime import datetime, timedelta
-from unittest.mock import MagicMock
+
+import pytest
 
 pytestmark = pytest.mark.unit
 
@@ -15,6 +15,7 @@ pytestmark = pytest.mark.unit
 # =============================================================================
 # FAILURE MODE 1: Permission Enforcement
 # =============================================================================
+
 
 class TestPermissionEnforcement:
     """Role-based permissions must be strictly enforced."""
@@ -47,7 +48,9 @@ class TestPermissionEnforcement:
         BEHAVIOR_ID: QC_107
         BEHAVIOR: BEHAVIOR_ID: QC_067
         """
-        from apps.backend.quality_control.human_in_loop.override_system import OverrideSystem, OverrideStatus
+        from apps.backend.quality_control.human_in_loop.override_system import (
+            OverrideSystem,
+        )
 
         system = OverrideSystem()
 
@@ -69,7 +72,7 @@ class TestPermissionEnforcement:
                 override_id=override_id,
                 approved_by="junior_dev",
                 approver_role="engineer",  # Not in CAN_APPROVE
-                risk_assessment="Low risk"
+                risk_assessment="Low risk",
             )
         assert True  # Verify exception was raised
 
@@ -98,6 +101,7 @@ class TestPermissionEnforcement:
 # FAILURE MODE 2: Expiration Handling
 # =============================================================================
 
+
 class TestExpirationHandling:
     """Overrides must expire correctly."""
 
@@ -106,7 +110,10 @@ class TestExpirationHandling:
         BEHAVIOR_ID: QC_109
         BEHAVIOR: BEHAVIOR_ID: QC_069
         """
-        from apps.backend.quality_control.human_in_loop.override_system import OverrideSystem, OverrideStatus
+        from apps.backend.quality_control.human_in_loop.override_system import (
+            OverrideStatus,
+            OverrideSystem,
+        )
 
         system = OverrideSystem()
 
@@ -141,7 +148,9 @@ class TestExpirationHandling:
         BEHAVIOR_ID: QC_110
         BEHAVIOR: BEHAVIOR_ID: QC_070
         """
-        from apps.backend.quality_control.human_in_loop.override_system import OverrideSystem, OverrideStatus
+        from apps.backend.quality_control.human_in_loop.override_system import (
+            OverrideSystem,
+        )
 
         system = OverrideSystem()
 
@@ -173,6 +182,7 @@ class TestExpirationHandling:
 # =============================================================================
 # FAILURE MODE 3: Audit Integrity
 # =============================================================================
+
 
 class TestAuditIntegrity:
     """Audit trail must be tamper-evident."""
@@ -246,7 +256,9 @@ class TestAuditIntegrity:
         BEHAVIOR_ID: QC_113
         BEHAVIOR: BEHAVIOR_ID: QC_073
         """
-        from apps.backend.quality_control.human_in_loop.override_system import OverrideSystem, OverrideRecord
+        from apps.backend.quality_control.human_in_loop.override_system import (
+            OverrideSystem,
+        )
 
         system = OverrideSystem()
 
@@ -274,6 +286,7 @@ class TestAuditIntegrity:
 # FAILURE MODE 4: State Transitions
 # =============================================================================
 
+
 class TestStateTransitions:
     """Override state transitions must be valid."""
 
@@ -282,7 +295,9 @@ class TestStateTransitions:
         BEHAVIOR_ID: QC_114
         BEHAVIOR: BEHAVIOR_ID: QC_074
         """
-        from apps.backend.quality_control.human_in_loop.override_system import OverrideSystem, OverrideStatus
+        from apps.backend.quality_control.human_in_loop.override_system import (
+            OverrideSystem,
+        )
 
         system = OverrideSystem()
 
@@ -337,7 +352,10 @@ class TestStateTransitions:
         BEHAVIOR_ID: QC_116
         BEHAVIOR: BEHAVIOR_ID: QC_076
         """
-        from apps.backend.quality_control.human_in_loop.override_system import OverrideSystem, OverrideStatus
+        from apps.backend.quality_control.human_in_loop.override_system import (
+            OverrideStatus,
+            OverrideSystem,
+        )
 
         system = OverrideSystem()
 
@@ -366,6 +384,7 @@ class TestStateTransitions:
 # FAILURE MODE 5: Single-Use Overrides
 # =============================================================================
 
+
 class TestSingleUseOverrides:
     """Single-use overrides must deactivate after use."""
 
@@ -374,7 +393,11 @@ class TestSingleUseOverrides:
         BEHAVIOR_ID: QC_117
         BEHAVIOR: BEHAVIOR_ID: QC_077
         """
-        from apps.backend.quality_control.human_in_loop.override_system import OverrideSystem, OverrideStatus, OverrideScope
+        from apps.backend.quality_control.human_in_loop.override_system import (
+            OverrideScope,
+            OverrideStatus,
+            OverrideSystem,
+        )
 
         system = OverrideSystem()
 
@@ -405,6 +428,7 @@ class TestSingleUseOverrides:
 # HAPPY PATHS (Tested last)
 # =============================================================================
 
+
 class TestHappyPaths:
     """Correct behavior - tested after failure modes."""
 
@@ -413,7 +437,10 @@ class TestHappyPaths:
         BEHAVIOR_ID: QC_118
         BEHAVIOR: BEHAVIOR_ID: QC_078
         """
-        from apps.backend.quality_control.human_in_loop.override_system import OverrideSystem, OverrideStatus
+        from apps.backend.quality_control.human_in_loop.override_system import (
+            OverrideStatus,
+            OverrideSystem,
+        )
 
         system = OverrideSystem()
 
@@ -437,7 +464,10 @@ class TestHappyPaths:
         BEHAVIOR_ID: QC_119
         BEHAVIOR: BEHAVIOR_ID: QC_079
         """
-        from apps.backend.quality_control.human_in_loop.override_system import OverrideSystem, OverrideStatus
+        from apps.backend.quality_control.human_in_loop.override_system import (
+            OverrideStatus,
+            OverrideSystem,
+        )
 
         system = OverrideSystem()
 

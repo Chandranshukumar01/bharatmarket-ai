@@ -7,15 +7,15 @@ These fixtures run automatically for every test, providing:
 - Resource cleanup and isolation
 """
 
+import asyncio
 import os
 import sys
 import warnings
-import asyncio
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import numpy as np
 import pytest
 import pytest_asyncio
-import numpy as np
 
 # ============================================================================
 # Windows asyncio Fix
@@ -72,9 +72,10 @@ def mock_sentence_transformers_global():
 @pytest.fixture(autouse=True, scope="session")
 def mock_all_sleeps():
     """Mock all sleep calls globally. Saves ~3 minutes."""
-    with patch("asyncio.sleep", new_callable=AsyncMock) as mock_async_sleep, patch(
-        "time.sleep", return_value=None
-    ) as mock_sync_sleep:
+    with (
+        patch("asyncio.sleep", new_callable=AsyncMock) as mock_async_sleep,
+        patch("time.sleep", return_value=None) as mock_sync_sleep,
+    ):
         yield {"async": mock_async_sleep, "sync": mock_sync_sleep}
 
 
@@ -119,12 +120,8 @@ def _test_environment_reset(monkeypatch):
     mock_client.pipeline.return_value.__exit__ = MagicMock(return_value=False)
     mock_client.pipeline.return_value.execute = AsyncMock(return_value=[])
 
-    monkeypatch.setattr(
-        "redis.asyncio.Redis", lambda **kwargs: mock_client, raising=False
-    )
-    monkeypatch.setattr(
-        "redis.asyncio.from_url", lambda *a, **kw: mock_client, raising=False
-    )
+    monkeypatch.setattr("redis.asyncio.Redis", lambda **kwargs: mock_client, raising=False)
+    monkeypatch.setattr("redis.asyncio.from_url", lambda *a, **kw: mock_client, raising=False)
 
     # Sync Redis mock
     mock_sync_client = MagicMock()
@@ -144,9 +141,7 @@ def _test_environment_reset(monkeypatch):
     mock_sync_client.pipeline.return_value.execute.return_value = []
 
     monkeypatch.setattr("redis.Redis", lambda **kwargs: mock_sync_client, raising=False)
-    monkeypatch.setattr(
-        "redis.from_url", lambda *a, **kw: mock_sync_client, raising=False
-    )
+    monkeypatch.setattr("redis.from_url", lambda *a, **kw: mock_sync_client, raising=False)
 
     mock_get_redis = MagicMock(return_value=mock_sync_client)
     mock_get_redis.cache_clear = MagicMock()
@@ -202,10 +197,10 @@ async def _global_analytics_reset():
 def fake_infrastructure_layer(monkeypatch):
     """Global fake infrastructure - eliminates external service coupling."""
     from tests.fixtures.infrastructure import (
-        get_fake_redis,
-        get_fake_chromadb,
-        fake_weasyprint_html,
         FakeAsyncSession,
+        fake_weasyprint_html,
+        get_fake_chromadb,
+        get_fake_redis,
         reset_fake_infrastructure,
     )
 
@@ -224,16 +219,10 @@ def fake_infrastructure_layer(monkeypatch):
         mock_get_redis_client,
         raising=False,
     )
-    monkeypatch.setattr(
-        "redis.asyncio.Redis", lambda **kwargs: fake_redis, raising=False
-    )
-    monkeypatch.setattr(
-        "redis.asyncio.from_url", lambda *a, **kw: fake_redis, raising=False
-    )
+    monkeypatch.setattr("redis.asyncio.Redis", lambda **kwargs: fake_redis, raising=False)
+    monkeypatch.setattr("redis.asyncio.from_url", lambda *a, **kw: fake_redis, raising=False)
 
-    monkeypatch.setattr(
-        "chromadb.HttpClient", lambda *a, **kw: fake_chroma, raising=False
-    )
+    monkeypatch.setattr("chromadb.HttpClient", lambda *a, **kw: fake_chroma, raising=False)
     monkeypatch.setattr(
         "apps.backend.services.vector_store.chroma_store.ChromaVectorStore",
         lambda *a, **kw: fake_chroma,
@@ -275,41 +264,27 @@ def fake_infrastructure_layer(monkeypatch):
 @pytest.fixture(autouse=True)
 def mock_consent_persistence(monkeypatch):
     """Mock consent persistence to prevent DB errors in tests."""
-    from datetime import datetime, UTC
+    from datetime import UTC, datetime
 
     consent_store = {}
 
     class MockConsentRecord:
         def __init__(self, **kwargs):
-            from datetime import timezone
-
             self.id = kwargs.get("id", f"test_{kwargs.get('user_id', 'unknown')}")
             self.user_id = kwargs.get("user_id", "")
             self.purpose = kwargs.get("purpose", "")
             self.status = kwargs.get("status", "pending")
             granted_at = kwargs.get("granted_at")
-            if (
-                granted_at
-                and hasattr(granted_at, "tzinfo")
-                and granted_at.tzinfo is None
-            ):
-                granted_at = granted_at.replace(tzinfo=timezone.utc)
+            if granted_at and hasattr(granted_at, "tzinfo") and granted_at.tzinfo is None:
+                granted_at = granted_at.replace(tzinfo=UTC)
             self.granted_at = granted_at
             expires_at = kwargs.get("expires_at")
-            if (
-                expires_at
-                and hasattr(expires_at, "tzinfo")
-                and expires_at.tzinfo is None
-            ):
-                expires_at = expires_at.replace(tzinfo=timezone.utc)
+            if expires_at and hasattr(expires_at, "tzinfo") and expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=UTC)
             self.expires_at = expires_at
             withdrawn_at = kwargs.get("withdrawn_at")
-            if (
-                withdrawn_at
-                and hasattr(withdrawn_at, "tzinfo")
-                and withdrawn_at.tzinfo is None
-            ):
-                withdrawn_at = withdrawn_at.replace(tzinfo=timezone.utc)
+            if withdrawn_at and hasattr(withdrawn_at, "tzinfo") and withdrawn_at.tzinfo is None:
+                withdrawn_at = withdrawn_at.replace(tzinfo=UTC)
             self.withdrawn_at = withdrawn_at
             self.ip_address = kwargs.get("ip_address", "")
 
@@ -399,28 +374,22 @@ def mock_consent_persistence(monkeypatch):
             import datetime as dt_module
 
             utcnow_func = getattr(dt_module, "datetime", dt_module).utcnow
-            if hasattr(utcnow_func, "__self__") and hasattr(
-                utcnow_func.__self__, "utcnow"
-            ):
+            if hasattr(utcnow_func, "__self__") and hasattr(utcnow_func.__self__, "utcnow"):
                 now = utcnow_func()
             else:
                 now = (
-                    dt_module.datetime.now(dt_module.timezone.utc)
+                    dt_module.datetime.now(dt_module.UTC)
                     if hasattr(dt_module.datetime, "timezone")
                     else dt_module.datetime.now(UTC)
                 )
 
             if record.expires_at.tzinfo is None:
-                from datetime import timezone
-
-                expires_at = record.expires_at.replace(tzinfo=timezone.utc)
+                expires_at = record.expires_at.replace(tzinfo=dt_module.UTC)
             else:
                 expires_at = record.expires_at
 
             if hasattr(now, "tzinfo") and now.tzinfo is None:
-                from datetime import timezone
-
-                now = now.replace(tzinfo=timezone.utc)
+                now = now.replace(tzinfo=dt_module.UTC)
 
             if expires_at <= now:
                 record = None
@@ -554,9 +523,7 @@ def promote_security_warnings():
         yield w
         for warning in w:
             if "UNAUTHORIZED_SOURCE" in str(warning.message):
-                pytest.fail(
-                    f"SECURITY_VIOLATION: Zero-Trust Bypass detected: {warning.message}"
-                )
+                pytest.fail(f"SECURITY_VIOLATION: Zero-Trust Bypass detected: {warning.message}")
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -586,9 +553,7 @@ def cleanup_sockets_and_connections():
             for task in pending:
                 task.cancel()
             if pending:
-                loop.run_until_complete(
-                    asyncio.gather(*pending, return_exceptions=True)
-                )
+                loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
     except Exception:
         pass
 
@@ -599,7 +564,8 @@ def cleanup_sockets_and_connections():
 
 # Typing cache optimization - MUST store originals before any patching
 from functools import lru_cache
-from typing import get_origin as _original_get_origin, get_args as _original_get_args
+from typing import get_args as _original_get_args
+from typing import get_origin as _original_get_origin
 
 
 @lru_cache(maxsize=256)

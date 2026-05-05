@@ -10,11 +10,11 @@ Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @prope
 import time
 
 from apps.backend.domain.analytics.performance_monitor import (
-    calculate_percentile,
-    MetricType,
-    SLODefinition,
-    PerformanceMonitor,
     BenchmarkRunner,
+    MetricType,
+    PerformanceMonitor,
+    SLODefinition,
+    calculate_percentile,
 )
 
 
@@ -325,9 +325,7 @@ class TestBenchmarkRunner:
         def sample_benchmark_func():
             time.sleep(0.001)  # 1ms sleep
 
-        result = runner.run_benchmark(
-            "api_response", sample_benchmark_func, iterations=5
-        )
+        result = runner.run_benchmark("api_response", sample_benchmark_func, iterations=5)
 
         assert "benchmark" in result
         assert "iterations" in result

@@ -3,23 +3,21 @@
 2026 REFACTOR: Now supports Dependency Injection for testability.
 """
 
-import asyncio
-from enum import Enum
-from typing import Optional, Dict, Callable, Awaitable, Any, List
-from datetime import datetime, UTC, timedelta, timezone
-from dataclasses import dataclass
-from pydantic import BaseModel, Field, ConfigDict, field_validator
 import hashlib
+import hmac
 import logging
 import secrets
-import hmac
-import re
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from enum import Enum
+from typing import Any
 
-from sqlalchemy import select, or_
-
-from backend.core.persistence.service import save_consent_audit
-from backend.core.db.session import get_db_session
 from backend.core.db.models import ConsentAudit
+from backend.core.db.session import get_db_session
+from backend.core.persistence.service import save_consent_audit
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import or_, select
 
 logger = logging.getLogger(__name__)
 
@@ -35,10 +33,10 @@ class ConsentManagerConfig:
     retry_delay: float = 0.1
 
     # Injected dependencies for testing
-    session_provider: Optional[Callable[[], Any]] = None
-    save_audit_fn: Optional[Callable[[Any], Awaitable[None]]] = None
-    now_fn: Optional[Callable[[], datetime]] = None
-    secrets_token_fn: Optional[Callable[[int], str]] = None
+    session_provider: Callable[[], Any] | None = None
+    save_audit_fn: Callable[[Any], Awaitable[None]] | None = None
+    now_fn: Callable[[], datetime] | None = None
+    secrets_token_fn: Callable[[int], str] | None = None
 
     # Test mode
     test_mode: bool = False
@@ -69,13 +67,13 @@ class ConsentRecord(BaseModel):
     user_id: str
     purpose: ConsentPurpose
     status: ConsentStatus
-    granted_at: Optional[datetime] = None
-    withdrawn_at: Optional[datetime] = None
-    expires_at: Optional[datetime] = None
+    granted_at: datetime | None = None
+    withdrawn_at: datetime | None = None
+    expires_at: datetime | None = None
     version: str
-    ip_address: Optional[str] = None
-    user_agent: Optional[str] = None
-    metadata: Dict[str, str] = Field(default_factory=dict)
+    ip_address: str | None = None
+    user_agent: str | None = None
+    metadata: dict[str, str] = Field(default_factory=dict)
 
     @field_validator("consent_id")
     @classmethod
@@ -103,10 +101,11 @@ class ConsentRecord(BaseModel):
 class ConsentManager:
     """Manage user consent per DPDP Act 2023 requirements."""
 
-    def __init__(self, config: Optional[ConsentManagerConfig] = None):
+    def __init__(self, config: ConsentManagerConfig | None = None):
         self.config = config or ConsentManagerConfig()
-        self._consent_cache: Dict[str, ConsentRecord] = {}
+        self._consent_cache: dict[str, ConsentRecord] = {}
         from backend.core.db import is_postgres_configured
+
         self._db_check = is_postgres_configured
         self.db_ready = None
         self.required_consents = [
@@ -117,7 +116,7 @@ class ConsentManager:
     def _now(self) -> datetime:
         if self.config.now_fn:
             return self.config.now_fn()
-        return datetime.now(timezone.utc)
+        return datetime.now(UTC)
 
     def _generate_token(self, nbytes: int = 8) -> str:
         if self.config.secrets_token_fn:
@@ -132,6 +131,7 @@ class ConsentManager:
     async def _save_audit(self, record: ConsentRecord) -> None:
         if self.config.save_audit_fn:
             import inspect
+
             if inspect.iscoroutinefunction(self.config.save_audit_fn):
                 await self.config.save_audit_fn(record)
             else:
@@ -146,11 +146,18 @@ class ConsentManager:
 
     @staticmethod
     def _utc_now() -> datetime:
-        return datetime.now(timezone.utc)
+        return datetime.now(UTC)
 
     @staticmethod
-    def _build_audit_hash(*, user_id: str, purpose: str, status: str, timestamp: datetime, consent_id: str | None = None) -> str:
-        ts = timestamp.astimezone(timezone.utc).isoformat()
+    def _build_audit_hash(
+        *,
+        user_id: str,
+        purpose: str,
+        status: str,
+        timestamp: datetime,
+        consent_id: str | None = None,
+    ) -> str:
+        ts = timestamp.astimezone(UTC).isoformat()
         parts = [user_id, purpose, status, ts]
         if consent_id:
             parts.append(consent_id)
@@ -162,7 +169,14 @@ class ConsentManager:
         """Constant-time compare for audit hash verification flows."""
         return hmac.compare_digest(expected_hash, actual_hash)
 
-    async def request_consent(self, user_id: str, purpose: ConsentPurpose, ip_address: str, user_agent: str, metadata: Optional[Dict] = None) -> ConsentRecord:
+    async def request_consent(
+        self,
+        user_id: str,
+        purpose: ConsentPurpose,
+        ip_address: str,
+        user_agent: str,
+        metadata: dict | None = None,
+    ) -> ConsentRecord:
         consent_id = self._generate_token(8)
         consent = ConsentRecord(
             consent_id=consent_id,
@@ -198,7 +212,9 @@ class ConsentManager:
 
         return consent
 
-    async def grant_consent(self, record: ConsentRecord | str, expires_days: int = 365) -> ConsentRecord:
+    async def grant_consent(
+        self, record: ConsentRecord | str, expires_days: int = 365
+    ) -> ConsentRecord:
         if isinstance(record, str):
             raise ValueError(f"Consent record {record} not found or invalid format")
 
@@ -233,7 +249,9 @@ class ConsentManager:
         record.expires_at = expires_at
         return record
 
-    async def withdraw_consent(self, consent_id: str, user_id: str, reason: Optional[str] = None) -> bool:
+    async def withdraw_consent(
+        self, consent_id: str, user_id: str, reason: str | None = None
+    ) -> bool:
         try:
             async with self._get_session() as session:
                 result = await session.execute(
@@ -279,7 +297,7 @@ class ConsentManager:
                 logger.error(f"Failed to verify consent: {e}")
                 return False
 
-    async def get_consent_summary(self, user_id: str) -> Dict:
+    async def get_consent_summary(self, user_id: str) -> dict:
         if not self._is_db_available():
             return {"user_id": user_id, "required_granted": False, "consents": []}
         async with get_db_session() as session:
@@ -293,8 +311,12 @@ class ConsentManager:
                 all_records = result.scalars().all()
                 latest_records = {r.purpose: r for r in all_records}
                 records = list(latest_records.values())
-                granted_purposes = {r.purpose for r in records if r.status == ConsentStatus.GRANTED.value}
-                required_granted = all(p in granted_purposes for p in self.required_consents) if records else True
+                granted_purposes = {
+                    r.purpose for r in records if r.status == ConsentStatus.GRANTED.value
+                }
+                required_granted = (
+                    all(p in granted_purposes for p in self.required_consents) if records else True
+                )
                 return {
                     "user_id": user_id,
                     "required_granted": required_granted,
@@ -312,7 +334,9 @@ class ConsentManager:
                 logger.error(f"Failed to get consent summary: {e}")
                 return {"user_id": user_id, "required_granted": False, "consents": []}
 
+
 consent_manager = ConsentManager()
+
 
 def get_consent_manager() -> ConsentManager:
     return consent_manager

@@ -3,9 +3,10 @@
 Campaign stream lifecycle management tests.
 """
 
-import pytest
 import asyncio
 from unittest.mock import patch
+
+import pytest
 
 from apps.backend.api.routes.campaign_stream_manager import (
     CampaignStatus,

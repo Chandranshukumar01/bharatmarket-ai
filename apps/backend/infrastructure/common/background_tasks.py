@@ -4,12 +4,13 @@
 """
 
 import asyncio
-from typing import Callable, Any, Optional, Awaitable
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from enum import Enum
-from uuid import uuid4
 import logging
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from enum import Enum
+from typing import Any
+from uuid import uuid4
 
 logger = logging.getLogger(__name__)
 
@@ -39,9 +40,9 @@ class BackgroundTaskConfig:
     wait_for_task_interval: float = 0.05
 
     # Injected dependencies for testing
-    sleep_fn: Optional[Callable[[float], Awaitable[None]]] = None
-    create_task_fn: Optional[Callable[[Any], Any]] = None
-    alert_fn: Optional[Callable[[str], Awaitable[None]]] = None
+    sleep_fn: Callable[[float], Awaitable[None]] | None = None
+    create_task_fn: Callable[[Any], Any] | None = None
+    alert_fn: Callable[[str], Awaitable[None]] | None = None
 
     # Test mode flag
     test_mode: bool = False
@@ -57,24 +58,24 @@ class BackgroundTask:
     retry_delay: int
     status: TaskStatus
     created_at: datetime
-    started_at: Optional[datetime] = None
-    completed_at: Optional[datetime] = None
-    error: Optional[str] = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+    error: str | None = None
     retry_count: int = 0
 
 
 class ReliableBackgroundTaskManager:
     """Reliable background task execution with retries and DI support."""
 
-    def __init__(self, config: Optional[BackgroundTaskConfig] = None):
+    def __init__(self, config: BackgroundTaskConfig | None = None):
         self.config = config or BackgroundTaskConfig()
         self.tasks: dict[str, BackgroundTask] = {}
-        self.queue: Optional[asyncio.PriorityQueue] = None
-        self.semaphore: Optional[asyncio.Semaphore] = None
+        self.queue: asyncio.PriorityQueue | None = None
+        self.semaphore: asyncio.Semaphore | None = None
         self._running = False
-        self._worker_task: Optional[asyncio.Task] = None
+        self._worker_task: asyncio.Task | None = None
         self._active_bg_tasks: set[asyncio.Task] = set()
-        self._loop: Optional[asyncio.AbstractEventLoop] = None
+        self._loop: asyncio.AbstractEventLoop | None = None
 
     async def _sleep(self, delay: float) -> None:
         """Sleep with DI support."""
@@ -153,19 +154,15 @@ class ReliableBackgroundTaskManager:
             try:
                 async with asyncio.timeout(self.config.stop_timeout_seconds):
                     await asyncio.gather(*self._active_bg_tasks, return_exceptions=True)
-            except asyncio.TimeoutError:
-                logger.error(
-                    f"Timeout waiting for {len(self._active_bg_tasks)} background tasks"
-                )
+            except TimeoutError:
+                logger.error(f"Timeout waiting for {len(self._active_bg_tasks)} background tasks")
             except Exception as e:
                 logger.error(f"Error during task cleanup: {e}")
 
         self._active_bg_tasks.clear()
         logger.info("Background task manager stopped")
 
-    async def wait_for_task(
-        self, task_id: str, timeout: float = 10.0
-    ) -> BackgroundTask:
+    async def wait_for_task(self, task_id: str, timeout: float = 10.0) -> BackgroundTask:
         """
         Wait for a task to reach COMPLETED or FAILED.
         Raises TimeoutError if the task does not finish within the timeout.
@@ -186,22 +183,16 @@ class ReliableBackgroundTaskManager:
                         try:
                             _, _, pulled_task_id = self._normalize_queue_entry(entry)
                         except ValueError as exc:
-                            logger.error(
-                                f"Invalid queue entry skipped (test pump): {exc}"
-                            )
+                            logger.error(f"Invalid queue entry skipped (test pump): {exc}")
                             pulled_task_id = None
-                    pulled_task = (
-                        self.tasks.get(pulled_task_id) if pulled_task_id else None
-                    )
+                    pulled_task = self.tasks.get(pulled_task_id) if pulled_task_id else None
                     if pulled_task:
                         await self._execute_task(pulled_task)
                 except asyncio.QueueEmpty:
                     pass
 
                 if asyncio.get_running_loop().time() - start > timeout:
-                    raise TimeoutError(
-                        f"Task {task_id} did not finish within {timeout}s"
-                    )
+                    raise TimeoutError(f"Task {task_id} did not finish within {timeout}s")
                 await asyncio.sleep(0.01)
 
         # Standard prod mode polling
@@ -218,8 +209,8 @@ class ReliableBackgroundTaskManager:
         name: str,
         coro_factory: Callable[[], Any],
         priority: TaskPriority = TaskPriority.MEDIUM,
-        max_retries: Optional[int] = None,
-        retry_delay: Optional[int] = None,
+        max_retries: int | None = None,
+        retry_delay: int | None = None,
     ) -> str:
         """Submit a background task for reliable execution."""
         self._ensure_initialized()
@@ -230,14 +221,10 @@ class ReliableBackgroundTaskManager:
             name=name,
             coro_factory=coro_factory,
             priority=priority,
-            max_retries=max_retries
-            if max_retries is not None
-            else self.config.default_max_retries,
-            retry_delay=retry_delay
-            if retry_delay is not None
-            else self.config.default_retry_delay,
+            max_retries=max_retries if max_retries is not None else self.config.default_max_retries,
+            retry_delay=retry_delay if retry_delay is not None else self.config.default_retry_delay,
             status=TaskStatus.PENDING,
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
         )
 
         self.tasks[task_id] = task
@@ -261,7 +248,7 @@ class ReliableBackgroundTaskManager:
                 # Get next task with timeout to allow periodic checks
                 try:
                     raw_entry = await asyncio.wait_for(self.queue.get(), timeout=0.5)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     # No tasks available, continue loop to check _running
                     continue
                 except AttributeError:
@@ -307,19 +294,17 @@ class ReliableBackgroundTaskManager:
     async def _execute_task(self, task: BackgroundTask):
         """Execute a single task with retry logic."""
         task.status = TaskStatus.RUNNING
-        task.started_at = datetime.now(timezone.utc)
+        task.started_at = datetime.now(UTC)
 
         while task.retry_count <= task.max_retries:
             try:
-                logger.info(
-                    f"Executing task {task.task_id} (attempt {task.retry_count + 1})"
-                )
+                logger.info(f"Executing task {task.task_id} (attempt {task.retry_count + 1})")
 
                 coro = task.coro_factory()
                 await coro
 
                 task.status = TaskStatus.COMPLETED
-                task.completed_at = datetime.now(timezone.utc)
+                task.completed_at = datetime.now(UTC)
                 logger.info(f"Task {task.task_id} completed successfully")
                 return
 
@@ -335,7 +320,7 @@ class ReliableBackgroundTaskManager:
                     await self._sleep(task.retry_delay)
                 else:
                     task.status = TaskStatus.FAILED
-                    task.completed_at = datetime.now(timezone.utc)
+                    task.completed_at = datetime.now(UTC)
                     logger.error(f"Task {task.task_id} failed permanently: {e}")
 
                     if task.priority == TaskPriority.HIGH:
@@ -343,9 +328,7 @@ class ReliableBackgroundTaskManager:
 
     async def _alert_critical_failure(self, task: BackgroundTask):
         """Alert when a critical task fails permanently."""
-        await self._alert(
-            f"CRITICAL: Task {task.name} failed permanently: {task.error}"
-        )
+        await self._alert(f"CRITICAL: Task {task.name} failed permanently: {task.error}")
 
 
 # Global instance

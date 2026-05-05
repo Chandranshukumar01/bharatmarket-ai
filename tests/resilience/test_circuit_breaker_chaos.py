@@ -12,15 +12,16 @@ Scenarios:
 
 import asyncio
 import random
-import pytest
 from unittest.mock import patch
 
+import pytest
+
+from apps.backend.core.cache.ai import calculate_semantic_similarity
 from apps.backend.infrastructure.circuit_breaker import (
     CircuitBreaker,
     CircuitBreakerOpen,
     CircuitState,
 )
-from apps.backend.core.cache.ai import calculate_semantic_similarity
 
 
 # -----------------------------------------------------------------------------
@@ -82,11 +83,7 @@ async def test_partial_failure_rate():
             break
 
     # Circuit should have opened at some point or have enough failures
-    assert (
-        opened
-        or failure_count >= 5
-        or cb.state in [CircuitState.OPEN, CircuitState.HALF_OPEN]
-    )
+    assert opened or failure_count >= 5 or cb.state in [CircuitState.OPEN, CircuitState.HALF_OPEN]
 
 
 # -----------------------------------------------------------------------------

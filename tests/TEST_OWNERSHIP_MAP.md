@@ -134,7 +134,7 @@ def test_campaign_creation_e2e():
     pass
 
 @pytest.mark.contract
-@pytest.mark.regression  
+@pytest.mark.regression
 def test_api_schema_validation():
     """API contract + regression"""
     pass
@@ -226,7 +226,7 @@ architecture/:
 def pytest_configure(config):
     markers = [
         "smoke: quick health checks",
-        "regression: regression suite", 
+        "regression: regression suite",
         "contract: API contracts",
         "chaos: chaos tests",
         "degradation: degradation tests",

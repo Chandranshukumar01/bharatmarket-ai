@@ -3,16 +3,16 @@
 NO DB ACCESS - All fixtures use mocks or pure logic.
 """
 
-import pytest
 from datetime import datetime
-from unittest.mock import MagicMock
+
+import pytest
 
 
 @pytest.fixture
 def sample_campaign_performance():
     """Create a sample CampaignPerformance instance."""
     from apps.backend.infrastructure.analytics.auto_optimizer import CampaignPerformance
-    
+
     return CampaignPerformance(
         campaign_id=1,
         city="mumbai",
@@ -32,15 +32,17 @@ def sample_campaign_performance():
 def optimizer_instance():
     """Get auto-optimizer singleton instance."""
     from apps.backend.infrastructure.analytics.auto_optimizer import get_auto_optimizer
+
     return get_auto_optimizer()
 
 
 @pytest.fixture
 def mock_performance_history():
     """Create mock performance history for trend analysis."""
-    from apps.backend.infrastructure.analytics.auto_optimizer import CampaignPerformance
     from datetime import datetime
-    
+
+    from apps.backend.infrastructure.analytics.auto_optimizer import CampaignPerformance
+
     history = []
     for i in range(10):
         history.append(

@@ -8,10 +8,11 @@ Tests:
 - Authentication requirements
 """
 
+from unittest.mock import AsyncMock, Mock
+
 import pytest
-from unittest.mock import Mock, patch, AsyncMock
-from fastapi.testclient import TestClient
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 
 from apps.backend.api.main import app
 
@@ -39,36 +40,36 @@ class TestBudgetStatus:
     @pytest.fixture
     def headers(self):
         """Standard test headers."""
-        return {
-            "x-test-token": TEST_TOKEN
-        }
+        return {"x-test-token": TEST_TOKEN}
 
     @pytest.fixture
     def mock_budget_manager(self):
         """Mock budget manager with test data."""
         mock_manager = Mock()
-        mock_manager.get_status = AsyncMock(return_value=[
-            {
-                "service": "gemini_api",
-                "used": 5,
-                "limit": 60,
-                "percentage": 8.3,
-                "status": "green",
-                "description": "AI Generation Requests",
-                "fallback": "95% (Rule-based)",
-                "window": "minute"
-            },
-            {
-                "service": "resend_emails",
-                "used": 10,
-                "limit": 100,
-                "percentage": 10.0,
-                "status": "green",
-                "description": "Transactional Emails",
-                "fallback": "Queued",
-                "window": "day"
-            }
-        ])
+        mock_manager.get_status = AsyncMock(
+            return_value=[
+                {
+                    "service": "gemini_api",
+                    "used": 5,
+                    "limit": 60,
+                    "percentage": 8.3,
+                    "status": "green",
+                    "description": "AI Generation Requests",
+                    "fallback": "95% (Rule-based)",
+                    "window": "minute",
+                },
+                {
+                    "service": "resend_emails",
+                    "used": 10,
+                    "limit": 100,
+                    "percentage": 10.0,
+                    "status": "green",
+                    "description": "Transactional Emails",
+                    "fallback": "Queued",
+                    "window": "day",
+                },
+            ]
+        )
         return mock_manager
 
     def test_get_budget_status_success(self, client, mock_budget_manager, headers):
@@ -77,15 +78,15 @@ class TestBudgetStatus:
         BEHAVIOR: BEHAVIOR_ID: INT_API_098
         """
         # Arrange
-        from apps.backend.domain.analytics.budget_manager import get_budget_manager
         from apps.backend.api.dependencies import get_current_user
-        
+        from apps.backend.domain.analytics.budget_manager import get_budget_manager
+
         app.dependency_overrides[get_budget_manager] = lambda: mock_budget_manager
         app.dependency_overrides[get_current_user] = lambda: "test_user"
-        
+
         # Act
         response = client.get("/api/v1/budget/status", headers=headers)
-        
+
         # Assert
         assert response.status_code == 200
         data = response.json()
@@ -100,15 +101,15 @@ class TestBudgetStatus:
         """
         # Arrange - Force 401 by overriding dependency
         from apps.backend.api.dependencies import get_current_user
-        
+
         def mock_get_current_user_fail():
             raise HTTPException(status_code=401, detail="Unauthorized")
-            
+
         app.dependency_overrides[get_current_user] = mock_get_current_user_fail
-        
+
         # Act - no auth header means ClerkAuthMiddleware will fail
         response = client.get("/api/v1/budget/status")
-        
+
         # Assert
         assert response.status_code == 401
 
@@ -120,16 +121,16 @@ class TestBudgetStatus:
         # Arrange - empty status
         mock_manager = Mock()
         mock_manager.get_status = AsyncMock(return_value=[])
-        
-        from apps.backend.domain.analytics.budget_manager import get_budget_manager
+
         from apps.backend.api.dependencies import get_current_user
-        
+        from apps.backend.domain.analytics.budget_manager import get_budget_manager
+
         app.dependency_overrides[get_budget_manager] = lambda: mock_manager
         app.dependency_overrides[get_current_user] = lambda: "test_user"
-        
+
         # Act
         response = client.get("/api/v1/budget/status", headers=headers)
-        
+
         # Assert
         assert response.status_code == 200
         assert response.json() == []
@@ -141,28 +142,30 @@ class TestBudgetStatus:
         """
         # Arrange - high usage
         mock_manager = Mock()
-        mock_manager.get_status = AsyncMock(return_value=[
-            {
-                "service": "supabase_storage",
-                "used": 475,
-                "limit": 500,
-                "percentage": 95.0,
-                "status": "red",
-                "description": "Database Storage (MB)",
-                "fallback": "Read-only",
-                "window": "total"
-            }
-        ])
-        
-        from apps.backend.domain.analytics.budget_manager import get_budget_manager
+        mock_manager.get_status = AsyncMock(
+            return_value=[
+                {
+                    "service": "supabase_storage",
+                    "used": 475,
+                    "limit": 500,
+                    "percentage": 95.0,
+                    "status": "red",
+                    "description": "Database Storage (MB)",
+                    "fallback": "Read-only",
+                    "window": "total",
+                }
+            ]
+        )
+
         from apps.backend.api.dependencies import get_current_user
-        
+        from apps.backend.domain.analytics.budget_manager import get_budget_manager
+
         app.dependency_overrides[get_budget_manager] = lambda: mock_manager
         app.dependency_overrides[get_current_user] = lambda: "test_user"
-        
+
         # Act
         response = client.get("/api/v1/budget/status", headers=headers)
-        
+
         # Assert
         assert response.status_code == 200
         data = response.json()
@@ -178,7 +181,7 @@ class TestBudgetRouterStructure:
         BEHAVIOR: BEHAVIOR_ID: INT_API_102
         """
         from apps.backend.api.routes import budget
-        
+
         # The router should have prefix configured
         assert budget.router is not None
         # Note: prefix is set on router initialization

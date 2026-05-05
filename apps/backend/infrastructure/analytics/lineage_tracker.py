@@ -4,13 +4,13 @@ Implements embedding provenance, prompt versioning, and model tracking
 for AI/ML pipelines according to OpenLineage 2026 standards.
 """
 
-from typing import Dict, Any, Optional
-from datetime import datetime, UTC
-from dataclasses import dataclass, field
 import hashlib
 import logging
 import secrets
 import threading
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
 
 try:
     import httpx
@@ -39,7 +39,7 @@ class EmbeddingProvenanceFacet:
     version: str  # e.g., "2026-01"
     provider: str  # e.g., "google", "openai"
 
-    def to_dict(self) -> Dict:
+    def to_dict(self) -> dict:
         return {
             "_producer": PRODUCER_URL,
             "_schemaURL": f"{OPENLINEAGE_SCHEMA_URL}#/definitions/EmbeddingProvenanceFacet",
@@ -60,9 +60,9 @@ class PromptVersionFacet:
     prompt_id: str
     template_hash: str
     version: str
-    variables: Dict[str, Any] = field(default_factory=dict)
+    variables: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> Dict:
+    def to_dict(self) -> dict:
         return {
             "_producer": PRODUCER_URL,
             "_schemaURL": f"{OPENLINEAGE_SCHEMA_URL}#/definitions/PromptVersionFacet",
@@ -84,9 +84,9 @@ class ModelVersionFacet:
     model_version: str
     provider: str
     confidence_score: float = 0.0
-    parameters: Dict[str, Any] = field(default_factory=dict)
+    parameters: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> Dict:
+    def to_dict(self) -> dict:
         return {
             "_producer": PRODUCER_URL,
             "_schemaURL": f"{OPENLINEAGE_SCHEMA_URL}#/definitions/ModelVersionFacet",
@@ -108,9 +108,9 @@ class ConfidenceScoreFacet:
     score: float
     threshold: float
     classification: str  # "high", "medium", "low", "critical"
-    explanation: Optional[str] = None
+    explanation: str | None = None
 
-    def to_dict(self) -> Dict:
+    def to_dict(self) -> dict:
         return {
             "_producer": PRODUCER_URL,
             "_schemaURL": f"{OPENLINEAGE_SCHEMA_URL}#/definitions/ConfidenceScoreFacet",
@@ -128,11 +128,11 @@ class LineageEvent:
         self,
         run_id: str,
         job_name: str,
-        inputs: Dict[str, Any],
-        outputs: Dict[str, Any],
+        inputs: dict[str, Any],
+        outputs: dict[str, Any],
         event_type: str = "COMPLETE",
-        context: Optional[Dict] = None,
-        facets: Optional[Dict[str, Any]] = None,  # 2026: Custom facets
+        context: dict | None = None,
+        facets: dict[str, Any] | None = None,  # 2026: Custom facets
     ):
         self.run_id = run_id
         self.job_name = job_name
@@ -143,7 +143,7 @@ class LineageEvent:
         self.facets = facets or {}  # OpenLineage 2026 facets
         self.timestamp = datetime.now(UTC)
 
-    def to_dict(self) -> Dict:
+    def to_dict(self) -> dict:
         """Convert to OpenLineage 2026 compatible format."""
         event = {
             "eventType": self.event_type,
@@ -164,8 +164,7 @@ class LineageEvent:
         # Add 2026 facets if present
         if self.facets:
             event["facets"] = {
-                k: v.to_dict() if hasattr(v, "to_dict") else v
-                for k, v in self.facets.items()
+                k: v.to_dict() if hasattr(v, "to_dict") else v for k, v in self.facets.items()
             }
 
         return event
@@ -174,7 +173,7 @@ class LineageEvent:
 class LineageTracker:
     """Track data lineage for ETL operations."""
 
-    def __init__(self, endpoint: Optional[str] = None):
+    def __init__(self, endpoint: str | None = None):
         self.endpoint = endpoint or "http://localhost:5000/api/v1/lineage"
         self.events: list = []
         self._events_lock = threading.Lock()
@@ -200,7 +199,7 @@ class LineageTracker:
         dimensions: int,
         source_data: str,
         output_dataset: str,
-        run_id: Optional[str] = None,
+        run_id: str | None = None,
         version: str = "2026-01",
         provider: str = "google",
     ) -> LineageEvent:
@@ -250,7 +249,7 @@ class LineageTracker:
         self,
         prompt_id: str,
         prompt_template: str,
-        variables: Dict[str, Any],
+        variables: dict[str, Any],
         campaign_id: str,
         model_name: str,
         confidence_score: float = 0.0,

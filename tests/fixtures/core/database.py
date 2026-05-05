@@ -95,8 +95,9 @@ def sync_db_session(sync_sqlite_engine):
 @pytest_asyncio.fixture
 async def ab_test_models(db_session):
     """Create ABTest models for testing."""
-    from apps.backend.services.db_models import ABTest, ABTestVariant, ABTestEvent
     from datetime import datetime
+
+    from apps.backend.services.db_models import ABTest, ABTestEvent, ABTestVariant
 
     # Create test
     test_id = str(uuid.uuid4())
@@ -161,8 +162,9 @@ async def ab_test_models(db_session):
 @pytest_asyncio.fixture
 async def campaign_run_models(db_session):
     """Create CampaignRun and CampaignOutcome models for testing."""
-    from apps.backend.services.db_models import CampaignRun, CampaignOutcome
     from datetime import datetime, timedelta
+
+    from apps.backend.services.db_models import CampaignOutcome, CampaignRun
 
     # Create campaign
     campaign = CampaignRun(

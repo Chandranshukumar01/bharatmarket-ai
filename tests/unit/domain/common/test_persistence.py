@@ -4,24 +4,23 @@ Risk Score: 0.88 (Data integrity - silent corruption risk)
 Focus: Schema init, campaign/prediction persistence, timeout handling, error recovery
 """
 
-import pytest
-import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
-from hypothesis import given, strategies as st
+
+import pytest
 
 from apps.backend.infrastructure.persistence import (
     DB_TIMEOUT,
+    _to_iso,
     init_db_schema,
     save_campaign_run,
     save_prediction_run,
-    _to_iso,
 )
-
 
 # ============================================================================
 # A. TIMEOUT CONSTANTS
 # ============================================================================
+
 
 class TestTimeoutConstants:
     """CRITICAL: Timeout must be set appropriately."""
@@ -38,6 +37,7 @@ class TestTimeoutConstants:
 # B. UTILITY FUNCTIONS
 # ============================================================================
 
+
 class TestUtilityFunctions:
     """HIGH: Utility functions must work correctly."""
 
@@ -46,7 +46,7 @@ class TestUtilityFunctions:
         BEHAVIOR_ID: PERS_002
         BEHAVIOR: Must convert datetime to ISO format.
         """
-        dt = datetime(2026, 1, 15, 10, 30, 0, tzinfo=timezone.utc)
+        dt = datetime(2026, 1, 15, 10, 30, 0, tzinfo=UTC)
         result = _to_iso(dt)
         assert result == "2026-01-15T10:30:00+00:00"
 
@@ -63,6 +63,7 @@ class TestUtilityFunctions:
 # ============================================================================
 # C. SCHEMA INITIALIZATION (CRITICAL)
 # ============================================================================
+
 
 class TestSchemaInitialization:
     """CRITICAL: Schema init must handle failures gracefully."""
@@ -81,7 +82,9 @@ class TestSchemaInitialization:
         mock_engine.begin.side_effect = None  # Ensure it's not a coroutine
         mock_engine.url = "postgresql://test"
 
-        with patch("apps.backend.domain.common.persistence.get_async_engine", return_value=mock_engine):
+        with patch(
+            "apps.backend.domain.common.persistence.get_async_engine", return_value=mock_engine
+        ):
             with patch("apps.backend.domain.common.persistence.Base") as mock_base:
                 result = await init_db_schema()
                 assert result is True
@@ -92,7 +95,10 @@ class TestSchemaInitialization:
         BEHAVIOR_ID: PERS_005
         BEHAVIOR: Must handle missing engine gracefully.
         """
-        with patch("apps.backend.domain.common.persistence.get_async_engine", side_effect=Exception("No engine")):
+        with patch(
+            "apps.backend.domain.common.persistence.get_async_engine",
+            side_effect=Exception("No engine"),
+        ):
             result = await init_db_schema()
             assert result is False
 
@@ -104,13 +110,15 @@ class TestSchemaInitialization:
         """
         mock_engine = AsyncMock()
         mock_conn = AsyncMock()
-        mock_conn.run_sync.side_effect = asyncio.TimeoutError()
+        mock_conn.run_sync.side_effect = TimeoutError()
         mock_engine.begin.return_value = MagicMock()
         mock_engine.begin.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
         mock_engine.begin.return_value.__aexit__ = AsyncMock(return_value=False)
         mock_engine.begin.side_effect = None
 
-        with patch("apps.backend.domain.common.persistence.get_async_engine", return_value=mock_engine):
+        with patch(
+            "apps.backend.domain.common.persistence.get_async_engine", return_value=mock_engine
+        ):
             result = await init_db_schema()
             assert result is False
 
@@ -128,7 +136,9 @@ class TestSchemaInitialization:
         mock_engine.begin.return_value.__aexit__ = AsyncMock(return_value=False)
         mock_engine.begin.side_effect = None
 
-        with patch("apps.backend.domain.common.persistence.get_async_engine", return_value=mock_engine):
+        with patch(
+            "apps.backend.domain.common.persistence.get_async_engine", return_value=mock_engine
+        ):
             result = await init_db_schema()
             assert result is False
 
@@ -136,6 +146,7 @@ class TestSchemaInitialization:
 # ============================================================================
 # D. CAMPAIGN RUN PERSISTENCE (CRITICAL)
 # ============================================================================
+
 
 class TestCampaignRunPersistence:
     """CRITICAL: Campaign runs must be persisted correctly."""
@@ -154,9 +165,15 @@ class TestCampaignRunPersistence:
         mock_session.flush = AsyncMock()
         mock_session.refresh = AsyncMock()
 
-        with patch("apps.backend.domain.common.persistence.get_db_session", return_value=mock_session):
-            with patch("apps.backend.domain.common.persistence.is_postgres_configured", return_value=True):
-                with patch("apps.backend.domain.common.persistence.CampaignRun") as mock_campaign_run:
+        with patch(
+            "apps.backend.domain.common.persistence.get_db_session", return_value=mock_session
+        ):
+            with patch(
+                "apps.backend.domain.common.persistence.is_postgres_configured", return_value=True
+            ):
+                with patch(
+                    "apps.backend.domain.common.persistence.CampaignRun"
+                ) as mock_campaign_run:
                     mock_instance = MagicMock()
                     mock_instance.id = 123
                     mock_campaign_run.return_value = mock_instance
@@ -176,7 +193,9 @@ class TestCampaignRunPersistence:
         BEHAVIOR_ID: PERS_009
         BEHAVIOR: Must handle unconfigured DB gracefully.
         """
-        with patch("apps.backend.domain.common.persistence.is_postgres_configured", return_value=False):
+        with patch(
+            "apps.backend.domain.common.persistence.is_postgres_configured", return_value=False
+        ):
             payload = {"campaign_name": "Test"}
             result_data = {"status": "success"}
 
@@ -199,8 +218,12 @@ class TestCampaignRunPersistence:
         mock_session.refresh = AsyncMock()
         mock_session.commit.side_effect = Exception("DB error")
 
-        with patch("apps.backend.domain.common.persistence.get_db_session", return_value=mock_session):
-            with patch("apps.backend.domain.common.persistence.is_postgres_configured", return_value=True):
+        with patch(
+            "apps.backend.domain.common.persistence.get_db_session", return_value=mock_session
+        ):
+            with patch(
+                "apps.backend.domain.common.persistence.is_postgres_configured", return_value=True
+            ):
                 with patch("apps.backend.domain.common.persistence.CampaignRun"):
                     payload = {"campaign_name": "Test"}
                     result_data = {"status": "success"}
@@ -223,18 +246,24 @@ class TestCampaignRunPersistence:
         mock_session.flush = AsyncMock()
         mock_session.refresh = AsyncMock()
 
-        with patch("apps.backend.domain.common.persistence.get_db_session", return_value=mock_session):
-            with patch("apps.backend.domain.common.persistence.is_postgres_configured", return_value=True):
-                with patch("apps.backend.domain.common.persistence.CampaignRun") as mock_campaign_run:
+        with patch(
+            "apps.backend.domain.common.persistence.get_db_session", return_value=mock_session
+        ):
+            with patch(
+                "apps.backend.domain.common.persistence.is_postgres_configured", return_value=True
+            ):
+                with patch(
+                    "apps.backend.domain.common.persistence.CampaignRun"
+                ) as mock_campaign_run:
                     mock_instance = MagicMock()
                     mock_instance.id = 456
                     mock_campaign_run.return_value = mock_instance
 
                     payload = {
                         "campaign_name": "Test",
-                        "created_at": datetime.now(timezone.utc),
+                        "created_at": datetime.now(UTC),
                     }
-                    result_data = {"completed_at": datetime.now(timezone.utc)}
+                    result_data = {"completed_at": datetime.now(UTC)}
 
                     result = await save_campaign_run(payload=payload, result=result_data)
 
@@ -244,6 +273,7 @@ class TestCampaignRunPersistence:
 # ============================================================================
 # E. PREDICTION RUN PERSISTENCE (CRITICAL)
 # ============================================================================
+
 
 class TestPredictionRunPersistence:
     """CRITICAL: Prediction runs must be persisted correctly."""
@@ -262,9 +292,15 @@ class TestPredictionRunPersistence:
         mock_session.flush = AsyncMock()
         mock_session.refresh = AsyncMock()
 
-        with patch("apps.backend.domain.common.persistence.get_db_session", return_value=mock_session):
-            with patch("apps.backend.domain.common.persistence.is_postgres_configured", return_value=True):
-                with patch("apps.backend.domain.common.persistence.PredictionRun") as mock_prediction_run:
+        with patch(
+            "apps.backend.domain.common.persistence.get_db_session", return_value=mock_session
+        ):
+            with patch(
+                "apps.backend.domain.common.persistence.is_postgres_configured", return_value=True
+            ):
+                with patch(
+                    "apps.backend.domain.common.persistence.PredictionRun"
+                ) as mock_prediction_run:
                     mock_instance = MagicMock()
                     mock_instance.id = 789
                     mock_prediction_run.return_value = mock_instance
@@ -276,7 +312,12 @@ class TestPredictionRunPersistence:
 
                     result = await save_prediction_run(
                         payload={"city": city, "festival": festival},
-                        result={"prediction": {"expected_uplift_percent": prediction_value, "confidence": confidence}},
+                        result={
+                            "prediction": {
+                                "expected_uplift_percent": prediction_value,
+                                "confidence": confidence,
+                            }
+                        },
                     )
 
                     assert result == 789
@@ -284,12 +325,16 @@ class TestPredictionRunPersistence:
                     mock_session.commit.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_save_prediction_run_handles_db_not_configured(self, campaign_payload_festival_diwali):
+    async def test_save_prediction_run_handles_db_not_configured(
+        self, campaign_payload_festival_diwali
+    ):
         """
         BEHAVIOR_ID: PERS_013
         BEHAVIOR: Must handle unconfigured DB gracefully.
         """
-        with patch("apps.backend.domain.common.persistence.is_postgres_configured", return_value=False):
+        with patch(
+            "apps.backend.domain.common.persistence.is_postgres_configured", return_value=False
+        ):
             result = await save_prediction_run(
                 payload=campaign_payload_festival_diwali,
                 result={"prediction": {"expected_uplift_percent": 1000.0, "confidence": 0.8}},
@@ -312,12 +357,18 @@ class TestPredictionRunPersistence:
         mock_session.refresh = AsyncMock()
         mock_session.commit.side_effect = Exception("DB error")
 
-        with patch("apps.backend.domain.common.persistence.get_db_session", return_value=mock_session):
-            with patch("apps.backend.domain.common.persistence.is_postgres_configured", return_value=True):
+        with patch(
+            "apps.backend.domain.common.persistence.get_db_session", return_value=mock_session
+        ):
+            with patch(
+                "apps.backend.domain.common.persistence.is_postgres_configured", return_value=True
+            ):
                 with patch("apps.backend.domain.common.persistence.PredictionRun"):
                     result = await save_prediction_run(
                         payload=campaign_payload_festival_diwali,
-                        result={"prediction": {"expected_uplift_percent": 1000.0, "confidence": 0.8}},
+                        result={
+                            "prediction": {"expected_uplift_percent": 1000.0, "confidence": 0.8}
+                        },
                     )
 
                     assert result is None
@@ -326,6 +377,7 @@ class TestPredictionRunPersistence:
 # ============================================================================
 # F. TIMEOUT HANDLING
 # ============================================================================
+
 
 class TestTimeoutHandling:
     """HIGH: Must handle operation timeouts."""
@@ -344,7 +396,9 @@ class TestTimeoutHandling:
         mock_engine.begin.side_effect = None
         mock_engine.url = "postgresql://test"
 
-        with patch("apps.backend.domain.common.persistence.get_async_engine", return_value=mock_engine):
+        with patch(
+            "apps.backend.domain.common.persistence.get_async_engine", return_value=mock_engine
+        ):
             with patch("apps.backend.domain.common.persistence.asyncio.timeout") as mock_timeout:
                 mock_timeout.return_value.__aenter__ = AsyncMock()
                 mock_timeout.return_value.__aexit__ = AsyncMock(return_value=False)
@@ -357,6 +411,7 @@ class TestTimeoutHandling:
 # ============================================================================
 # G. EDGE CASES
 # ============================================================================
+
 
 class TestEdgeCases:
     """HIGH: Must handle edge cases."""
@@ -375,9 +430,15 @@ class TestEdgeCases:
         mock_session.flush = AsyncMock()
         mock_session.refresh = AsyncMock()
 
-        with patch("apps.backend.domain.common.persistence.get_db_session", return_value=mock_session):
-            with patch("apps.backend.domain.common.persistence.is_postgres_configured", return_value=True):
-                with patch("apps.backend.domain.common.persistence.CampaignRun") as mock_campaign_run:
+        with patch(
+            "apps.backend.domain.common.persistence.get_db_session", return_value=mock_session
+        ):
+            with patch(
+                "apps.backend.domain.common.persistence.is_postgres_configured", return_value=True
+            ):
+                with patch(
+                    "apps.backend.domain.common.persistence.CampaignRun"
+                ) as mock_campaign_run:
                     mock_instance = MagicMock()
                     mock_instance.id = 1
                     mock_campaign_run.return_value = mock_instance
@@ -400,9 +461,15 @@ class TestEdgeCases:
         mock_session.flush = AsyncMock()
         mock_session.refresh = AsyncMock()
 
-        with patch("apps.backend.domain.common.persistence.get_db_session", return_value=mock_session):
-            with patch("apps.backend.domain.common.persistence.is_postgres_configured", return_value=True):
-                with patch("apps.backend.domain.common.persistence.PredictionRun") as mock_prediction_run:
+        with patch(
+            "apps.backend.domain.common.persistence.get_db_session", return_value=mock_session
+        ):
+            with patch(
+                "apps.backend.domain.common.persistence.is_postgres_configured", return_value=True
+            ):
+                with patch(
+                    "apps.backend.domain.common.persistence.PredictionRun"
+                ) as mock_prediction_run:
                     mock_instance = MagicMock()
                     mock_instance.id = 1
                     mock_prediction_run.return_value = mock_instance
@@ -419,6 +486,7 @@ class TestEdgeCases:
 # H. CONTRACT TESTS
 # ============================================================================
 
+
 class TestContractCompliance:
     """API contract stability."""
 
@@ -428,7 +496,9 @@ class TestContractCompliance:
         BEHAVIOR_ID: PERS_018
         BEHAVIOR: save_campaign_run must return Optional[int].
         """
-        with patch("apps.backend.domain.common.persistence.is_postgres_configured", return_value=False):
+        with patch(
+            "apps.backend.domain.common.persistence.is_postgres_configured", return_value=False
+        ):
             result = await save_campaign_run(payload={}, result={})
 
             assert result is None
@@ -439,7 +509,9 @@ class TestContractCompliance:
         BEHAVIOR_ID: PERS_019
         BEHAVIOR: save_prediction_run must return Optional[int].
         """
-        with patch("apps.backend.domain.common.persistence.is_postgres_configured", return_value=False):
+        with patch(
+            "apps.backend.domain.common.persistence.is_postgres_configured", return_value=False
+        ):
             result = await save_prediction_run(
                 payload={"city": "mumbai", "festival": "diwali"},
                 result={"prediction": {"expected_uplift_percent": 100.0, "confidence": 0.8}},
@@ -453,7 +525,10 @@ class TestContractCompliance:
         BEHAVIOR_ID: PERS_020
         BEHAVIOR: init_db_schema must return bool.
         """
-        with patch("apps.backend.domain.common.persistence.get_async_engine", side_effect=Exception("No engine")):
+        with patch(
+            "apps.backend.domain.common.persistence.get_async_engine",
+            side_effect=Exception("No engine"),
+        ):
             result = await init_db_schema()
 
             assert isinstance(result, bool)

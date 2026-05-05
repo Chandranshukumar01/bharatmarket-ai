@@ -1,7 +1,7 @@
 /**
  * Mock Service Worker initialization
  * Must be called BEFORE any network requests are made
- * 
+ *
  * RACE CONDITION PREVENTION:
  * - This function MUST be awaited before rendering components that make API calls
  * - In browser, worker.start() must complete before any fetch() calls
@@ -37,14 +37,14 @@ export async function initMocks() {
     if (typeof window === 'undefined') {
       // Server-side: use node mocks
       const { server } = await import('../mocks/server');
-      
+
       // Add chaos handlers if enabled
       if (CHAOS_CONFIG.enabled) {
         server.use(...chaosHandlers);
         console.log('[MSW] Chaos mode enabled:', CHAOS_CONFIG);
       }
-      
-      server.listen({ 
+
+      server.listen({
         onUnhandledRequest: (req, print) => {
           // Log unhandled requests for debugging
           if (process.env.NEXT_PUBLIC_MSW_DEBUG === 'true') {
@@ -53,21 +53,21 @@ export async function initMocks() {
           }
         }
       });
-      
+
       mockStatus.mode = 'server';
       mockStatus.initialized = true;
       console.log(`[MSW] Server mocks enabled (${Date.now() - mockStatus.startTime}ms)`);
     } else {
       // Client-side: use browser mocks
       const { worker } = await import('../mocks/browser');
-      
+
       // Add chaos handlers if enabled
       if (CHAOS_CONFIG.enabled) {
         worker.use(...chaosHandlers);
         console.log('[MSW] Chaos mode enabled:', CHAOS_CONFIG);
       }
-      
-      await worker.start({ 
+
+      await worker.start({
         onUnhandledRequest: (req, print) => {
           if (process.env.NEXT_PUBLIC_MSW_DEBUG === 'true') {
             console.log('[MSW] Unhandled request:', req.url);
@@ -76,7 +76,7 @@ export async function initMocks() {
         },
         quiet: process.env.NEXT_PUBLIC_MSW_DEBUG !== 'true'
       });
-      
+
       mockStatus.mode = 'browser';
       mockStatus.initialized = true;
       console.log(`[MSW] Browser mocks enabled (${Date.now() - mockStatus.startTime}ms)`);

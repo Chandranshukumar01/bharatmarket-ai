@@ -1,22 +1,22 @@
 """Data Principal rights implementation for DPDP Act 2023."""
 
-from typing import Dict, Any, List, Optional
-from datetime import datetime, UTC
-from pydantic import BaseModel, EmailStr, Field
+import hashlib
 import logging
 import secrets
-import hashlib
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
+from datetime import UTC, datetime
+from typing import Any
 
 from backend.domain.common.constants import (
     LOG_DATA_CORRECTED,
     LOG_DATA_ERASED,
-    LOG_GRIEVANCE_FILED,
     LOG_FORMAT_CORRECTION,
     LOG_FORMAT_ERASURE,
     LOG_FORMAT_GRIEVANCE,
+    LOG_GRIEVANCE_FILED,
 )
+from pydantic import BaseModel, EmailStr, Field
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ class PrivacyConfig:
     max_grievance_history: int = 1000
     test_mode: bool = False
     now_fn: Callable = field(default_factory=lambda: datetime.now(UTC))
-    session_provider: Optional[Callable] = None
+    session_provider: Callable | None = None
 
 
 class DataPrincipalRequest(BaseModel):
@@ -38,7 +38,7 @@ class DataPrincipalRequest(BaseModel):
     user_id: str
     request_type: str = "access"
     contact_email: EmailStr
-    details: Optional[Dict[str, Any]] = None
+    details: dict[str, Any] | None = None
     requested_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -48,43 +48,41 @@ class GrievanceRequest(BaseModel):
     user_id: str
     category: str  # access, correction, erasure, breach, other
     description: str
-    contact_email: Optional[EmailStr] = "user@example.com"
-    attachments: Optional[List[str]] = None
+    contact_email: EmailStr | None = "user@example.com"
+    attachments: list[str] | None = None
 
 
 class DataPrincipalRightsService:
     """Implement Data Principal rights per DPDP Act 2023."""
 
-    def __init__(self, config: Optional[PrivacyConfig] = None):
+    def __init__(self, config: PrivacyConfig | None = None):
         self.config = config or PrivacyConfig()
 
     async def request_data_portability(
-        self, user_id: str, contact_email: Optional[str] = None
-    ) -> Dict[str, Any]:
+        self, user_id: str, contact_email: str | None = None
+    ) -> dict[str, Any]:
         """Right to data portability - DPDPA Clause 12(1)."""
         await self._log_rights_request(user_id=user_id, request_type="data_portability")
         if not await self._verify_identity(user_id, {"type": "portability"}):
             raise PermissionError(f"Identity verification failed for user {user_id}")
         # Pass the session from provider and use DPP prefix
-        session = (
-            self.config.session_provider() if self.config.session_provider else None
-        )
+        session = self.config.session_provider() if self.config.session_provider else None
         return await self._export_user_data(user_id, session=session, prefix="DPP-")
 
-    async def right_to_access(
-        self, user_id: str, session: Any = None
-    ) -> Dict[str, Any]:
+    async def right_to_access(self, user_id: str, session: Any = None) -> dict[str, Any]:
         """Section 12(1) - Right to obtain confirmation and summary persistent."""
         await self._log_rights_request(user_id=user_id, request_type="data_access")
         return await self._export_user_data(user_id, session=session)
 
     async def _export_user_data(
         self, user_id: str, session: Any = None, prefix: str = "EXP-"
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Internal helper for data export (mocked by tests)."""
         from backend.core.persistence.service import get_user_data_summary
 
-        export_ref = f"{prefix}{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(4).upper()}"
+        export_ref = (
+            f"{prefix}{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(4).upper()}"
+        )
 
         # Use provided session or fallback to app-scoped if in test mode
         active_session = session or (
@@ -135,15 +133,13 @@ class DataPrincipalRightsService:
     async def request_correction(
         self,
         user_id: str,
-        corrections: List[Dict[str, Any]],
-        contact_email: Optional[str] = None,
-        challenge: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        corrections: list[dict[str, Any]],
+        contact_email: str | None = None,
+        challenge: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Right to correction dispatcher - DPDPA Clause 12(2)."""
         await self._log_rights_request(user_id=user_id, request_type="data_correction")
-        if not await self._verify_identity(
-            user_id, challenge or {"type": "correction"}
-        ):
+        if not await self._verify_identity(user_id, challenge or {"type": "correction"}):
             raise PermissionError(f"Identity verification failed for user {user_id}")
         correction_dict = {c["field"]: c["new_value"] for c in corrections}
         success = await self.right_to_correction(
@@ -156,15 +152,15 @@ class DataPrincipalRightsService:
             "fields_updated": [c["field"] for c in corrections],
         }
 
-    async def _log_correction(self, user_id: str, corrections: List[Dict[str, Any]]):
+    async def _log_correction(self, user_id: str, corrections: list[dict[str, Any]]):
         """Audit log for corrections."""
         logger.info(f"AUDIT_CORRECTION: user={user_id} changes={corrections}")
 
     async def right_to_correction(
         self,
         user_id: str,
-        corrections: Dict[str, Any],
-        contact_email: Optional[str] = None,
+        corrections: dict[str, Any],
+        contact_email: str | None = None,
         session: Any = None,
     ) -> bool:
         """Section 12(2) - Right to correction of personal data persistent."""
@@ -191,10 +187,10 @@ class DataPrincipalRightsService:
     async def request_deletion(
         self,
         user_id: str,
-        reason: Optional[str] = None,
-        contact_email: Optional[str] = None,
-        challenge: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        reason: str | None = None,
+        contact_email: str | None = None,
+        challenge: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Right to erasure dispatcher - DPDPA Clause 12(3)."""
         await self._log_rights_request(user_id=user_id, request_type="data_deletion")
         if not await self._verify_identity(user_id, challenge or {"type": "deletion"}):
@@ -211,7 +207,7 @@ class DataPrincipalRightsService:
             else "",
         }
 
-    async def _delete_user_data(self, user_id: str) -> Dict[str, Any]:
+    async def _delete_user_data(self, user_id: str) -> dict[str, Any]:
         """Erasure engine stats for tests/analytics."""
         # This is primarily for test mocking in 'Elite' suite
         return {"deleted_records": 1, "retained_records": 0}
@@ -260,12 +256,10 @@ class DataPrincipalRightsService:
             )
             return False
         else:
-            logger.info(
-                LOG_FORMAT_ERASURE.format(event=LOG_DATA_ERASED, user_id=user_id)
-            )
+            logger.info(LOG_FORMAT_ERASURE.format(event=LOG_DATA_ERASED, user_id=user_id))
             return True
 
-    async def file_grievance(self, complaint: GrievanceRequest) -> Dict[str, Any]:
+    async def file_grievance(self, complaint: GrievanceRequest) -> dict[str, Any]:
         """High-level grievance filing for tests."""
         grievance_id = await self.right_to_grievance(complaint)
         return {
@@ -277,17 +271,18 @@ class DataPrincipalRightsService:
 
     async def right_to_grievance(self, complaint: GrievanceRequest) -> str:
         """Section 12(4) - Right to grievance redressal."""
-        from backend.core.persistence.service import save_grievance_ticket
-        from backend.core.common.constants import SLA_GRIEVANCE_USER_DAYS
         from datetime import timedelta
 
-        grievance_id = f"GRV-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(4).upper()}"
+        from backend.core.common.constants import SLA_GRIEVANCE_USER_DAYS
+        from backend.core.persistence.service import save_grievance_ticket
+
+        grievance_id = (
+            f"GRV-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(4).upper()}"
+        )
         deadline = datetime.now(UTC) + timedelta(days=SLA_GRIEVANCE_USER_DAYS)
 
         # Store complaint using centralized persistence
-        mock_session = (
-            self.config.session_provider() if self.config.session_provider else None
-        )
+        mock_session = self.config.session_provider() if self.config.session_provider else None
 
         success = await save_grievance_ticket(
             ticket_id=grievance_id,
@@ -314,14 +309,13 @@ class DataPrincipalRightsService:
 
         return grievance_id
 
-    async def _update_user_data(
-        self, user_id: str, field: str, value: Any, session: Any = None
-    ):
+    async def _update_user_data(self, user_id: str, field: str, value: Any, session: Any = None):
         """Update persistent user data (Section 12.2 Correction)."""
+        import uuid
+
         from backend.core.db import get_async_session
         from backend.core.db.models import Business
-        from sqlalchemy import update, cast, String
-        import uuid
+        from sqlalchemy import String, cast, update
 
         b_uuid = None
         if isinstance(user_id, uuid.UUID):
@@ -358,15 +352,14 @@ class DataPrincipalRightsService:
                     if sess:
                         await _do_update(sess)
                     else:
-                        logger.error(
-                            f"Correction failed for {user_id}: DB session unavailable"
-                        )
+                        logger.error(f"Correction failed for {user_id}: DB session unavailable")
 
     async def _store_complaint(self, grievance_id: str, complaint: GrievanceRequest):
         """Store grievance in DB (Section 12.4 Monitoring)."""
+        from datetime import timedelta
+
         from backend.core.db import get_async_session
         from backend.core.db.models import GrievanceTicket
-        from datetime import timedelta
 
         try:
             async with get_async_session() as session:
@@ -394,13 +387,11 @@ class DataPrincipalRightsService:
                     f"GRIEVANCE_STORED: user={complaint.user_id}, id={grievance_id}, deadline={deadline.isoformat()}"
                 )
         except Exception as e:
-            logger.error(
-                f"Failed to store grievance {grievance_id} for {complaint.user_id}: {e}"
-            )
+            logger.error(f"Failed to store grievance {grievance_id} for {complaint.user_id}: {e}")
 
     async def _withdraw_all_consents(self, user_id: str):
         """Internal helper to withdraw all consents for erasure."""
-        from backend.infrastructure.privacy.consent import get_consent_manager, ConsentPurpose
+        from backend.infrastructure.privacy.consent import ConsentPurpose, get_consent_manager
 
         consent_manager = get_consent_manager()
         for purpose in ConsentPurpose:
@@ -409,9 +400,7 @@ class DataPrincipalRightsService:
             except Exception:
                 pass
 
-    async def _verify_identity(
-        self, user_id: str, challenge: Optional[Dict[str, Any]] = None
-    ) -> bool:
+    async def _verify_identity(self, user_id: str, challenge: dict[str, Any] | None = None) -> bool:
         """Verify identity of the data principal before processing requests."""
         # 2026 Industrial Fix: Allow test injection for coverage validation
         force_fail = challenge.get("force_fail", False) if challenge else False
@@ -425,7 +414,7 @@ class DataPrincipalRightsService:
 
     def _calculate_sla_status(
         self, request_date: datetime, completion_date: datetime
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Check if the request was fulfilled within SLA."""
         deadline = self._calculate_response_deadline(request_date)
         is_breached = completion_date > deadline
@@ -442,11 +431,10 @@ class DataPrincipalRightsService:
 
     def _is_request_overdue(self, request_date: datetime) -> bool:
         """Check if a request is older than the legal deadline."""
-        from datetime import timezone
 
         deadline = self._calculate_response_deadline(request_date)
         # Ensure comparison is naive-naive or aware-aware
-        now = datetime.now(timezone.utc) if deadline.tzinfo else datetime.now(UTC)
+        now = datetime.now(UTC) if deadline.tzinfo else datetime.now(UTC)
         return now > deadline
 
 

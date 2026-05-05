@@ -9,12 +9,12 @@ import pytest
 pytestmark = [pytest.mark.unit, pytest.mark.security]
 
 from datetime import datetime, timedelta
-from unittest.mock import patch, AsyncMock, MagicMock
+from unittest.mock import AsyncMock, patch
 
 from apps.backend.services.breach_notification import (
     BreachNotificationService,
-    DataBreachEvent,
     BreachSeverity,
+    DataBreachEvent,
 )
 
 
@@ -68,7 +68,7 @@ class TestDataBreachEvent:
     async def test_notify_data_protection_board(self, sample_breach_event):
         """Test DPDP Section 8 - Notify DPBI within 72 hours."""
         # Act
-        with patch('backend.services.breach_notification.logger') as mock_logger:
+        with patch("backend.services.breach_notification.logger") as mock_logger:
             result = await sample_breach_event.notify_data_protection_board()
 
             # Assert
@@ -81,7 +81,7 @@ class TestDataBreachEvent:
     async def test_dpbi_notification_content(self, sample_breach_event):
         """Test DPBI notification includes required information."""
         # Act
-        with patch('backend.services.breach_notification.logger') as mock_logger:
+        with patch("backend.services.breach_notification.logger") as mock_logger:
             await sample_breach_event.notify_data_protection_board()
 
             # Assert
@@ -100,9 +100,11 @@ class TestDataBreachEvent:
         await sample_breach_event.notify_data_protection_board()
 
         # Assert
-        hours_elapsed = (sample_breach_event.reported_at - sample_breach_event.discovery_time).total_seconds() / 3600
+        hours_elapsed = (
+            sample_breach_event.reported_at - sample_breach_event.discovery_time
+        ).total_seconds() / 3600
         assert hours_elapsed <= 72  # Within 72-hour requirement
-        assert hours_elapsed >= 0   # After discovery
+        assert hours_elapsed >= 0  # After discovery
 
     @pytest.mark.asyncio
     async def test_dpbi_notification_includes_mitigation(self, sample_breach_event):
@@ -123,7 +125,9 @@ class TestDataBreachEvent:
     async def test_notify_affected_users(self, sample_breach_event):
         """Test notifying affected users."""
         # Act
-        with patch.object(sample_breach_event, '_send_user_notification', new_callable=AsyncMock) as mock_send:
+        with patch.object(
+            sample_breach_event, "_send_user_notification", new_callable=AsyncMock
+        ) as mock_send:
             result = await sample_breach_event.notify_affected_users()
 
             # Assert
@@ -135,7 +139,7 @@ class TestDataBreachEvent:
     async def test_user_notification_individual(self, sample_breach_event):
         """Test individual user notification."""
         # Act & Assert
-        with patch('backend.services.breach_notification.logger') as mock_logger:
+        with patch("backend.services.breach_notification.logger") as mock_logger:
             await sample_breach_event._send_user_notification("user_001")
             mock_logger.info.assert_called_once()
             log_call = mock_logger.info.call_args[0][0]
@@ -158,8 +162,10 @@ class TestDataBreachEvent:
         )
 
         # Act
-        with patch.object(event, '_send_user_notification', new_callable=AsyncMock) as mock_send, \
-             patch('backend.services.breach_notification.logger') as mock_logger:
+        with (
+            patch.object(event, "_send_user_notification", new_callable=AsyncMock) as mock_send,
+            patch("backend.services.breach_notification.logger") as mock_logger,
+        ):
             result = await event.notify_affected_users()
 
             # Assert - Only first 100 notified
@@ -178,9 +184,15 @@ class TestDataBreachEvent:
         service = BreachNotificationService()
 
         # Act
-        with patch.object(sample_breach_event, 'notify_data_protection_board', new_callable=AsyncMock) as mock_dpbi, \
-             patch.object(sample_breach_event, 'notify_affected_users', new_callable=AsyncMock) as mock_users, \
-             patch.object(service, '_document_breach', new_callable=AsyncMock):
+        with (
+            patch.object(
+                sample_breach_event, "notify_data_protection_board", new_callable=AsyncMock
+            ) as mock_dpbi,
+            patch.object(
+                sample_breach_event, "notify_affected_users", new_callable=AsyncMock
+            ) as mock_users,
+            patch.object(service, "_document_breach", new_callable=AsyncMock),
+        ):
             result = await service.handle_breach(sample_breach_event)
 
             # Assert
@@ -204,9 +216,13 @@ class TestDataBreachEvent:
         )
 
         # Act
-        with patch.object(event, 'notify_data_protection_board', new_callable=AsyncMock) as mock_dpbi, \
-             patch.object(event, 'notify_affected_users', new_callable=AsyncMock) as mock_users, \
-             patch.object(service, '_document_breach', new_callable=AsyncMock):
+        with (
+            patch.object(
+                event, "notify_data_protection_board", new_callable=AsyncMock
+            ) as mock_dpbi,
+            patch.object(event, "notify_affected_users", new_callable=AsyncMock) as mock_users,
+            patch.object(service, "_document_breach", new_callable=AsyncMock),
+        ):
             result = await service.handle_breach(event)
 
             # Assert
@@ -230,9 +246,21 @@ class TestDataBreachEvent:
         )
 
         # Act
-        with patch.object(event, 'notify_data_protection_board', new_callable=AsyncMock, side_effect=lambda: setattr(event, 'notified_board', True) or True) as mock_dpbi, \
-             patch.object(event, 'notify_affected_users', new_callable=AsyncMock, side_effect=lambda: setattr(event, 'notified_users', True) or True) as mock_users, \
-             patch.object(service, '_document_breach', new_callable=AsyncMock):
+        with (
+            patch.object(
+                event,
+                "notify_data_protection_board",
+                new_callable=AsyncMock,
+                side_effect=lambda: setattr(event, "notified_board", True) or True,
+            ) as mock_dpbi,
+            patch.object(
+                event,
+                "notify_affected_users",
+                new_callable=AsyncMock,
+                side_effect=lambda: setattr(event, "notified_users", True) or True,
+            ) as mock_users,
+            patch.object(service, "_document_breach", new_callable=AsyncMock),
+        ):
             result = await service.handle_breach(event)
 
             # Assert
@@ -248,7 +276,7 @@ class TestDataBreachEvent:
         service = BreachNotificationService()
 
         # Act & Assert
-        with patch.object(service, '_document_breach', new_callable=AsyncMock) as mock_doc:
+        with patch.object(service, "_document_breach", new_callable=AsyncMock) as mock_doc:
             await service.handle_breach(sample_breach_event)
             mock_doc.assert_called_once_with(sample_breach_event)
 
@@ -259,7 +287,7 @@ class TestDataBreachEvent:
         service = BreachNotificationService()
 
         # Act & Assert
-        with patch('backend.services.breach_notification.logger') as mock_logger:
+        with patch("backend.services.breach_notification.logger") as mock_logger:
             await service._document_breach(sample_breach_event)
             mock_logger.info.assert_called_once()
             log_call = mock_logger.info.call_args[0][0]
@@ -301,7 +329,12 @@ class TestDataBreachEvent:
     def test_breach_severity_levels(self):
         """Test all breach severity levels exist."""
         # Assert
-        severities = [BreachSeverity.LOW, BreachSeverity.MEDIUM, BreachSeverity.HIGH, BreachSeverity.CRITICAL]
+        severities = [
+            BreachSeverity.LOW,
+            BreachSeverity.MEDIUM,
+            BreachSeverity.HIGH,
+            BreachSeverity.CRITICAL,
+        ]
         assert len(severities) == 4
         assert all(isinstance(s, BreachSeverity) for s in severities)
 
@@ -355,7 +388,7 @@ class TestDataBreachEvent:
         service = BreachNotificationService()
 
         # Act & Assert
-        with patch('backend.services.breach_notification.logger') as mock_logger:
+        with patch("backend.services.breach_notification.logger") as mock_logger:
             await service.handle_breach(sample_breach_event)
             # Check that critical log was called for detection
             critical_calls = [call for call in mock_logger.critical.call_args_list]
@@ -377,9 +410,16 @@ class TestDataBreachEvent:
         )
 
         # Act
-        with patch.object(event, 'notify_data_protection_board', new_callable=AsyncMock, side_effect=lambda: setattr(event, 'notified_board', True) or True), \
-             patch.object(event, 'notify_affected_users', new_callable=AsyncMock), \
-             patch.object(service, '_document_breach', new_callable=AsyncMock):
+        with (
+            patch.object(
+                event,
+                "notify_data_protection_board",
+                new_callable=AsyncMock,
+                side_effect=lambda: setattr(event, "notified_board", True) or True,
+            ),
+            patch.object(event, "notify_affected_users", new_callable=AsyncMock),
+            patch.object(service, "_document_breach", new_callable=AsyncMock),
+        ):
             result = await service.handle_breach(event)
 
         # Assert - Status should be fulfilled for HIGH severity
@@ -401,8 +441,10 @@ class TestDataBreachEvent:
         )
 
         # Act
-        with patch.object(event, 'notify_affected_users', new_callable=AsyncMock), \
-             patch.object(service, '_document_breach', new_callable=AsyncMock):
+        with (
+            patch.object(event, "notify_affected_users", new_callable=AsyncMock),
+            patch.object(service, "_document_breach", new_callable=AsyncMock),
+        ):
             result = await service.handle_breach(event)
 
         # Assert - Low severity may not require DPBI notification

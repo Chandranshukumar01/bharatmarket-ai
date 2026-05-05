@@ -19,57 +19,57 @@ data:
   # Enable eBPF kube-proxy replacement (NO iptables!)
   kube-proxy-replacement: "strict"
   enable-k8s-service-endpoint-selection: "true"
-  
+
   # BPF-based load balancing (faster than IPVS/iptables)
   bpf-lb-algorithm: "maglev"  # Consistent hashing for better distribution
   bpf-lb-mode: "dsr"           # Direct Server Return (lower latency)
-  
+
   # eBPF-based routing (no conntrack for pod traffic)
   enable-bpf-masquerade: "true"
-  
+
   # Disable kube-proxy completely
   disable-envoy-version-check: "true"
-  
+
   # Performance tuning
   bpf-map-dynamic-size-ratio: "0.0025"
-  
+
   # Connection tracking optimization
   conntrack-gc-interval: "30s"
-  
+
   # Bandwidth manager for QoS
   enable-bandwidth-manager: "true"
-  
+
   # Host routing optimization
   enable-host-legacy-routing: "false"  # Use eBPF for host routing
-  
+
   # IPv6 (disable if not needed for lower overhead)
   tunnel-protocol: "geneve"  # Better performance than VXLAN
   routing-mode: "tunnel"
-  
+
   # Hubble (observability)
   enable-hubble: "true"
   hubble-listen-address: ":4244"
   hubble-metrics-server: ":9965"
   hubble-metrics:
     dns:query;drop;tcp;flow;icmp;http
-  
+
   # Prometheus metrics
   prometheus-serve-addr: ":9962"
-  
+
   # IPv4 NAT optimization
   node-port-mode: "dsr"
   node-port-algorithm: "maglev"
-  
+
   # LB acceleration
   enable-svc-source-range-check: "true"
-  
+
   # Maglev consistent hashing
   maglev-table-size: "16381"
-  
+
   # Disable features not needed for low latency
   enable-l7-proxy: "false"  # Disable if not using L7 policies
   enable-policy: "default"  # Only enforce if policies exist
-  
+
   # XDP acceleration for NodePort
   enable-node-port: "true"
   node-port-acceleration: "native"  # XDP native mode (fastest)
@@ -189,7 +189,7 @@ spec:
             - name: bpf-maps
               mountPath: /sys/fs/bpf
               mountPropagation: Bidirectional
-      
+
       containers:
         - name: cilium-agent
           image: quay.io/cilium/cilium:v1.15.0
@@ -256,7 +256,7 @@ spec:
                   name: cilium-config
                   key: k8s-service-port
                   optional: true
-      
+
       volumes:
         - name: bpf-maps
           hostPath:

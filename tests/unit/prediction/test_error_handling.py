@@ -4,8 +4,9 @@ BEHAVIOR: Fallback responses for various error conditions
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
-import pytest
 from unittest.mock import patch
+
+import pytest
 
 
 class TestInputValidation:
@@ -17,9 +18,15 @@ class TestInputValidation:
         Non-string city is converted to string."""
         from apps.backend.domain.prediction.service import predict_festival_sales
 
-        with patch("apps.backend.domain.prediction.service.load_festivals", return_value=sample_festivals), \
-             patch("apps.backend.domain.prediction.service.get_settings", return_value=mock_settings):
-
+        with (
+            patch(
+                "apps.backend.domain.prediction.service.load_festivals",
+                return_value=sample_festivals,
+            ),
+            patch(
+                "apps.backend.domain.prediction.service.get_settings", return_value=mock_settings
+            ),
+        ):
             result = await predict_festival_sales(
                 city=123,  # Non-string
                 festival="diwali",
@@ -35,9 +42,15 @@ class TestInputValidation:
         Invalid historical_avg_daily_sales is handled."""
         from apps.backend.domain.prediction.service import predict_festival_sales
 
-        with patch("apps.backend.domain.prediction.service.load_festivals", return_value=sample_festivals), \
-             patch("apps.backend.domain.prediction.service.get_settings", return_value=mock_settings):
-
+        with (
+            patch(
+                "apps.backend.domain.prediction.service.load_festivals",
+                return_value=sample_festivals,
+            ),
+            patch(
+                "apps.backend.domain.prediction.service.get_settings", return_value=mock_settings
+            ),
+        ):
             result = await predict_festival_sales(
                 city="mumbai",
                 festival="diwali",
@@ -58,7 +71,10 @@ class TestFallbackResponses:
         Unhandled exception returns fallback_error model."""
         from apps.backend.domain.prediction.service import predict_festival_sales
 
-        with patch("apps.backend.domain.prediction.service.load_festivals", side_effect=Exception("Unexpected error")):
+        with patch(
+            "apps.backend.domain.prediction.service.load_festivals",
+            side_effect=Exception("Unexpected error"),
+        ):
             result = await predict_festival_sales(
                 city="mumbai",
                 festival="diwali",
@@ -76,7 +92,9 @@ class TestFallbackResponses:
         Fallback response has valid structure."""
         from apps.backend.domain.prediction.service import predict_festival_sales
 
-        with patch("apps.backend.domain.prediction.service.load_festivals", side_effect=Exception("Test")):
+        with patch(
+            "apps.backend.domain.prediction.service.load_festivals", side_effect=Exception("Test")
+        ):
             result = await predict_festival_sales(
                 city="mumbai",
                 festival="diwali",

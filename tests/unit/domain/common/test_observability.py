@@ -4,20 +4,20 @@ Risk Score: 0.75 (Detection failure = delayed response)
 Focus: OTel initialization, resource attributes, span attributes, shutdown
 """
 
-import pytest
 from unittest.mock import MagicMock, patch
-from hypothesis import given, strategies as st
+
+import pytest
 
 from apps.backend.infrastructure.observability import (
+    _FASTAPI_INSTRUMENTATION_AVAILABLE,
     ObservabilityStack,
     observability,
-    _FASTAPI_INSTRUMENTATION_AVAILABLE,
 )
-
 
 # ============================================================================
 # A. INITIALIZATION
 # ============================================================================
+
 
 class TestInitialization:
     """CRITICAL: Must initialize with correct defaults."""
@@ -87,6 +87,7 @@ class TestInitialization:
 # B. RESOURCE ATTRIBUTES
 # ============================================================================
 
+
 class TestResourceAttributes:
     """CRITICAL: Must generate correct OTel resource attributes."""
 
@@ -99,6 +100,7 @@ class TestResourceAttributes:
         attrs = stack.get_resource_attributes()
 
         from opentelemetry.sdk.resources import SERVICE_NAME
+
         assert attrs[SERVICE_NAME] == "test-service"
 
     def test_includes_service_version(self):
@@ -110,6 +112,7 @@ class TestResourceAttributes:
         attrs = stack.get_resource_attributes()
 
         from opentelemetry.sdk.resources import SERVICE_VERSION
+
         assert attrs[SERVICE_VERSION] == "0.1.0"
 
     def test_includes_environment(self):
@@ -161,12 +164,14 @@ class TestResourceAttributes:
         attrs = stack.get_resource_attributes()
 
         import platform
+
         assert attrs["host.name"] == platform.node()
 
 
 # ============================================================================
 # C. SPAN ATTRIBUTES
 # ============================================================================
+
 
 class TestSpanAttributes:
     """HIGH: Must generate correct span attributes."""
@@ -205,6 +210,7 @@ class TestSpanAttributes:
 # ============================================================================
 # D. GENAI SPAN ATTRIBUTES
 # ============================================================================
+
 
 class TestGenAISpanAttributes:
     """HIGH: Must generate GenAI-specific span attributes."""
@@ -275,6 +281,7 @@ class TestGenAISpanAttributes:
 # E. STACK INITIALIZATION
 # ============================================================================
 
+
 class TestStackInitialization:
     """CRITICAL: Must initialize OTel stack correctly."""
 
@@ -285,7 +292,9 @@ class TestStackInitialization:
         """
         stack = ObservabilityStack()
 
-        with patch("apps.backend.domain.common.observability.TracerProvider") as mock_tracer_provider:
+        with patch(
+            "apps.backend.domain.common.observability.TracerProvider"
+        ) as mock_tracer_provider:
             with patch("apps.backend.domain.common.observability.OTLPSpanExporter"):
                 with patch("apps.backend.domain.common.observability.BatchSpanProcessor"):
                     with patch("apps.backend.domain.common.observability.trace") as mock_trace:
@@ -304,7 +313,9 @@ class TestStackInitialization:
 
         with patch("apps.backend.domain.common.observability.MeterProvider") as mock_meter_provider:
             with patch("apps.backend.domain.common.observability.OTLPMetricExporter"):
-                with patch("apps.backend.domain.common.observability.PeriodicExportingMetricReader"):
+                with patch(
+                    "apps.backend.domain.common.observability.PeriodicExportingMetricReader"
+                ):
                     with patch("apps.backend.domain.common.observability.metrics") as mock_metrics:
                         stack.initialize()
 
@@ -324,7 +335,9 @@ class TestStackInitialization:
                 with patch("apps.backend.domain.common.observability.BatchSpanProcessor"):
                     with patch("apps.backend.domain.common.observability.MeterProvider"):
                         with patch("apps.backend.domain.common.observability.OTLPMetricExporter"):
-                            with patch("apps.backend.domain.common.observability.PeriodicExportingMetricReader"):
+                            with patch(
+                                "apps.backend.domain.common.observability.PeriodicExportingMetricReader"
+                            ):
                                 with patch("apps.backend.domain.common.observability.trace"):
                                     with patch("apps.backend.domain.common.observability.metrics"):
                                         result = stack.initialize()
@@ -338,7 +351,10 @@ class TestStackInitialization:
         """
         stack = ObservabilityStack()
 
-        with patch("apps.backend.domain.common.observability.TracerProvider", side_effect=Exception("Init failed")):
+        with patch(
+            "apps.backend.domain.common.observability.TracerProvider",
+            side_effect=Exception("Init failed"),
+        ):
             result = stack.initialize()
 
             assert result is False
@@ -355,7 +371,9 @@ class TestStackInitialization:
                 with patch("apps.backend.domain.common.observability.BatchSpanProcessor"):
                     with patch("apps.backend.domain.common.observability.MeterProvider"):
                         with patch("apps.backend.domain.common.observability.OTLPMetricExporter"):
-                            with patch("apps.backend.domain.common.observability.PeriodicExportingMetricReader"):
+                            with patch(
+                                "apps.backend.domain.common.observability.PeriodicExportingMetricReader"
+                            ):
                                 with patch("apps.backend.domain.common.observability.trace"):
                                     with patch("apps.backend.domain.common.observability.metrics"):
                                         stack.initialize()
@@ -366,6 +384,7 @@ class TestStackInitialization:
 # ============================================================================
 # F. FASTAPI INSTRUMENTATION
 # ============================================================================
+
 
 class TestFastAPIInstrumentation:
     """HIGH: Must instrument FastAPI when available."""
@@ -385,15 +404,21 @@ class TestFastAPIInstrumentation:
                 with patch("apps.backend.domain.common.observability.BatchSpanProcessor"):
                     with patch("apps.backend.domain.common.observability.MeterProvider"):
                         with patch("apps.backend.domain.common.observability.OTLPMetricExporter"):
-                            with patch("apps.backend.domain.common.observability.PeriodicExportingMetricReader"):
+                            with patch(
+                                "apps.backend.domain.common.observability.PeriodicExportingMetricReader"
+                            ):
                                 with patch("apps.backend.domain.common.observability.trace"):
                                     with patch("apps.backend.domain.common.observability.metrics"):
                                         stack.initialize()
 
                                         mock_app = MagicMock()
-                                        with patch("apps.backend.domain.common.observability.FastAPIInstrumentor") as mock_instrumentor:
+                                        with patch(
+                                            "apps.backend.domain.common.observability.FastAPIInstrumentor"
+                                        ) as mock_instrumentor:
                                             stack.instrument_fastapi(mock_app)
-                                            mock_instrumentor.instrument_app.assert_called_once_with(mock_app)
+                                            mock_instrumentor.instrument_app.assert_called_once_with(
+                                                mock_app
+                                            )
         assert True  # Verify mock assertions passed
 
     def test_skips_when_not_initialized(self):
@@ -408,7 +433,9 @@ class TestFastAPIInstrumentation:
         # Not initialized
 
         mock_app = MagicMock()
-        with patch("apps.backend.domain.common.observability.FastAPIInstrumentor") as mock_instrumentor:
+        with patch(
+            "apps.backend.domain.common.observability.FastAPIInstrumentor"
+        ) as mock_instrumentor:
             stack.instrument_fastapi(mock_app)
             mock_instrumentor.instrument_app.assert_not_called()
         assert True  # Verify mock assertions passed
@@ -417,6 +444,7 @@ class TestFastAPIInstrumentation:
 # ============================================================================
 # G. SHUTDOWN
 # ============================================================================
+
 
 class TestShutdown:
     """CRITICAL: Must shutdown gracefully."""
@@ -467,6 +495,7 @@ class TestShutdown:
 # H. GLOBAL INSTANCE
 # ============================================================================
 
+
 class TestGlobalInstance:
     """HIGH: Global observability instance must be available."""
 
@@ -476,13 +505,13 @@ class TestGlobalInstance:
         BEHAVIOR: observability global must exist.
         """
         # Global is initialized as None, set in main.py
-        from apps.backend.infrastructure.observability import observability
         assert observability is None  # Not initialized yet
 
 
 # ============================================================================
 # I. EDGE CASES
 # ============================================================================
+
 
 class TestEdgeCases:
     """HIGH: Must handle edge cases."""
@@ -507,7 +536,9 @@ class TestEdgeCases:
                 with patch("apps.backend.domain.common.observability.BatchSpanProcessor"):
                     with patch("apps.backend.domain.common.observability.MeterProvider"):
                         with patch("apps.backend.domain.common.observability.OTLPMetricExporter"):
-                            with patch("apps.backend.domain.common.observability.PeriodicExportingMetricReader"):
+                            with patch(
+                                "apps.backend.domain.common.observability.PeriodicExportingMetricReader"
+                            ):
                                 with patch("apps.backend.domain.common.observability.trace"):
                                     with patch("apps.backend.domain.common.observability.metrics"):
                                         stack.initialize()
@@ -520,6 +551,7 @@ class TestEdgeCases:
 # ============================================================================
 # J. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability."""
@@ -572,7 +604,9 @@ class TestContractCompliance:
                 with patch("apps.backend.domain.common.observability.BatchSpanProcessor"):
                     with patch("apps.backend.domain.common.observability.MeterProvider"):
                         with patch("apps.backend.domain.common.observability.OTLPMetricExporter"):
-                            with patch("apps.backend.domain.common.observability.PeriodicExportingMetricReader"):
+                            with patch(
+                                "apps.backend.domain.common.observability.PeriodicExportingMetricReader"
+                            ):
                                 with patch("apps.backend.domain.common.observability.trace"):
                                     with patch("apps.backend.domain.common.observability.metrics"):
                                         result = stack.initialize()

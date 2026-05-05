@@ -5,17 +5,19 @@ Merges:
 - test_critic.py (Campaign Quality/Critic)
 """
 
-import pytest
 from unittest.mock import patch
+
+import pytest
+
+from apps.backend.domain.campaign.critic import (
+    CampaignCritic,
+    ValidationIssue,
+    ValidationSeverity,
+)
 from apps.backend.domain.campaign.evaluation import (
     _normalize_key,
-    cultural_safety_score,
     compare_campaign_to_experts,
-)
-from apps.backend.domain.campaign.critic import (
-    ValidationSeverity,
-    ValidationIssue,
-    CampaignCritic,
+    cultural_safety_score,
 )
 
 
@@ -30,20 +32,14 @@ class TestCulturalEvaluation:
 
     def test_cultural_safety_score_calculation(self):
         """Test cultural safety score triggers underlying evaluation."""
-        with patch(
-            "backend.domain.campaign.evaluation.evaluate_cultural_safety"
-        ) as mock_eval:
+        with patch("backend.domain.campaign.evaluation.evaluate_cultural_safety") as mock_eval:
             mock_eval.return_value = {"score": 0.85, "safe": True}
-            result = cultural_safety_score(
-                text="text", city="mumbai", cta="cta", offer="offer"
-            )
+            result = cultural_safety_score(text="text", city="mumbai", cta="cta", offer="offer")
             assert result["score"] == 0.85
 
     def test_compare_campaign_to_experts_no_data(self):
         """Should handle missing expert data gracefully."""
-        with patch(
-            "backend.domain.campaign.evaluation.load_expert_campaigns", return_value=[]
-        ):
+        with patch("backend.domain.campaign.evaluation.load_expert_campaigns", return_value=[]):
             result = compare_campaign_to_experts(
                 text="text",
                 city="mumbai",

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import Any, Dict
 import hashlib
 
 from apps.backend.services.clients import get_neo4j_driver
@@ -42,7 +41,9 @@ def seed_graph_from_yaml() -> int:
         with driver.session() as session:
             session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (c:City) REQUIRE c.name IS UNIQUE")
             session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (f:Festival) REQUIRE f.name IS UNIQUE")
-            session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (b:BusinessType) REQUIRE b.name IS UNIQUE")
+            session.run(
+                "CREATE CONSTRAINT IF NOT EXISTS FOR (b:BusinessType) REQUIRE b.name IS UNIQUE"
+            )
             session.run(
                 f"CREATE VECTOR INDEX {settings.neo4j_vector_index} IF NOT EXISTS FOR (f:Festival) "
                 "ON f.embedding OPTIONS { indexConfig: { `vector.dimensions`: $dimensions, `vector.similarity_function`: $similarity } }",

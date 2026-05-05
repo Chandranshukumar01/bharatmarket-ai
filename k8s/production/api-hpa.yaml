@@ -9,10 +9,10 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: bharatmarket-api
-  
+
   minReplicas: 10
   maxReplicas: 100
-  
+
   metrics:
     # CPU-based scaling
     - type: Resource
@@ -21,7 +21,7 @@ spec:
         target:
           type: Utilization
           averageUtilization: 60
-    
+
     # Memory-based scaling
     - type: Resource
       resource:
@@ -29,7 +29,7 @@ spec:
         target:
           type: Utilization
           averageUtilization: 70
-    
+
     # RPS-based scaling (MOST IMPORTANT for APIs)
     - type: Pods
       pods:
@@ -38,7 +38,7 @@ spec:
         target:
           type: AverageValue
           averageValue: "100"
-    
+
     # Custom metric: request latency
     - type: Pods
       pods:
@@ -47,7 +47,7 @@ spec:
         target:
           type: AverageValue
           averageValue: "0.1"  # 100ms average
-  
+
   behavior:
     # Scale down slowly (conservative)
     scaleDown:
@@ -60,7 +60,7 @@ spec:
           value: 2
           periodSeconds: 60
       selectPolicy: Min
-    
+
     # Scale up aggressively
     scaleUp:
       stabilizationWindowSeconds: 60  # 1 minute
@@ -103,7 +103,7 @@ spec:
     prometheus:
       url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local
       port: 9090
-    
+
     rules:
       custom:
         - seriesQuery: 'http_requests_total{namespace!="",pod!=""}'
@@ -118,7 +118,7 @@ spec:
             matches: "http_requests_total"
             as: "http_requests_per_second"
           metricsQuery: 'sum(rate(<<.Series>>{<<.LabelMatchers>>}[2m])) by (<<.GroupBy>>)'
-        
+
         - seriesQuery: 'http_request_duration_seconds{namespace!="",pod!=""}'
           resources:
             template: "<<.Resource>>"

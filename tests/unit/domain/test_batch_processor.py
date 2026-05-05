@@ -17,10 +17,11 @@ BEHAVIORS COVERED:
 STATUS: Active source of truth for batch processing
 """
 
-import pytest
 import asyncio
-from typing import List, Dict, Any
+from typing import Any
 from unittest.mock import MagicMock
+
+import pytest
 
 from apps.backend.domain.common.batch_processor import (
     BatchProcessor,
@@ -103,7 +104,7 @@ class TestSyncBatchProcessing:
         """
         processor = BatchProcessor(batch_size=10)
 
-        def process_fn(batch: List[int]) -> Dict[str, Any]:
+        def process_fn(batch: list[int]) -> dict[str, Any]:
             return {"processed": len(batch)}
 
         items = list(range(25))
@@ -122,7 +123,8 @@ class TestSyncBatchProcessing:
         processor = BatchProcessor(batch_size=5, retry_attempts=1)
 
         call_count = 0
-        def process_fn(batch: List[int]) -> Dict[str, Any]:
+
+        def process_fn(batch: list[int]) -> dict[str, Any]:
             nonlocal call_count
             call_count += 1
             if call_count == 2:  # Fail second batch
@@ -134,7 +136,7 @@ class TestSyncBatchProcessing:
 
         assert results["total"] == 15
         assert results["processed"] == 10  # 2 batches succeeded
-        assert results["failed"] == 5      # 1 batch failed
+        assert results["failed"] == 5  # 1 batch failed
         assert len(results["errors"]) == 1
 
     def test_sync_empty_list(self):
@@ -144,7 +146,7 @@ class TestSyncBatchProcessing:
         """
         processor = BatchProcessor()
 
-        def process_fn(batch: List[int]) -> Dict[str, Any]:
+        def process_fn(batch: list[int]) -> dict[str, Any]:
             return {"processed": len(batch)}
 
         results = processor.process_batches([], process_fn)
@@ -161,7 +163,8 @@ class TestSyncBatchProcessing:
         processor = BatchProcessor(batch_size=10, retry_attempts=3)
 
         call_count = 0
-        def process_fn(batch: List[int]) -> Dict[str, Any]:
+
+        def process_fn(batch: list[int]) -> dict[str, Any]:
             nonlocal call_count
             call_count += 1
             raise RuntimeError(f"Attempt {call_count} failed")
@@ -182,7 +185,7 @@ class TestSyncBatchProcessing:
         config = BatchProcessorConfig(enable_progress_bar=False)
         processor = BatchProcessor(config=config)
 
-        def process_fn(batch: List[int]) -> Dict[str, Any]:
+        def process_fn(batch: list[int]) -> dict[str, Any]:
             return {"processed": len(batch)}
 
         # Should complete without tqdm output
@@ -207,7 +210,7 @@ class TestAsyncBatchProcessing:
         """
         processor = BatchProcessor(batch_size=10)
 
-        async def process_fn(batch: List[int]) -> Dict[str, Any]:
+        async def process_fn(batch: list[int]) -> dict[str, Any]:
             await asyncio.sleep(0.001)  # Simulate async work
             return {"processed": len(batch)}
 
@@ -229,7 +232,7 @@ class TestAsyncBatchProcessing:
         """
         processor = BatchProcessor(batch_size=5)
 
-        def sync_process_fn(batch: List[int]) -> Dict[str, Any]:
+        def sync_process_fn(batch: list[int]) -> dict[str, Any]:
             # No async here - should be offloaded to thread
             return {"processed": len(batch), "sum": sum(batch)}
 
@@ -246,11 +249,12 @@ class TestAsyncBatchProcessing:
         """
         processor = BatchProcessor(batch_size=5)
 
-        def returns_coroutine(batch: List[int]):
+        def returns_coroutine(batch: list[int]):
             # Returns a coroutine object (not async def)
             async def inner():
                 await asyncio.sleep(0.001)
                 return {"processed": len(batch)}
+
             return inner()
 
         items = [1, 2, 3]
@@ -266,7 +270,8 @@ class TestAsyncBatchProcessing:
         processor = BatchProcessor(batch_size=5, retry_attempts=1)
 
         call_count = 0
-        async def process_fn(batch: List[int]) -> Dict[str, Any]:
+
+        async def process_fn(batch: list[int]) -> dict[str, Any]:
             nonlocal call_count
             call_count += 1
             if call_count == 1:
@@ -279,7 +284,7 @@ class TestAsyncBatchProcessing:
 
         assert results["total"] == 10
         assert results["processed"] == 5  # Second batch
-        assert results["failed"] == 5     # First batch
+        assert results["failed"] == 5  # First batch
 
     @pytest.mark.asyncio
     async def test_async_empty_list(self):
@@ -288,7 +293,7 @@ class TestAsyncBatchProcessing:
         """
         processor = BatchProcessor()
 
-        async def process_fn(batch: List[int]) -> Dict[str, Any]:
+        async def process_fn(batch: list[int]) -> dict[str, Any]:
             return {"processed": len(batch)}
 
         results = await processor.process_batches_async([], process_fn)
@@ -311,7 +316,7 @@ class TestAsyncBatchProcessing:
         concurrent_count = 0
         max_concurrent = 0
 
-        async def process_fn(batch: List[int]) -> Dict[str, Any]:
+        async def process_fn(batch: list[int]) -> dict[str, Any]:
             nonlocal concurrent_count, max_concurrent
             concurrent_count += 1
             max_concurrent = max(max_concurrent, concurrent_count)
@@ -339,10 +344,10 @@ class TestRetryBackoff:
         config = BatchProcessorConfig(base_delay_seconds=1.0, max_delay_seconds=60.0)
         processor = BatchProcessor(config=config)
 
-        assert processor._calculate_backoff(0) == 1.0   # 1 * 2^0
-        assert processor._calculate_backoff(1) == 2.0   # 1 * 2^1
-        assert processor._calculate_backoff(2) == 4.0   # 1 * 2^2
-        assert processor._calculate_backoff(3) == 8.0   # 1 * 2^3
+        assert processor._calculate_backoff(0) == 1.0  # 1 * 2^0
+        assert processor._calculate_backoff(1) == 2.0  # 1 * 2^1
+        assert processor._calculate_backoff(2) == 4.0  # 1 * 2^2
+        assert processor._calculate_backoff(3) == 8.0  # 1 * 2^3
 
     def test_backoff_respects_max_delay(self):
         """
@@ -447,10 +452,7 @@ class TestBatchConfigDefaults:
         BEHAVIOR: BEHAVIOR_ID: BATCH_017
         """
         config = BatchProcessorConfig(
-            batch_size=50,
-            max_workers=8,
-            retry_attempts=5,
-            enable_progress_bar=False
+            batch_size=50, max_workers=8, retry_attempts=5, enable_progress_bar=False
         )
 
         assert config.batch_size == 50
@@ -472,7 +474,7 @@ class TestBatchEdgeCases:
         """
         processor = BatchProcessor(batch_size=10)
 
-        def process_fn(batch: List[int]) -> Dict[str, Any]:
+        def process_fn(batch: list[int]) -> dict[str, Any]:
             return {"processed": len(batch)}
 
         results = processor.process_batches([42], process_fn)
@@ -487,7 +489,7 @@ class TestBatchEdgeCases:
         """
         processor = BatchProcessor(batch_size=1000)
 
-        def process_fn(batch: List[int]) -> Dict[str, Any]:
+        def process_fn(batch: list[int]) -> dict[str, Any]:
             return {"processed": len(batch)}
 
         items = list(range(5))
@@ -504,7 +506,8 @@ class TestBatchEdgeCases:
         processor = BatchProcessor(batch_size=1)
 
         call_count = 0
-        def process_fn(batch: List[int]) -> Dict[str, Any]:
+
+        def process_fn(batch: list[int]) -> dict[str, Any]:
             nonlocal call_count
             call_count += 1
             assert len(batch) == 1
@@ -521,11 +524,7 @@ class TestBatchEdgeCases:
         BEHAVIOR_ID: BATCH_058
         BEHAVIOR: BEHAVIOR_ID: BATCH_021
         """
-        config = BatchProcessorConfig(
-            batch_size=25,
-            max_workers=2,
-            retry_attempts=1
-        )
+        config = BatchProcessorConfig(batch_size=25, max_workers=2, retry_attempts=1)
         processor = BatchProcessor(config=config)
 
         assert processor.config.batch_size == 25
@@ -541,21 +540,14 @@ Risk Score: 0.90 (Concurrency + retry logic - high failure impact)
 Focus: Batch processing, semaphore control, exponential backoff, error handling
 """
 
+from unittest.mock import AsyncMock
+
 import pytest
-import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
-from hypothesis import given, strategies as st
-
-from apps.backend.domain.common.batch_processor import (
-    BatchProcessorConfig,
-    BatchResults,
-    BatchProcessor,
-)
-
 
 # ============================================================================
 # A. CONFIGURATION
 # ============================================================================
+
 
 class TestConfiguration:
     """CRITICAL: Config must have sensible defaults and DI support."""
@@ -631,6 +623,7 @@ class TestConfiguration:
 # B. BATCH CREATION
 # ============================================================================
 
+
 class TestBatchCreation:
     """HIGH: Must create batches correctly."""
 
@@ -671,6 +664,7 @@ class TestBatchCreation:
 # ============================================================================
 # C. EXPONENTIAL BACKOFF
 # ============================================================================
+
 
 class TestExponentialBackoff:
     """CRITICAL: Must calculate exponential backoff correctly."""
@@ -721,6 +715,7 @@ class TestExponentialBackoff:
 # ============================================================================
 # D. ASYNC BATCH PROCESSING (CRITICAL)
 # ============================================================================
+
 
 class TestAsyncBatchProcessing:
     """CRITICAL: Must process batches asynchronously with semaphore control."""
@@ -779,16 +774,14 @@ class TestAsyncBatchProcessing:
                 max_workers=1,
                 retry_attempts=1,
                 sleep_fn=lambda x: asyncio.sleep(0),
-            )
+            ),
         )
 
         async def failing_process_fn(batch):
             raise ValueError("Processing failed")
 
         items = list(range(10))
-        results = await processor.process_batches_async(
-            items, failing_process_fn, "Test"
-        )
+        results = await processor.process_batches_async(items, failing_process_fn, "Test")
 
         assert results["total"] == 10
         assert results["processed"] == 0
@@ -817,9 +810,7 @@ class TestAsyncBatchProcessing:
             return len(batch)
 
         items = list(range(9))  # 3 batches
-        results = await processor.process_batches_async(
-            items, mixed_process_fn, "Test"
-        )
+        results = await processor.process_batches_async(items, mixed_process_fn, "Test")
 
         # 2 batches fail (after retries), 1 succeeds
         assert results["total"] == 9
@@ -829,6 +820,7 @@ class TestAsyncBatchProcessing:
 # ============================================================================
 # E. SYNC BATCH PROCESSING
 # ============================================================================
+
 
 class TestSyncBatchProcessing:
     """HIGH: Must support synchronous batch processing."""
@@ -858,6 +850,7 @@ class TestSyncBatchProcessing:
 # F. RETRY LOGIC
 # ============================================================================
 
+
 class TestRetryLogic:
     """CRITICAL: Must retry failed operations."""
 
@@ -884,9 +877,7 @@ class TestRetryLogic:
             return len(batch)
 
         items = list(range(5))
-        results = await processor.process_batches_async(
-            items, eventually_succeeds, "Test"
-        )
+        results = await processor.process_batches_async(items, eventually_succeeds, "Test")
 
         assert results["processed"] == 5
         assert fail_count == 3  # 2 failures + 1 success
@@ -895,6 +886,7 @@ class TestRetryLogic:
 # ============================================================================
 # G. EDGE CASES
 # ============================================================================
+
 
 class TestEdgeCases:
     """HIGH: Must handle edge cases."""
@@ -947,6 +939,7 @@ class TestEdgeCases:
 # ============================================================================
 # H. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability."""

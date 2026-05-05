@@ -2,19 +2,18 @@
 Manages outgoing webhooks for campaign events.
 """
 
+import asyncio
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import socket
-import asyncio
-import ipaddress
+from datetime import UTC, datetime
+from typing import Any
 from urllib.parse import urlparse
-from datetime import datetime, UTC
-from typing import Any, Dict, List, Optional
 
 import httpx
-
 from backend.core.config.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -30,7 +29,7 @@ class WebhookService:
         self.max_retries = 3
         self.base_backoff_seconds = 0.5
         self._failure_count = 0
-        self._circuit_open_until: Optional[datetime] = None
+        self._circuit_open_until: datetime | None = None
         self._failure_threshold = 5
         self._circuit_open_seconds = 60
 
@@ -38,9 +37,7 @@ class WebhookService:
         """Generate HMAC signature for webhook payload."""
         if not self.secret:
             return ""
-        return hmac.new(
-            self.secret.encode(), payload.encode(), hashlib.sha256
-        ).hexdigest()
+        return hmac.new(self.secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
 
     def verify_webhook_signature(self, payload: str, signature_header: str) -> bool:
         """Verify incoming webhook signature using constant-time compare.
@@ -59,9 +56,7 @@ class WebhookService:
         """Validate webhook URL to prevent SSRF (OWASP 2026 A10)."""
         parsed = urlparse(url)
         if parsed.scheme != "https" and self.settings.app_env == "production":
-            raise ValueError(
-                f"Only HTTPS webhook URLs allowed in production, got: {parsed.scheme}"
-            )
+            raise ValueError(f"Only HTTPS webhook URLs allowed in production, got: {parsed.scheme}")
 
         hostname = parsed.hostname
         if not hostname:
@@ -82,7 +77,7 @@ class WebhookService:
             if resolved_ip in network:
                 raise ValueError(f"Webhook URL resolves to blocked network: {network}")
 
-    async def send_webhook(self, url: str, event: str, payload: Dict[str, Any]) -> bool:
+    async def send_webhook(self, url: str, event: str, payload: dict[str, Any]) -> bool:
         """Send webhook to external URL."""
         if not self.enabled:
             return False
@@ -99,9 +94,7 @@ class WebhookService:
             for attempt in range(1, self.max_retries + 1):
                 try:
                     # Security: follow_redirects=False prevents redirect-based SSRF bypass
-                    async with httpx.AsyncClient(
-                        timeout=30.0, follow_redirects=False
-                    ) as client:
+                    async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
                         response = await client.post(
                             url,
                             json=payload,
@@ -123,9 +116,7 @@ class WebhookService:
                         response.status_code in (408, 425, 429, 500, 502, 503, 504)
                         and attempt < self.max_retries
                     ):
-                        await asyncio.sleep(
-                            self.base_backoff_seconds * (2 ** (attempt - 1))
-                        )
+                        await asyncio.sleep(self.base_backoff_seconds * (2 ** (attempt - 1)))
                         continue
 
                     logger.warning(f"Webhook failed: {response.status_code}")
@@ -133,9 +124,7 @@ class WebhookService:
                     return False
                 except (httpx.TimeoutException, httpx.TransportError) as exc:
                     if attempt < self.max_retries:
-                        await asyncio.sleep(
-                            self.base_backoff_seconds * (2 ** (attempt - 1))
-                        )
+                        await asyncio.sleep(self.base_backoff_seconds * (2 ** (attempt - 1)))
                         continue
                     logger.error(f"Webhook transport error: {exc}")
                     self._record_failure()
@@ -169,8 +158,8 @@ class WebhookService:
             )
 
     async def notify_campaign_created(
-        self, webhook_urls: List[str], campaign_data: Dict[str, Any]
-    ) -> List[bool]:
+        self, webhook_urls: list[str], campaign_data: dict[str, Any]
+    ) -> list[bool]:
         """Notify all registered webhooks about new campaign."""
         if not self.enabled or not webhook_urls:
             return []
@@ -196,8 +185,8 @@ class WebhookService:
         return results
 
     async def notify_prediction_complete(
-        self, webhook_urls: List[str], prediction_data: Dict[str, Any]
-    ) -> List[bool]:
+        self, webhook_urls: list[str], prediction_data: dict[str, Any]
+    ) -> list[bool]:
         """Notify webhooks about completed prediction."""
         if not self.enabled or not webhook_urls:
             return []
@@ -216,7 +205,7 @@ class WebhookService:
         return results
 
 
-_webhook_service: Optional[WebhookService] = None
+_webhook_service: WebhookService | None = None
 
 
 def get_webhook_service() -> WebhookService:

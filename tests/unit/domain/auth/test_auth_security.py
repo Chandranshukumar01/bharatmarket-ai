@@ -7,12 +7,13 @@ Zero mocks on business logic — real crypto operations.
 Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @property_based_testing @fuzz_testing @contract_testing @state_machine_testing
 """
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
-from datetime import datetime, timedelta, timezone
 
 from apps.backend.core.security.auth import (
-    AuthSecurity,
     RBAC,
+    AuthSecurity,
     SessionSecurity,
 )
 
@@ -191,12 +192,12 @@ class TestTokenTypes:
         """[A07] Refresh token has 7-day expiry."""
         auth = AuthSecurity(secret_key="test_secret_key_for_testing_32chars")
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         token = auth.create_refresh_token(data={"sub": "user_123"})
         result = auth.verify_token(token)
 
         exp_timestamp = result.get("exp")
-        exp_datetime = datetime.fromtimestamp(exp_timestamp, timezone.utc)
+        exp_datetime = datetime.fromtimestamp(exp_timestamp, UTC)
 
         # Should be approximately 7 days from now
         days_diff = (exp_datetime - now).days

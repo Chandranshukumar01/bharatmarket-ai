@@ -1,5 +1,7 @@
-import pytest
 from datetime import datetime, timedelta
+
+import pytest
+
 from apps.backend.quality_control.validation.anomaly_detector import (
     AnomalyDetector,
     AnomalyReport,

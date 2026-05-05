@@ -4,17 +4,13 @@ Risk Score: 0.95 (AIOps brain logic - highest real-world failure impact)
 Focus: Recovery loops, circuit breakers, fallback logic, cascading failures, memory healing
 """
 
-import pytest
 import asyncio
-import gc
 from datetime import datetime, timedelta
-from unittest.mock import AsyncMock, MagicMock, patch, call
-from hypothesis import given, strategies as st
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from apps.backend.infrastructure.common.self_healing import (
-    CONFIDENCE_HIGH,
-    CONFIDENCE_MEDIUM,
-    CONFIDENCE_LOW,
     CircuitBreakerState,
     ConfidenceMonitor,
     HierarchicalFallbackManager,
@@ -23,10 +19,10 @@ from apps.backend.infrastructure.common.self_healing import (
     get_self_healing,
 )
 
-
 # ============================================================================
 # A. CONFIDENCE MONITOR
 # ============================================================================
+
 
 class TestConfidenceMonitor:
     """CRITICAL: Must track and detect confidence degradation."""
@@ -144,6 +140,7 @@ class TestConfidenceMonitor:
 # B. CIRCUIT BREAKER STATES
 # ============================================================================
 
+
 class TestCircuitBreakerStates:
     """HIGH: Circuit breaker states must be correctly defined."""
 
@@ -160,6 +157,7 @@ class TestCircuitBreakerStates:
 # ============================================================================
 # C. HIERARCHICAL FALLBACK MANAGER
 # ============================================================================
+
 
 class TestHierarchicalFallbackManager:
     """CRITICAL: Must manage fallback chain correctly."""
@@ -296,6 +294,7 @@ class TestHierarchicalFallbackManager:
 # D. REMEDIATION POLICY
 # ============================================================================
 
+
 class TestRemediationPolicy:
     """HIGH: Policy must define healing parameters."""
 
@@ -332,6 +331,7 @@ class TestRemediationPolicy:
 # ============================================================================
 # E. SELF-HEALING MANAGER - INITIALIZATION
 # ============================================================================
+
 
 class TestSelfHealingInitialization:
     """CRITICAL: Must initialize with correct defaults."""
@@ -396,6 +396,7 @@ class TestSelfHealingInitialization:
 # F. SELF-HEALING MANAGER - LIFECYCLE
 # ============================================================================
 
+
 class TestSelfHealingLifecycle:
     """CRITICAL: Must manage lifecycle correctly."""
 
@@ -446,6 +447,7 @@ class TestSelfHealingLifecycle:
 # G. SELF-HEALING MANAGER - FAILURE HANDLING
 # ============================================================================
 
+
 class TestSelfHealingFailureHandling:
     """CRITICAL: Must handle failures with cooldown and threshold."""
 
@@ -461,6 +463,7 @@ class TestSelfHealingFailureHandling:
 
         # Mock heal action
         heal_called = False
+
         async def mock_heal():
             nonlocal heal_called
             heal_called = True
@@ -481,6 +484,7 @@ class TestSelfHealingFailureHandling:
         manager.heal_cooldown = timedelta(seconds=0)  # No cooldown
 
         heal_called = False
+
         async def mock_heal():
             nonlocal heal_called
             heal_called = True
@@ -522,6 +526,7 @@ class TestSelfHealingFailureHandling:
         manager.heal_cooldown = timedelta(seconds=0)
 
         with patch.object(manager, "_persist_incident") as mock_persist:
+
             async def mock_heal():
                 pass
 
@@ -533,6 +538,7 @@ class TestSelfHealingFailureHandling:
 # ============================================================================
 # H. SELF-HEALING MANAGER - HEALTH CHECKS
 # ============================================================================
+
 
 class TestSelfHealingHealthChecks:
     """CRITICAL: Must check service health correctly."""
@@ -595,6 +601,7 @@ class TestSelfHealingHealthChecks:
 # I. SELF-HEALING MANAGER - HEALING ACTIONS
 # ============================================================================
 
+
 class TestSelfHealingActions:
     """CRITICAL: Healing actions must work correctly."""
 
@@ -626,7 +633,9 @@ class TestSelfHealingActions:
             mock_client = MagicMock()
             mock_get_client.return_value = mock_client
 
-            with patch("apps.backend.core.clients.clear_redis_cache_global", AsyncMock()) as mock_clear:
+            with patch(
+                "apps.backend.core.clients.clear_redis_cache_global", AsyncMock()
+            ) as mock_clear:
                 await manager._heal_redis()
 
                 assert mock_clear.called
@@ -664,6 +673,7 @@ class TestSelfHealingActions:
 # ============================================================================
 # J. SELF-HEALING MANAGER - FALLBACK INTEGRATION
 # ============================================================================
+
 
 class TestSelfHealingFallback:
     """CRITICAL: Must integrate with fallback manager."""
@@ -741,6 +751,7 @@ class TestSelfHealingFallback:
 # K. ROOT CAUSE ANALYSIS
 # ============================================================================
 
+
 class TestRootCauseAnalysis:
     """HIGH: Must analyze root causes."""
 
@@ -764,6 +775,7 @@ class TestRootCauseAnalysis:
 # L. GLOBAL INSTANCE
 # ============================================================================
 
+
 class TestGlobalInstance:
     """HIGH: Global instance must be available."""
 
@@ -773,6 +785,7 @@ class TestGlobalInstance:
         BEHAVIOR: Global self_healing_manager must exist.
         """
         from apps.backend.infrastructure.common.self_healing import self_healing_manager
+
         assert self_healing_manager is not None
         assert isinstance(self_healing_manager, SelfHealingManager)
 
@@ -789,6 +802,7 @@ class TestGlobalInstance:
 # ============================================================================
 # M. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability."""

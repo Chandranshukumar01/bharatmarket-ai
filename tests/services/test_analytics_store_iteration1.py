@@ -5,18 +5,24 @@ Estimated Coverage Gain: +12-15% (36% → 48-51%)
 Techniques: Fault injection, Concurrency stress, State corruption
 """
 
+import asyncio
+from unittest.mock import MagicMock, patch
+
 import pytest
 import pytest_asyncio
-import asyncio
-from unittest.mock import patch, MagicMock, AsyncMock
-from datetime import datetime
-from apps.backend.services.analytics_store import (
-    _TenantActor, _TenantMetrics, _get_tenant_actor, _remove_tenant_actor,
-    reset_analytics_state, get_tenant_metrics, get_all_tenant_metrics, get_system_health,
-    delete_user_analytics, record_campaign, record_prediction,
-    _tenant_actors, _get_registry_lock
-)
 
+from apps.backend.services.analytics_store import (
+    _get_tenant_actor,
+    _remove_tenant_actor,
+    _tenant_actors,
+    _TenantActor,
+    _TenantMetrics,
+    delete_user_analytics,
+    get_all_tenant_metrics,
+    get_system_health,
+    get_tenant_metrics,
+    reset_analytics_state,
+)
 
 # =============================================================================
 # PHASE 1: ACTOR CRASH RECOVERY & EXCEPTION HANDLING
@@ -24,6 +30,7 @@ from apps.backend.services.analytics_store import (
 # Risk: Actor crashes leave futures unresolved, blocking clients
 # Technique: Fault injection via monkey-patched _process_message
 # =============================================================================
+
 
 @pytest.mark.asyncio
 async def test_actor_worker_handles_process_message_exception():
@@ -34,37 +41,40 @@ async def test_actor_worker_handles_process_message_exception():
     Technique: Fault injection with deterministic sync
     """
     actor = _TenantActor("test_exception_tenant")
-    
+
     # Patch BEFORE starting to ensure worker uses patched method
     async def failing_process(message):
         raise ValueError("Simulated processing error")
+
     actor._process_message = failing_process
-    
+
     await actor.start()
-    
+
     # Send message that will trigger exception
-    future = await actor.send({
-        "type": "record_campaign",
-        "city": "Mumbai",
-        "business_type": "Retail",
-        "cultural_score": 0.9,
-        "expected_roi": 2.0
-    })
-    
+    future = await actor.send(
+        {
+            "type": "record_campaign",
+            "city": "Mumbai",
+            "business_type": "Retail",
+            "cultural_score": 0.9,
+            "expected_roi": 2.0,
+        }
+    )
+
     # Wait for future to complete (exception or result)
     try:
         await asyncio.wait_for(asyncio.shield(future), timeout=0.5)
-    except (ValueError, asyncio.TimeoutError):
+    except (TimeoutError, ValueError):
         pass  # Expected - exception was raised
-    
+
     # CRITICAL: Future must be resolved (not left pending)
     assert future.done(), f"Future not done. State: {future}"
     assert future.exception() is not None, "Future should contain the exception"
     assert str(future.exception()) == "Simulated processing error"
-    
+
     # Verify actor continues running (not crashed)
     assert not actor._shutdown
-    
+
     await actor.stop()
 
 
@@ -77,7 +87,7 @@ async def test_actor_worker_cancelled_error_breaks_loop():
     """
     actor = _TenantActor("test_cancel_tenant")
     await actor.start()
-    
+
     # Cancel the worker task directly
     if actor._worker_task:
         actor._worker_task.cancel()
@@ -85,10 +95,10 @@ async def test_actor_worker_cancelled_error_breaks_loop():
             await actor._worker_task
         except asyncio.CancelledError:
             pass  # Expected
-    
+
     # Verify actor is no longer processing
     assert actor._worker_task.done()
-    
+
     # Clean up
     actor._shutdown = True
 
@@ -101,18 +111,18 @@ async def test_actor_worker_generic_exception_logged():
     Expected Gain: +0.8%
     """
     from backend.services import analytics_store as mod
-    
-    with patch.object(mod, 'logger') as mock_logger:
+
+    with patch.object(mod, "logger") as mock_logger:
         actor = _TenantActor("test_log_tenant")
         await actor.start()
-        
+
         # Simulate queue corruption by putting invalid item
         await actor.queue.put((None, None))  # Corrupted message format
         await asyncio.sleep(0.1)
-        
+
         # The worker should handle this gracefully
         await actor.stop()
-        
+
         # Verify some form of error handling occurred
         # (May or may not log depending on exact path)
 
@@ -124,6 +134,7 @@ async def test_actor_worker_generic_exception_logged():
 # Technique: Concurrency stress + State verification
 # =============================================================================
 
+
 @pytest.mark.asyncio
 async def test_actor_queue_backpressure_blocks_when_full():
     """
@@ -134,7 +145,7 @@ async def test_actor_queue_backpressure_blocks_when_full():
     # Small queue for faster test
     actor = _TenantActor("test_backpressure_tenant", max_queue_size=3)
     await actor.start()
-    
+
     # Stop worker to prevent queue draining
     if actor._worker_task:
         actor._worker_task.cancel()
@@ -142,22 +153,19 @@ async def test_actor_queue_backpressure_blocks_when_full():
             await actor._worker_task
         except asyncio.CancelledError:
             pass
-    
+
     # Fill queue to capacity
     for i in range(3):
         await actor.queue.put(({"type": "test", "idx": i}, None))
-    
+
     # Verify queue is at capacity
     assert actor.queue.qsize() == 3
     assert actor.queue.full()
-    
+
     # Try to send - should block until timeout
     with pytest.raises(asyncio.TimeoutError):
-        await asyncio.wait_for(
-            actor.send({"type": "should_block"}),
-            timeout=0.1
-        )
-    
+        await asyncio.wait_for(actor.send({"type": "should_block"}), timeout=0.1)
+
     # Clean up
     actor._shutdown = True
 
@@ -170,12 +178,12 @@ async def test_tenant_metrics_wait_time_calculation():
     Expected Gain: +0.6%
     """
     metrics = _TenantMetrics()
-    
+
     # Simulate multiple wait recordings
     metrics.record_wait(50.0)  # 50ms
     metrics.record_wait(100.0)  # 100ms
     metrics.record_wait(150.0)  # 150ms
-    
+
     assert metrics.total_processed == 3
     assert metrics.avg_wait_time_ms == 100.0  # (50+100+150)/3
     assert metrics.total_wait_time_ms == 300.0
@@ -189,16 +197,16 @@ async def test_tenant_metrics_queue_depth_tracking():
     Expected Gain: +0.4%
     """
     metrics = _TenantMetrics()
-    
+
     # Simulate queue depth changes
     metrics.update_queue_depth(10)
     assert metrics.queue_depth == 10
     assert metrics.max_queue_depth == 10
-    
+
     metrics.update_queue_depth(5)
     assert metrics.queue_depth == 5
     assert metrics.max_queue_depth == 10  # Max preserved
-    
+
     metrics.update_queue_depth(20)
     assert metrics.queue_depth == 20
     assert metrics.max_queue_depth == 20  # New max
@@ -211,6 +219,7 @@ async def test_tenant_metrics_queue_depth_tracking():
 # Technique: State manipulation + Boundary testing
 # =============================================================================
 
+
 @pytest.mark.asyncio
 async def test_get_tenant_metrics_inactive_tenant():
     """
@@ -221,9 +230,9 @@ async def test_get_tenant_metrics_inactive_tenant():
     # Ensure tenant doesn't exist
     if "nonexistent_metrics_tenant" in _tenant_actors:
         del _tenant_actors["nonexistent_metrics_tenant"]
-    
+
     metrics = await get_tenant_metrics("nonexistent_metrics_tenant")
-    
+
     # Verify complete structure returned
     assert metrics["tenant_id"] == "nonexistent_metrics_tenant"
     assert metrics["status"] == "inactive"
@@ -242,16 +251,16 @@ async def test_get_tenant_metrics_active_with_data():
     """
     # Create and populate an actor
     actor = await _get_tenant_actor("active_metrics_test_tenant")
-    
+
     # Simulate activity
     actor.metrics.update_queue_depth(15)
     actor.metrics.record_wait(30.0)
     actor.metrics.record_wait(50.0)
-    
+
     metrics = await get_tenant_metrics("active_metrics_test_tenant")
-    
+
     # Handle both dict and _TenantMetrics object
-    if hasattr(metrics, 'status'):
+    if hasattr(metrics, "status"):
         # It's a _TenantMetrics object - convert to dict
         metrics = {
             "tenant_id": "active_metrics_test_tenant",
@@ -261,14 +270,14 @@ async def test_get_tenant_metrics_active_with_data():
             "total_processed": metrics.total_processed,
             "avg_wait_time_ms": metrics.avg_wait_time_ms,
         }
-    
+
     assert metrics["tenant_id"] == "active_metrics_test_tenant"
     assert metrics["status"] == "active"
     assert metrics["queue_depth"] == 15
     assert metrics["max_queue_depth"] == 15
     assert metrics["total_processed"] == 2
     assert metrics["avg_wait_time_ms"] == 40.0  # (30+50)/2
-    
+
     # Cleanup
     await _remove_tenant_actor("active_metrics_test_tenant")
 
@@ -282,7 +291,7 @@ def test_get_all_tenant_metrics_empty_registry():
     # Clear all actors temporarily
     original_actors = dict(_tenant_actors)
     _tenant_actors.clear()
-    
+
     try:
         all_metrics = get_all_tenant_metrics()
         assert all_metrics == {}
@@ -300,21 +309,21 @@ def test_get_all_tenant_metrics_with_active_actors():
     """
     original_actors = dict(_tenant_actors)
     _tenant_actors.clear()
-    
+
     try:
         # Create mock actors with metrics
         actor1 = _TenantActor("t1")
         actor1.metrics.update_queue_depth(10)
         actor1.metrics.record_wait(25.0)
         _tenant_actors["t1"] = actor1
-        
+
         actor2 = _TenantActor("t2")
         actor2.metrics.update_queue_depth(20)
         actor2.metrics.record_wait(75.0)
         _tenant_actors["t2"] = actor2
-        
+
         all_metrics = get_all_tenant_metrics()
-        
+
         assert "t1" in all_metrics
         assert "t2" in all_metrics
         assert all_metrics["t1"]["queue_depth"] == 10
@@ -332,15 +341,15 @@ def test_get_system_health_healthy_state():
     """
     original_actors = dict(_tenant_actors)
     _tenant_actors.clear()
-    
+
     try:
         # Create low-load scenario (< 100 per tenant)
         actor = _TenantActor("healthy_tenant")
         actor.metrics.update_queue_depth(50)  # Below threshold
         _tenant_actors["healthy_tenant"] = actor
-        
+
         health = get_system_health()
-        
+
         assert health["active_tenants"] == 1
         assert health["total_queued_operations"] == 50
         assert health["total_processed_operations"] == 0
@@ -358,15 +367,15 @@ def test_get_system_health_congested_state():
     """
     original_actors = dict(_tenant_actors)
     _tenant_actors.clear()
-    
+
     try:
         # Create congested scenario
         actor = _TenantActor("congested_tenant")
         actor.metrics.update_queue_depth(150)  # > 100 threshold
         _tenant_actors["congested_tenant"] = actor
-        
+
         health = get_system_health()
-        
+
         assert health["active_tenants"] == 1
         assert health["total_queued_operations"] == 150
         assert health["status"] == "congested"
@@ -382,6 +391,7 @@ def test_get_system_health_congested_state():
 # Technique: State corruption + Fault injection
 # =============================================================================
 
+
 @pytest.mark.asyncio
 async def test_reset_analytics_state_cleans_all_actors():
     """
@@ -392,12 +402,12 @@ async def test_reset_analytics_state_cleans_all_actors():
     # Create several actors
     for i in range(3):
         await _get_tenant_actor(f"reset_cleanup_test_{i}")
-    
+
     assert len(_tenant_actors) == 3
-    
+
     # Reset state
     await reset_analytics_state()
-    
+
     # Verify all cleaned up
     assert len(_tenant_actors) == 0
 
@@ -412,10 +422,10 @@ async def test_reset_analytics_state_handles_done_tasks():
     # Create actor and stop it (task becomes done)
     actor = await _get_tenant_actor("done_task_tenant")
     await actor.stop()
-    
+
     # Reset should handle done tasks without error
     await reset_analytics_state()
-    
+
     assert "done_task_tenant" not in _tenant_actors
 
 
@@ -425,6 +435,7 @@ async def test_reset_analytics_state_handles_done_tasks():
 # Risk: SCAN fallback untested, Redis unavailable causes unsafe fallback
 # Technique: Fault injection + State manipulation
 # =============================================================================
+
 
 @pytest.mark.asyncio
 async def test_delete_user_analytics_scan_fallback_path():
@@ -440,12 +451,12 @@ async def test_delete_user_analytics_scan_fallback_path():
         # SCAN returns keys then cursor=0 (done)
         mock_client.scan.side_effect = [
             (10, [b"analytics:scan_tenant:city_counts", b"analytics:scan_tenant:business_counts"]),
-            (0, [b"analytics:scan_tenant:totals"])  # cursor=0 means done
+            (0, [b"analytics:scan_tenant:totals"]),  # cursor=0 means done
         ]
         mock_get_redis.return_value = mock_client
-        
+
         result = await delete_user_analytics("scan_tenant")
-        
+
         assert result is True
         # Verify SCAN was used because index was empty
         assert mock_client.scan.called
@@ -462,9 +473,9 @@ async def test_delete_user_analytics_redis_unavailable_safe():
     """
     with patch("backend.services.analytics_store.get_redis_client") as mock_get_redis:
         mock_get_redis.return_value = None
-        
+
         result = await delete_user_analytics("no_redis_tenant")
-        
+
         # BUG-023 FIX: Must return False, not clear shared memory
         assert result is False
 
@@ -476,6 +487,7 @@ async def test_delete_user_analytics_redis_unavailable_safe():
 # Technique: State corruption (invalid message types)
 # =============================================================================
 
+
 @pytest.mark.asyncio
 async def test_actor_handles_unknown_message_type():
     """
@@ -486,20 +498,17 @@ async def test_actor_handles_unknown_message_type():
     """
     actor = _TenantActor("unknown_msg_tenant")
     await actor.start()
-    
+
     # Send message with unknown type
-    future = await actor.send({
-        "type": "nonexistent_action",
-        "data": "irrelevant"
-    })
-    
+    future = await actor.send({"type": "nonexistent_action", "data": "irrelevant"})
+
     # Deterministic: await the future directly with timeout
     try:
         result = await asyncio.wait_for(future, timeout=0.5)
         assert result is None
-    except asyncio.TimeoutError:
+    except TimeoutError:
         pytest.fail("Future should complete for unknown message type")
-    
+
     await actor.stop()
 
 
@@ -513,26 +522,24 @@ async def test_actor_handles_missing_message_type():
     """
     actor = _TenantActor("missing_type_tenant")
     await actor.start()
-    
+
     # Send message without type key
-    future = await actor.send({
-        "city": "Mumbai",
-        "business_type": "Retail"
-    })
-    
+    future = await actor.send({"city": "Mumbai", "business_type": "Retail"})
+
     # Deterministic: await the future directly with timeout
     try:
         result = await asyncio.wait_for(future, timeout=0.5)
         assert result is None
-    except asyncio.TimeoutError:
+    except TimeoutError:
         pytest.fail("Future should complete for missing message type")
-    
+
     await actor.stop()
 
 
 # =============================================================================
 # FIXTURES
 # =============================================================================
+
 
 @pytest_asyncio.fixture(autouse=True)
 async def cleanup_tenants():
@@ -549,4 +556,5 @@ async def cleanup_tenants():
     _tenant_actors.clear()
     # Reset lock for clean state
     from backend.services import analytics_store as mod
+
     mod._tenant_actors_registry_lock = None

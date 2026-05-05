@@ -3,10 +3,11 @@
 Prevents state leakage between memory store tests.
 """
 
-import pytest
 import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from apps.backend.domain.ai.vector_store.memory_store import MemoryVectorStore
 
@@ -34,9 +35,7 @@ def isolated_memory_store():
 @pytest.fixture
 def mock_embedding_service():
     """Mock embedding service to prevent real API calls."""
-    with patch(
-        "backend.domain.ai.vector_store.memory_store.get_embedding_service"
-    ) as mock:
+    with patch("backend.domain.ai.vector_store.memory_store.get_embedding_service") as mock:
         mock_service = MagicMock()
         mock_service.embed_documents_sync.return_value = [
             [0.1, 0.2, 0.3, 0.4],  # 4-dimensional embeddings

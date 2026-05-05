@@ -23,15 +23,16 @@ Affected Areas:
 """
 
 import asyncio
-from typing import Callable, Optional, Any
+from collections.abc import Callable
 from datetime import datetime, timedelta
+from typing import Any
 
 
 async def wait_until(
     condition_fn: Callable[[], Any],
     timeout: float = 5.0,
     interval: float = 0.05,
-    message: Optional[str] = None,
+    message: str | None = None,
 ) -> bool:
     """Wait until a condition is met or timeout expires.
 
@@ -103,9 +104,7 @@ async def wait_for_condition(
     """
     result = await wait_until(condition_fn, timeout, interval)
     if not result:
-        raise TimeoutError(
-            f"Timeout waiting for {description} after {timeout}s"
-        )
+        raise TimeoutError(f"Timeout waiting for {description} after {timeout}s")
 
 
 async def wait_with_backoff(
@@ -160,7 +159,7 @@ class AsyncCondition:
     """
 
     def __init__(self):
-        self._state: Optional[str] = None
+        self._state: str | None = None
         self._event = asyncio.Event()
 
     def set(self, state: str) -> None:
@@ -189,13 +188,13 @@ class AsyncCondition:
 
             try:
                 await asyncio.wait_for(self._event.wait(), timeout=min(0.1, remaining))
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass
 
         return self._state == expected_state
 
     @property
-    def state(self) -> Optional[str]:
+    def state(self) -> str | None:
         """Current state value."""
         return self._state
 
@@ -203,6 +202,7 @@ class AsyncCondition:
 # ============================================================================
 # Common Wait Patterns
 # ============================================================================
+
 
 async def wait_for_task_completion(
     task_container: Any,
@@ -219,6 +219,7 @@ async def wait_for_task_completion(
     Returns:
         True if task completed
     """
+
     def check_completion():
         # Check for status attribute
         if hasattr(task_container, "status"):
@@ -256,7 +257,7 @@ async def wait_for_state_change(
         lambda: get_state_fn() == expected_state,
         timeout,
         interval,
-        f"state change to {expected_state}"
+        f"state change to {expected_state}",
     )
 
 
@@ -280,8 +281,5 @@ async def wait_for_count(
         True if count reached minimum
     """
     return await wait_until(
-        lambda: counter_fn() >= min_count,
-        timeout,
-        interval,
-        f"count >= {min_count}"
+        lambda: counter_fn() >= min_count, timeout, interval, f"count >= {min_count}"
     )

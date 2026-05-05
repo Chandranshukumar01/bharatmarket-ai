@@ -3,11 +3,12 @@
 In-memory vector store implementation tests with proper isolation.
 """
 
-import pytest
 from pathlib import Path
 
-from apps.backend.domain.ai.vector_store.memory_store import MemoryVectorStore
+import pytest
+
 from apps.backend.domain.ai.vector_store.base import VectorDocument
+from apps.backend.domain.ai.vector_store.memory_store import MemoryVectorStore
 
 
 @pytest.mark.unit
@@ -38,9 +39,7 @@ def test_add_documents_empty_list(isolated_memory_store):
 
 
 @pytest.mark.unit
-def test_add_documents_with_mock_embeddings(
-    isolated_memory_store, mock_embedding_service
-):
+def test_add_documents_with_mock_embeddings(isolated_memory_store, mock_embedding_service):
     """Test adding documents with mocked embeddings."""
     docs = [
         VectorDocument(id="1", text="Hello world", metadata={}),
@@ -83,9 +82,7 @@ def test_query_with_results(isolated_memory_store, mock_embedding_service):
     # Add documents with embeddings
     docs = [
         VectorDocument(id="1", text="Python programming", metadata={"topic": "coding"}),
-        VectorDocument(
-            id="2", text="Machine learning basics", metadata={"topic": "ml"}
-        ),
+        VectorDocument(id="2", text="Machine learning basics", metadata={"topic": "ml"}),
     ]
 
     mock_embedding_service.embed_documents_sync.return_value = [
@@ -202,9 +199,7 @@ def test_clear(isolated_memory_store, mock_embedding_service):
 
 
 @pytest.mark.unit
-def test_embedding_dimension_consistency_domain(
-    isolated_memory_store, mock_embedding_service
-):
+def test_embedding_dimension_consistency_domain(isolated_memory_store, mock_embedding_service):
     """Test that embeddings maintain consistent dimensions across operations."""
     # First batch - 4 dimensions
     docs1 = [

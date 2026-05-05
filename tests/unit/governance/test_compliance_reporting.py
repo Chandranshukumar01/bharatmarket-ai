@@ -4,7 +4,6 @@ BEHAVIOR: Report generation, check aggregation, recommendations
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
-import pytest
 from datetime import datetime, timedelta
 
 
@@ -60,8 +59,12 @@ class TestComplianceReportGeneration:
         from apps.backend.utils.governance import ComplianceReporter
 
         reporter = ComplianceReporter()
-        reporter.add_compliance_check(policy="p1", check="c1", status="pass", timestamp=datetime.now())
-        reporter.add_compliance_check(policy="p1", check="c2", status="fail", timestamp=datetime.now())
+        reporter.add_compliance_check(
+            policy="p1", check="c1", status="pass", timestamp=datetime.now()
+        )
+        reporter.add_compliance_check(
+            policy="p1", check="c2", status="fail", timestamp=datetime.now()
+        )
 
         report = reporter.generate_report(
             start_date=datetime.now() - timedelta(days=30),

@@ -4,19 +4,17 @@ Risk Score: 0.84 (Knowledge graph RAG)
 Focus: Neo4j queries, fallback simulation, uplift calculations
 """
 
-import pytest
-from unittest.mock import patch, MagicMock
-from hypothesis import given, settings
-import hypothesis.strategies as st
-from apps.backend.domain.ai.graphrag import (
-    get_festival_graph_context,
-    _fetch_from_neo4j,
-)
+from unittest.mock import MagicMock, patch
 
+from apps.backend.domain.ai.graphrag import (
+    _fetch_from_neo4j,
+    get_festival_graph_context,
+)
 
 # ============================================================================
 # A. NEO4J QUERY EXECUTION (CRITICAL)
 # ============================================================================
+
 
 class TestNeo4jQueries:
     """CRITICAL: Neo4j queries must execute correctly."""
@@ -29,21 +27,21 @@ class TestNeo4jQueries:
         mock_driver = MagicMock()
         mock_session = MagicMock()
         mock_result = MagicMock()
-        
+
         mock_result.single.return_value = {
             "city": "mumbai",
             "festival": "diwali",
             "impact": 5,
             "sensitivity": "high",
             "uplift": 25.0,
-            "angle": "Celebrate with family"
+            "angle": "Celebrate with family",
         }
         mock_session.run.return_value = mock_result
         mock_driver.session.return_value.__enter__ = MagicMock(return_value=mock_session)
         mock_driver.session.return_value.__exit__ = MagicMock(return_value=False)
-        
+
         result = _fetch_from_neo4j(mock_driver, "mumbai", "diwali", "retail")
-        
+
         assert isinstance(result, dict)
 
     def test_fetch_extracts_correct_fields(self):
@@ -54,21 +52,21 @@ class TestNeo4jQueries:
         mock_driver = MagicMock()
         mock_session = MagicMock()
         mock_result = MagicMock()
-        
+
         mock_result.single.return_value = {
             "city": "mumbai",
             "festival": "diwali",
             "impact": 5,
             "sensitivity": "high",
             "uplift": 25.0,
-            "angle": "Celebrate with family"
+            "angle": "Celebrate with family",
         }
         mock_session.run.return_value = mock_result
         mock_driver.session.return_value.__enter__ = MagicMock(return_value=mock_session)
         mock_driver.session.return_value.__exit__ = MagicMock(return_value=False)
-        
+
         result = _fetch_from_neo4j(mock_driver, "mumbai", "diwali", "retail")
-        
+
         assert result["city"] == "mumbai"
         assert result["festival"] == "diwali"
         assert "avg_uplift_percent" in result
@@ -83,14 +81,14 @@ class TestNeo4jQueries:
         mock_driver = MagicMock()
         mock_session = MagicMock()
         mock_result = MagicMock()
-        
+
         mock_result.single.return_value = None
         mock_session.run.return_value = mock_result
         mock_driver.session.return_value.__enter__ = MagicMock(return_value=mock_session)
         mock_driver.session.return_value.__exit__ = MagicMock(return_value=False)
-        
+
         result = _fetch_from_neo4j(mock_driver, "unknown", "unknown", "unknown")
-        
+
         assert result is None
 
     def test_fetch_handles_exception(self):
@@ -100,15 +98,16 @@ class TestNeo4jQueries:
         """
         mock_driver = MagicMock()
         mock_driver.session.side_effect = Exception("Connection refused")
-        
+
         result = _fetch_from_neo4j(mock_driver, "mumbai", "diwali", "retail")
-        
+
         assert result is None
 
 
 # ============================================================================
 # B. FALLBACK SIMULATION (CRITICAL)
 # ============================================================================
+
 
 class TestFallbackSimulation:
     """CRITICAL: Fallback must provide reasonable simulated data."""
@@ -125,16 +124,18 @@ class TestFallbackSimulation:
         mock_city_config.get.return_value = {
             "key_festivals": ["diwali"],
             "key_sectors": ["retail", "food"],
-            "cultural_notes": {"communication_style": "friendly"}
+            "cultural_notes": {"communication_style": "friendly"},
         }
         mock_biz_config.get.return_value = {
             "peak_festivals": ["diwali"],
             "festival_sensitivity": "high",
-            "key_emotions": ["joy", "togetherness"]
+            "key_emotions": ["joy", "togetherness"],
         }
-        
-        result = get_festival_graph_context(urn_value=None, city="mumbai", festival="diwali", business_type="retail")
-        
+
+        result = get_festival_graph_context(
+            urn_value=None, city="mumbai", festival="diwali", business_type="retail"
+        )
+
         assert result["is_simulated"] is True
         assert "avg_uplift_percent" in result
         assert "demand_multiplier" in result
@@ -151,16 +152,18 @@ class TestFallbackSimulation:
         mock_city_config.get.return_value = {
             "key_festivals": ["diwali"],  # Match!
             "key_sectors": ["retail"],
-            "cultural_notes": {"communication_style": "friendly"}
+            "cultural_notes": {"communication_style": "friendly"},
         }
         mock_biz_config.get.return_value = {
             "peak_festivals": [],
             "festival_sensitivity": "medium",
-            "key_emotions": ["joy"]
+            "key_emotions": ["joy"],
         }
-        
-        result = get_festival_graph_context(urn_value=None, city="mumbai", festival="diwali", business_type="retail")
-        
+
+        result = get_festival_graph_context(
+            urn_value=None, city="mumbai", festival="diwali", business_type="retail"
+        )
+
         # Base uplift 15 + 10 for city-festival match = 25
         assert result["avg_uplift_percent"] >= 25.0
 
@@ -176,16 +179,18 @@ class TestFallbackSimulation:
         mock_city_config.get.return_value = {
             "key_festivals": [],
             "key_sectors": ["retail"],
-            "cultural_notes": {"communication_style": "friendly"}
+            "cultural_notes": {"communication_style": "friendly"},
         }
         mock_biz_config.get.return_value = {
             "peak_festivals": ["diwali"],  # Strong match!
             "festival_sensitivity": "medium",
-            "key_emotions": ["joy"]
+            "key_emotions": ["joy"],
         }
-        
-        result = get_festival_graph_context(urn_value=None, city="mumbai", festival="diwali", business_type="retail")
-        
+
+        result = get_festival_graph_context(
+            urn_value=None, city="mumbai", festival="diwali", business_type="retail"
+        )
+
         # Base uplift 15 + 20 for business-festival match = 35
         assert result["avg_uplift_percent"] >= 35.0
 
@@ -201,16 +206,18 @@ class TestFallbackSimulation:
         mock_city_config.get.return_value = {
             "key_festivals": [],
             "key_sectors": ["retail"],
-            "cultural_notes": {"communication_style": "respectful"}
+            "cultural_notes": {"communication_style": "respectful"},
         }
         mock_biz_config.get.return_value = {
             "peak_festivals": [],
             "festival_sensitivity": "very_high",  # 1.5x multiplier
-            "key_emotions": ["joy", "celebration"]
+            "key_emotions": ["joy", "celebration"],
         }
-        
-        result = get_festival_graph_context(urn_value=None, city="mumbai", festival="diwali", business_type="retail")
-        
+
+        result = get_festival_graph_context(
+            urn_value=None, city="mumbai", festival="diwali", business_type="retail"
+        )
+
         # Base multiplier 1.2 * 1.5 = 1.8
         assert result["demand_multiplier"] >= 1.8
 
@@ -223,15 +230,18 @@ class TestFallbackSimulation:
         """
         mock_driver.return_value = None
         mock_city_config.get.return_value = None
-        
-        result = get_festival_graph_context(urn_value=None, city="unknown", festival="unknown", business_type="unknown")
-        
+
+        result = get_festival_graph_context(
+            urn_value=None, city="unknown", festival="unknown", business_type="unknown"
+        )
+
         assert "error" in result
 
 
 # ============================================================================
 # C. UPLIFT CALCULATIONS
 # ============================================================================
+
 
 class TestUpliftCalculations:
     """HIGH: Uplift calculations must be correct."""
@@ -248,16 +258,18 @@ class TestUpliftCalculations:
         mock_city_config.get.return_value = {
             "key_festivals": ["diwali"],
             "key_sectors": ["retail"],
-            "cultural_notes": {"communication_style": "friendly"}
+            "cultural_notes": {"communication_style": "friendly"},
         }
         mock_biz_config.get.return_value = {
             "peak_festivals": ["diwali"],
             "festival_sensitivity": "high",
-            "key_emotions": ["joy"]
+            "key_emotions": ["joy"],
         }
-        
-        result = get_festival_graph_context(urn_value=None, city="mumbai", festival="diwali", business_type="retail")
-        
+
+        result = get_festival_graph_context(
+            urn_value=None, city="mumbai", festival="diwali", business_type="retail"
+        )
+
         # Check rounding (1 decimal place)
         uplift = result["avg_uplift_percent"]
         assert round(uplift, 1) == uplift
@@ -265,7 +277,9 @@ class TestUpliftCalculations:
     @patch("apps.backend.domain.ai.graphrag.get_neo4j_driver")
     @patch("apps.backend.domain.ai.graphrag.CITY_CONFIG")
     @patch("apps.backend.domain.ai.graphrag.BUSINESS_CONFIG")
-    def test_multiplier_rounded_to_one_decimal(self, mock_biz_config, mock_city_config, mock_driver):
+    def test_multiplier_rounded_to_one_decimal(
+        self, mock_biz_config, mock_city_config, mock_driver
+    ):
         """
         BEHAVIOR_ID: GRAPH_011
         BEHAVIOR: Multiplier rounded to one decimal place.
@@ -274,16 +288,18 @@ class TestUpliftCalculations:
         mock_city_config.get.return_value = {
             "key_festivals": [],
             "key_sectors": ["retail"],
-            "cultural_notes": {"communication_style": "friendly"}
+            "cultural_notes": {"communication_style": "friendly"},
         }
         mock_biz_config.get.return_value = {
             "peak_festivals": [],
             "festival_sensitivity": "medium",
-            "key_emotions": ["joy"]
+            "key_emotions": ["joy"],
         }
-        
-        result = get_festival_graph_context(urn_value=None, city="mumbai", festival="diwali", business_type="retail")
-        
+
+        result = get_festival_graph_context(
+            urn_value=None, city="mumbai", festival="diwali", business_type="retail"
+        )
+
         # Check rounding
         multiplier = result["demand_multiplier"]
         assert round(multiplier, 1) == multiplier
@@ -292,6 +308,7 @@ class TestUpliftCalculations:
 # ============================================================================
 # D. MESSAGING ANGLE
 # ============================================================================
+
 
 class TestMessagingAngle:
     """HIGH: Messaging angle must be generated from config."""
@@ -308,16 +325,18 @@ class TestMessagingAngle:
         mock_city_config.get.return_value = {
             "key_festivals": [],
             "key_sectors": ["retail"],
-            "cultural_notes": {"communication_style": "friendly"}
+            "cultural_notes": {"communication_style": "friendly"},
         }
         mock_biz_config.get.return_value = {
             "peak_festivals": [],
             "festival_sensitivity": "medium",
-            "key_emotions": ["joy", "togetherness", "celebration"]
+            "key_emotions": ["joy", "togetherness", "celebration"],
         }
-        
-        result = get_festival_graph_context(urn_value=None, city="mumbai", festival="diwali", business_type="retail")
-        
+
+        result = get_festival_graph_context(
+            urn_value=None, city="mumbai", festival="diwali", business_type="retail"
+        )
+
         # Should mention emotions
         angle = result["messaging_angle"]
         assert any(emotion in angle.lower() for emotion in ["joy", "togetherness"])
@@ -325,7 +344,9 @@ class TestMessagingAngle:
     @patch("apps.backend.domain.ai.graphrag.get_neo4j_driver")
     @patch("apps.backend.domain.ai.graphrag.CITY_CONFIG")
     @patch("apps.backend.domain.ai.graphrag.BUSINESS_CONFIG")
-    def test_messaging_uses_communication_style(self, mock_biz_config, mock_city_config, mock_driver):
+    def test_messaging_uses_communication_style(
+        self, mock_biz_config, mock_city_config, mock_driver
+    ):
         """
         BEHAVIOR_ID: GRAPH_013
         BEHAVIOR: Messaging uses communication style.
@@ -334,16 +355,18 @@ class TestMessagingAngle:
         mock_city_config.get.return_value = {
             "key_festivals": [],
             "key_sectors": ["retail"],
-            "cultural_notes": {"communication_style": "respectful"}
+            "cultural_notes": {"communication_style": "respectful"},
         }
         mock_biz_config.get.return_value = {
             "peak_festivals": [],
             "festival_sensitivity": "medium",
-            "key_emotions": ["joy"]
+            "key_emotions": ["joy"],
         }
-        
-        result = get_festival_graph_context(urn_value=None, city="mumbai", festival="diwali", business_type="retail")
-        
+
+        result = get_festival_graph_context(
+            urn_value=None, city="mumbai", festival="diwali", business_type="retail"
+        )
+
         # Should mention communication style
         angle = result["messaging_angle"]
         assert "respectful" in angle.lower()
@@ -352,6 +375,7 @@ class TestMessagingAngle:
 # ============================================================================
 # E. PROMETHEUS METRICS
 # ============================================================================
+
 
 class TestPrometheusMetrics:
     """HIGH: Metrics must track query sources."""
@@ -365,7 +389,7 @@ class TestPrometheusMetrics:
         """
         mock_instance = MagicMock()
         mock_driver.return_value = mock_instance
-        
+
         mock_session = MagicMock()
         mock_result = MagicMock()
         mock_result.single.return_value = {
@@ -374,12 +398,12 @@ class TestPrometheusMetrics:
             "impact": 5,
             "sensitivity": "high",
             "uplift": 25.0,
-            "angle": "Celebrate"
+            "angle": "Celebrate",
         }
         mock_session.run.return_value = mock_result
         mock_instance.session.return_value.__enter__ = MagicMock(return_value=mock_session)
         mock_instance.session.return_value.__exit__ = MagicMock(return_value=False)
-        
+
         _fetch_from_neo4j(mock_driver, "mumbai", "diwali", "retail")
 
         mock_counter.labels.assert_called_with(source="neo4j")
@@ -389,7 +413,9 @@ class TestPrometheusMetrics:
     @patch("apps.backend.domain.ai.graphrag.get_neo4j_driver")
     @patch("apps.backend.domain.ai.graphrag.CITY_CONFIG")
     @patch("apps.backend.domain.ai.graphrag.BUSINESS_CONFIG")
-    def test_simulation_query_increments_counter(self, mock_biz, mock_city, mock_driver, mock_counter):
+    def test_simulation_query_increments_counter(
+        self, mock_biz, mock_city, mock_driver, mock_counter
+    ):
         """
         BEHAVIOR_ID: GRAPH_015
         BEHAVIOR: Simulation query increments counter.
@@ -397,8 +423,10 @@ class TestPrometheusMetrics:
         mock_driver.return_value = None
         mock_city.get.return_value = {"key_festivals": [], "key_sectors": []}
         mock_biz.get.return_value = {"peak_festivals": [], "key_emotions": []}
-        
-        get_festival_graph_context(urn_value=None, city="mumbai", festival="diwali", business_type="retail")
+
+        get_festival_graph_context(
+            urn_value=None, city="mumbai", festival="diwali", business_type="retail"
+        )
 
         mock_counter.labels.assert_called_with(source="simulation")
         assert True  # Verify mock assertion passed
@@ -407,6 +435,7 @@ class TestPrometheusMetrics:
 # ============================================================================
 # F. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability."""
@@ -422,9 +451,11 @@ class TestContractCompliance:
         mock_driver.return_value = None
         mock_city.get.return_value = {"key_festivals": [], "key_sectors": []}
         mock_biz.get.return_value = {"peak_festivals": [], "key_emotions": []}
-        
-        result = get_festival_graph_context(urn_value=None, city="mumbai", festival="diwali", business_type="retail")
-        
+
+        result = get_festival_graph_context(
+            urn_value=None, city="mumbai", festival="diwali", business_type="retail"
+        )
+
         assert isinstance(result, dict)
 
     @patch("apps.backend.domain.ai.graphrag.get_neo4j_driver")
@@ -438,12 +469,21 @@ class TestContractCompliance:
         mock_driver.return_value = None
         mock_city.get.return_value = {"key_festivals": [], "key_sectors": []}
         mock_biz.get.return_value = {"peak_festivals": [], "key_emotions": []}
-        
-        result = get_festival_graph_context(urn_value=None, city="mumbai", festival="diwali", business_type="retail")
-        
+
+        result = get_festival_graph_context(
+            urn_value=None, city="mumbai", festival="diwali", business_type="retail"
+        )
+
         required_fields = [
-            "city", "festival", "avg_uplift_percent", "demand_multiplier",
-            "key_products", "peak_window", "messaging_angle", "summary", "is_simulated"
+            "city",
+            "festival",
+            "avg_uplift_percent",
+            "demand_multiplier",
+            "key_products",
+            "peak_window",
+            "messaging_angle",
+            "summary",
+            "is_simulated",
         ]
         for field in required_fields:
             assert field in result, f"Missing required field: {field}"

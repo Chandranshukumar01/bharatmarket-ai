@@ -3,11 +3,13 @@
 Based on implementation in backend.api.routes.webhooks and backend.domain.communication.webhook.
 """
 
-import pytest
-import time
-import hmac
 import hashlib
-from unittest.mock import patch, MagicMock, AsyncMock
+import hmac
+import time
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
 from apps.backend.domain.communication.webhook import WebhookService
 
 
@@ -96,9 +98,7 @@ class TestWebhooksAPI:
         secret = "super-secret"
         payload_str = '{"test": "data"}'
 
-        expected_sig = hmac.new(
-            secret.encode(), payload_str.encode(), hashlib.sha256
-        ).hexdigest()
+        expected_sig = hmac.new(secret.encode(), payload_str.encode(), hashlib.sha256).hexdigest()
 
         with patch("backend.api.routes.webhooks.get_settings") as mock_get_settings:
             mock_settings = MagicMock()

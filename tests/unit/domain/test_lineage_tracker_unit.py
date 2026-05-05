@@ -3,19 +3,20 @@
 Data lineage tracking for ETL pipelines with OpenLineage 2026 facets tests.
 """
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
 
 from apps.backend.domain.analytics.lineage_tracker import (
-    EmbeddingProvenanceFacet,
-    PromptVersionFacet,
-    ModelVersionFacet,
-    ConfidenceScoreFacet,
-    LineageEvent,
-    LineageTracker,
+    HAS_HTTPX,
     OPENLINEAGE_SCHEMA_URL,
     PRODUCER_URL,
-    HAS_HTTPX,
+    ConfidenceScoreFacet,
+    EmbeddingProvenanceFacet,
+    LineageEvent,
+    LineageTracker,
+    ModelVersionFacet,
+    PromptVersionFacet,
 )
 
 
@@ -268,9 +269,7 @@ async def test_emit_max_events_limit():
 
     # Add 10 events
     for i in range(10):
-        event = LineageEvent(
-            run_id=f"run_{i}", job_name="test-job", inputs={}, outputs={}
-        )
+        event = LineageEvent(run_id=f"run_{i}", job_name="test-job", inputs={}, outputs={})
         await tracker._emit(event)
 
     # Should only keep 5 most recent
@@ -287,9 +286,7 @@ async def test_emit_with_http_client():
         mock_client = AsyncMock()
         tracker._client = mock_client
 
-        event = LineageEvent(
-            run_id="run_123", job_name="test-job", inputs={}, outputs={}
-        )
+        event = LineageEvent(run_id="run_123", job_name="test-job", inputs={}, outputs={})
 
         await tracker._emit(event)
 
@@ -307,9 +304,7 @@ async def test_emit_http_error_handling():
         mock_client.post.side_effect = Exception("Connection failed")
         tracker._client = mock_client
 
-        event = LineageEvent(
-            run_id="run_123", job_name="test-job", inputs={}, outputs={}
-        )
+        event = LineageEvent(run_id="run_123", job_name="test-job", inputs={}, outputs={})
 
         # Should not raise exception
         await tracker._emit(event)

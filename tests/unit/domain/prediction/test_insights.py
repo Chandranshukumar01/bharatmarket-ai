@@ -1,8 +1,10 @@
 import pytest
-from apps.backend.domain.prediction.insights import PredictionInsightEngine
+
 from apps.backend.domain.prediction.audit import get_audit_store, get_drift_ledger
+from apps.backend.domain.prediction.insights import PredictionInsightEngine
 
 pytestmark = pytest.mark.unit
+
 
 class TestPredictionInsightEngine:
     """
@@ -26,12 +28,12 @@ class TestPredictionInsightEngine:
         self.audit_store.record_prediction(
             inputs={"city": "delhi", "festival": "holi"},
             result={"prediction": {"predicted_sales": 1000}, "confidence": 0.6},
-            explanation={}
+            explanation={},
         )
-        
+
         # Action
         insight_pack = self.engine.generate_insight(0)
-        
+
         # Assertions
         risks = insight_pack["insights"]["risk_signals"]
         assert len(risks) == 1
@@ -47,21 +49,21 @@ class TestPredictionInsightEngine:
         self.audit_store.record_prediction(
             inputs={"city": "mumbai", "festival": "diwali"},
             result={"prediction": {"predicted_sales": 1500}},
-            explanation={}
+            explanation={},
         )
-        
+
         # 2. Setup Drift (Evolved from 1.5x -> 1.6x)
         self.drift_ledger.record_decision(
             log_index=0,
             classification="ACCEPTED_EVOLUTION",
             reason="Market growth",
             before_state=1.5,
-            after_state=1.6
+            after_state=1.6,
         )
-        
+
         # Action
         insight_pack = self.engine.generate_insight(0)
-        
+
         # Assertions
         opps = insight_pack["insights"]["opportunities"]
         assert len(opps) == 1

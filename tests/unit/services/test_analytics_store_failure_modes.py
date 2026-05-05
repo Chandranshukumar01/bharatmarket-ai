@@ -5,9 +5,9 @@ Tests failures BEFORE happy paths - metrics must be deterministic.
 Critical: Missing data, duplicate events, out-of-order timestamps, wrong aggregations.
 """
 
+from unittest.mock import patch
+
 import pytest
-from datetime import datetime, timezone
-from unittest.mock import patch, MagicMock
 
 pytestmark = pytest.mark.unit
 
@@ -15,6 +15,7 @@ pytestmark = pytest.mark.unit
 # =============================================================================
 # FAILURE MODE 1: Redis Unavailable
 # =============================================================================
+
 
 class TestRedisUnavailable:
     """Redis down → graceful degradation, not crashes."""
@@ -37,7 +38,10 @@ class TestRedisUnavailable:
         """
         from apps.backend.services.analytics_store import _get_redis
 
-        with patch("apps.backend.services.analytics_store.get_redis_client", side_effect=Exception("Connection refused")):
+        with patch(
+            "apps.backend.services.analytics_store.get_redis_client",
+            side_effect=Exception("Connection refused"),
+        ):
             result = _get_redis()
             assert result is None
 
@@ -45,6 +49,7 @@ class TestRedisUnavailable:
 # =============================================================================
 # FAILURE MODE 2: Hash Decoding Failures
 # =============================================================================
+
 
 class TestHashDecodingFailures:
     """Invalid hash data → graceful handling, not crashes."""
@@ -128,6 +133,7 @@ class TestHashDecodingFailures:
 # FAILURE MODE 3: Key Generation Edge Cases
 # =============================================================================
 
+
 class TestKeyGenerationEdgeCases:
     """Key generation must handle all tenant IDs safely."""
 
@@ -167,15 +173,12 @@ class TestKeyGenerationEdgeCases:
         BEHAVIOR: BEHAVIOR_ID: SVC_067
         """
         from apps.backend.services.analytics_store import (
-            _campaign_city_counts_key,
             _campaign_business_counts_key,
-            _campaign_totals_key,
-            _prediction_city_counts_key,
-            _prediction_business_counts_key,
-            _prediction_totals_key,
-            _daily_trends_key,
+            _campaign_city_counts_key,
             _cultural_trends_key,
+            _daily_trends_key,
             _dashboard_cache_key,
+            _prediction_city_counts_key,
             _tenant_index_key,
         )
 
@@ -194,6 +197,7 @@ class TestKeyGenerationEdgeCases:
 # FAILURE MODE 4: Analytics State Reset
 # =============================================================================
 
+
 class TestAnalyticsStateReset:
     """State reset must work even with edge cases."""
 
@@ -205,13 +209,14 @@ class TestAnalyticsStateReset:
         # Should complete without raising
         await reset_analytics_state()
         from apps.backend.services.analytics_store import _LEGACY_STORE, _tenant_actors
+
         assert _LEGACY_STORE.total_campaigns == 0
         assert len(_tenant_actors) == 0
 
     @pytest.mark.asyncio
     async def test_reset_analytics_state__clears_legacy_store(self):
         """Reset → legacy store values zeroed."""
-        from apps.backend.services.analytics_store import reset_analytics_state, _LEGACY_STORE
+        from apps.backend.services.analytics_store import _LEGACY_STORE, reset_analytics_state
 
         # Set some values first
         _LEGACY_STORE.total_campaigns = 100
@@ -226,6 +231,7 @@ class TestAnalyticsStateReset:
 # =============================================================================
 # FAILURE MODE 5: Data Integrity / Aggregation Errors
 # =============================================================================
+
 
 class TestDataIntegrity:
     """Data integrity must be maintained across operations."""
@@ -258,9 +264,15 @@ class TestDataIntegrity:
         _LEGACY_STORE.city_campaign_counts.clear()
 
         # Simulate increments
-        _LEGACY_STORE.city_campaign_counts["Mumbai"] = _LEGACY_STORE.city_campaign_counts.get("Mumbai", 0) + 1
-        _LEGACY_STORE.city_campaign_counts["Mumbai"] = _LEGACY_STORE.city_campaign_counts.get("Mumbai", 0) + 1
-        _LEGACY_STORE.city_campaign_counts["Delhi"] = _LEGACY_STORE.city_campaign_counts.get("Delhi", 0) + 1
+        _LEGACY_STORE.city_campaign_counts["Mumbai"] = (
+            _LEGACY_STORE.city_campaign_counts.get("Mumbai", 0) + 1
+        )
+        _LEGACY_STORE.city_campaign_counts["Mumbai"] = (
+            _LEGACY_STORE.city_campaign_counts.get("Mumbai", 0) + 1
+        )
+        _LEGACY_STORE.city_campaign_counts["Delhi"] = (
+            _LEGACY_STORE.city_campaign_counts.get("Delhi", 0) + 1
+        )
 
         assert _LEGACY_STORE.city_campaign_counts["Mumbai"] == 2
         assert _LEGACY_STORE.city_campaign_counts["Delhi"] == 1
@@ -270,13 +282,17 @@ class TestDataIntegrity:
 # FAILURE MODE 6: Tenant Actor Management
 # =============================================================================
 
+
 class TestTenantActorFailures:
     """Tenant actor lifecycle must handle errors gracefully."""
 
     @pytest.mark.asyncio
     async def test_get_or_create_tenant_actor__new_tenant__creates_actor(self):
         """New tenant → actor created and registered."""
-        from apps.backend.services.analytics_store import _get_or_create_tenant_actor, _tenant_actors
+        from apps.backend.services.analytics_store import (
+            _get_or_create_tenant_actor,
+            _tenant_actors,
+        )
 
         # Reset state first
         await _reset_state_for_test()
@@ -289,7 +305,9 @@ class TestTenantActorFailures:
     @pytest.mark.asyncio
     async def test_get_or_create_tenant_actor__existing_tenant__returns_same_actor(self):
         """Existing tenant → same actor instance returned."""
-        from apps.backend.services.analytics_store import _get_or_create_tenant_actor, _tenant_actors
+        from apps.backend.services.analytics_store import (
+            _get_or_create_tenant_actor,
+        )
 
         await _reset_state_for_test()
 
@@ -323,6 +341,7 @@ class TestTenantActorFailures:
         # Should not raise
         await _remove_tenant_actor("never-existed")
         from apps.backend.services.analytics_store import _tenant_actors
+
         assert "never-existed" not in _tenant_actors
 
 
@@ -330,15 +349,18 @@ class TestTenantActorFailures:
 # Helper Functions
 # =============================================================================
 
+
 async def _reset_state_for_test():
     """Reset global state for clean tests."""
     from apps.backend.services.analytics_store import reset_analytics_state
+
     await reset_analytics_state()
 
 
 # =============================================================================
 # HAPPY PATHS (Tested last - only after failures are covered)
 # =============================================================================
+
 
 class TestHappyPaths:
     """Correct behavior - tested after failure modes."""
@@ -368,8 +390,8 @@ class TestHappyPaths:
         """
         from apps.backend.services.analytics_store import (
             _campaign_totals_key,
-            _prediction_totals_key,
             _cultural_trends_key,
+            _prediction_totals_key,
         )
 
         assert _campaign_totals_key("t1") == "analytics:t1:campaign:totals"

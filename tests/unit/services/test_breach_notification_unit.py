@@ -3,17 +3,16 @@
 Tests for refactored, dependency-injection-friendly breach notification system.
 """
 
-import pytest
 from datetime import datetime, timedelta
-from typing import List, Dict
+
+import pytest
 
 from apps.backend.domain.privacy.breach_notification import (
-    BreachNotificationService,
     BreachNotificationConfig,
-    DataBreachEvent,
+    BreachNotificationService,
     BreachSeverity,
+    DataBreachEvent,
 )
-
 
 # =============================================================================
 # Test Fixtures and Helpers
@@ -24,7 +23,7 @@ class MockFileSystem:
     """Mock file system for testing."""
 
     def __init__(self):
-        self.files: Dict[str, str] = {}
+        self.files: dict[str, str] = {}
         self.dirs: set = set()
 
     def exists(self, path: str) -> bool:
@@ -46,7 +45,7 @@ class MockSleepTracker:
     """Tracks sleep calls."""
 
     def __init__(self):
-        self.delays: List[float] = []
+        self.delays: list[float] = []
 
     async def sleep(self, delay: float) -> None:
         self.delays.append(delay)
@@ -258,14 +257,12 @@ class TestBreachNotificationService:
         """Service should handle log load errors gracefully."""
 
         def failing_read(path):
-            raise IOError("Read error")
+            raise OSError("Read error")
 
         mock_fs = MockFileSystem()
         mock_fs.files["data/breach_log.json"] = "invalid json"
 
-        config = BreachNotificationConfig(
-            file_exists_fn=mock_fs.exists, file_read_fn=failing_read
-        )
+        config = BreachNotificationConfig(file_exists_fn=mock_fs.exists, file_read_fn=failing_read)
 
         service = BreachNotificationService(config)
 

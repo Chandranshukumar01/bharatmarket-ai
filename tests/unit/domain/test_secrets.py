@@ -16,10 +16,11 @@ BEHAVIORS COVERED:
 STATUS: Active source of truth for secrets testing
 """
 
-import pytest
 import os
-from datetime import datetime, timezone, timedelta
-from unittest.mock import MagicMock, patch, AsyncMock
+from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from apps.backend.infrastructure.privacy.secrets import SecretsManager
 
@@ -97,7 +98,7 @@ class TestIsCacheFresh:
         """
         manager = SecretsManager()
         manager._secrets_cache = {"KEY": "value"}
-        manager._cache_loaded_at = datetime.now(timezone.utc)
+        manager._cache_loaded_at = datetime.now(UTC)
         manager._cache_ttl_seconds = 300
 
         assert manager._is_cache_fresh() is True
@@ -109,7 +110,7 @@ class TestIsCacheFresh:
         """
         manager = SecretsManager()
         manager._secrets_cache = {"KEY": "value"}
-        manager._cache_loaded_at = datetime.now(timezone.utc) - timedelta(seconds=400)
+        manager._cache_loaded_at = datetime.now(UTC) - timedelta(seconds=400)
         manager._cache_ttl_seconds = 300
 
         assert manager._is_cache_fresh() is False
@@ -121,7 +122,7 @@ class TestIsCacheFresh:
         """
         manager = SecretsManager()
         manager._secrets_cache = {}
-        manager._cache_loaded_at = datetime.now(timezone.utc)
+        manager._cache_loaded_at = datetime.now(UTC)
 
         assert manager._is_cache_fresh() is False
 
@@ -143,7 +144,7 @@ class TestIsCacheFresh:
         """
         manager = SecretsManager()
         manager._secrets_cache = {"KEY": "value"}
-        manager._cache_loaded_at = datetime.now(timezone.utc) - timedelta(seconds=300)
+        manager._cache_loaded_at = datetime.now(UTC) - timedelta(seconds=300)
         manager._cache_ttl_seconds = 300
 
         # Cache loaded exactly TTL seconds ago is stale (< comparison)
@@ -233,7 +234,7 @@ class TestFetchSecrets:
         """
         manager = SecretsManager()
         manager._secrets_cache = {"API_KEY": "cached-value"}
-        manager._cache_loaded_at = datetime.now(timezone.utc)
+        manager._cache_loaded_at = datetime.now(UTC)
 
         result = await manager.fetch_secrets()
 
@@ -283,7 +284,7 @@ class TestGetSecret:
         """
         manager = SecretsManager()
         manager._secrets_cache = {"MY_KEY": "my-value"}
-        manager._cache_loaded_at = datetime.now(timezone.utc)
+        manager._cache_loaded_at = datetime.now(UTC)
 
         result = manager.get_secret("MY_KEY")
 
@@ -329,7 +330,7 @@ class TestGetSecret:
         with patch.dict(os.environ, env):
             manager = SecretsManager()
             manager._secrets_cache = {"STALE_KEY": "cached"}
-            manager._cache_loaded_at = datetime.now(timezone.utc) - timedelta(seconds=400)
+            manager._cache_loaded_at = datetime.now(UTC) - timedelta(seconds=400)
             manager._cache_ttl_seconds = 300
 
             result = manager.get_secret("STALE_KEY")
@@ -351,7 +352,7 @@ class TestEdgeCases:
         """
         manager = SecretsManager()
         manager._secrets_cache = {"UNICODE_KEY": "值 🎉 मूल्य"}
-        manager._cache_loaded_at = datetime.now(timezone.utc)
+        manager._cache_loaded_at = datetime.now(UTC)
 
         result = manager.get_secret("UNICODE_KEY")
 
@@ -364,7 +365,7 @@ class TestEdgeCases:
         """
         manager = SecretsManager()
         manager._secrets_cache = {"EMPTY_KEY": ""}
-        manager._cache_loaded_at = datetime.now(timezone.utc)
+        manager._cache_loaded_at = datetime.now(UTC)
 
         result = manager.get_secret("EMPTY_KEY")
 
@@ -378,7 +379,7 @@ class TestEdgeCases:
         long_value = "x" * 10000
         manager = SecretsManager()
         manager._secrets_cache = {"LONG_KEY": long_value}
-        manager._cache_loaded_at = datetime.now(timezone.utc)
+        manager._cache_loaded_at = datetime.now(UTC)
 
         result = manager.get_secret("LONG_KEY")
 
@@ -392,7 +393,7 @@ class TestEdgeCases:
         special = "!@#$%^&*()_+-=[]{}|;':\",./<>?\\n\\t"
         manager = SecretsManager()
         manager._secrets_cache = {"SPECIAL_KEY": special}
-        manager._cache_loaded_at = datetime.now(timezone.utc)
+        manager._cache_loaded_at = datetime.now(UTC)
 
         result = manager.get_secret("SPECIAL_KEY")
 
@@ -407,18 +408,15 @@ Risk Score: 1.26 (Secrets management - data leakage risk)
 Focus: Secret fetching, caching, fallback behavior, TTL management
 """
 
-import pytest
-import os
-from datetime import datetime, timezone, timedelta
-from unittest.mock import patch, AsyncMock, MagicMock
-from hypothesis import given, settings
-import hypothesis.strategies as st
-from apps.backend.infrastructure.privacy.secrets import SecretsManager, secrets_manager
 
+import pytest
+
+from apps.backend.infrastructure.privacy.secrets import secrets_manager
 
 # ============================================================================
 # A. INITIALIZATION (CRITICAL)
 # ============================================================================
+
 
 class TestInitialization:
     """CRITICAL: Manager must initialize with correct configuration."""
@@ -430,7 +428,7 @@ class TestInitialization:
         """
         with patch.dict(os.environ, {"DOPPLER_TOKEN": "test_token_123"}):
             manager = SecretsManager()
-            
+
             assert manager.doppler_token == "test_token_123"
 
     def test_reads_project_config_from_env(self):
@@ -440,7 +438,7 @@ class TestInitialization:
         """
         with patch.dict(os.environ, {"DOPPLER_PROJECT": "test-project", "DOPPLER_CONFIG": "dev"}):
             manager = SecretsManager()
-            
+
             assert manager.project == "test-project"
             assert manager.config == "dev"
 
@@ -451,7 +449,7 @@ class TestInitialization:
         """
         with patch.dict(os.environ, {}, clear=True):
             manager = SecretsManager()
-            
+
             assert manager.project == "bharatmarket-ai"
             assert manager.config == "prd"
             assert manager.doppler_token is None
@@ -463,13 +461,14 @@ class TestInitialization:
         """
         with patch.dict(os.environ, {"SECRETS_CACHE_TTL_SECONDS": "600"}):
             manager = SecretsManager()
-            
+
             assert manager._cache_ttl_seconds == 600
 
 
 # ============================================================================
 # B. CACHE MANAGEMENT (CRITICAL)
 # ============================================================================
+
 
 class TestCacheManagement:
     """CRITICAL: Cache must respect TTL and freshness."""
@@ -479,11 +478,11 @@ class TestCacheManagement:
         """CRITICAL: Must return cached secrets when cache is fresh."""
         manager = SecretsManager()
         manager._secrets_cache = {"API_KEY": "cached_value"}
-        manager._cache_loaded_at = datetime.now(timezone.utc)
+        manager._cache_loaded_at = datetime.now(UTC)
         manager._cache_ttl_seconds = 300
-        
+
         secrets = await manager.fetch_secrets()
-        
+
         assert secrets == {"API_KEY": "cached_value"}
 
     @pytest.mark.asyncio
@@ -491,18 +490,18 @@ class TestCacheManagement:
         """CRITICAL: Must fetch new secrets when cache expired."""
         manager = SecretsManager()
         manager._secrets_cache = {"OLD": "value"}
-        manager._cache_loaded_at = datetime.now(timezone.utc) - timedelta(seconds=400)
+        manager._cache_loaded_at = datetime.now(UTC) - timedelta(seconds=400)
         manager._cache_ttl_seconds = 300
         manager.doppler_token = "test_token"
-        
+
         with patch("httpx.AsyncClient.get", new_callable=AsyncMock) as mock_get:
             mock_response = MagicMock()
             mock_response.json.return_value = {"API_KEY": {"raw": "new_value"}}
             mock_response.raise_for_status = MagicMock()
             mock_get.return_value = mock_response
-            
+
             secrets = await manager.fetch_secrets()
-            
+
             assert secrets == {"API_KEY": "new_value"}
             mock_get.assert_called_once()
 
@@ -513,23 +512,24 @@ class TestCacheManagement:
         """
         manager = SecretsManager()
         manager._cache_ttl_seconds = 300
-        
+
         # No cache
         assert manager._is_cache_fresh() is False
-        
+
         # Fresh cache
         manager._secrets_cache = {"key": "value"}
-        manager._cache_loaded_at = datetime.now(timezone.utc)
+        manager._cache_loaded_at = datetime.now(UTC)
         assert manager._is_cache_fresh() is True
-        
+
         # Expired cache
-        manager._cache_loaded_at = datetime.now(timezone.utc) - timedelta(seconds=400)
+        manager._cache_loaded_at = datetime.now(UTC) - timedelta(seconds=400)
         assert manager._is_cache_fresh() is False
 
 
 # ============================================================================
 # C. DOPPLER API INTEGRATION (CRITICAL)
 # ============================================================================
+
 
 class TestDopplerAPIIntegration:
     """CRITICAL: Must fetch secrets from Doppler API correctly."""
@@ -541,15 +541,15 @@ class TestDopplerAPIIntegration:
         manager.doppler_token = "test_token"
         manager.project = "test-project"
         manager.config = "dev"
-        
+
         with patch("httpx.AsyncClient.get", new_callable=AsyncMock) as mock_get:
             mock_response = MagicMock()
             mock_response.json.return_value = {"API_KEY": {"raw": "secret_value"}}
             mock_response.raise_for_status = MagicMock()
             mock_get.return_value = mock_response
-            
+
             secrets = await manager.fetch_secrets()
-            
+
             mock_get.assert_called_once()
             call_args = mock_get.call_args
             assert call_args.kwargs["headers"]["Authorization"] == "Bearer test_token"
@@ -561,7 +561,7 @@ class TestDopplerAPIIntegration:
         """CRITICAL: Must parse Doppler response format correctly."""
         manager = SecretsManager()
         manager.doppler_token = "test_token"
-        
+
         with patch("httpx.AsyncClient.get", new_callable=AsyncMock) as mock_get:
             mock_response = MagicMock()
             mock_response.json.return_value = {
@@ -570,9 +570,9 @@ class TestDopplerAPIIntegration:
             }
             mock_response.raise_for_status = MagicMock()
             mock_get.return_value = mock_response
-            
+
             secrets = await manager.fetch_secrets()
-            
+
             assert secrets["DATABASE_URL"] == "postgres://localhost/db"
             assert secrets["API_KEY"] == "secret123"
 
@@ -581,10 +581,10 @@ class TestDopplerAPIIntegration:
         """CRITICAL: Must handle API errors gracefully."""
         manager = SecretsManager()
         manager.doppler_token = "test_token"
-        
+
         with patch("httpx.AsyncClient.get", new_callable=AsyncMock) as mock_get:
             mock_get.side_effect = Exception("Connection failed")
-            
+
             with pytest.raises(Exception):
                 await manager.fetch_secrets()
 
@@ -592,6 +592,7 @@ class TestDopplerAPIIntegration:
 # ============================================================================
 # D. FALLBACK TO ENVIRONMENT (CRITICAL)
 # ============================================================================
+
 
 class TestFallbackToEnvironment:
     """CRITICAL: Must fall back to environment when Doppler unavailable."""
@@ -601,13 +602,16 @@ class TestFallbackToEnvironment:
         """CRITICAL: Must load from environment when no Doppler token."""
         manager = SecretsManager()
         manager.doppler_token = None
-        
-        with patch.dict(os.environ, {
-            "DATABASE_URL": "postgres://localhost/db",
-            "REDIS_URL": "redis://localhost:6379",
-        }):
+
+        with patch.dict(
+            os.environ,
+            {
+                "DATABASE_URL": "postgres://localhost/db",
+                "REDIS_URL": "redis://localhost:6379",
+            },
+        ):
             secrets = await manager.fetch_secrets()
-            
+
             assert "DATABASE_URL" in secrets
             assert "REDIS_URL" in secrets
 
@@ -616,11 +620,11 @@ class TestFallbackToEnvironment:
         """CRITICAL: get_secret must use cache first."""
         manager = SecretsManager()
         manager._secrets_cache = {"API_KEY": "cached_value"}
-        manager._cache_loaded_at = datetime.now(timezone.utc)
+        manager._cache_loaded_at = datetime.now(UTC)
         manager._cache_ttl_seconds = 300
-        
+
         secret = manager.get_secret("API_KEY")
-        
+
         assert secret == "cached_value"
 
     def test_get_secret_falls_back_to_env_extended(self):
@@ -653,6 +657,7 @@ class TestFallbackToEnvironment:
 # E. EDGE CASES
 # ============================================================================
 
+
 class TestEdgeCases:
     """HIGH: Must handle edge cases."""
 
@@ -661,15 +666,15 @@ class TestEdgeCases:
         """EDGE: Must handle empty secrets from Doppler."""
         manager = SecretsManager()
         manager.doppler_token = "test_token"
-        
+
         with patch("httpx.AsyncClient.get", new_callable=AsyncMock) as mock_get:
             mock_response = MagicMock()
             mock_response.json.return_value = {}
             mock_response.raise_for_status = MagicMock()
             mock_get.return_value = mock_response
-            
+
             secrets = await manager.fetch_secrets()
-            
+
             assert secrets == {}
 
     def test_loads_required_secrets_list(self):
@@ -678,13 +683,16 @@ class TestEdgeCases:
         BEHAVIOR: BEHAVIOR_ID: SEC_029
         """
         manager = SecretsManager()
-        
-        with patch.dict(os.environ, {
-            "DATABASE_URL": "postgres://localhost/db",
-            "GOOGLE_API_KEY": "google_key",
-        }):
+
+        with patch.dict(
+            os.environ,
+            {
+                "DATABASE_URL": "postgres://localhost/db",
+                "GOOGLE_API_KEY": "google_key",
+            },
+        ):
             secrets = manager._load_from_env()
-            
+
             # Should include all required that are present
             assert "DATABASE_URL" in secrets
             assert "GOOGLE_API_KEY" in secrets
@@ -693,6 +701,7 @@ class TestEdgeCases:
 # ============================================================================
 # F. SINGLETON INSTANCE
 # ============================================================================
+
 
 class TestSingletonInstance:
     """HIGH: Global secrets_manager must be available."""
@@ -710,6 +719,7 @@ class TestSingletonInstance:
 # G. CONTRACT TESTS
 # ============================================================================
 
+
 class TestContractCompliance:
     """API contract stability."""
 
@@ -718,11 +728,11 @@ class TestContractCompliance:
         """CRITICAL: fetch_secrets must return dict."""
         manager = SecretsManager()
         manager._secrets_cache = {"key": "value"}
-        manager._cache_loaded_at = datetime.now(timezone.utc)
+        manager._cache_loaded_at = datetime.now(UTC)
         manager._cache_ttl_seconds = 300
-        
+
         result = await manager.fetch_secrets()
-        
+
         assert isinstance(result, dict)
 
     def test_get_secret_returns_optional_str(self):
@@ -731,7 +741,7 @@ class TestContractCompliance:
         BEHAVIOR: BEHAVIOR_ID: SEC_031
         """
         manager = SecretsManager()
-        
+
         # Returns None when not found
         result = manager.get_secret("NONEXISTENT")
         assert result is None or isinstance(result, str)

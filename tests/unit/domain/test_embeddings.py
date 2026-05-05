@@ -3,8 +3,9 @@
 Embedding services for vector search tests.
 """
 
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from apps.backend.domain.ai.vector_store.embeddings import (
     GeminiEmbeddingService,
@@ -90,9 +91,7 @@ def test_gemini_get_genai_import_error(mock_logger, mock_get_settings):
     service = GeminiEmbeddingService()
 
     # Simulate import error by mocking the import to raise
-    with patch(
-        "builtins.__import__", side_effect=ImportError("No module named 'google'")
-    ):
+    with patch("builtins.__import__", side_effect=ImportError("No module named 'google'")):
         genai = service._get_genai()
 
     assert genai is False

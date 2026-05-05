@@ -10,9 +10,10 @@ BEHAVIORS COVERED:
 - order/pagination
 """
 
-import pytest
 from unittest import mock
 from uuid import UUID
+
+import pytest
 
 
 class TestOrderServiceUnit:
@@ -27,6 +28,7 @@ class TestOrderServiceUnit:
     def service(self, mock_db):
         """Create OrderService with mocked database."""
         from backend.domain.analytics.order import OrderService
+
         return OrderService(mock_db)
 
     # ==========================================================================
@@ -42,7 +44,7 @@ class TestOrderServiceUnit:
         order_mock = mock.MagicMock()
         order_mock.id = UUID("abcdef12-3456-7890-abcd-ef1234567890")
         order_mock.amount = 1500.0
-        
+
         result_mock = mock.MagicMock()
         result_mock.scalars.return_value.all.return_value = [order_mock]
         mock_db.execute.return_value = result_mock
@@ -109,11 +111,11 @@ class TestOrderServiceUnit:
         order1 = mock.MagicMock()
         order1.id = UUID("11111111-1111-1111-1111-111111111111")
         order1.amount = 1000.0
-        
+
         order2 = mock.MagicMock()
         order2.id = UUID("22222222-2222-2222-2222-222222222222")
         order2.amount = 2000.0
-        
+
         result_mock = mock.MagicMock()
         result_mock.scalars.return_value.all.return_value = [order1, order2]
         mock_db.execute.return_value = result_mock

@@ -1,8 +1,10 @@
 """
 Property-based tests for repository layer.
 """
+
 import pytest
-from hypothesis import given, strategies as st, settings
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 
 @given(st.text(min_size=1, max_size=50), st.text(min_size=1, max_size=100))

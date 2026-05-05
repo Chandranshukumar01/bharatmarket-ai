@@ -3,9 +3,10 @@
 Provides mocks for external dependencies like ChromaDB, Neo4j, Prophet.
 """
 
-import pytest
-import pandas as pd
 from unittest.mock import MagicMock, patch
+
+import pandas as pd
+import pytest
 
 
 @pytest.fixture

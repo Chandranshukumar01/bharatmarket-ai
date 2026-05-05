@@ -3,8 +3,9 @@
 NO EXTERNAL DEPS - Mocks for TimeGPT, festivals, settings.
 """
 
+from unittest.mock import MagicMock
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock
 
 
 @pytest.fixture

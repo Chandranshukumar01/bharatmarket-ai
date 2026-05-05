@@ -10,17 +10,17 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import datetime, UTC, timedelta
-from typing import Dict, List, Optional
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
-from sqlalchemy import select, and_
-
 from backend.core.db import get_async_session
 from backend.core.db.models import (
-    ForecastPrediction as DBForecastPrediction,
     ForecastActual as DBForecastActual,
 )
+from backend.core.db.models import (
+    ForecastPrediction as DBForecastPrediction,
+)
+from sqlalchemy import and_, select
 
 logger = logging.getLogger(__name__)
 
@@ -33,9 +33,9 @@ class ForecastPredictionSchema:
     city: str
     business_type: str
     metric: str  # sales, footfall, revenue, etc.
-    forecast_values: List[float]
-    forecast_dates: List[datetime]
-    base_values: List[float]  # TimeGPT base (for comparison)
+    forecast_values: list[float]
+    forecast_dates: list[datetime]
+    base_values: list[float]  # TimeGPT base (for comparison)
     calibration_applied: bool
     created_at: datetime
 
@@ -76,11 +76,11 @@ class ForecastAccuracyTracker:
         city: str,
         business_type: str,
         metric: str,
-        forecast_values: List[float],
-        forecast_dates: List[datetime],
-        base_values: List[float],
+        forecast_values: list[float],
+        forecast_dates: list[datetime],
+        base_values: list[float],
         calibration_applied: bool = True,
-    ) -> Optional[int]:
+    ) -> int | None:
         """
         Record a forecast prediction for later accuracy tracking.
 
@@ -127,9 +127,7 @@ class ForecastAccuracyTracker:
             logger.error(f"Failed to record forecast: {e}")
             return None
 
-    async def record_actual(
-        self, prediction_id: int, date: datetime, actual_value: float
-    ) -> bool:
+    async def record_actual(self, prediction_id: int, date: datetime, actual_value: float) -> bool:
         """
         Record actual value when it occurs for accuracy comparison.
         """
@@ -156,7 +154,7 @@ class ForecastAccuracyTracker:
 
     async def get_accuracy_report(
         self, city: str, business_type: str, metric: str, days_back: int = 30
-    ) -> Dict:
+    ) -> dict:
         """
         Generate accuracy report for a specific segment.
 
@@ -232,18 +230,14 @@ class ForecastAccuracyTracker:
                         calibrated_error = abs(
                             (actual_value - calibrated_forecast) / max(actual_value, 1)
                         )
-                        base_error = abs(
-                            (actual_value - base_forecast) / max(actual_value, 1)
-                        )
+                        base_error = abs((actual_value - base_forecast) / max(actual_value, 1))
 
                         calibrated_errors.append(calibrated_error)
                         base_errors.append(base_error)
 
                         # Directional accuracy (did we predict up/down correctly?)
                         if idx > 0:
-                            prev_actual = prediction.forecast_values[
-                                idx - 1
-                            ]  # Previous day
+                            prev_actual = prediction.forecast_values[idx - 1]  # Previous day
                             actual_direction = actual_value > prev_actual
                             forecast_direction = calibrated_forecast > prev_actual
 
@@ -289,9 +283,7 @@ class ForecastAccuracyTracker:
                     if base_mape
                     else None,
                     "improvement": {
-                        "mape_reduction_percentage": round(improvement, 1)
-                        if improvement
-                        else None,
+                        "mape_reduction_percentage": round(improvement, 1) if improvement else None,
                         "calibration_better": improvement > 0 if improvement else None,
                     },
                     "summary": (
@@ -305,7 +297,7 @@ class ForecastAccuracyTracker:
             logger.error(f"Failed to generate accuracy report: {e}")
             return {"error": str(e)}
 
-    async def get_calibration_effectiveness(self, days_back: int = 90) -> Dict:
+    async def get_calibration_effectiveness(self, days_back: int = 90) -> dict:
         """
         Overall effectiveness of calibration across cities and business types.
         Returns:
@@ -317,7 +309,7 @@ class ForecastAccuracyTracker:
             "message": "Aggregate effectiveness report under construction",
         }
 
-    async def get_pending_predictions(self, days_old: int = 7) -> List[Dict]:
+    async def get_pending_predictions(self, days_old: int = 7) -> list[dict]:
         """
         Find predictions that don't have actual values recorded yet.
         """
@@ -362,21 +354,21 @@ class ForecastAccuracyTracker:
             logger.error(f"Failed to get pending predictions: {e}")
             return []
 
-    def calculate_mape(self, actual: List[float], forecast: List[float]) -> float:
+    def calculate_mape(self, actual: list[float], forecast: list[float]) -> float:
         """Calculate Mean Absolute Percentage Error."""
         if not actual or not forecast:
             return float("inf")
         actual, forecast = np.array(actual), np.array(forecast)
         return np.mean(np.abs((actual - forecast) / actual)) * 100
 
-    def calculate_rmse(self, actual: List[float], forecast: List[float]) -> float:
+    def calculate_rmse(self, actual: list[float], forecast: list[float]) -> float:
         """Calculate Root Mean Square Error."""
         if not actual or not forecast:
             return float("inf")
         actual, forecast = np.array(actual), np.array(forecast)
         return np.sqrt(np.mean((actual - forecast) ** 2))
 
-    def calculate_mae(self, actual: List[float], forecast: List[float]) -> float:
+    def calculate_mae(self, actual: list[float], forecast: list[float]) -> float:
         """Calculate Mean Absolute Error."""
         if not actual or not forecast:
             return float("inf")  # Return infinity for empty history, not 0.0

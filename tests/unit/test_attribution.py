@@ -1,7 +1,9 @@
-import pytest
-from apps.backend.services.attribution_service import AttributionService
-from unittest.mock import patch
 from datetime import datetime, timedelta
+from unittest.mock import patch
+
+import pytest
+
+from apps.backend.services.attribution_service import AttributionService
 
 
 @pytest.fixture

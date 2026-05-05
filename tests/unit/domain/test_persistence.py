@@ -3,10 +3,11 @@
 Fixed persistence layer - Pure async, no ThreadPoolExecutor.
 """
 
-import pytest
+import uuid
 from datetime import datetime
 from unittest.mock import patch
-import uuid
+
+import pytest
 
 from apps.backend.domain.common import persistence as persistence_module
 

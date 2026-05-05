@@ -3,10 +3,11 @@
 Standard: 2026 Industrial ASGI (Isolated Router Test)
 """
 
-import pytest
-import httpx
 import asyncio
-from unittest.mock import AsyncMock, patch, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import httpx
+import pytest
 from fastapi import FastAPI, HTTPException
 
 import apps.backend.api.routes.campaigns.generate as gen_module
@@ -69,20 +70,19 @@ class TestCampaignGenerationIsolated:
         """Should succeed with isolated client and direct module patching."""
         mock_gen = AsyncMock(return_value=mock_campaign_result)
 
-        with patch.object(
-            gen_module, "generate_campaign_with_langgraph", mock_gen
-        ), patch.object(gen_module, "record_campaign", AsyncMock()), patch.object(
-            gen_module, "save_campaign_run", AsyncMock()
-        ), patch.object(gen_module, "record_campaign_node", AsyncMock()):
+        with (
+            patch.object(gen_module, "generate_campaign_with_langgraph", mock_gen),
+            patch.object(gen_module, "record_campaign", AsyncMock()),
+            patch.object(gen_module, "save_campaign_run", AsyncMock()),
+            patch.object(gen_module, "record_campaign_node", AsyncMock()),
+        ):
             response = await isolated_client.post("/generate", json=valid_request)
 
         assert response.status_code == 200
         data = response.json()
         assert data["expected_roi"]["predicted"] == 2.5
 
-    async def test_generate_campaign_requires_consent(
-        self, isolated_client, valid_request
-    ):
+    async def test_generate_campaign_requires_consent(self, isolated_client, valid_request):
         """Should return 403 if consent is missing."""
         valid_request["user_id"] = "user_123"
         with patch.object(gen_module, "get_consent_manager") as mock_cm:

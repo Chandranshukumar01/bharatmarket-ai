@@ -1,8 +1,9 @@
 """
 Property-based tests for quality control.
 """
-import pytest
-from hypothesis import given, strategies as st, settings
+
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 
 @given(st.floats(min_value=0.0, max_value=100.0))
@@ -70,8 +71,7 @@ def test_empty_check_list_always_passes(checks):
         assert True  # Empty list passes by default
 
 
-@given(st.floats(min_value=0.0, max_value=100.0),
-       st.floats(min_value=0.0, max_value=100.0))
+@given(st.floats(min_value=0.0, max_value=100.0), st.floats(min_value=0.0, max_value=100.0))
 @settings(max_examples=50)
 def test_combined_score_average_like(score1, score2):
     """

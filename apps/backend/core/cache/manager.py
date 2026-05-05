@@ -6,16 +6,17 @@ with automatic promotion and intelligent invalidation.
 
 from __future__ import annotations
 
+import asyncio
+import inspect
 import json
 import logging
 import os
 import sqlite3
 import time
-import asyncio
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
-import inspect
-from typing import Any, Callable, Optional, Dict, Union
+from typing import Any
 
 from backend.core.clients import get_redis_client
 
@@ -30,12 +31,12 @@ class IntelligentCache:
 
     def __init__(
         self,
-        l3_path: Optional[str] = None,
+        l3_path: str | None = None,
         lazy_init: bool = True,
         max_l1_entries: int = 10000,
     ):
-        self.l1_cache: Dict[str, Any] = {}
-        self.l1_ttl: Dict[str, Union[float, datetime]] = {}
+        self.l1_cache: dict[str, Any] = {}
+        self.l1_ttl: dict[str, float | datetime] = {}
         self.max_l1_entries = max_l1_entries
         self.l1_hits = 0
         self.l1_misses = 0
@@ -69,7 +70,7 @@ class IntelligentCache:
             conn.execute("PRAGMA journal_mode = WAL")
             conn.execute("PRAGMA synchronous = NORMAL")
             conn.execute("PRAGMA cache_size = 10000")  # 10MB page cache
-            
+
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS cache (
                     key TEXT PRIMARY KEY,
@@ -82,21 +83,21 @@ class IntelligentCache:
             conn.commit()
             conn.close()
             self._l3_initialized = True
-            
+
             # Persistent sync connection for fallbacks (reduces open/close overhead)
             self._sync_conn = sqlite3.connect(self.l3_path, check_same_thread=False)
             self._sync_conn.execute("PRAGMA journal_mode = WAL")
         except Exception as e:
             logger.warning(f"L3 cache initialization failed: {e}")
 
-    def _l1_get(self, key: str) -> Optional[Any]:
+    def _l1_get(self, key: str) -> Any | None:
         """Get from L1 and update hit/miss stats with polymorphic TTL support."""
         if key in self.l1_cache:
             ttl = self.l1_ttl.get(key, 0)
             is_expired = False
 
             if isinstance(ttl, datetime):
-                now = datetime.now(ttl.tzinfo or timezone.utc)
+                now = datetime.now(ttl.tzinfo or UTC)
                 is_expired = now > ttl
             else:
                 is_expired = self._now() > ttl
@@ -123,7 +124,7 @@ class IntelligentCache:
         self.l1_cache[key] = value
         self.l1_ttl[key] = self._now() + ttl_seconds
 
-    async def _l2_get(self, key: str) -> Optional[Any]:
+    async def _l2_get(self, key: str) -> Any | None:
         redis = get_redis_client()
         if not redis:
             return None
@@ -146,7 +147,7 @@ class IntelligentCache:
         except Exception:
             pass
 
-    def _l3_get(self, key: str) -> Optional[Any]:
+    def _l3_get(self, key: str) -> Any | None:
         if DISABLE_L3_CACHE:
             return None
         if not self._l3_initialized:
@@ -179,11 +180,11 @@ class IntelligentCache:
         except Exception:
             pass
 
-    async def _l3_get_async(self, key: str) -> Optional[Any]:
+    async def _l3_get_async(self, key: str) -> Any | None:
         try:
             from backend.core.db.sqlite_pool import (
-                is_native_async_available,
                 get_db_connection,
+                is_native_async_available,
             )
 
             if is_native_async_available():
@@ -203,8 +204,8 @@ class IntelligentCache:
     async def _l3_set_async(self, key: str, value: Any, ttl_seconds: int) -> None:
         try:
             from backend.core.db.sqlite_pool import (
-                is_native_async_available,
                 get_db_connection,
+                is_native_async_available,
             )
 
             if is_native_async_available():
@@ -223,15 +224,13 @@ class IntelligentCache:
     async def _l3_invalidate_async(self, pattern: str) -> None:
         try:
             from backend.core.db.sqlite_pool import (
-                is_native_async_available,
                 get_db_connection,
+                is_native_async_available,
             )
 
             if is_native_async_available():
                 async with get_db_connection() as conn:
-                    await conn.execute(
-                        "DELETE FROM cache WHERE key LIKE ?", (f"%{pattern}%",)
-                    )
+                    await conn.execute("DELETE FROM cache WHERE key LIKE ?", (f"%{pattern}%",))
                     await conn.commit()
                     return
         except Exception:
@@ -247,7 +246,7 @@ class IntelligentCache:
         except Exception:
             pass
 
-    async def get(self, key: str) -> Optional[Any]:
+    async def get(self, key: str) -> Any | None:
         # Tier 1: L1 (Memory)
         data = self._l1_get(key)
         if data is not None:
@@ -290,9 +289,7 @@ class IntelligentCache:
         if not DISABLE_L3_CACHE:
             await self._l3_set_async(key, value, l3_ttl)
 
-    async def get_or_compute(
-        self, key: str, compute: Callable, l1_ttl=60, l2_ttl=300
-    ) -> Any:
+    async def get_or_compute(self, key: str, compute: Callable, l1_ttl=60, l2_ttl=300) -> Any:
         cached = await self.get(key)
         if cached is not None:
             return cached

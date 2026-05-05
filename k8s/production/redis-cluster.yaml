@@ -22,7 +22,7 @@ spec:
         runAsNonRoot: true
         runAsUser: 999
         fsGroup: 999
-      
+
       # Redis nodes spread across zones
       affinity:
         podAntiAffinity:
@@ -44,13 +44,13 @@ spec:
                       values:
                         - redis-cluster
                 topologyKey: topology.kubernetes.io/zone
-      
+
       tolerations:
         - key: "dedicated"
           operator: "Equal"
           value: "memory"
           effect: "NoSchedule"
-      
+
       containers:
         - name: redis
           image: redis:7.2-alpine
@@ -65,13 +65,13 @@ spec:
             - --appendfsync everysec
             - --maxmemory 8gb
             - --maxmemory-policy allkeys-lru
-          
+
           ports:
             - containerPort: 6379
               name: redis
             - containerPort: 16379
               name: cluster
-          
+
           resources:
             requests:
               cpu: 1000m
@@ -79,7 +79,7 @@ spec:
             limits:
               cpu: 4000m
               memory: 12Gi
-          
+
           livenessProbe:
             exec:
               command:
@@ -89,7 +89,7 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 5
-          
+
           readinessProbe:
             exec:
               command:
@@ -99,26 +99,26 @@ spec:
             periodSeconds: 5
             timeoutSeconds: 3
             failureThreshold: 3
-          
+
           volumeMounts:
             - name: redis-config
               mountPath: /etc/redis
             - name: redis-data
               mountPath: /data
-          
+
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL
-      
+
       volumes:
         - name: redis-config
           configMap:
             name: redis-cluster-config
             defaultMode: 0755
-  
+
   volumeClaimTemplates:
     - metadata:
         name: redis-data
@@ -165,27 +165,27 @@ data:
     cluster-node-timeout 5000
     appendonly yes
     appendfsync everysec
-    
+
     # Memory management
     maxmemory 8gb
     maxmemory-policy allkeys-lru
-    
+
     # Performance tuning
     tcp-keepalive 300
     timeout 0
     tcp-backlog 65535
-    
+
     # Persistence
     save 900 1
     save 300 10
     save 60 10000
-    
+
     # Logging
     loglevel notice
-    
+
     # Security
     protected-mode no
-    
+
     # Disable dangerous commands in production
     rename-command FLUSHDB ""
     rename-command FLUSHALL ""
@@ -220,21 +220,21 @@ spec:
             - |
               echo "Waiting for Redis nodes to be ready..."
               sleep 30
-              
+
               # Get all pod IPs
               NODES=$(kubectl get pods -l app=redis-cluster -o jsonpath='{range.items[*]}{.status.podIP}:6379 {end}')
               echo "Found nodes: $NODES"
-              
+
               # Create cluster with 3 masters and 3 replicas
               redis-cli --cluster create $NODES --cluster-replicas 1 --cluster-yes
-              
+
               echo "Redis cluster created successfully!"
-          
+
           resources:
             requests:
               cpu: 100m
               memory: 128Mi
-      
+
       restartPolicy: OnFailure
       serviceAccountName: redis-cluster-sa
   backoffLimit: 5

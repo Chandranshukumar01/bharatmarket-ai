@@ -14,23 +14,24 @@ Monitors:
 - Memory growth
 """
 
-from locust import HttpUser, task, between, events
 import random
 import time
+
+from locust import HttpUser, between, events, task
 
 
 class CampaignUser(HttpUser):
     """Simulates a user generating campaigns."""
-    
+
     wait_time = between(1, 5)  # Wait 1-5 seconds between requests
-    
+
     def on_start(self):
         """Setup before user starts."""
         self.api_key = "test_api_key_for_local_testing_12345"
         self.cities = ["jaipur", "mumbai", "delhi", "bangalore", "chennai"]
         self.businesses = ["jewelry", "textiles", "electronics", "retail", "food"]
         self.festivals = ["diwali_2024", "holi_2024", "dhanteras_2024"]
-    
+
     @task(5)
     def generate_campaign_valid(self):
         """Generate campaign with valid inputs."""
@@ -42,7 +43,7 @@ class CampaignUser(HttpUser):
             "languages": ["hindi"],
             "channels": ["whatsapp"],
         }
-        
+
         with self.client.post(
             "/api/v1/campaigns/generate",
             headers={"x-api-key": self.api_key, "Content-Type": "application/json"},
@@ -64,7 +65,7 @@ class CampaignUser(HttpUser):
                 response.success()  # Rate limiting is expected behavior
             else:
                 response.failure(f"Unexpected status: {response.status_code}")
-    
+
     @task(2)
     def generate_campaign_invalid_city(self):
         """Generate campaign with invalid city (should 422 fast)."""
@@ -74,7 +75,7 @@ class CampaignUser(HttpUser):
             "festival": "diwali_2024",
             "budget": 25000,
         }
-        
+
         start = time.time()
         with self.client.post(
             "/api/v1/campaigns/generate",
@@ -84,7 +85,7 @@ class CampaignUser(HttpUser):
             timeout=5,  # Should fail fast
         ) as response:
             elapsed = (time.time() - start) * 1000
-            
+
             if response.status_code == 422:
                 if elapsed < 100:
                     response.success()
@@ -92,12 +93,12 @@ class CampaignUser(HttpUser):
                     response.failure(f"Too slow: {elapsed:.0f}ms")
             else:
                 response.failure(f"Expected 422, got {response.status_code}")
-    
+
     @task(3)
     def health_check(self):
         """Check health endpoint."""
         self.client.get("/health/ready")
-    
+
     @task(1)
     def generate_campaign_huge_budget(self):
         """Generate campaign with huge budget (should 422)."""
@@ -107,7 +108,7 @@ class CampaignUser(HttpUser):
             "festival": "diwali_2024",
             "budget": 100000000,  # 1 crore - too big
         }
-        
+
         with self.client.post(
             "/api/v1/campaigns/generate",
             headers={"x-api-key": self.api_key, "Content-Type": "application/json"},
@@ -122,9 +123,9 @@ class CampaignUser(HttpUser):
 
 class BurstTrafficUser(HttpUser):
     """Simulates burst traffic (spike test)."""
-    
+
     wait_time = between(0.1, 0.5)  # Aggressive timing
-    
+
     @task(10)
     def burst_requests(self):
         """High volume burst."""
@@ -133,7 +134,9 @@ class BurstTrafficUser(HttpUser):
 
 # Event hooks for monitoring
 @events.request.add_listener
-def on_request(request_type, name, response_time, response_length, response, context, exception, **kwargs):
+def on_request(
+    request_type, name, response_time, response_length, response, context, exception, **kwargs
+):
     """Log slow requests."""
     if response_time > 2000:  # > 2 seconds
         print(f"SLOW REQUEST: {name} took {response_time}ms")
@@ -144,7 +147,7 @@ def on_quitting(environment, **kwargs):
     """Summary at end of test."""
     stats = environment.stats.total
     print(f"\n{'='*60}")
-    print(f"LOAD TEST SUMMARY")
+    print("LOAD TEST SUMMARY")
     print(f"{'='*60}")
     print(f"Total requests: {stats.num_requests}")
     print(f"Failed requests: {stats.num_failures}")

@@ -21,18 +21,18 @@ data:
   nginx-rate-limit.conf: |
     # Rate limit per IP: 100 requests/minute
     limit_req_zone $binary_remote_addr zone=api:10m rate=100r/m;
-    
+
     # Burst allowance for legitimate traffic spikes
     limit_req zone=api burst=200 nodelay;
-    
+
     # Return 429 Too Many Requests when exceeded
     limit_req_status 429;
-    
+
     # Connection limiting (prevent connection exhaustion)
     limit_conn_zone $binary_remote_addr zone=addr:10m;
     limit_conn addr 50;
     limit_conn_status 503;
-  
+
   # ═══════════════════════════════════════════════════════════════════════════
   # LAYER 2: APPLICATION CIRCUIT BREAKER
   # ═══════════════════════════════════════════════════════════════════════════
@@ -46,7 +46,7 @@ data:
         half_open_max_calls: 10       # Allow 10 test requests
         success_threshold: 5          # Close after 5 successes
         fallback: "return_cached_data" # Return stale cache
-      
+
       # Redis Circuit Breaker
       redis:
         failure_threshold: 20
@@ -54,7 +54,7 @@ data:
         half_open_max_calls: 5
         success_threshold: 3
         fallback: "skip_cache"        # Hit DB directly
-      
+
       # External API Circuit Breaker
       external_apis:
         failure_threshold: 10
@@ -62,7 +62,7 @@ data:
         half_open_max_calls: 3
         success_threshold: 2
         fallback: "return_error"       # Fail fast
-  
+
   # ═══════════════════════════════════════════════════════════════════════════
   # LAYER 3: CONCURRENCY LIMITING (IN-APP)
   # ═══════════════════════════════════════════════════════════════════════════
@@ -75,16 +75,16 @@ data:
     timeout: 30                         # Kill slow requests
     graceful_timeout: 10                # Time to finish
     keepalive: 5                       # Keep-alive timeout
-    
+
     # Connection pool limits
     db_pool_size: 20                    # Max DB connections per pod
     db_max_overflow: 10                 # Emergency overflow
     db_pool_timeout: 5                  # Wait max 5s for connection
-    
+
     # Redis connection limits
     redis_pool_size: 50
     redis_pool_timeout: 3
-  
+
   # ═══════════════════════════════════════════════════════════════════════════
   # LAYER 4: QUEUE-BASED BACKPRESSURE (FOR ASYNC WORK)
   # ═══════════════════════════════════════════════════════════════════════════
@@ -95,7 +95,7 @@ data:
       visibility_timeout: 300           # 5min to process
       max_retries: 3                    # Retry 3 times
       dead_letter_queue: true           # Save failed jobs
-      
+
     # Kafka configuration (if using)
     kafka:
       producer:
@@ -122,19 +122,19 @@ data:
     # ═══════════════════════════════════════════════════════════════════════════
     maxmemory 2gb                      # Hard limit: 2GB
     maxmemory-policy allkeys-lru       # Evict least recently used
-    
+
     # Why LRU? Common access patterns in e-commerce:
     # - Product catalogs: Recently viewed products
     # - User sessions: Active users
     # - Cache warming: Pre-populated hot data
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # CONNECTION PROTECTION
     # ═══════════════════════════════════════════════════════════════════════════
     maxclients 1000                    # Max 1000 concurrent clients
     timeout 300                        # Close idle connections after 5min
     tcp-keepalive 60                   # TCP keepalive
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # PERSISTENCE (DURABILITY)
     # ═══════════════════════════════════════════════════════════════════════════
@@ -142,7 +142,7 @@ data:
     save 900 1                         # Save if 1 key changed in 15min
     save 300 10                        # Save if 10 keys changed in 5min
     save 60 10000                      # Save if 10k keys changed in 1min
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # SLOW LOG (DETECT PROBLEMS)
     # ═══════════════════════════════════════════════════════════════════════════
@@ -162,7 +162,7 @@ data:
   pgbouncer.ini: |
     [databases]
     bharatmarket = host=postgres port=5432 dbname=bharatmarket
-    
+
     [pgbouncer]
     # ═════════════════════════════════════════════════════════════════════════
     # POOL SIZING (CRITICAL MATH)
@@ -171,14 +171,14 @@ data:
     # Example: 100 pods × 20 connections = 2000 max_client_conn
     # But PostgreSQL max_connections = 200
     # So: pool_size must limit actual DB connections
-    
+
     pool_mode = transaction            # Best for APIs (short transactions)
     max_client_conn = 2000             # Allow 2000 app connections
     default_pool_size = 20             # But only 20 actual DB connections
     max_db_connections = 100           # Total to PostgreSQL
     reserve_pool_size = 5              # Emergency connections
     reserve_pool_timeout = 3           # Wait 3s for reserve
-    
+
     # ═════════════════════════════════════════════════════════════════════════
     # TIMEOUTS (KILL SLOW QUERIES)
     # ═════════════════════════════════════════════════════════════════════════
@@ -188,7 +188,7 @@ data:
     query_timeout = 30                 # Kill queries > 30s
     query_wait_timeout = 10            # Wait max 10s for connection
     client_idle_timeout = 300          # Close idle clients after 5min
-    
+
     # ═════════════════════════════════════════════════════════════════════════
     # ADMIN SETTINGS
     # ═════════════════════════════════════════════════════════════════════════

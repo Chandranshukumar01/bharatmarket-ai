@@ -1,6 +1,8 @@
-import pytest
 import asyncio
-from unittest.mock import patch, AsyncMock
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
 from apps.backend.api.clerk_auth import ClerkAuthMiddleware
 
 # Store original ClerkAuthMiddleware.__call__ at module import time
@@ -27,19 +29,21 @@ def bypass_auth_middleware():
 @pytest.fixture
 def mock_validators():
     """Mock campaign input validators (synchronous in 2026 update)."""
-    with patch(
-        "backend.api.routes.campaigns.generate.validate_city", return_value="mumbai"
-    ), patch(
-        "backend.api.routes.campaigns.generate.validate_festival", return_value="diwali"
-    ), patch(
-        "backend.api.routes.campaigns.generate.validate_business_type",
-        return_value="jewelry",
-    ), patch(
-        "backend.api.routes.campaigns.generate.validate_languages",
-        return_value=["hi", "en"],
-    ), patch(
-        "backend.api.routes.campaigns.generate.validate_channels",
-        return_value=["whatsapp", "sms"],
+    with (
+        patch("backend.api.routes.campaigns.generate.validate_city", return_value="mumbai"),
+        patch("backend.api.routes.campaigns.generate.validate_festival", return_value="diwali"),
+        patch(
+            "backend.api.routes.campaigns.generate.validate_business_type",
+            return_value="jewelry",
+        ),
+        patch(
+            "backend.api.routes.campaigns.generate.validate_languages",
+            return_value=["hi", "en"],
+        ),
+        patch(
+            "backend.api.routes.campaigns.generate.validate_channels",
+            return_value=["whatsapp", "sms"],
+        ),
     ):
         yield
 
@@ -83,16 +87,19 @@ async def test_generate_campaign_success_parallel(client_with_mocks, mock_valida
         "message": "Generic Message",
     }
 
-    with patch(
-        "backend.api.routes.campaigns.generate.generate_campaign_with_langgraph",
-        AsyncMock(return_value=mock_res),
-    ), patch("backend.api.routes.campaigns.generate.record_campaign"), patch(
-        "backend.api.routes.campaigns.generate.save_campaign_run", AsyncMock()
-    ), patch("backend.api.routes.campaigns.generate.record_campaign_node"), patch(
-        "backend.api.routes.campaigns.generate.get_email_service"
-    ), patch("backend.api.routes.campaigns.generate.get_whatsapp_service"), patch(
-        "backend.api.routes.campaigns.generate.get_webhook_service"
-    ), patch("backend.api.routes.campaigns.generate.get_search_service"):
+    with (
+        patch(
+            "backend.api.routes.campaigns.generate.generate_campaign_with_langgraph",
+            AsyncMock(return_value=mock_res),
+        ),
+        patch("backend.api.routes.campaigns.generate.record_campaign"),
+        patch("backend.api.routes.campaigns.generate.save_campaign_run", AsyncMock()),
+        patch("backend.api.routes.campaigns.generate.record_campaign_node"),
+        patch("backend.api.routes.campaigns.generate.get_email_service"),
+        patch("backend.api.routes.campaigns.generate.get_whatsapp_service"),
+        patch("backend.api.routes.campaigns.generate.get_webhook_service"),
+        patch("backend.api.routes.campaigns.generate.get_search_service"),
+    ):
         response = await client_with_mocks.post(
             "/api/v1/campaigns/generate",
             json={
@@ -120,12 +127,14 @@ async def test_generate_campaign_partial_failure(client_with_mocks, mock_validat
             return {"cultural_score": 0.8}
         raise Exception("Generation Failed for EN")
 
-    with patch(
-        "backend.api.routes.campaigns.generate.generate_campaign_with_langgraph",
-        side_effect=side_effect,
-    ), patch(
-        "backend.api.routes.campaigns.generate.save_campaign_run", AsyncMock()
-    ), patch("backend.api.routes.campaigns.generate.record_campaign"):
+    with (
+        patch(
+            "backend.api.routes.campaigns.generate.generate_campaign_with_langgraph",
+            side_effect=side_effect,
+        ),
+        patch("backend.api.routes.campaigns.generate.save_campaign_run", AsyncMock()),
+        patch("backend.api.routes.campaigns.generate.record_campaign"),
+    ):
         response = await client_with_mocks.post(
             "/api/v1/campaigns/generate",
             json={
@@ -149,13 +158,17 @@ async def test_generate_campaign_partial_failure(client_with_mocks, mock_validat
 async def test_generate_campaign_persistence_error(client_with_mocks, mock_validators):
     # lines 194-195
     mock_res = {"cultural_score": 0.5}
-    with patch(
-        "backend.api.routes.campaigns.generate.generate_campaign_with_langgraph",
-        AsyncMock(return_value=mock_res),
-    ), patch(
-        "backend.api.routes.campaigns.generate.save_campaign_run",
-        AsyncMock(side_effect=Exception("DB Error")),
-    ), patch("backend.api.routes.campaigns.generate.record_campaign"):
+    with (
+        patch(
+            "backend.api.routes.campaigns.generate.generate_campaign_with_langgraph",
+            AsyncMock(return_value=mock_res),
+        ),
+        patch(
+            "backend.api.routes.campaigns.generate.save_campaign_run",
+            AsyncMock(side_effect=Exception("DB Error")),
+        ),
+        patch("backend.api.routes.campaigns.generate.record_campaign"),
+    ):
         # Should catch exception at 194-195 and still return 200 (resilient)
         response = await client_with_mocks.post(
             "/api/v1/campaigns/generate",
@@ -175,14 +188,17 @@ async def test_generate_campaign_persistence_error(client_with_mocks, mock_valid
 async def test_generate_campaign_notification_error(client_with_mocks, mock_validators):
     # line 262-263
     mock_res = {"cultural_score": 0.9}
-    with patch(
-        "backend.api.routes.campaigns.generate.generate_campaign_with_langgraph",
-        AsyncMock(return_value=mock_res),
-    ), patch(
-        "backend.api.routes.campaigns.generate.save_campaign_run", AsyncMock()
-    ), patch("backend.api.routes.campaigns.generate.record_campaign"), patch(
-        "backend.api.routes.campaigns.generate.get_email_service",
-        side_effect=Exception("Email init failed"),
+    with (
+        patch(
+            "backend.api.routes.campaigns.generate.generate_campaign_with_langgraph",
+            AsyncMock(return_value=mock_res),
+        ),
+        patch("backend.api.routes.campaigns.generate.save_campaign_run", AsyncMock()),
+        patch("backend.api.routes.campaigns.generate.record_campaign"),
+        patch(
+            "backend.api.routes.campaigns.generate.get_email_service",
+            side_effect=Exception("Email init failed"),
+        ),
     ):
         response = await client_with_mocks.post(
             "/api/v1/campaigns/generate",

@@ -4,8 +4,6 @@ BEHAVIOR: Policy object creation with defaults and custom settings
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
-import pytest
-
 
 class TestPolicyDefaultInitialization:
     """Policy initializes with sensible defaults."""

@@ -13,11 +13,11 @@ metadata:
   namespace: production
 spec:
   instances: 3  # 1 primary + 2 replicas
-  
+
   storage:
     size: 50Gi
     storageClass: fast-ssd
-  
+
   postgresql:
     parameters:
       max_connections: "500"
@@ -25,7 +25,7 @@ spec:
       work_mem: "64MB"
       maintenance_work_mem: "256MB"
       effective_cache_size: "1GB"
-      
+
   resources:
     requests:
       memory: "2Gi"
@@ -33,13 +33,13 @@ spec:
     limits:
       memory: "4Gi"
       cpu: "2000m"
-  
+
   affinity:
     enablePodAntiAffinity: true
     topologyKey: kubernetes.io/hostname
-  
+
   failoverSwitchoverDelay: 60
-  
+
   # Backup configuration (recommended)
   backup:
     retentionPolicy: "30d"

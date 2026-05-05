@@ -5,9 +5,8 @@ Domain layer validators - Pure business logic with no external dependencies.
 from __future__ import annotations
 
 import re
-from typing import Set
 
-_DEFAULT_CITIES: Set[str] = {
+_DEFAULT_CITIES: set[str] = {
     "delhi",
     "mumbai",
     "bangalore",
@@ -75,7 +74,7 @@ _DEFAULT_CITIES: Set[str] = {
     "guntur",
 }
 
-_DEFAULT_FESTIVALS: Set[str] = {
+_DEFAULT_FESTIVALS: set[str] = {
     "diwali",
     "holi",
     "eid",
@@ -105,7 +104,7 @@ _DEFAULT_FESTIVALS: Set[str] = {
     "dhanteras",
 }
 
-_DEFAULT_BUSINESS_TYPES: Set[str] = {
+_DEFAULT_BUSINESS_TYPES: set[str] = {
     "retail",
     "food",
     "fashion",
@@ -124,7 +123,7 @@ _DEFAULT_BUSINESS_TYPES: Set[str] = {
     "textiles",
 }
 
-_DEFAULT_LANGUAGES: Set[str] = {
+_DEFAULT_LANGUAGES: set[str] = {
     "hindi",
     "english",
     "tamil",
@@ -137,7 +136,7 @@ _DEFAULT_LANGUAGES: Set[str] = {
     "punjabi",
     "urdu",
 }
-_ALLOWED_CHANNELS: Set[str] = {"whatsapp", "sms"}
+_ALLOWED_CHANNELS: set[str] = {"whatsapp", "sms"}
 
 
 def normalize_key(value: str) -> str:
@@ -179,9 +178,7 @@ def validate_business_type(business_type: str, allowed_types=None) -> str:
 
 
 def validate_languages(languages, allowed_languages=None, default="hindi"):
-    normalized = [
-        normalize_key(lang) for lang in (languages or []) if normalize_key(lang)
-    ]
+    normalized = [normalize_key(lang) for lang in (languages or []) if normalize_key(lang)]
     if not normalized:
         normalized = [default]
     allowed = allowed_languages or _DEFAULT_LANGUAGES

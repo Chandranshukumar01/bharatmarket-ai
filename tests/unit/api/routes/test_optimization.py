@@ -3,14 +3,15 @@
 Revenue Optimization API Routes tests.
 """
 
-import pytest
 from unittest.mock import AsyncMock, patch
+
+import pytest
 from fastapi import HTTPException
 
 from apps.backend.api.routes.optimization import (
     ConversionRecordRequest,
-    run_prompt_optimization,
     get_prompt_optimization_status,
+    run_prompt_optimization,
 )
 
 
@@ -25,9 +26,7 @@ def test_conversion_record_request_model():
 
 @pytest.mark.unit
 @pytest.mark.asyncio
-@patch(
-    "backend.domain.analytics.auto_optimizer.AutoOptimizer.optimize_campaign_generation"
-)
+@patch("backend.domain.analytics.auto_optimizer.AutoOptimizer.optimize_campaign_generation")
 @patch("backend.domain.campaign.optimizer.get_auto_optimizer")
 async def test_run_prompt_optimization_success(mock_get_optimizer, mock_optimize):
     """Test successful prompt optimization run."""
@@ -56,9 +55,7 @@ async def test_run_prompt_optimization_success(mock_get_optimizer, mock_optimize
 async def test_run_prompt_optimization_error(mock_get_optimizer):
     """Test prompt optimization with error."""
     mock_prompt_tester = AsyncMock()
-    mock_prompt_tester.get_variant_performance.side_effect = Exception(
-        "Optimization failed"
-    )
+    mock_prompt_tester.get_variant_performance.side_effect = Exception("Optimization failed")
     mock_get_optimizer.return_value = mock_prompt_tester
 
     with pytest.raises(HTTPException) as exc_info:
@@ -71,9 +68,7 @@ async def test_run_prompt_optimization_error(mock_get_optimizer):
 @pytest.mark.asyncio
 @patch("backend.domain.analytics.auto_optimizer.AutoOptimizer.get_all_variant_stats")
 @patch("backend.api.routes.optimization.get_auto_optimizer")
-async def test_get_prompt_optimization_status_success(
-    mock_get_optimizer, mock_get_stats
-):
+async def test_get_prompt_optimization_status_success(mock_get_optimizer, mock_get_stats):
     """Test getting prompt optimization status."""
     # Mock the auto optimizer
     mock_optimizer = AsyncMock()
@@ -99,9 +94,7 @@ async def test_get_prompt_optimization_status_success(
 async def test_get_prompt_optimization_status_error(mock_get_optimizer):
     """Test getting prompt optimization status with error."""
     mock_optimizer = AsyncMock()
-    mock_optimizer.get_current_default_variant.side_effect = Exception(
-        "Status unavailable"
-    )
+    mock_optimizer.get_current_default_variant.side_effect = Exception("Status unavailable")
     mock_get_optimizer.return_value = mock_optimizer
 
     with pytest.raises(HTTPException) as exc_info:

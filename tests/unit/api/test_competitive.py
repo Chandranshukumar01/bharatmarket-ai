@@ -3,8 +3,9 @@
 Competitive Intelligence API endpoints tests.
 """
 
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from apps.backend.api.competitive import (
     CompetitorResponse,
@@ -67,9 +68,7 @@ async def test_get_competitive_positioning(mock_get_monitor):
 @pytest.mark.asyncio
 @patch("backend.api.competitive.get_competitive_monitor")
 @pytest.mark.parametrize(
-    "threat_level,expected_len",
-    [(None, 2), ("HIGH", 1)],
-    ids=["no_filter", "high_threat_filter"]
+    "threat_level,expected_len", [(None, 2), ("HIGH", 1)], ids=["no_filter", "high_threat_filter"]
 )
 async def test_list_competitors(mock_get_monitor, threat_level, expected_len):
     """Test list competitors endpoint with and without filters."""
@@ -83,6 +82,6 @@ async def test_list_competitors(mock_get_monitor, threat_level, expected_len):
     result = await list_competitors(threat_level=threat_level, active_only=True)
 
     assert len(result) == expected_len
-    
+
     if threat_level:
         assert all(c.threat_level == threat_level for c in result)

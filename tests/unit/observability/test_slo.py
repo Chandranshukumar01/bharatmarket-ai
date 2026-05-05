@@ -3,9 +3,11 @@
 Based on actual implementation in apps/backend/quality_control/validation/slo_tracker.py.
 """
 
-import pytest
 from unittest.mock import MagicMock
-from apps.backend.quality_control.validation.slo_tracker import SLOTracker, SLOResult
+
+import pytest
+
+from apps.backend.quality_control.validation.slo_tracker import SLOResult, SLOTracker
 
 
 @pytest.fixture

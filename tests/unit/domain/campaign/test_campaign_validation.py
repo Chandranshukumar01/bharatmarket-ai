@@ -11,6 +11,7 @@ BEHAVIORS COVERED:
 NOTE: Full campaign generation (LangGraph, DPDPA, DB persistence)
 requires integration tests in tests/integration/
 """
+
 import pytest
 from pydantic import ValidationError
 
@@ -64,7 +65,7 @@ class TestCampaignRequestValidation:
                 city="delhi",
                 business_type="retail",
                 festival="holi",
-                budget=0,          # violates gt=0
+                budget=0,  # violates gt=0
                 languages=["hindi"],
                 channels=["whatsapp"],
             )
@@ -96,7 +97,7 @@ class TestCampaignRequestValidation:
                 city="delhi",
                 business_type="retail",
                 festival="holi",
-                budget=1_500_000,   # violates le=1_000_000
+                budget=1_500_000,  # violates le=1_000_000
                 languages=["hindi"],
                 channels=["whatsapp"],
             )

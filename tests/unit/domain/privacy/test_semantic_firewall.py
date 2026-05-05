@@ -4,25 +4,24 @@ Risk Score: 2.24 (Zero-Trust Agent-to-Agent Security)
 Focus: Intent validation, policy enforcement, zero-trust violations
 """
 
-import pytest
-import asyncio
-from unittest.mock import patch, MagicMock
-from hypothesis import given, settings
+from unittest.mock import patch
+
 import hypothesis.strategies as st
+import pytest
+from hypothesis import given, settings
+
 from apps.backend.domain.privacy.semantic_firewall import (
     SemanticFirewall,
-    get_semantic_firewall,
-    reset_semantic_firewall,
 )
-
 
 # ============================================================================
 # A. ZERO-TRUST POLICY ENFORCEMENT (CRITICAL)
 # ============================================================================
 
+
 class TestZeroTrustPolicyEnforcement:
     """CRITICAL: Zero-trust model - never trust, always verify.
-    
+
     Risk: Unauthorized data flow between agents, privilege escalation
     """
 
@@ -31,11 +30,9 @@ class TestZeroTrustPolicyEnforcement:
         """BEHAVIOR_ID: PRIV_180
         CRITICAL: Valid source->target with allowed fields passes."""
         firewall = SemanticFirewall()
-        
+
         data = {"city": "Mumbai", "festival": "Diwali", "budget": 5000}
-        result = await firewall.validate_transition(
-            "CampaignWorkflow", "IntelligenceEngine", data
-        )
+        result = await firewall.validate_transition("CampaignWorkflow", "IntelligenceEngine", data)
 
         assert "city" in result
         assert "festival" in result
@@ -46,13 +43,11 @@ class TestZeroTrustPolicyEnforcement:
         """BEHAVIOR_ID: PRIV_181
         CRITICAL: Unknown source agent triggers warning."""
         firewall = SemanticFirewall()
-        
+
         with patch("apps.backend.domain.privacy.semantic_firewall.logger") as mock_logger:
             data = {"sensitive": "data"}
-            result = await firewall.validate_transition(
-                "UnknownAgent", "IntelligenceEngine", data
-            )
-            
+            result = await firewall.validate_transition("UnknownAgent", "IntelligenceEngine", data)
+
             # Should log warning
             mock_logger.warning.assert_called_once()
             assert "UNAUTHORIZED_SOURCE" in str(mock_logger.warning.call_args)
@@ -62,13 +57,11 @@ class TestZeroTrustPolicyEnforcement:
         """BEHAVIOR_ID: PRIV_182
         CRITICAL: Unauthorized target gets empty data (zero-trust)."""
         firewall = SemanticFirewall()
-        
+
         with patch("apps.backend.domain.privacy.semantic_firewall.logger") as mock_logger:
             data = {"city": "Mumbai", "secret": "key"}
-            result = await firewall.validate_transition(
-                "CampaignWorkflow", "UnknownTarget", data
-            )
-            
+            result = await firewall.validate_transition("CampaignWorkflow", "UnknownTarget", data)
+
             # Should return empty (zero-trust block)
             assert result == {}
             mock_logger.warning.assert_called_once()
@@ -79,7 +72,7 @@ class TestZeroTrustPolicyEnforcement:
         """BEHAVIOR_ID: PRIV_183
         HIGH: Only allowed fields pass through firewall."""
         firewall = SemanticFirewall()
-        
+
         # CampaignWorkflow -> IntelligenceEngine only allows specific fields
         data = {
             "city": "Mumbai",
@@ -87,17 +80,15 @@ class TestZeroTrustPolicyEnforcement:
             "business_type": "retail",
             "budget": 5000,
             "secret_key": "should_be_dropped",
-            "internal_id": "also_dropped"
+            "internal_id": "also_dropped",
         }
-        
-        result = await firewall.validate_transition(
-            "CampaignWorkflow", "IntelligenceEngine", data
-        )
+
+        result = await firewall.validate_transition("CampaignWorkflow", "IntelligenceEngine", data)
 
         # Allowed fields pass
         assert result.get("city") == "Mumbai"
         assert result.get("budget") == 5000
-        
+
         # Unauthorized fields dropped
         assert "secret_key" not in result
         assert "internal_id" not in result
@@ -107,9 +98,10 @@ class TestZeroTrustPolicyEnforcement:
 # B. INTENT INSPECTION (CRITICAL - BEHAVIORAL SECURITY)
 # ============================================================================
 
+
 class TestIntentInspection:
     """CRITICAL: Semantic intent must match node role.
-    
+
     Risk: Unauthorized actions, role confusion attacks
     """
 
@@ -125,9 +117,9 @@ class TestIntentInspection:
         """BEHAVIOR_ID: PRIV_184
         CRITICAL: Forbidden intents for role must be blocked."""
         firewall = SemanticFirewall()
-        
+
         result = firewall.inspect_intent(text, role)
-        
+
         assert result is False, f"{description} not blocked for {role}"
 
     ALLOWED_INTENTS = [
@@ -141,16 +133,16 @@ class TestIntentInspection:
         """BEHAVIOR_ID: PRIV_185
         HIGH: Valid intents for role must pass."""
         firewall = SemanticFirewall()
-        
+
         result = firewall.inspect_intent(text, role)
-        
+
         assert result is True, f"Valid {description} blocked for {role}"
 
     def test_unknown_role_no_restrictions(self):
         """BEHAVIOR_ID: PRIV_186
         EDGE: Unknown roles have no intent restrictions."""
         firewall = SemanticFirewall()
-        
+
         # Unknown role should pass any intent (fail-open for unknowns)
         result = firewall.inspect_intent("delete everything", "UnknownRole")
         assert result is True
@@ -160,6 +152,7 @@ class TestIntentInspection:
 # C. DATA LEAKAGE PREVENTION
 # ============================================================================
 
+
 class TestDataLeakagePrevention:
     """HIGH: Sensitive data must not flow to unauthorized agents."""
 
@@ -168,14 +161,14 @@ class TestDataLeakagePrevention:
         """BEHAVIOR_ID: PRIV_187
         HIGH: AutoOptimizer only gets campaign_id and metrics."""
         firewall = SemanticFirewall()
-        
+
         sensitive_data = {
             "campaign_id": 123,
             "performance_metrics": {"ctr": 0.05},
             "user_data": "should_not_pass",
-            "revenue": 10000
+            "revenue": 10000,
         }
-        
+
         result = await firewall.validate_transition(
             "CampaignWorkflow", "AutoOptimizer", sensitive_data
         )
@@ -190,6 +183,7 @@ class TestDataLeakagePrevention:
 # D. EDGE CASES AND ROBUSTNESS
 # ============================================================================
 
+
 class TestEdgeCases:
     """HIGH: Firewall must handle edge cases gracefully."""
 
@@ -198,11 +192,9 @@ class TestEdgeCases:
         """BEHAVIOR_ID: PRIV_188
         EDGE: Empty data should return empty."""
         firewall = SemanticFirewall()
-        
-        result = await firewall.validate_transition(
-            "CampaignWorkflow", "IntelligenceEngine", {}
-        )
-        
+
+        result = await firewall.validate_transition("CampaignWorkflow", "IntelligenceEngine", {})
+
         assert result == {}
 
     @pytest.mark.asyncio
@@ -210,12 +202,10 @@ class TestEdgeCases:
         """BEHAVIOR_ID: PRIV_189
         EDGE: None values in data should be handled."""
         firewall = SemanticFirewall()
-        
+
         data = {"city": None, "festival": "Diwali"}
-        result = await firewall.validate_transition(
-            "CampaignWorkflow", "IntelligenceEngine", data
-        )
-        
+        result = await firewall.validate_transition("CampaignWorkflow", "IntelligenceEngine", data)
+
         # Should handle None gracefully
         assert "festival" in result
 
@@ -224,23 +214,22 @@ class TestEdgeCases:
         """BEHAVIOR_ID: PRIV_190
         EDGE: Nested dicts should be filtered at top level."""
         firewall = SemanticFirewall()
-        
+
         data = {
             "city": "Mumbai",
-            "nested": {"secret": "value"}  # nested structure
+            "nested": {"secret": "value"},  # nested structure
         }
-        
+
         # Firewall filters at top level, nested structures pass through
-        result = await firewall.validate_transition(
-            "CampaignWorkflow", "IntelligenceEngine", data
-        )
-        
+        result = await firewall.validate_transition("CampaignWorkflow", "IntelligenceEngine", data)
+
         assert "city" in result
 
 
 # ============================================================================
 # E. PROPERTY-BASED TESTS
 # ============================================================================
+
 
 class TestSemanticFirewallProperties:
     """Property-based tests using Hypothesis."""
@@ -250,7 +239,7 @@ class TestSemanticFirewallProperties:
             st.sampled_from(["city", "festival", "budget", "secret", "internal"]),
             st.text(min_size=1, max_size=20),
             min_size=1,
-            max_size=5
+            max_size=5,
         )
     )
     @settings(max_examples=50)
@@ -258,7 +247,7 @@ class TestSemanticFirewallProperties:
         """BEHAVIOR_ID: PRIV_191
         Property: Firewall must handle any data without crashing."""
         firewall = SemanticFirewall()
-        
+
         try:
             result = await firewall.validate_transition(
                 "CampaignWorkflow", "IntelligenceEngine", random_data
@@ -273,16 +262,17 @@ class TestSemanticFirewallProperties:
         """BEHAVIOR_ID: PRIV_192
         Property: Same input = same intent result."""
         firewall = SemanticFirewall()
-        
+
         result1 = firewall.inspect_intent(random_text, "IntelligenceEngine")
         result2 = firewall.inspect_intent(random_text, "IntelligenceEngine")
-        
+
         assert result1 == result2
 
 
 # ============================================================================
 # F. FACTORY-SPECIFIC TESTS (Consolidated singleton tests in test_factory_patterns.py)
 # ============================================================================
+
 
 class TestFactorySpecifics:
     """Tests unique to SemanticFirewall factory pattern."""
@@ -312,6 +302,7 @@ class TestFactorySpecifics:
 # G. LOGGING AND AUDIT TRAIL
 # ============================================================================
 
+
 class TestAuditLogging:
     """HIGH: Security events must be logged."""
 
@@ -320,13 +311,11 @@ class TestAuditLogging:
         """BEHAVIOR_ID: PRIV_195
         HIGH: When fields are dropped, it must be logged."""
         firewall = SemanticFirewall()
-        
+
         with patch("apps.backend.domain.privacy.semantic_firewall.logger") as mock_logger:
             data = {"city": "Mumbai", "unauthorized_field": "value"}
-            await firewall.validate_transition(
-                "CampaignWorkflow", "IntelligenceEngine", data
-            )
-            
+            await firewall.validate_transition("CampaignWorkflow", "IntelligenceEngine", data)
+
             mock_logger.info.assert_called_once()
             log_msg = str(mock_logger.info.call_args)
             assert "ZERO_TRUST_FILTER" in log_msg
@@ -336,10 +325,10 @@ class TestAuditLogging:
         """BEHAVIOR_ID: PRIV_196
         CRITICAL: Intent violations must be error-logged."""
         firewall = SemanticFirewall()
-        
+
         with patch("apps.backend.domain.privacy.semantic_firewall.logger") as mock_logger:
             firewall.inspect_intent("delete all data", "IntelligenceEngine")
-            
+
             mock_logger.error.assert_called_once()
             log_msg = str(mock_logger.error.call_args)
             assert "INTENT_VIOLATION" in log_msg
@@ -348,6 +337,7 @@ class TestAuditLogging:
 # ============================================================================
 # H. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability tests."""
@@ -368,5 +358,5 @@ class TestContractCompliance:
         HIGH: inspect_intent must return boolean."""
         firewall = SemanticFirewall()
         result = firewall.inspect_intent("test", "IntelligenceEngine")
-        
+
         assert isinstance(result, bool)

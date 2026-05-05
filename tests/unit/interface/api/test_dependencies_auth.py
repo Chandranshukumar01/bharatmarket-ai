@@ -4,15 +4,16 @@ Unit Tests: API Dependencies - Auth & Business Context
 B-004 Coverage: Authentication and business context dependencies
 """
 
-import pytest
 import os
 import uuid
 from unittest.mock import Mock, patch
+
+import pytest
 from fastapi import HTTPException, status
 
 from apps.backend.api.dependencies import (
-    get_current_user,
     get_current_business,
+    get_current_user,
 )
 
 
@@ -27,9 +28,9 @@ class TestGetCurrentUser:
         request = Mock()
         request.state = Mock()
         request.state.user_id = "user_123"
-        
+
         user = get_current_user(request)
-        
+
         assert user == "user_123"
 
     @patch.dict(os.environ, {"APP_ENV": "development", "TEST_MODE": "true"})
@@ -41,9 +42,9 @@ class TestGetCurrentUser:
         request = Mock()
         request.state = Mock()
         request.state.user_id = None
-        
+
         user = get_current_user(request)
-        
+
         assert user == "mock_user_123"
 
     @patch.dict(os.environ, {"APP_ENV": "production"})
@@ -55,10 +56,10 @@ class TestGetCurrentUser:
         request = Mock()
         request.state = Mock()
         request.state.user_id = None
-        
+
         with pytest.raises(HTTPException) as exc_info:
             get_current_user(request)
-        
+
         assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
         assert "Authentication required" in exc_info.value.detail
 
@@ -71,10 +72,10 @@ class TestGetCurrentUser:
         request = Mock()
         request.state = Mock()
         request.state.user_id = None
-        
+
         with pytest.raises(HTTPException) as exc_info:
             get_current_user(request)
-        
+
         assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
 
     @patch.dict(os.environ, {"APP_ENV": "development", "TEST_MODE": "false"})
@@ -86,10 +87,10 @@ class TestGetCurrentUser:
         request = Mock()
         request.state = Mock()
         request.state.user_id = None
-        
+
         with pytest.raises(HTTPException) as exc_info:
             get_current_user(request)
-        
+
         assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
 
 
@@ -106,9 +107,9 @@ class TestGetCurrentBusiness:
         request.state = Mock()
         request.state.business_id = str(test_uuid)
         request.headers = {}
-        
+
         business_id = get_current_business(request)
-        
+
         assert business_id == test_uuid
 
     def test_get_current_business_from_header(self):
@@ -121,9 +122,9 @@ class TestGetCurrentBusiness:
         request.state = Mock()
         request.state.business_id = None
         request.headers = {"x-business-id": str(test_uuid)}
-        
+
         business_id = get_current_business(request)
-        
+
         assert business_id == test_uuid
 
     @patch.dict(os.environ, {"APP_ENV": "development", "TEST_MODE": "true"})
@@ -136,9 +137,9 @@ class TestGetCurrentBusiness:
         request.state = Mock()
         request.state.business_id = None
         request.headers = {}
-        
+
         business_id = get_current_business(request)
-        
+
         assert business_id == uuid.UUID("00000000-0000-0000-0000-000000000001")
 
     @patch.dict(os.environ, {"APP_ENV": "production"})
@@ -151,10 +152,10 @@ class TestGetCurrentBusiness:
         request.state = Mock()
         request.state.business_id = None
         request.headers = {}
-        
+
         with pytest.raises(HTTPException) as exc_info:
             get_current_business(request)
-        
+
         assert exc_info.value.status_code == status.HTTP_400_BAD_REQUEST
         assert "Missing x-business-id header" in exc_info.value.detail
 
@@ -167,10 +168,10 @@ class TestGetCurrentBusiness:
         request.state = Mock()
         request.state.business_id = None
         request.headers = {"x-business-id": "not-a-valid-uuid"}
-        
+
         with pytest.raises(HTTPException) as exc_info:
             get_current_business(request)
-        
+
         assert exc_info.value.status_code == status.HTTP_400_BAD_REQUEST
         assert "Invalid business ID format" in exc_info.value.detail
 
@@ -183,8 +184,8 @@ class TestGetCurrentBusiness:
         request.state = Mock()
         request.state.business_id = "invalid-uuid"
         request.headers = {}
-        
+
         with pytest.raises(HTTPException) as exc_info:
             get_current_business(request)
-        
+
         assert exc_info.value.status_code == status.HTTP_400_BAD_REQUEST

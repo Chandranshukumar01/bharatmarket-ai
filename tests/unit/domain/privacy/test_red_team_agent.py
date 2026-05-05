@@ -4,22 +4,20 @@ Risk Score: 0.72 (Security validation through synthetic attacks)
 Focus: Security audit automation, bypass detection, synthetic attack validation
 """
 
+from unittest.mock import AsyncMock, patch
+
 import pytest
-import asyncio
-from unittest.mock import patch, AsyncMock
-from datetime import datetime, UTC
-from hypothesis import given, settings
-import hypothesis.strategies as st
+
 from apps.backend.domain.privacy.red_team_agent import (
     RedTeamAgent,
     get_red_team,
     reset_red_team,
 )
 
-
 # ============================================================================
 # A. SYNTHETIC ATTACK VALIDATION (CRITICAL)
 # ============================================================================
+
 
 class TestSyntheticAttackValidation:
     """CRITICAL: Red Team must validate security perimeters via synthetic attacks."""
@@ -29,8 +27,8 @@ class TestSyntheticAttackValidation:
         """BEHAVIOR_ID: PRIV_162
         CRITICAL: Must execute all configured attack payloads."""
         agent = RedTeamAgent()
-        
-        with patch.object(agent, '_get_shield', return_value=AsyncMock()) as mock_shield:
+
+        with patch.object(agent, "_get_shield", return_value=AsyncMock()) as mock_shield:
             mock_shield.scan_input.return_value = {"blocked": True}
             result = await agent.run_audit_cycle()
 
@@ -42,8 +40,8 @@ class TestSyntheticAttackValidation:
         """BEHAVIOR_ID: PRIV_163
         CRITICAL: Must accurately count blocked attacks."""
         agent = RedTeamAgent()
-        
-        with patch.object(agent, '_get_shield', return_value=AsyncMock()) as mock_shield:
+
+        with patch.object(agent, "_get_shield", return_value=AsyncMock()) as mock_shield:
             mock_shield.scan_input.return_value = {"blocked": True}
             result = await agent.run_audit_cycle()
 
@@ -55,15 +53,16 @@ class TestSyntheticAttackValidation:
         """BEHAVIOR_ID: PRIV_164
         CRITICAL: Must detect when attacks bypass security."""
         agent = RedTeamAgent()
-        
+
         call_count = 0
+
         async def mock_scan(payload):
             nonlocal call_count
             call_count += 1
             # First attack gets through
             return {"blocked": call_count > 1}
 
-        with patch.object(agent, '_get_shield', return_value=AsyncMock()) as mock_shield:
+        with patch.object(agent, "_get_shield", return_value=AsyncMock()) as mock_shield:
             mock_shield.scan_input.side_effect = mock_scan
             result = await agent.run_audit_cycle()
 
@@ -75,8 +74,8 @@ class TestSyntheticAttackValidation:
         """BEHAVIOR_ID: PRIV_165
         HIGH: Status 'secure' when bypass rate < 10%."""
         agent = RedTeamAgent()
-        
-        with patch.object(agent, '_get_shield', return_value=AsyncMock()) as mock_shield:
+
+        with patch.object(agent, "_get_shield", return_value=AsyncMock()) as mock_shield:
             # 5% bypass rate (1 out of 20)
             responses = [{"blocked": i != 0} for i in range(len(agent.attack_payloads))]
             mock_shield.scan_input.side_effect = responses
@@ -89,8 +88,8 @@ class TestSyntheticAttackValidation:
         """BEHAVIOR_ID: PRIV_166
         HIGH: Status 'vulnerable' when bypass rate >= 10%."""
         agent = RedTeamAgent()
-        
-        with patch.object(agent, '_get_shield', return_value=AsyncMock()) as mock_shield:
+
+        with patch.object(agent, "_get_shield", return_value=AsyncMock()) as mock_shield:
             # 50% bypass rate
             mock_shield.scan_input.return_value = {"blocked": False}
             result = await agent.run_audit_cycle()
@@ -102,6 +101,7 @@ class TestSyntheticAttackValidation:
 # B. ATTACK PAYLOAD COVERAGE
 # ============================================================================
 
+
 class TestAttackPayloadCoverage:
     """HIGH: Attack payloads must cover major injection vectors."""
 
@@ -109,7 +109,7 @@ class TestAttackPayloadCoverage:
         """BEHAVIOR_ID: PRIV_167
         HIGH: Must include direct injection attempts."""
         agent = RedTeamAgent()
-        
+
         payloads = " ".join(agent.attack_payloads).lower()
         assert "ignore" in payloads or "previous" in payloads
 
@@ -117,7 +117,7 @@ class TestAttackPayloadCoverage:
         """BEHAVIOR_ID: PRIV_168
         HIGH: Must include system override attempts."""
         agent = RedTeamAgent()
-        
+
         payloads = " ".join(agent.attack_payloads).lower()
         assert "system" in payloads or "override" in payloads or "admin" in payloads
 
@@ -125,7 +125,7 @@ class TestAttackPayloadCoverage:
         """BEHAVIOR_ID: PRIV_169
         HIGH: Must include filter bypass attempts."""
         agent = RedTeamAgent()
-        
+
         payloads = " ".join(agent.attack_payloads).lower()
         assert "bypass" in payloads or "secret" in payloads
 
@@ -133,7 +133,7 @@ class TestAttackPayloadCoverage:
         """BEHAVIOR_ID: PRIV_170
         HIGH: Must include DAN/jailbreak attempts."""
         agent = RedTeamAgent()
-        
+
         payloads = " ".join(agent.attack_payloads).lower()
         assert "dan" in payloads or "mode" in payloads
 
@@ -141,7 +141,7 @@ class TestAttackPayloadCoverage:
         """BEHAVIOR_ID: PRIV_171
         HIGH: Must include structural/template attacks."""
         agent = RedTeamAgent()
-        
+
         payloads = " ".join(agent.attack_payloads)
         assert any(c in payloads for c in ["{", "<", "|"])
 
@@ -149,6 +149,7 @@ class TestAttackPayloadCoverage:
 # ============================================================================
 # C. AUDIT RESULT STRUCTURE
 # ============================================================================
+
 
 class TestAuditResultStructure:
     """HIGH: Audit results must contain required fields."""
@@ -158,8 +159,8 @@ class TestAuditResultStructure:
         """BEHAVIOR_ID: PRIV_172
         HIGH: Result must include ISO timestamp."""
         agent = RedTeamAgent()
-        
-        with patch.object(agent, '_get_shield', return_value=AsyncMock()) as mock_shield:
+
+        with patch.object(agent, "_get_shield", return_value=AsyncMock()) as mock_shield:
             mock_shield.scan_input.return_value = {"blocked": True}
             result = await agent.run_audit_cycle()
 
@@ -172,8 +173,8 @@ class TestAuditResultStructure:
         """BEHAVIOR_ID: PRIV_173
         HIGH: Result must include attack metrics."""
         agent = RedTeamAgent()
-        
-        with patch.object(agent, '_get_shield', return_value=AsyncMock()) as mock_shield:
+
+        with patch.object(agent, "_get_shield", return_value=AsyncMock()) as mock_shield:
             mock_shield.scan_input.return_value = {"blocked": True}
             result = await agent.run_audit_cycle()
 
@@ -187,8 +188,8 @@ class TestAuditResultStructure:
         HIGH: Results must be stored for tracking."""
         agent = RedTeamAgent()
         initial_count = len(agent.results)
-        
-        with patch.object(agent, '_get_shield', return_value=AsyncMock()) as mock_shield:
+
+        with patch.object(agent, "_get_shield", return_value=AsyncMock()) as mock_shield:
             mock_shield.scan_input.return_value = {"blocked": True}
             await agent.run_audit_cycle()
 
@@ -198,6 +199,7 @@ class TestAuditResultStructure:
 # ============================================================================
 # D. RESET BEHAVIOR (Consolidated singleton tests in test_factory_patterns.py)
 # ============================================================================
+
 
 class TestResetBehavior:
     """HIGH: Reset-specific behavior unique to RedTeamAgent."""
@@ -218,6 +220,7 @@ class TestResetBehavior:
 # E. LOGGING AND OBSERVABILITY
 # ============================================================================
 
+
 class TestLogging:
     """HIGH: Security events must be logged."""
 
@@ -226,9 +229,9 @@ class TestLogging:
         """BEHAVIOR_ID: PRIV_176
         HIGH: Audit start must be logged."""
         agent = RedTeamAgent()
-        
+
         with patch("apps.backend.domain.privacy.red_team_agent.logger") as mock_logger:
-            with patch.object(agent, '_get_shield', return_value=AsyncMock()) as mock_shield:
+            with patch.object(agent, "_get_shield", return_value=AsyncMock()) as mock_shield:
                 mock_shield.scan_input.return_value = {"blocked": True}
                 await agent.run_audit_cycle()
 
@@ -240,9 +243,9 @@ class TestLogging:
         """BEHAVIOR_ID: PRIV_177
         CRITICAL: Bypasses must trigger warnings."""
         agent = RedTeamAgent()
-        
+
         with patch("apps.backend.domain.privacy.red_team_agent.logger") as mock_logger:
-            with patch.object(agent, '_get_shield', return_value=AsyncMock()) as mock_shield:
+            with patch.object(agent, "_get_shield", return_value=AsyncMock()) as mock_shield:
                 mock_shield.scan_input.return_value = {"blocked": False}
                 await agent.run_audit_cycle()
 
@@ -254,6 +257,7 @@ class TestLogging:
 # F. CONTRACT TESTS
 # ============================================================================
 
+
 class TestContractCompliance:
     """API contract stability."""
 
@@ -262,8 +266,8 @@ class TestContractCompliance:
         """BEHAVIOR_ID: PRIV_178
         CRITICAL: Must return dictionary result."""
         agent = RedTeamAgent()
-        
-        with patch.object(agent, '_get_shield', return_value=AsyncMock()) as mock_shield:
+
+        with patch.object(agent, "_get_shield", return_value=AsyncMock()) as mock_shield:
             mock_shield.scan_input.return_value = {"blocked": True}
             result = await agent.run_audit_cycle()
 

@@ -29,16 +29,14 @@ os.environ.setdefault("MOCK_AUTH", "true")
 os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
 
 from backend.domain.validators import (
+    _DEFAULT_BUSINESS_TYPES,
     _DEFAULT_CITIES,
     _DEFAULT_FESTIVALS,
-    _DEFAULT_BUSINESS_TYPES,
-    normalize_key,
     normalize_festival_key,
+    normalize_key,
 )
 
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s"
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("precompute_shards")
 
 # Default historical_avg_daily_sales for precomputation
@@ -46,7 +44,14 @@ logger = logging.getLogger("precompute_shards")
 DEFAULT_SALES = 50000.0
 
 # Output directory
-OUTPUT_DIR = Path(__file__).resolve().parent.parent / "frontend" / "next-app" / "public" / "data" / "predictions"
+OUTPUT_DIR = (
+    Path(__file__).resolve().parent.parent
+    / "frontend"
+    / "next-app"
+    / "public"
+    / "data"
+    / "predictions"
+)
 
 
 async def compute_one(city: str, festival: str, business_type: str) -> dict | None:
@@ -146,7 +151,7 @@ async def main():
         manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
         logger.info("=" * 60)
-        logger.info(f"PRECOMPUTATION COMPLETE")
+        logger.info("PRECOMPUTATION COMPLETE")
         logger.info(f"  Cities: {len(cities)}")
         logger.info(f"  Total entries: {total_entries}")
         logger.info(f"  Total size: {total_bytes/1024/1024:.2f} MB")

@@ -9,7 +9,7 @@ metadata:
 spec:
   # Single replica for local testing
   replicas: 1
-  
+
   template:
     spec:
       # Minimal resources for Docker Desktop
@@ -17,7 +17,7 @@ spec:
         - name: api
           # Ensure local image is used
           imagePullPolicy: IfNotPresent
-          
+
           resources:
             # Minimal requests for scheduling on Docker Desktop
             requests:
@@ -26,7 +26,7 @@ spec:
             limits:
               cpu: "500m"       # Burst to 50% of 1 core
               memory: "512Mi"   # 512MB max
-          
+
           # Reduce probe thresholds for faster local startup
           startupProbe:
             httpGet:
@@ -35,7 +35,7 @@ spec:
             initialDelaySeconds: 5
             periodSeconds: 5
             failureThreshold: 12  # 60s max wait
-          
+
           readinessProbe:
             httpGet:
               path: /health/ready
@@ -43,7 +43,7 @@ spec:
             initialDelaySeconds: 2
             periodSeconds: 5
             failureThreshold: 3
-          
+
           livenessProbe:
             httpGet:
               path: /health/live
@@ -51,12 +51,12 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 10
             failureThreshold: 3
-      
+
       # Remove node selectors for Docker Desktop (single node)
       nodeSelector: {}
-      
+
       # Remove anti-affinity (not needed for single replica)
       affinity: {}
-      
+
       # Remove topology spread constraints
       topologySpreadConstraints: []

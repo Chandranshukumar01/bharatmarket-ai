@@ -1,16 +1,17 @@
 """OpenTelemetry observability stack implementation."""
 
-import uuid
+import logging
 import platform
-from opentelemetry import trace, metrics
-from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+import uuid
+
+from opentelemetry import metrics, trace
 from opentelemetry.exporter.otlp.proto.grpc.metric_exporter import OTLPMetricExporter
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
-from opentelemetry.sdk.resources import Resource, SERVICE_NAME, SERVICE_VERSION
-import logging
+from opentelemetry.sdk.resources import SERVICE_NAME, SERVICE_VERSION, Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 logger = logging.getLogger(__name__)
 
@@ -104,9 +105,7 @@ class ObservabilityStack:
             metric_exporter = OTLPMetricExporter(endpoint=self.otlp_endpoint)
             metric_reader = PeriodicExportingMetricReader(metric_exporter)
 
-            self._meter_provider = MeterProvider(
-                resource=resource, metric_readers=[metric_reader]
-            )
+            self._meter_provider = MeterProvider(resource=resource, metric_readers=[metric_reader])
             metrics.set_meter_provider(self._meter_provider)
 
             logger.info(

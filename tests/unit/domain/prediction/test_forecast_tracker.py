@@ -4,12 +4,13 @@ Risk Score: HIGH — Core statistical accuracy metrics with zero prior coverage.
 Focus: MAPE, RMSE, MAE calculations and edge cases.
 """
 
-import pytest
 import math
 
+import pytest
+
 from apps.backend.infrastructure.prediction.forecast_tracker import (
-    ForecastAccuracyTracker,
     AccuracyMetrics,
+    ForecastAccuracyTracker,
 )
 
 
@@ -112,7 +113,9 @@ class TestCalculateMAE:
         BEHAVIOR_ID: FORE_010
         BEHAVIOR: Over and under predictions of same magnitude yield same MAE
         """
-        assert self.tracker.calculate_mae([100.0], [120.0]) == self.tracker.calculate_mae([100.0], [80.0])
+        assert self.tracker.calculate_mae([100.0], [120.0]) == self.tracker.calculate_mae(
+            [100.0], [80.0]
+        )
 
     def test_empty_lists_returns_infinity(self):
         """EDGE: Empty inputs return infinity, not 0.0."""
@@ -124,7 +127,14 @@ class TestSchemaModels:
 
     def test_accuracy_metrics_schema(self):
         """MEDIUM: AccuracyMetrics dataclass is well-formed."""
-        m = AccuracyMetrics(mape=5.2, rmse=12.5, mae=8.0, directional_accuracy=75.0, calibration_lift=15.0, samples=100)
+        m = AccuracyMetrics(
+            mape=5.2,
+            rmse=12.5,
+            mae=8.0,
+            directional_accuracy=75.0,
+            calibration_lift=15.0,
+            samples=100,
+        )
         assert m.mape == 5.2
         assert m.samples == 100
 

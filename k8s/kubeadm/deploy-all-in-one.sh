@@ -304,7 +304,7 @@ if command -v docker &> /dev/null; then
     log_info "Building Docker image..."
     docker build -t bharatmarket/api:latest -f Dockerfile.prod . || \
         log_warn "Docker build failed - ensure image exists"
-    
+
     # Load to containerd
     if docker images | grep -q "bharatmarket/api"; then
         log_info "Loading image to containerd..."

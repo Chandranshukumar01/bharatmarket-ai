@@ -11,8 +11,9 @@ BEHAVIORS COVERED:
 - conversion/get_tracker_singleton
 """
 
-import pytest
 from unittest import mock
+
+import pytest
 
 
 class TestCampaignConversionTrackerUnit:
@@ -22,6 +23,7 @@ class TestCampaignConversionTrackerUnit:
     def tracker(self):
         """Create CampaignConversionTracker."""
         from backend.domain.campaign.conversion_tracker import CampaignConversionTracker
+
         return CampaignConversionTracker()
 
     @pytest.fixture
@@ -61,7 +63,9 @@ class TestCampaignConversionTrackerUnit:
 
         with mock.patch(
             "backend.domain.campaign.conversion_tracker.get_async_session",
-            return_value=mock.AsyncMock(__aenter__=mock.AsyncMock(return_value=mock_session), __aexit__=mock.AsyncMock()),
+            return_value=mock.AsyncMock(
+                __aenter__=mock.AsyncMock(return_value=mock_session), __aexit__=mock.AsyncMock()
+            ),
         ):
             result = await tracker.get_campaign_performance(123)
 
@@ -91,7 +95,9 @@ class TestCampaignConversionTrackerUnit:
 
         with mock.patch(
             "backend.domain.campaign.conversion_tracker.get_async_session",
-            return_value=mock.AsyncMock(__aenter__=mock.AsyncMock(return_value=mock_session), __aexit__=mock.AsyncMock()),
+            return_value=mock.AsyncMock(
+                __aenter__=mock.AsyncMock(return_value=mock_session), __aexit__=mock.AsyncMock()
+            ),
         ):
             result = await tracker.get_campaign_performance(999)
 
@@ -118,7 +124,9 @@ class TestCampaignConversionTrackerUnit:
 
         with mock.patch(
             "backend.domain.campaign.conversion_tracker.get_async_session",
-            return_value=mock.AsyncMock(__aenter__=mock.AsyncMock(return_value=mock_session), __aexit__=mock.AsyncMock()),
+            return_value=mock.AsyncMock(
+                __aenter__=mock.AsyncMock(return_value=mock_session), __aexit__=mock.AsyncMock()
+            ),
         ):
             result = await tracker.get_campaign_performance(123)
 
@@ -165,7 +173,9 @@ class TestCampaignConversionTrackerUnit:
 
         with mock.patch(
             "backend.domain.campaign.conversion_tracker.get_async_session",
-            return_value=mock.AsyncMock(__aenter__=mock.AsyncMock(return_value=mock_session), __aexit__=mock.AsyncMock()),
+            return_value=mock.AsyncMock(
+                __aenter__=mock.AsyncMock(return_value=mock_session), __aexit__=mock.AsyncMock()
+            ),
         ):
             channels = await tracker.get_channel_analytics(123)
 
@@ -187,7 +197,9 @@ class TestCampaignConversionTrackerUnit:
 
         with mock.patch(
             "backend.domain.campaign.conversion_tracker.get_async_session",
-            return_value=mock.AsyncMock(__aenter__=mock.AsyncMock(return_value=mock_session), __aexit__=mock.AsyncMock()),
+            return_value=mock.AsyncMock(
+                __aenter__=mock.AsyncMock(return_value=mock_session), __aexit__=mock.AsyncMock()
+            ),
         ):
             channels = await tracker.get_channel_analytics(999)
 
@@ -227,7 +239,9 @@ class TestCampaignConversionTrackerUnit:
 
         with mock.patch(
             "backend.domain.campaign.conversion_tracker.get_async_session",
-            return_value=mock.AsyncMock(__aenter__=mock.AsyncMock(return_value=mock_session), __aexit__=mock.AsyncMock()),
+            return_value=mock.AsyncMock(
+                __aenter__=mock.AsyncMock(return_value=mock_session), __aexit__=mock.AsyncMock()
+            ),
         ):
             cities = await tracker.get_city_comparison()
 
@@ -246,7 +260,9 @@ class TestCampaignConversionTrackerUnit:
 
         with mock.patch(
             "backend.domain.campaign.conversion_tracker.get_async_session",
-            return_value=mock.AsyncMock(__aenter__=mock.AsyncMock(return_value=mock_session), __aexit__=mock.AsyncMock()),
+            return_value=mock.AsyncMock(
+                __aenter__=mock.AsyncMock(return_value=mock_session), __aexit__=mock.AsyncMock()
+            ),
         ):
             cities = await tracker.get_city_comparison()
 
@@ -258,13 +274,12 @@ class TestCampaignConversionTrackerUnit:
 
     def test_get_conversion_tracker_singleton(self):
         """get_conversion_tracker returns singleton instance."""
-        from backend.domain.campaign.conversion_tracker import (
-            get_conversion_tracker,
-            _conversion_tracker,
-        )
-
         # Reset singleton for test
         import backend.domain.campaign.conversion_tracker as ct
+        from backend.domain.campaign.conversion_tracker import (
+            get_conversion_tracker,
+        )
+
         ct._conversion_tracker = None
 
         tracker1 = get_conversion_tracker()
@@ -282,17 +297,16 @@ Risk Score: 0.84 (Direct revenue impact)
 Focus: Outcome recording, ROAS calculation, performance aggregation
 """
 
-import pytest
-from datetime import datetime, UTC
-from unittest.mock import patch, AsyncMock, MagicMock
-from hypothesis import given, settings
-import hypothesis.strategies as st
-from apps.backend.infrastructure.campaign.conversion_tracker import CampaignConversionTracker
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
+
+from apps.backend.infrastructure.campaign.conversion_tracker import CampaignConversionTracker
 
 # ============================================================================
 # A. OUTCOME RECORDING (CRITICAL)
 # ============================================================================
+
 
 class TestOutcomeRecording:
     """CRITICAL: Must record campaign outcomes with metrics."""
@@ -301,22 +315,25 @@ class TestOutcomeRecording:
     async def test_records_all_metrics(self):
         """CRITICAL: Must record all campaign metrics."""
         tracker = CampaignConversionTracker()
-        
+
         mock_session = AsyncMock()
         mock_session.add = MagicMock()  # Sync method
         mock_campaign = MagicMock()
         mock_campaign.city = "mumbai"
         mock_session.get.return_value = mock_campaign
-        
+
         async def mock_refresh(obj):
             obj.id = 1
             return None
+
         mock_session.refresh.side_effect = mock_refresh
-        
-        with patch("apps.backend.domain.campaign.conversion_tracker.get_async_session") as mock_get_session:
+
+        with patch(
+            "apps.backend.domain.campaign.conversion_tracker.get_async_session"
+        ) as mock_get_session:
             mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
             mock_get_session.return_value.__aexit__ = AsyncMock(return_value=False)
-            
+
             outcome_id = await tracker.record_outcome(
                 campaign_run_id=123,
                 metrics={
@@ -327,9 +344,9 @@ class TestOutcomeRecording:
                     "spend": 10000.0,
                     "engagement_score": 0.75,
                     "channel": "whatsapp",
-                }
+                },
             )
-            
+
             assert outcome_id is not None
             mock_session.add.assert_called_once()
             mock_session.commit.assert_called_once()
@@ -338,26 +355,28 @@ class TestOutcomeRecording:
     async def test_calculates_roas(self):
         """CRITICAL: Must calculate and log ROAS."""
         tracker = CampaignConversionTracker()
-        
+
         mock_session = AsyncMock()
         mock_session.add = MagicMock()
         mock_campaign = MagicMock()
         mock_campaign.city = "mumbai"
         mock_session.get.return_value = mock_campaign
-        
-        with patch("apps.backend.domain.campaign.conversion_tracker.get_async_session") as mock_get_session:
+
+        with patch(
+            "apps.backend.domain.campaign.conversion_tracker.get_async_session"
+        ) as mock_get_session:
             mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
             mock_get_session.return_value.__aexit__ = AsyncMock(return_value=False)
-            
+
             with patch("apps.backend.domain.campaign.conversion_tracker.logger") as mock_logger:
                 await tracker.record_outcome(
                     campaign_run_id=123,
                     metrics={
                         "revenue": 50000.0,
                         "spend": 10000.0,
-                    }
+                    },
                 )
-                
+
                 # ROAS = 50000/10000 = 5.0
                 mock_logger.info.assert_called()
                 log_msg = str(mock_logger.info.call_args)
@@ -367,22 +386,24 @@ class TestOutcomeRecording:
     async def test_uses_defaults_for_missing_metrics(self):
         """HIGH: Must use defaults for missing metrics."""
         tracker = CampaignConversionTracker()
-        
+
         mock_session = AsyncMock()
         mock_session.add = MagicMock()
         mock_campaign = MagicMock()
         mock_campaign.city = "mumbai"
         mock_session.get.return_value = mock_campaign
-        
-        with patch("apps.backend.domain.campaign.conversion_tracker.get_async_session") as mock_get_session:
+
+        with patch(
+            "apps.backend.domain.campaign.conversion_tracker.get_async_session"
+        ) as mock_get_session:
             mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
             mock_get_session.return_value.__aexit__ = AsyncMock(return_value=False)
-            
+
             await tracker.record_outcome(
                 campaign_run_id=123,
-                metrics={}  # Empty metrics
+                metrics={},  # Empty metrics
             )
-            
+
             call_args = mock_session.add.call_args
             outcome = call_args[0][0]
             assert outcome.impressions == 0
@@ -394,40 +415,43 @@ class TestOutcomeRecording:
     async def test_returns_none_when_campaign_not_found(self):
         """HIGH: Must return None when campaign not found."""
         tracker = CampaignConversionTracker()
-        
+
         mock_session = AsyncMock()
         mock_session.get.return_value = None
-        
-        with patch("apps.backend.domain.campaign.conversion_tracker.get_async_session") as mock_get_session:
+
+        with patch(
+            "apps.backend.domain.campaign.conversion_tracker.get_async_session"
+        ) as mock_get_session:
             mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
             mock_get_session.return_value.__aexit__ = AsyncMock(return_value=False)
-            
+
             outcome_id = await tracker.record_outcome(
-                campaign_run_id=999,
-                metrics={"revenue": 1000.0}
+                campaign_run_id=999, metrics={"revenue": 1000.0}
             )
-            
+
             assert outcome_id is None
 
     @pytest.mark.asyncio
     async def test_returns_none_on_exception(self):
         """CRITICAL: Must handle exceptions gracefully."""
         tracker = CampaignConversionTracker()
-        
-        with patch("apps.backend.domain.campaign.conversion_tracker.get_async_session") as mock_get_session:
+
+        with patch(
+            "apps.backend.domain.campaign.conversion_tracker.get_async_session"
+        ) as mock_get_session:
             mock_get_session.side_effect = Exception("Database error")
-            
+
             outcome_id = await tracker.record_outcome(
-                campaign_run_id=123,
-                metrics={"revenue": 1000.0}
+                campaign_run_id=123, metrics={"revenue": 1000.0}
             )
-            
+
             assert outcome_id is None
 
 
 # ============================================================================
 # B. PERFORMANCE AGGREGATION
 # ============================================================================
+
 
 class TestPerformanceAggregation:
     """HIGH: Must aggregate campaign performance metrics."""
@@ -436,7 +460,7 @@ class TestPerformanceAggregation:
     async def test_calculates_ctr(self):
         """CRITICAL: Must calculate Click-Through Rate."""
         tracker = CampaignConversionTracker()
-        
+
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_row = MagicMock()
@@ -447,16 +471,18 @@ class TestPerformanceAggregation:
         mock_row.total_spend = 10000.0
         mock_row.avg_engagement = 8.0
         mock_row.record_count = 1
-        
+
         mock_result.fetchone.return_value = mock_row
         mock_session.execute.return_value = mock_result
-        
-        with patch("apps.backend.domain.campaign.conversion_tracker.get_async_session") as mock_get_session:
+
+        with patch(
+            "apps.backend.domain.campaign.conversion_tracker.get_async_session"
+        ) as mock_get_session:
             mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
             mock_get_session.return_value.__aexit__ = AsyncMock(return_value=False)
-            
+
             performance = await tracker.get_campaign_performance(123)
-            
+
             assert performance is not None
             assert performance["ctr"] == 0.05  # 500/10000
 
@@ -464,7 +490,7 @@ class TestPerformanceAggregation:
     async def test_calculates_conversion_rate(self):
         """CRITICAL: Must calculate Conversion Rate."""
         tracker = CampaignConversionTracker()
-        
+
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_row = MagicMock()
@@ -475,16 +501,18 @@ class TestPerformanceAggregation:
         mock_row.total_spend = 10000.0
         mock_row.avg_engagement = 8.0
         mock_row.record_count = 1
-        
+
         mock_result.fetchone.return_value = mock_row
         mock_session.execute.return_value = mock_result
-        
-        with patch("apps.backend.domain.campaign.conversion_tracker.get_async_session") as mock_get_session:
+
+        with patch(
+            "apps.backend.domain.campaign.conversion_tracker.get_async_session"
+        ) as mock_get_session:
             mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
             mock_get_session.return_value.__aexit__ = AsyncMock(return_value=False)
-            
+
             performance = await tracker.get_campaign_performance(123)
-            
+
             assert performance is not None
             assert performance["conversion_rate"] == 0.1  # 50/500
 
@@ -492,7 +520,7 @@ class TestPerformanceAggregation:
     async def test_calculates_roas(self):
         """CRITICAL: Must calculate Return on Ad Spend."""
         tracker = CampaignConversionTracker()
-        
+
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_row = MagicMock()
@@ -503,16 +531,18 @@ class TestPerformanceAggregation:
         mock_row.total_spend = 10000.0
         mock_row.avg_engagement = 8.0
         mock_row.record_count = 1
-        
+
         mock_result.fetchone.return_value = mock_row
         mock_session.execute.return_value = mock_result
-        
-        with patch("apps.backend.domain.campaign.conversion_tracker.get_async_session") as mock_get_session:
+
+        with patch(
+            "apps.backend.domain.campaign.conversion_tracker.get_async_session"
+        ) as mock_get_session:
             mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
             mock_get_session.return_value.__aexit__ = AsyncMock(return_value=False)
-            
+
             performance = await tracker.get_campaign_performance(123)
-            
+
             assert performance is not None
             assert performance["roas"] == 5.0  # 50000/10000
 
@@ -520,24 +550,27 @@ class TestPerformanceAggregation:
     async def test_returns_none_when_no_data(self):
         """HIGH: Must return None when no performance data."""
         tracker = CampaignConversionTracker()
-        
+
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_result.fetchone.return_value = None
         mock_session.execute.return_value = mock_result
-        
-        with patch("apps.backend.domain.campaign.conversion_tracker.get_async_session") as mock_get_session:
+
+        with patch(
+            "apps.backend.domain.campaign.conversion_tracker.get_async_session"
+        ) as mock_get_session:
             mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
             mock_get_session.return_value.__aexit__ = AsyncMock(return_value=False)
-            
+
             performance = await tracker.get_campaign_performance(999)
-            
+
             assert performance is None
 
 
 # ============================================================================
 # C. EDGE CASES
 # ============================================================================
+
 
 class TestEdgeCases:
     """HIGH: Must handle edge cases."""
@@ -546,26 +579,28 @@ class TestEdgeCases:
     async def test_handles_zero_spend(self):
         """EDGE: Must handle zero spend (avoid division by zero)."""
         tracker = CampaignConversionTracker()
-        
+
         mock_session = AsyncMock()
         mock_session.add = MagicMock()
         mock_campaign = MagicMock()
         mock_campaign.city = "mumbai"
         mock_session.get.return_value = mock_campaign
-        
-        with patch("apps.backend.domain.campaign.conversion_tracker.get_async_session") as mock_get_session:
+
+        with patch(
+            "apps.backend.domain.campaign.conversion_tracker.get_async_session"
+        ) as mock_get_session:
             mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
             mock_get_session.return_value.__aexit__ = AsyncMock(return_value=False)
-            
+
             with patch("apps.backend.domain.campaign.conversion_tracker.logger") as mock_logger:
                 await tracker.record_outcome(
                     campaign_run_id=123,
                     metrics={
                         "revenue": 50000.0,
                         "spend": 0.0,
-                    }
+                    },
                 )
-                
+
                 # Should not crash, ROAS uses max(spend, 1)
                 mock_logger.info.assert_called()
 
@@ -573,7 +608,7 @@ class TestEdgeCases:
     async def test_handles_zero_impressions(self):
         """EDGE: Must handle zero impressions for CTR calculation."""
         tracker = CampaignConversionTracker()
-        
+
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_row = MagicMock()
@@ -584,16 +619,18 @@ class TestEdgeCases:
         mock_row.total_spend = 0.0
         mock_row.avg_engagement = 0.0
         mock_row.record_count = 1
-        
+
         mock_result.fetchone.return_value = mock_row
         mock_session.execute.return_value = mock_result
-        
-        with patch("apps.backend.domain.campaign.conversion_tracker.get_async_session") as mock_get_session:
+
+        with patch(
+            "apps.backend.domain.campaign.conversion_tracker.get_async_session"
+        ) as mock_get_session:
             mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
             mock_get_session.return_value.__aexit__ = AsyncMock(return_value=False)
-            
+
             performance = await tracker.get_campaign_performance(123)
-            
+
             assert performance is not None
             assert performance["ctr"] == 0.0
 
@@ -602,6 +639,7 @@ class TestEdgeCases:
 # D. CONTRACT TESTS
 # ============================================================================
 
+
 class TestContractCompliance:
     """API contract stability."""
 
@@ -609,32 +647,36 @@ class TestContractCompliance:
     async def test_record_outcome_returns_optional_int(self):
         """CRITICAL: record_outcome must return Optional[int]."""
         tracker = CampaignConversionTracker()
-        
+
         mock_session = AsyncMock()
         mock_session.get.return_value = None
-        
-        with patch("apps.backend.domain.campaign.conversion_tracker.get_async_session") as mock_get_session:
+
+        with patch(
+            "apps.backend.domain.campaign.conversion_tracker.get_async_session"
+        ) as mock_get_session:
             mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
             mock_get_session.return_value.__aexit__ = AsyncMock(return_value=False)
-            
+
             result = await tracker.record_outcome(123, {})
-            
+
             assert result is None or isinstance(result, int)
 
     @pytest.mark.asyncio
     async def test_get_performance_returns_optional_dict(self):
         """CRITICAL: get_campaign_performance must return Optional[Dict]."""
         tracker = CampaignConversionTracker()
-        
+
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_result.fetchone.return_value = None
         mock_session.execute.return_value = mock_result
-        
-        with patch("apps.backend.domain.campaign.conversion_tracker.get_async_session") as mock_get_session:
+
+        with patch(
+            "apps.backend.domain.campaign.conversion_tracker.get_async_session"
+        ) as mock_get_session:
             mock_get_session.return_value.__aenter__ = AsyncMock(return_value=mock_session)
             mock_get_session.return_value.__aexit__ = AsyncMock(return_value=False)
-            
+
             result = await tracker.get_campaign_performance(123)
-            
+
             assert result is None or isinstance(result, dict)

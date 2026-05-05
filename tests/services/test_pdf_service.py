@@ -2,8 +2,9 @@
 Tests for PDF Export Service
 """
 
+from unittest.mock import MagicMock, patch
+
 import pytest
-from unittest.mock import patch, MagicMock
 
 from apps.backend.services.pdf_service import PDFExportService, get_pdf_service
 
@@ -93,9 +94,7 @@ class TestPDFExportService:
         with patch("backend.services.pdf_service.SimpleDocTemplate") as mock_doc:
             mock_doc.return_value = MagicMock()
 
-            result = await pdf_service.generate_analytics_report(
-                analytics_data=analytics_data
-            )
+            result = await pdf_service.generate_analytics_report(analytics_data=analytics_data)
 
             assert result is not None
 
@@ -138,9 +137,7 @@ class TestPDFExportService:
         with patch("backend.services.pdf_service.SimpleDocTemplate") as mock_doc:
             mock_doc.return_value = MagicMock()
 
-            result = await pdf_service.generate_analytics_report(
-                analytics_data=analytics_data
-            )
+            result = await pdf_service.generate_analytics_report(analytics_data=analytics_data)
 
             assert result is not None
 
@@ -239,9 +236,7 @@ class TestPDFExportService:
         with patch("backend.services.pdf_service.SimpleDocTemplate") as mock_doc:
             mock_doc.return_value = MagicMock()
 
-            result = await pdf_service.generate_analytics_report(
-                analytics_data=analytics_data
-            )
+            result = await pdf_service.generate_analytics_report(analytics_data=analytics_data)
 
             assert result is not None
 

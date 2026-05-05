@@ -1,28 +1,43 @@
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 from backend.core.config.settings import get_settings
+from backend.infrastructure.db_client import (
+    PostgresPoolFactory,
+)
+from backend.infrastructure.db_client import (
+    close_postgres_pool as _close_postgres_infra,
+)
+from backend.infrastructure.db_client import (
+    get_postgres_pool as _get_postgres_infra,
+)
+from backend.infrastructure.neo4j_client import (
+    Neo4jDriverFactory,
+)
+from backend.infrastructure.neo4j_client import (
+    close_async_neo4j_driver as _close_async_neo4j_infra,
+)
+from backend.infrastructure.neo4j_client import (
+    close_neo4j_driver as _close_neo4j_infra,
+)
+from backend.infrastructure.neo4j_client import (
+    get_async_neo4j_driver as _get_async_neo4j_infra,
+)
+from backend.infrastructure.neo4j_client import (
+    get_neo4j_driver as _get_neo4j_infra,
+)
 
 # 2026 FIX: Delegate to infrastructure layer instead of using DI container directly
 # This breaks the DI God Object pattern by using explicit factories
 from backend.infrastructure.redis_client import (
     RedisClientFactory,
-    get_redis_client as _get_redis_infra,
+)
+from backend.infrastructure.redis_client import (
     close_redis_client as _close_redis_infra,
 )
-from backend.infrastructure.db_client import (
-    PostgresPoolFactory,
-    get_postgres_pool as _get_postgres_infra,
-    close_postgres_pool as _close_postgres_infra,
-)
-from backend.infrastructure.neo4j_client import (
-    Neo4jDriverFactory,
-    get_neo4j_driver as _get_neo4j_infra,
-    get_async_neo4j_driver as _get_async_neo4j_infra,
-    close_neo4j_driver as _close_neo4j_infra,
-    close_async_neo4j_driver as _close_async_neo4j_infra,
+from backend.infrastructure.redis_client import (
+    get_redis_client as _get_redis_infra,
 )
 
 logger = logging.getLogger(__name__)
@@ -170,7 +185,7 @@ def get_container_client(service_name: str):
     return None
 
 
-def get_chroma_client(persist_directory: Optional[str] = None):
+def get_chroma_client(persist_directory: str | None = None):
     """Get ChromaDB client (legacy, delegates to factory)."""
     settings = get_settings()
     try:

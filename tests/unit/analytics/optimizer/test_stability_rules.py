@@ -4,12 +4,12 @@ BEHAVIOR: Convergence and oscillation prevention
 ZERO DB - Pure logic validation
 """
 
-import pytest
 from datetime import datetime
+
 from apps.backend.infrastructure.analytics.auto_optimizer import (
-    get_auto_optimizer,
-    CampaignPerformanceAnalyzer,
     CampaignPerformance,
+    CampaignPerformanceAnalyzer,
+    get_auto_optimizer,
 )
 
 
@@ -23,7 +23,7 @@ class TestOptimizerConvergence:
         """
         optimizer1 = get_auto_optimizer()
         optimizer2 = get_auto_optimizer()
-        
+
         assert optimizer1 is optimizer2
 
     def test_convergence_no_oscillation_pattern(self):
@@ -32,9 +32,9 @@ class TestOptimizerConvergence:
         BEHAVIOR: Budget allocations show converging pattern
         """
         allocations = [0.50, 0.52, 0.51, 0.51, 0.51]
-        
+
         for i in range(2, len(allocations)):
-            change = abs(allocations[i] - allocations[i-1])
+            change = abs(allocations[i] - allocations[i - 1])
             assert change < 0.02, f"Oscillation detected at step {i}"
 
 
@@ -47,7 +47,7 @@ class TestTrendDirectionStability:
         BEHAVIOR: Upward ROI trend detected as improving
         """
         analyzer = CampaignPerformanceAnalyzer()
-        
+
         history = []
         for i in range(10):
             history.append(
@@ -65,9 +65,9 @@ class TestTrendDirectionStability:
                     timestamp=datetime(2026, 1, i + 1),
                 )
             )
-        
+
         trends = analyzer.calculate_trends(history)
-        
+
         assert trends["roi_trend"] > 0
         assert trends["ctr_trend"] > 0
         assert trends["trend_direction"] == "improving"
@@ -78,7 +78,7 @@ class TestTrendDirectionStability:
         BEHAVIOR: Downward trend detected as declining
         """
         analyzer = CampaignPerformanceAnalyzer()
-        
+
         history = []
         for i in range(10):
             history.append(
@@ -96,9 +96,9 @@ class TestTrendDirectionStability:
                     timestamp=datetime(2026, 1, i + 1),
                 )
             )
-        
+
         trends = analyzer.calculate_trends(history)
-        
+
         assert trends["roi_trend"] < 0
         assert trends["trend_direction"] == "declining"
 
@@ -112,7 +112,7 @@ class TestPerformanceAnalyzerBasics:
         BEHAVIOR: Analyzer can be created
         """
         analyzer = CampaignPerformanceAnalyzer()
-        
+
         assert analyzer is not None
 
     def test_analyzer_calculate_trends_success(self):
@@ -121,7 +121,7 @@ class TestPerformanceAnalyzerBasics:
         BEHAVIOR: Trends calculated successfully with valid data
         """
         analyzer = CampaignPerformanceAnalyzer()
-        
+
         history = []
         for i in range(10):
             history.append(
@@ -139,9 +139,9 @@ class TestPerformanceAnalyzerBasics:
                     timestamp=datetime(2026, 1, i + 1),
                 )
             )
-        
+
         trends = analyzer.calculate_trends(history)
-        
+
         assert "roi_trend" in trends
         assert "ctr_trend" in trends
         assert "trend_direction" in trends

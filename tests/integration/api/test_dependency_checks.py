@@ -1,8 +1,10 @@
 """Tests for dependency health checks - Redis, Neo4j, PostgreSQL."""
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
-from apps.backend.api.main import _check_redis, _check_neo4j, _check_postgres, settings
+
+from apps.backend.api.main import _check_neo4j, _check_postgres, _check_redis, settings
 
 
 class TestRedisHealthCheck:

@@ -9,7 +9,7 @@ groups:
       - alert: WebhookSuccessRateLow
         expr: |
           (
-            rate(webhook_success_total[5m]) / 
+            rate(webhook_success_total[5m]) /
             (rate(webhook_success_total[5m]) + rate(webhook_failure_total[5m]))
           ) < 0.7
         for: 2m
@@ -24,7 +24,7 @@ groups:
       - alert: WebhookSuccessRateDegraded
         expr: |
           (
-            rate(webhook_success_total[5m]) / 
+            rate(webhook_success_total[5m]) /
             (rate(webhook_success_total[5m]) + rate(webhook_failure_total[5m]))
           ) < 0.85
         for: 5m
@@ -111,7 +111,7 @@ groups:
       - alert: WebhookDeliveryStopped
         expr: |
           (
-            rate(webhook_success_total[5m]) + 
+            rate(webhook_success_total[5m]) +
             rate(webhook_failure_total[5m])
           ) == 0
         for: 5m

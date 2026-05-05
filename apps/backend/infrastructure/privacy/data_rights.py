@@ -1,20 +1,20 @@
 """Data Principal rights implementation for DPDP Act 2023."""
 
-from typing import Dict, Any, List, Optional
-from datetime import datetime, UTC, timezone
-from pydantic import BaseModel, EmailStr
+import hashlib
 import logging
 import secrets
-import hashlib
+from datetime import UTC, datetime
+from typing import Any
 
 from backend.domain.common.constants import (
     LOG_DATA_CORRECTED,
     LOG_DATA_ERASED,
-    LOG_GRIEVANCE_FILED,
     LOG_FORMAT_CORRECTION,
     LOG_FORMAT_ERASURE,
     LOG_FORMAT_GRIEVANCE,
+    LOG_GRIEVANCE_FILED,
 )
+from pydantic import BaseModel, EmailStr
 
 logger = logging.getLogger(__name__)
 
@@ -26,17 +26,19 @@ class GrievanceRequest(BaseModel):
     category: str  # access, correction, erasure, breach, other
     description: str
     contact_email: EmailStr
-    attachments: Optional[List[str]] = None
+    attachments: list[str] | None = None
 
 
 class DataPrincipalRightsService:
     """Implement Data Principal rights per DPDP Act 2023."""
 
-    async def right_to_access(self, user_id: str) -> Dict[str, Any]:
+    async def right_to_access(self, user_id: str) -> dict[str, Any]:
         """Section 12(1) - Right to obtain confirmation and summary persistent."""
         from backend.core.persistence.service import get_user_data_summary
 
-        export_ref = f"EXP-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(4).upper()}"
+        export_ref = (
+            f"EXP-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(4).upper()}"
+        )
         summary = await get_user_data_summary(user_id)
 
         if summary is None:
@@ -76,9 +78,7 @@ class DataPrincipalRightsService:
             "generated_at": datetime.now(UTC).isoformat(),
         }
 
-    async def right_to_correction(
-        self, user_id: str, corrections: Dict[str, Any]
-    ) -> bool:
+    async def right_to_correction(self, user_id: str, corrections: dict[str, Any]) -> bool:
         """Section 12(2) - Right to correction of personal data persistent."""
         # Apply corrections to persistent store
         for field, value in corrections.items():
@@ -135,18 +135,19 @@ class DataPrincipalRightsService:
             )
             return False
         else:
-            logger.info(
-                LOG_FORMAT_ERASURE.format(event=LOG_DATA_ERASED, user_id=user_id)
-            )
+            logger.info(LOG_FORMAT_ERASURE.format(event=LOG_DATA_ERASED, user_id=user_id))
             return True
 
     async def right_to_grievance(self, complaint: GrievanceRequest) -> str:
         """Section 12(4) - Right to grievance redressal."""
-        from backend.core.persistence.service import save_grievance_ticket
-        from backend.domain.common.constants import SLA_GRIEVANCE_USER_DAYS
         from datetime import timedelta
 
-        grievance_id = f"GRV-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(4).upper()}"
+        from backend.core.persistence.service import save_grievance_ticket
+        from backend.domain.common.constants import SLA_GRIEVANCE_USER_DAYS
+
+        grievance_id = (
+            f"GRV-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(4).upper()}"
+        )
         deadline = datetime.now(UTC) + timedelta(days=SLA_GRIEVANCE_USER_DAYS)
 
         # Store complaint using centralized persistence
@@ -176,10 +177,11 @@ class DataPrincipalRightsService:
 
     async def _update_user_data(self, user_id: str, field: str, value: Any):
         """Update persistent user data (Section 12.2 Correction)."""
+        import uuid
+
         from backend.core.db import get_async_session
         from backend.core.db.models import Business
-        from sqlalchemy import update, cast, String
-        import uuid
+        from sqlalchemy import String, cast, update
 
         b_uuid = None
         if isinstance(user_id, uuid.UUID):
@@ -194,9 +196,7 @@ class DataPrincipalRightsService:
         if field == "name":
             async with get_async_session() as session:
                 if not session:
-                    logger.error(
-                        f"Correction failed for {user_id}: DB session unavailable"
-                    )
+                    logger.error(f"Correction failed for {user_id}: DB session unavailable")
                     return
 
                 try:
@@ -216,9 +216,10 @@ class DataPrincipalRightsService:
 
     async def _store_complaint(self, grievance_id: str, complaint: GrievanceRequest):
         """Store grievance in DB (Section 12.4 Monitoring)."""
+        from datetime import timedelta
+
         from backend.core.db import get_async_session
         from backend.core.db.models import GrievanceTicket
-        from datetime import timedelta
 
         try:
             async with get_async_session() as session:
@@ -246,13 +247,11 @@ class DataPrincipalRightsService:
                     f"GRIEVANCE_STORED: user={complaint.user_id}, id={grievance_id}, deadline={deadline.isoformat()}"
                 )
         except Exception as e:
-            logger.error(
-                f"Failed to store grievance {grievance_id} for {complaint.user_id}: {e}"
-            )
+            logger.error(f"Failed to store grievance {grievance_id} for {complaint.user_id}: {e}")
 
     async def _withdraw_all_consents(self, user_id: str):
         """Internal helper to withdraw all consents for erasure."""
-        from backend.infrastructure.privacy.consent import consent_manager, ConsentPurpose
+        from backend.infrastructure.privacy.consent import ConsentPurpose, consent_manager
 
         for purpose in ConsentPurpose:
             try:
@@ -300,26 +299,27 @@ class GrievanceOfficer:
         seq = random.randint(1000, 9999)
         return f"GRV-{date_str}-{seq}"
 
-    async def get_user_data_summary(self, user_id: str) -> Dict[str, Any]:
+    async def get_user_data_summary(self, user_id: str) -> dict[str, Any]:
         """Retrieve a summary of all data held for a specific user.
-        
+
         Required for DPDP Act Section 12(1) confirmation.
         """
         from backend.core.persistence.service import get_user_data_summary as fetch_summary
-        
+
         summary = await fetch_summary(user_id)
         if not summary:
             return {"user_id": user_id, "data_points": 0, "status": "no_data"}
-            
+
         return {
             "user_id": user_id,
             "data_points": summary.get("campaigns_count", 0),
             "last_active": datetime.now(UTC).isoformat(),
-            "status": "active"
+            "status": "active",
         }
+
     async def _delete_user_data(self, user_id: str) -> bool:
         """Internal method to physically delete user data.
-        
+
         This is called after confirmation and legal holds check.
         """
         # Actual implementation would call persistence layer
@@ -330,11 +330,13 @@ class GrievanceOfficer:
         # Returns officer ID
         return "GO-999"
 
+
 # Global instances
 rights_service = DataPrincipalRightsService()
 grievance_officer = GrievanceOfficer()
 
+
 # Module-level convenience wrappers for test compatibility
-async def get_user_data_summary(user_id: str) -> Dict[str, Any]:
+async def get_user_data_summary(user_id: str) -> dict[str, Any]:
     """Module-level wrapper for DataPrincipalRightsService.get_user_data_summary."""
     return await rights_service.get_user_data_summary(user_id)

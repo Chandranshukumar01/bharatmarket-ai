@@ -8,16 +8,17 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import inspect
 import json
 import logging
 import os
 import sqlite3
 import time
+from collections.abc import Callable
 from datetime import datetime, timedelta
-from pathlib import Path
-import inspect
 from functools import wraps
-from typing import Any, Callable, Optional
+from pathlib import Path
+from typing import Any
 
 from backend.services.clients import get_redis_client
 
@@ -42,7 +43,7 @@ class IntelligentCache:
     - L3: SQLite disk (persistent, 1hr+ TTL default)
     """
 
-    def __init__(self, l3_path: Optional[str] = None, lazy_init: bool = True):
+    def __init__(self, l3_path: str | None = None, lazy_init: bool = True):
         self.l1_cache: dict[str, Any] = {}  # In-memory (fastest)
         self.l1_ttl: dict[str, datetime] = {}
         self.l1_hits = 0
@@ -76,13 +77,9 @@ class IntelligentCache:
 
             # 2026 PRODUCTION PRAGMAs - Optimized for web workloads
             # See: https://www.sqlite.org/wal.html
-            conn.execute(
-                "PRAGMA journal_mode = WAL"
-            )  # Write-Ahead Logging for concurrent reads
+            conn.execute("PRAGMA journal_mode = WAL")  # Write-Ahead Logging for concurrent reads
             conn.execute("PRAGMA synchronous = NORMAL")  # Balance safety/performance
-            conn.execute(
-                "PRAGMA cache_size = 10000"
-            )  # 10MB page cache (was 2MB default)
+            conn.execute("PRAGMA cache_size = 10000")  # 10MB page cache (was 2MB default)
             conn.execute("PRAGMA temp_store = MEMORY")  # Temp tables in RAM
             conn.execute("PRAGMA mmap_size = 268435456")  # 256MB memory-mapped I/O
             conn.execute("PRAGMA foreign_keys = ON")  # Data integrity
@@ -105,7 +102,7 @@ class IntelligentCache:
         except Exception as e:
             logger.warning(f"L3 cache initialization failed: {e}")
 
-    def _l3_get(self, key: str) -> Optional[Any]:
+    def _l3_get(self, key: str) -> Any | None:
         """Get from L3 SQLite cache."""
         if not self._l3_initialized:
             self._init_l3()
@@ -158,15 +155,15 @@ class IntelligentCache:
         except Exception as e:
             logger.debug(f"L3 invalidation failed: {e}")
 
-    async def _l3_get_async(self, key: str) -> Optional[Any]:
+    async def _l3_get_async(self, key: str) -> Any | None:
         """
         2026 HYBRID: Try native async SQLite first, fall back to thread wrapper.
         """
         # Try native async if available
         try:
             from backend.services.sqlite_pool import (
-                is_native_async_available,
                 get_db_connection,
+                is_native_async_available,
             )
 
             if is_native_async_available():
@@ -195,8 +192,8 @@ class IntelligentCache:
         # Try native async if available
         try:
             from backend.services.sqlite_pool import (
-                is_native_async_available,
                 get_db_connection,
+                is_native_async_available,
             )
 
             if is_native_async_available():
@@ -221,21 +218,17 @@ class IntelligentCache:
         # Try native async if available
         try:
             from backend.services.sqlite_pool import (
-                is_native_async_available,
                 get_db_connection,
+                is_native_async_available,
             )
 
             if is_native_async_available():
                 async with get_db_connection() as conn:
-                    await conn.execute(
-                        "DELETE FROM cache WHERE key LIKE ?", (f"%{pattern}%",)
-                    )
+                    await conn.execute("DELETE FROM cache WHERE key LIKE ?", (f"%{pattern}%",))
                     await conn.commit()
                     return
         except Exception as e:
-            logger.debug(
-                f"Native async L3 invalidate failed, using thread fallback: {e}"
-            )
+            logger.debug(f"Native async L3 invalidate failed, using thread fallback: {e}")
 
         # Fallback to thread wrapper
         await asyncio.to_thread(self._l3_invalidate, pattern)
@@ -243,12 +236,10 @@ class IntelligentCache:
     def _make_key(self, prefix: str, params: dict) -> str:
         """Deterministic cache key with collision-resistant hash."""
         param_str = json.dumps(params, sort_keys=True, default=str)
-        hash_val = hashlib.md5(param_str.encode(), usedforsecurity=False).hexdigest()[
-            :16
-        ]
+        hash_val = hashlib.md5(param_str.encode(), usedforsecurity=False).hexdigest()[:16]
         return f"{prefix}:{hash_val}"
 
-    async def get(self, key: str) -> Optional[Any]:
+    async def get(self, key: str) -> Any | None:
         """L1 → L2 → L3 cascade with automatic promotion."""
         # L1 check
         if key in self.l1_cache:
@@ -286,9 +277,7 @@ class IntelligentCache:
             l3_data = None
             logger.debug("VALIDATION: L3 cache bypassed - returning None")
         else:
-            l3_data = await self._l3_get_async(
-                key
-            )  # Uses native async if available, else thread
+            l3_data = await self._l3_get_async(key)  # Uses native async if available, else thread
         if l3_data is not None:
             # Promote to L1 and L2
             self._l1_set(key, l3_data, ttl_seconds=60)
@@ -444,9 +433,7 @@ def cached(prefix: str, l1_ttl: int = 60, l2_ttl: int = 300, l3_ttl: int = 3600)
                 for k, v in sorted(kwargs.items()):
                     key_parts.append(f"{k}={v}")
                 key_data = json.dumps(key_parts, sort_keys=True, default=str)
-                key_hash = hashlib.md5(
-                    key_data.encode(), usedforsecurity=False
-                ).hexdigest()[:16]
+                key_hash = hashlib.md5(key_data.encode(), usedforsecurity=False).hexdigest()[:16]
                 cache_key = f"{prefix}:{func.__name__}:{key_hash}"
             except (TypeError, ValueError):
                 # Fallback for truly unserializable args — skip cache

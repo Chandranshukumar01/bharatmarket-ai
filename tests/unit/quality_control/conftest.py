@@ -2,9 +2,10 @@
 Quality control test fixtures.
 """
 
-import pytest
 from datetime import datetime
 from unittest.mock import MagicMock
+
+import pytest
 
 
 @pytest.fixture

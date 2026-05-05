@@ -1,9 +1,11 @@
+import uuid
+from datetime import datetime, timedelta
+
 import pytest
 import pytest_asyncio
-import uuid
+
 from apps.backend.services.db import get_async_session
 from apps.backend.services.db_models import Business, Customer
-from datetime import datetime, timedelta
 
 # 2026 FIX: Removed TestClient import - using async_client fixture instead
 
@@ -49,9 +51,7 @@ async def test_ltv_prediction_endpoint(async_client):
 
 @pytest.mark.asyncio
 async def test_pricing_recommendation_endpoint(async_client):
-    response = await async_client.get(
-        "/api/v1/optimize/pricing/recommend?segment_name=Champions"
-    )
+    response = await async_client.get("/api/v1/optimize/pricing/recommend?segment_name=Champions")
     assert response.status_code == 200
     data = response.json()
     assert data["type"] == "exclusivity"

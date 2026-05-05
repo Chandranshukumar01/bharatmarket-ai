@@ -9,17 +9,18 @@ INTEGRATION DISCIPLINE:
 NOTE: db_session fixture inherited from parent tests/integration/conftest.py
 """
 
-import pytest
-import asyncio
 from datetime import datetime, timedelta
-from uuid import uuid4
 from decimal import Decimal
+from uuid import uuid4
+
+import pytest
 
 
 @pytest.fixture
 async def segmentation_service(db_session):
     """SegmentationService with real database session."""
     from apps.backend.domain.analytics.segmentation import SegmentationService
+
     return SegmentationService(db=db_session)
 
 

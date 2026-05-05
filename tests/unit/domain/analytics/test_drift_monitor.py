@@ -4,12 +4,12 @@ Risk Score: 1.72 (Model drift detection)
 Focus: MAE calculation, drift detection, window management
 """
 
-import pytest
-import numpy as np
-from unittest.mock import patch, AsyncMock, MagicMock
-from datetime import datetime
-from hypothesis import given, settings
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import hypothesis.strategies as st
+import pytest
+from hypothesis import given, settings
+
 from apps.backend.domain.analytics.drift_monitor import (
     DriftMonitor,
     DriftPoint,
@@ -17,10 +17,10 @@ from apps.backend.domain.analytics.drift_monitor import (
     reset_drift_monitor,
 )
 
-
 # ============================================================================
 # A. MAE CALCULATION ACCURACY (CRITICAL)
 # ============================================================================
+
 
 class TestMAEAccuracy:
     """CRITICAL: MAE calculations must be statistically correct."""
@@ -29,9 +29,9 @@ class TestMAEAccuracy:
         # (predictions, actuals, expected_mae)
         ([10, 20, 30], [10, 20, 30], 0.0),  # Perfect predictions
         ([10, 20, 30], [11, 19, 31], 1.0),  # Off by 1 each
-        ([100, 200], [90, 210], 10.0),      # Average error 10
-        ([], [], 0.0),                       # Empty = 0
-        ([5], [10], 5.0),                   # Single point
+        ([100, 200], [90, 210], 10.0),  # Average error 10
+        ([], [], 0.0),  # Empty = 0
+        ([5], [10], 5.0),  # Single point
     ]
 
     @pytest.mark.parametrize("predicted,actual,expected_mae", MAE_TEST_CASES)
@@ -41,10 +41,10 @@ class TestMAEAccuracy:
         BEHAVIOR: MAE calculation matches statistical definition.
         """
         monitor = DriftMonitor()
-        
+
         for p, a in zip(predicted, actual):
             monitor.add_feedback(p, a)
-        
+
         mae = monitor.calculate_mae()
         assert abs(mae - expected_mae) < 0.001, f"MAE {mae} != expected {expected_mae}"
 
@@ -54,10 +54,10 @@ class TestMAEAccuracy:
         BEHAVIOR: Perfect predictions result in zero MAE.
         """
         monitor = DriftMonitor()
-        
+
         for i in range(10):
             monitor.add_feedback(100.0, 100.0)
-        
+
         assert monitor.calculate_mae() == 0.0
 
     def test_mae_with_constant_error(self):
@@ -66,16 +66,17 @@ class TestMAEAccuracy:
         BEHAVIOR: Constant error equals that error as MAE.
         """
         monitor = DriftMonitor()
-        
+
         for i in range(10):
             monitor.add_feedback(100.0, 105.0)  # Always 5 off
-        
+
         assert monitor.calculate_mae() == 5.0
 
 
 # ============================================================================
 # B. WINDOW MANAGEMENT
 # ============================================================================
+
 
 class TestWindowManagement:
     """HIGH: Sliding window must maintain correct size."""
@@ -86,11 +87,11 @@ class TestWindowManagement:
         BEHAVIOR: Window must not exceed configured size.
         """
         monitor = DriftMonitor(window_size=10)
-        
+
         # Add 20 points
         for i in range(20):
             monitor.add_feedback(float(i), float(i))
-        
+
         assert len(monitor.history) == 10
 
     def test_window_slides_correctly(self):
@@ -99,11 +100,11 @@ class TestWindowManagement:
         BEHAVIOR: Window slides correctly when new points are added.
         """
         monitor = DriftMonitor(window_size=5)
-        
+
         # Add 10 points
         for i in range(10):
             monitor.add_feedback(float(i), float(i))
-        
+
         # Should have points 5-9 (last 5)
         assert monitor.history[0].predicted == 5.0
         assert monitor.history[4].predicted == 9.0
@@ -114,16 +115,17 @@ class TestWindowManagement:
         BEHAVIOR: Custom window size is respected.
         """
         monitor = DriftMonitor(window_size=100)
-        
+
         for i in range(150):
             monitor.add_feedback(float(i), float(i))
-        
+
         assert len(monitor.history) == 100
 
 
 # ============================================================================
 # C. DRIFT DETECTION
 # ============================================================================
+
 
 class TestDriftDetection:
     """CRITICAL: Drift must be detected when error exceeds threshold."""
@@ -135,11 +137,11 @@ class TestDriftDetection:
         """
         monitor = DriftMonitor()
         monitor.drift_threshold = 0.25
-        
+
         # Add points with low error (< 25%)
         for i in range(20):
             monitor.add_feedback(100.0, 102.0)  # 2% error
-        
+
         result = monitor.detect_drift()
         assert result["drift_detected"] is False
         assert result["status"] == "stable"
@@ -151,11 +153,11 @@ class TestDriftDetection:
         """
         monitor = DriftMonitor()
         monitor.drift_threshold = 0.25
-        
+
         # Add points with high error (> 25%)
         for i in range(20):
             monitor.add_feedback(100.0, 150.0)  # 50% error
-        
+
         result = monitor.detect_drift()
         assert result["drift_detected"] is True
         assert result["status"] == "unstable"
@@ -166,15 +168,15 @@ class TestDriftDetection:
         BEHAVIOR: Drift detected when error increases over time.
         """
         monitor = DriftMonitor(window_size=20)
-        
+
         # Early: good predictions
         for i in range(10):
             monitor.add_feedback(100.0, 100.0)
-        
+
         # Recent: bad predictions
         for i in range(10):
             monitor.add_feedback(100.0, 140.0)  # 40% error
-        
+
         result = monitor.detect_drift()
         assert result["drift_detected"] is True
         assert result["drift_ratio"] > 0
@@ -185,10 +187,10 @@ class TestDriftDetection:
         BEHAVIOR: Insufficient data prevents drift detection.
         """
         monitor = DriftMonitor()
-        
+
         for i in range(5):
             monitor.add_feedback(100.0, 1000.0)  # Huge error but few points
-        
+
         result = monitor.detect_drift()
         assert result["drift_detected"] is False
         assert result["reason"] == "insufficient_data"
@@ -199,12 +201,12 @@ class TestDriftDetection:
         BEHAVIOR: Drift detection returns detailed metrics.
         """
         monitor = DriftMonitor()
-        
+
         for i in range(20):
             monitor.add_feedback(100.0, 100.0)
-        
+
         result = monitor.detect_drift()
-        
+
         assert "mae" in result
         assert "drift_ratio" in result
         assert "recent_mae" in result
@@ -215,6 +217,7 @@ class TestDriftDetection:
 # ============================================================================
 # D. SINGLETON PATTERN
 # ============================================================================
+
 
 class TestResetBehavior:
     """HIGH: Reset-specific behavior (consolidated singleton tests in test_factory_patterns.py)."""
@@ -237,6 +240,7 @@ class TestResetBehavior:
 # E. PERSISTENCE
 # ============================================================================
 
+
 class TestPersistence:
     """HIGH: Feedback must be persisted to database."""
 
@@ -247,15 +251,18 @@ class TestPersistence:
         BEHAVIOR: Persist feedback adds to history.
         """
         monitor = DriftMonitor()
-        
+
         mock_session = MagicMock()
         mock_session.commit = AsyncMock()
+
         async def mock_gen():
             yield mock_session
-            
-        with patch("apps.backend.domain.analytics.drift_monitor.get_async_session", side_effect=mock_gen):
+
+        with patch(
+            "apps.backend.domain.analytics.drift_monitor.get_async_session", side_effect=mock_gen
+        ):
             await monitor.persist_feedback(100.0, 102.0)
-        
+
         assert len(monitor.history) == 1
         assert monitor.history[0].predicted == 100.0
         assert monitor.history[0].actual == 102.0
@@ -267,19 +274,22 @@ class TestPersistence:
         BEHAVIOR: Persist feedback includes metrics.
         """
         monitor = DriftMonitor()
-        
+
         # Add some history first
         for i in range(5):
             monitor.add_feedback(100.0, 100.0)
-        
+
         mock_session = MagicMock()
         mock_session.commit = AsyncMock()
+
         async def mock_gen():
             yield mock_session
-            
-        with patch("apps.backend.domain.analytics.drift_monitor.get_async_session", side_effect=mock_gen):
+
+        with patch(
+            "apps.backend.domain.analytics.drift_monitor.get_async_session", side_effect=mock_gen
+        ):
             await monitor.persist_feedback(100.0, 105.0)
-            
+
             # Verify the record was created with metrics
             assert mock_session.add.called
 
@@ -288,10 +298,19 @@ class TestPersistence:
 # F. PROPERTY-BASED TESTS
 # ============================================================================
 
+
 class TestDriftProperties:
     """Property-based tests."""
 
-    @given(st.lists(st.tuples(st.floats(min_value=0, max_value=1000), st.floats(min_value=0, max_value=1000)), min_size=1, max_size=50))
+    @given(
+        st.lists(
+            st.tuples(
+                st.floats(min_value=0, max_value=1000), st.floats(min_value=0, max_value=1000)
+            ),
+            min_size=1,
+            max_size=50,
+        )
+    )
     @settings(max_examples=30)
     def test_mae_bounds(self, data_points):
         """
@@ -299,12 +318,12 @@ class TestDriftProperties:
         BEHAVIOR: MAE calculation stays within valid bounds.
         """
         monitor = DriftMonitor()
-        
+
         for predicted, actual in data_points:
             monitor.add_feedback(predicted, actual)
-        
+
         mae = monitor.calculate_mae()
-        
+
         if len(monitor.history) > 0:
             errors = [abs(p.predicted - p.actual) for p in monitor.history]
             assert 0 <= mae <= max(errors)
@@ -317,9 +336,9 @@ class TestDriftProperties:
         BEHAVIOR: add_feedback creates DriftPoint objects.
         """
         monitor = DriftMonitor()
-        
+
         monitor.add_feedback(predicted, actual)
-        
+
         assert len(monitor.history) == 1
         point = monitor.history[0]
         assert isinstance(point, DriftPoint)
@@ -331,6 +350,7 @@ class TestDriftProperties:
 # G. CONTRACT TESTS
 # ============================================================================
 
+
 class TestContractCompliance:
     """API contract stability."""
 
@@ -340,7 +360,7 @@ class TestContractCompliance:
         BEHAVIOR: add_feedback returns None.
         """
         monitor = DriftMonitor()
-        
+
         result = monitor.add_feedback(100.0, 100.0)
         assert result is None
 
@@ -350,7 +370,7 @@ class TestContractCompliance:
         BEHAVIOR: calculate_mae returns float type.
         """
         monitor = DriftMonitor()
-        
+
         mae = monitor.calculate_mae()
         assert isinstance(mae, float)
 
@@ -360,7 +380,7 @@ class TestContractCompliance:
         BEHAVIOR: detect_drift returns dict type.
         """
         monitor = DriftMonitor()
-        
+
         result = monitor.detect_drift()
         assert isinstance(result, dict)
         assert "drift_detected" in result

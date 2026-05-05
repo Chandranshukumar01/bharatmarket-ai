@@ -5,11 +5,11 @@ B-004 Coverage: API endpoint testing, dependency injection, error handling
 Tests key API routes: analytics, budget, predictions, validators.
 """
 
-import pytest
 import uuid
-from unittest.mock import Mock, patch, AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, Mock, patch
+
+import pytest
 from fastapi import HTTPException
-from fastapi.testclient import TestClient
 
 from apps.backend.api.routes import analytics, budget, predictions, validators
 
@@ -216,10 +216,12 @@ class TestBudgetRoutes:
     async def test_get_budget_status_returns_status(self):
         """GET /budget/status returns budget status."""
         mock_manager = Mock()
-        mock_manager.get_status = AsyncMock(return_value=[
-            {"service": "gemini_api", "used": 150, "limit": 1000},
-            {"service": "openai_api", "used": 50, "limit": 500},
-        ])
+        mock_manager.get_status = AsyncMock(
+            return_value=[
+                {"service": "gemini_api", "used": 150, "limit": 1000},
+                {"service": "openai_api", "used": 50, "limit": 500},
+            ]
+        )
 
         result = await budget.get_budget_status(
             manager=mock_manager,
@@ -239,6 +241,7 @@ class TestPredictionRoutes:
         """Initialize FastAPICache for tests."""
         from fastapi_cache import FastAPICache
         from fastapi_cache.backends.inmemory import InMemoryBackend
+
         FastAPICache.init(InMemoryBackend())
 
     @pytest.mark.asyncio
@@ -271,7 +274,7 @@ class TestPredictionRoutes:
     async def test_predict_festival_sales_handles_validation_error(self, mock_orchestrate):
         """POST /predict/festival handles validation errors."""
         from apps.backend.domain.prediction.orchestrator import PredictionValidationError
-        
+
         mock_orchestrate.side_effect = PredictionValidationError("Invalid city")
 
         request = predictions.FestivalPredictionRequest(
@@ -291,7 +294,7 @@ class TestPredictionRoutes:
     async def test_predict_festival_sales_handles_service_error(self, mock_orchestrate):
         """POST /predict/festival handles service errors."""
         from apps.backend.domain.prediction.orchestrator import PredictionServiceError
-        
+
         mock_orchestrate.side_effect = PredictionServiceError("Service unavailable")
 
         request = predictions.FestivalPredictionRequest(
@@ -317,7 +320,7 @@ class TestValidatorFunctions:
         BEHAVIOR: BEHAVIOR_ID: INT_API_081
         """
         mock_load_cities.return_value = {"mumbai": {"name": "Mumbai"}}
-        
+
         result = validators.validate_city(city="mumbai")
         assert result == "mumbai"
 
@@ -328,10 +331,10 @@ class TestValidatorFunctions:
         BEHAVIOR: BEHAVIOR_ID: INT_API_082
         """
         mock_load_cities.return_value = {"mumbai": {"name": "Mumbai"}}
-        
+
         with pytest.raises(HTTPException) as exc_info:
             validators.validate_city(city="invalid_city")
-        
+
         assert exc_info.value.status_code == 400
 
     def test_validate_business_type_valid(self):
@@ -351,7 +354,7 @@ class TestValidatorFunctions:
         with patch.object(validators, "_ALLOWED_BUSINESS_TYPES", {"retail"}):
             with pytest.raises(HTTPException) as exc_info:
                 validators.validate_business_type(business_type="invalid_type")
-            
+
             assert exc_info.value.status_code == 400
 
     @patch("apps.backend.api.routes.validators.load_festivals")
@@ -361,7 +364,7 @@ class TestValidatorFunctions:
         BEHAVIOR: BEHAVIOR_ID: INT_API_085
         """
         mock_load_festivals.return_value = {"diwali": {"name": "Diwali"}}
-        
+
         result = validators.validate_festival(festival="diwali")
         assert result == "diwali"
 
@@ -473,7 +476,7 @@ class TestRouteErrorHandling:
         BEHAVIOR: BEHAVIOR_ID: INT_API_092
         """
         import inspect
-        
+
         # Budget routes don't throw HTTPException directly, they let the dependency error bubble up
         # Just verify the route exists with proper signature
         sig = inspect.signature(budget.get_budget_status)

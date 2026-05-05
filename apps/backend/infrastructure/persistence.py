@@ -10,14 +10,16 @@ import asyncio
 import hashlib
 import logging
 import uuid  # Moved to top (was mid-file)
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime
+from typing import Any
 
-from backend.services.db import get_async_session as get_db_session
 from backend.services.db import (
-    is_postgres_configured,
     get_async_engine,
-)  # Backward compat
+    is_postgres_configured,
+)
+from backend.services.db import get_async_session as get_db_session
+
+# Backward compat
 from backend.services.db_models import Base, CampaignRun, PredictionRun
 
 # Backward compatibility: re-export for tests that import directly
@@ -41,9 +43,9 @@ def _run_in_thread(func):
 
     2026 FIX: Properly handles both sync and async functions for backward compatibility.
     """
+    import asyncio
     import functools
     import warnings
-    import asyncio
     from concurrent.futures import ThreadPoolExecutor
 
     warnings.warn(
@@ -62,7 +64,7 @@ def _run_in_thread(func):
             try:
                 async with asyncio.timeout(DB_TIMEOUT):
                     return await func(*args, **kwargs)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 logger.warning(f"_run_in_thread: Function {func.__name__} timed out")
                 return None
             except Exception as e:
@@ -76,7 +78,7 @@ def _run_in_thread(func):
             future = loop.run_in_executor(_executor, func, *args, **kwargs)
             try:
                 return await asyncio.wait_for(future, timeout=DB_TIMEOUT)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 future.cancel()  # Try to cancel the future
                 logger.warning(f"_run_in_thread: Function {func.__name__} timed out")
                 return None
@@ -95,15 +97,13 @@ logger = logging.getLogger(__name__)
 DB_TIMEOUT = 10
 
 
-def _to_iso(value: Any) -> Optional[str]:
+def _to_iso(value: Any) -> str | None:
     if isinstance(value, datetime):
         return value.isoformat()
     return None
 
 
-async def _save_campaign_run_sync(
-    payload: Dict[str, Any], result: Dict[str, Any]
-) -> Optional[int]:
+async def _save_campaign_run_sync(payload: dict[str, Any], result: dict[str, Any]) -> int | None:
     """Backward compatibility wrapper for save_campaign_run.
 
     2026 FIX: Provides async interface for tests that import this function.
@@ -130,27 +130,26 @@ async def init_db_schema() -> bool:
             # But in some mock scenarios, it might be an awaitable returning a context manager
             raw_begin = engine.begin()
             import inspect
+
             if inspect.isawaitable(raw_begin):
                 ctx_mgr = await raw_begin
             else:
                 ctx_mgr = raw_begin
-            
+
             async with ctx_mgr as conn:
                 await conn.run_sync(Base.metadata.create_all)
         return True
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.error(f"init_db_schema timed out after {DB_TIMEOUT}s")
         return False
     except Exception as e:
-        logger.error(
-            f"init_db_schema failed with {type(e).__name__}: {e}", exc_info=True
-        )
+        logger.error(f"init_db_schema failed with {type(e).__name__}: {e}", exc_info=True)
         return False
 
 
 async def save_campaign_run(
-    *, payload: Dict[str, Any], result: Dict[str, Any], business_id: Optional[Any] = None
-) -> Optional[int]:
+    *, payload: dict[str, Any], result: dict[str, Any], business_id: Any | None = None
+) -> int | None:
     """Save campaign run with multi-tenant isolation and proper timeout."""
     if not is_postgres_configured() or CampaignRun is None:
         logger.warning(
@@ -189,19 +188,17 @@ async def save_campaign_run(
                 await session.commit()
                 await session.refresh(row)
                 return int(row.id)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.error(f"save_campaign_run timed out after {DB_TIMEOUT}s")
         return None
     except Exception as e:
-        logger.error(
-            f"save_campaign_run failed ({type(e).__name__}): {e}", exc_info=True
-        )
+        logger.error(f"save_campaign_run failed ({type(e).__name__}): {e}", exc_info=True)
         return None
 
 
 async def save_prediction_run(
-    *, payload: Dict[str, Any], result: Dict[str, Any], business_id: Optional[Any] = None
-) -> Optional[int]:
+    *, payload: dict[str, Any], result: dict[str, Any], business_id: Any | None = None
+) -> int | None:
     """Save prediction run with multi-tenant isolation and proper timeout."""
     if not is_postgres_configured() or PredictionRun is None:
         logger.warning(
@@ -225,12 +222,8 @@ async def save_prediction_run(
                     historical_avg_daily_sales=float(
                         payload.get("historical_avg_daily_sales", 0.0)
                     ),
-                    expected_uplift_percent=float(
-                        prediction.get("expected_uplift_percent", 0.0)
-                    ),
-                    confidence=float(
-                        result.get("confidence", prediction.get("confidence", 0.0))
-                    ),
+                    expected_uplift_percent=float(prediction.get("expected_uplift_percent", 0.0)),
+                    confidence=float(result.get("confidence", prediction.get("confidence", 0.0))),
                     model_used=str(result.get("model_used", "")),
                     raw_json=result,
                 )
@@ -239,7 +232,7 @@ async def save_prediction_run(
                 await session.commit()
                 await session.refresh(row)
                 return int(row.id)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.error(f"save_prediction_run timed out after {DB_TIMEOUT}s")
         return None
     except Exception as e:
@@ -249,9 +242,7 @@ async def save_prediction_run(
                 await session.rollback()
             except Exception as rollback_err:
                 logger.error(f"Rollback failed: {rollback_err}")
-        logger.error(
-            f"save_prediction_run failed ({type(e).__name__}): {e}", exc_info=True
-        )
+        logger.error(f"save_prediction_run failed ({type(e).__name__}): {e}", exc_info=True)
         return None
 
 
@@ -259,10 +250,10 @@ async def list_campaign_runs(
     *,
     limit: int = 50,
     offset: int = 0,
-    city: Optional[str] = None,
-    business_type: Optional[str] = None,
-    business_id: Optional[Any] = None,
-) -> List[Dict[str, Any]]:
+    city: str | None = None,
+    business_type: str | None = None,
+    business_id: Any | None = None,
+) -> list[dict[str, Any]]:
     """List campaign runs with proper async session handling."""
     if not is_postgres_configured() or CampaignRun is None:
         logger.warning("list_campaign_runs: Database not configured")
@@ -284,14 +275,8 @@ async def list_campaign_runs(
                 if city:
                     stmt = stmt.where(CampaignRun.city == city.lower())
                 if business_type:
-                    stmt = stmt.where(
-                        CampaignRun.business_type == business_type.lower()
-                    )
-                stmt = (
-                    stmt.order_by(desc(CampaignRun.created_at))
-                    .limit(limit)
-                    .offset(offset)
-                )
+                    stmt = stmt.where(CampaignRun.business_type == business_type.lower())
+                stmt = stmt.order_by(desc(CampaignRun.created_at)).limit(limit).offset(offset)
 
                 result = await session.execute(stmt)
                 rows = result.scalars().all()
@@ -313,7 +298,7 @@ async def list_campaign_runs(
                     }
                     for row in rows
                 ]
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.error(f"list_campaign_runs timed out after {DB_TIMEOUT}s")
         return []
     except Exception as e:
@@ -325,10 +310,10 @@ async def list_prediction_runs(
     *,
     limit: int = 50,
     offset: int = 0,
-    city: Optional[str] = None,
-    business_type: Optional[str] = None,
-    business_id: Optional[Any] = None,
-) -> List[Dict[str, Any]]:
+    city: str | None = None,
+    business_type: str | None = None,
+    business_id: Any | None = None,
+) -> list[dict[str, Any]]:
     """List prediction runs with proper async handling."""
     if not is_postgres_configured() or PredictionRun is None:
         return []
@@ -349,14 +334,8 @@ async def list_prediction_runs(
                 if city:
                     stmt = stmt.where(PredictionRun.city == city.lower())
                 if business_type:
-                    stmt = stmt.where(
-                        PredictionRun.business_type == business_type.lower()
-                    )
-                stmt = (
-                    stmt.order_by(desc(PredictionRun.created_at))
-                    .limit(limit)
-                    .offset(offset)
-                )
+                    stmt = stmt.where(PredictionRun.business_type == business_type.lower())
+                stmt = stmt.order_by(desc(PredictionRun.created_at)).limit(limit).offset(offset)
 
                 result = await session.execute(stmt)
                 rows = result.scalars().all()
@@ -367,16 +346,14 @@ async def list_prediction_runs(
                         "city": row.city,
                         "festival": row.festival,
                         "business_type": row.business_type,
-                        "historical_avg_daily_sales": float(
-                            row.historical_avg_daily_sales
-                        ),
+                        "historical_avg_daily_sales": float(row.historical_avg_daily_sales),
                         "expected_uplift_percent": float(row.expected_uplift_percent),
                         "confidence": float(row.confidence),
                         "model_used": row.model_used,
                     }
                     for row in rows
                 ]
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.error(f"list_prediction_runs timed out after {DB_TIMEOUT}s")
         return []
     except Exception as e:
@@ -384,9 +361,7 @@ async def list_prediction_runs(
         return []
 
 
-async def save_optimization_run(
-    campaign_id: int, optimization_data: Dict[str, Any]
-) -> Optional[int]:
+async def save_optimization_run(campaign_id: int, optimization_data: dict[str, Any]) -> int | None:
     """Save optimization run results to database.
 
     Args:
@@ -421,7 +396,7 @@ async def save_optimization_run(
                 await session.commit()
                 await session.refresh(run)
                 return int(run.id)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.error(f"save_optimization_run timed out after {DB_TIMEOUT}s")
         return None
     except Exception as e:
@@ -441,7 +416,7 @@ def _to_uuid_or_none(value: str | None) -> uuid.UUID | None:
         return None
 
 
-async def get_user_data_summary(business_id: str) -> Dict[str, Any]:
+async def get_user_data_summary(business_id: str) -> dict[str, Any]:
     """DPDP Section 12(1) - Right to obtain summary of personal data."""
     if not is_postgres_configured() or CampaignRun is None:
         return {"campaigns_count": 0, "latest_activity": None}
@@ -449,7 +424,7 @@ async def get_user_data_summary(business_id: str) -> Dict[str, Any]:
     try:
         async with asyncio.timeout(DB_TIMEOUT):
             async with get_db_session() as session:
-                from sqlalchemy import desc, func, select, cast, String
+                from sqlalchemy import String, cast, desc, func, select
 
                 b_uuid = _to_uuid_or_none(business_id)
 
@@ -478,9 +453,7 @@ async def get_user_data_summary(business_id: str) -> Dict[str, Any]:
                         cast(CampaignRun.business_id, String) == str(business_id)
                     )
 
-                stmt_latest = stmt_latest.order_by(desc(CampaignRun.created_at)).limit(
-                    1
-                )
+                stmt_latest = stmt_latest.order_by(desc(CampaignRun.created_at)).limit(1)
                 result_latest = await session.execute(stmt_latest)
                 latest = result_latest.scalar()
 
@@ -496,7 +469,7 @@ async def get_user_data_summary(business_id: str) -> Dict[str, Any]:
                     ],
                     "data_retention_days": 365,
                 }
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.error(f"get_user_data_summary timed out after {DB_TIMEOUT}s")
         return {"campaigns_count": 0, "latest_activity": None}
     except Exception as e:
@@ -512,7 +485,7 @@ async def delete_user_data(business_id: str) -> bool:
     try:
         async with asyncio.timeout(DB_TIMEOUT):
             async with get_db_session() as session:
-                from sqlalchemy import update, cast, String
+                from sqlalchemy import String, cast, update
 
                 b_uuid = _to_uuid_or_none(business_id)
 
@@ -521,9 +494,7 @@ async def delete_user_data(business_id: str) -> bool:
                 if b_uuid is not None:
                     stmt = stmt.where(CampaignRun.business_id == b_uuid)
                 else:
-                    stmt = stmt.where(
-                        cast(CampaignRun.business_id, String) == str(business_id)
-                    )
+                    stmt = stmt.where(cast(CampaignRun.business_id, String) == str(business_id))
 
                 stmt = stmt.values(
                     message="[ERASED PER DPDP REQUEST]",
@@ -537,7 +508,7 @@ async def delete_user_data(business_id: str) -> bool:
 
                 logger.info(f"DATA_ERASED: business={business_id}")
                 return True
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.error(f"delete_user_data timed out after {DB_TIMEOUT}s")
         return False
     except Exception as e:
@@ -573,7 +544,7 @@ async def save_optimization_action(
                 session.add(action)
                 await session.commit()
                 return True
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.error(f"save_optimization_action timed out after {DB_TIMEOUT}s")
         return False
     except Exception as e:
@@ -586,9 +557,9 @@ async def save_consent_audit(
     purpose: str,
     status: str,
     audit_hash: str,
-    granted_at: Optional[datetime] = None,
-    expires_at: Optional[datetime] = None,
-    ip_address: Optional[str] = None,
+    granted_at: datetime | None = None,
+    expires_at: datetime | None = None,
+    ip_address: str | None = None,
 ) -> bool:
     """Record cryptographic evidence of consent per DPDP Section 6."""
     from backend.core.db.models import ConsentAudit
@@ -604,15 +575,13 @@ async def save_consent_audit(
                 from datetime import datetime as _datetime
 
                 normalized_granted_at = (
-                    granted_at.astimezone(timezone.utc)
-                    if isinstance(granted_at, datetime)
-                    and granted_at.tzinfo is not None
-                    else (granted_at if granted_at else _datetime.now(timezone.utc))
+                    granted_at.astimezone(UTC)
+                    if isinstance(granted_at, datetime) and granted_at.tzinfo is not None
+                    else (granted_at if granted_at else _datetime.now(UTC))
                 )
                 normalized_expires_at = (
-                    expires_at.astimezone(timezone.utc)
-                    if isinstance(expires_at, datetime)
-                    and expires_at.tzinfo is not None
+                    expires_at.astimezone(UTC)
+                    if isinstance(expires_at, datetime) and expires_at.tzinfo is not None
                     else expires_at
                 )
                 normalized_user_id = str(user_id)
@@ -663,7 +632,7 @@ async def save_consent_audit(
                 session.add(audit)
                 await session.commit()
                 return True
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.error(f"save_consent_audit timed out after {DB_TIMEOUT}s")
         return False
     except Exception as e:
@@ -683,8 +652,8 @@ async def save_grievance_ticket(
 
     2026 Migration: Delegates to GrievanceTicketRepository for proper abstraction.
     """
-    from backend.db.repositories.grievance import GrievanceTicketRepository
     from backend.db.repositories import RepositoryFactory
+    from backend.db.repositories.grievance import GrievanceTicketRepository
 
     if not is_postgres_configured():
         return False
@@ -705,7 +674,7 @@ async def save_grievance_ticket(
 
 
 # Deprecated / Legacy Wrappers
-async def get_user_campaigns(user_id: str) -> List[Dict[str, Any]]:
+async def get_user_campaigns(user_id: str) -> list[dict[str, Any]]:
     """Legacy wrapper for backward compatibility."""
     res = await get_user_data_summary(user_id)
     if not res:

@@ -3,30 +3,30 @@
 FastAPI main application tests - health checks, middleware, exception handlers.
 """
 
-import pytest
-from unittest.mock import MagicMock, AsyncMock, patch, PropertyMock
+from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
 
-from apps.backend.api import main
-from apps.backend.api.main import (
-    root,
-    liveness_probe,
-    readiness_probe,
-    app,
-    validation_exception_handler,
-    http_exception_handler,
-    general_exception_handler,
-    value_error_handler,
-    timeout_error_handler,
-    debug_echo,
-    _check_redis,
-    _check_neo4j,
-    _check_postgres,
-    settings,
-    custom_metrics,
-)
+import pytest
 
 # Add main import
 import apps.backend.api.main as main_module
+from apps.backend.api import main
+from apps.backend.api.main import (
+    _check_neo4j,
+    _check_postgres,
+    _check_redis,
+    app,
+    custom_metrics,
+    debug_echo,
+    general_exception_handler,
+    http_exception_handler,
+    liveness_probe,
+    readiness_probe,
+    root,
+    settings,
+    timeout_error_handler,
+    validation_exception_handler,
+    value_error_handler,
+)
 
 
 @pytest.mark.unit
@@ -110,7 +110,7 @@ async def test_check_postgres_not_configured():
         ({"timeout_seconds": 30.0}, 30.0),
         ({}, 60.0),
     ],
-    ids=["custom_timeout", "default_timeout"]
+    ids=["custom_timeout", "default_timeout"],
 )
 def test_timeout_middleware_init(kwargs, expected_timeout):
     """Test TimeoutMiddleware initialization with different permutations."""
@@ -172,8 +172,7 @@ def test_app_exists():
 def test_app_has_title():
     """Test app has correct title."""
     assert (
-        "BharatMarket" in main_module.app.title
-        or "bharatmarket" in main_module.app.title.lower()
+        "BharatMarket" in main_module.app.title or "bharatmarket" in main_module.app.title.lower()
     )
 
 
@@ -449,9 +448,7 @@ async def test_check_neo4j_success():
     mock_session_cm.__aexit__ = AsyncMock(return_value=None)
 
     mock_driver = MagicMock()
-    mock_driver.session = MagicMock(
-        return_value=mock_session_cm
-    )  # MagicMock, not AsyncMock
+    mock_driver.session = MagicMock(return_value=mock_session_cm)  # MagicMock, not AsyncMock
 
     with patch("backend.core.clients.get_async_neo4j_driver", return_value=mock_driver):
         result = await _check_neo4j()
@@ -466,9 +463,7 @@ async def test_check_neo4j_failure():
     mock_driver.session = MagicMock(side_effect=Exception("Connection failed"))
 
     with patch("backend.core.clients.get_async_neo4j_driver", return_value=mock_driver):
-        with patch(
-            "backend.api.main.os.getenv", return_value="false"
-        ):  # Bypass any TEST_MODE
+        with patch("backend.api.main.os.getenv", return_value="false"):  # Bypass any TEST_MODE
             result = await _check_neo4j()
             assert result == "error"
 
@@ -550,9 +545,6 @@ async def test_check_postgres_failure():
 # ============================================================================
 # Additional tests for middleware
 # ============================================================================
-
-
-
 
 
 # ============================================================================
@@ -653,9 +645,7 @@ def test_app_has_optimization_router():
     """Test that optimization router is included."""
     routes = [r for r in main_module.app.routes if hasattr(r, "tags")]
     opt_routes = [
-        r
-        for r in routes
-        if getattr(r, "tags", None) and "Revenue Optimization" in r.tags
+        r for r in routes if getattr(r, "tags", None) and "Revenue Optimization" in r.tags
     ]
     assert len(opt_routes) > 0
 
@@ -875,9 +865,7 @@ async def test_validation_exception_handler_executable():
 
     # Create a mock validation error
     exc = MagicMock(spec=RequestValidationError)
-    exc.errors.return_value = [
-        {"loc": ["field"], "msg": "value required", "type": "missing"}
-    ]
+    exc.errors.return_value = [{"loc": ["field"], "msg": "value required", "type": "missing"}]
 
     response = await validation_exception_handler(request, exc)
     assert response.status_code == 422

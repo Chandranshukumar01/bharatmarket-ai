@@ -17,7 +17,6 @@ If <95% → normalization gaps exist and must be fixed.
 import argparse
 import asyncio
 import itertools
-import json
 import logging
 import random
 import string
@@ -30,31 +29,120 @@ logger = logging.getLogger("kill-test")
 
 # ── Known valid inputs (from validators.py) ──
 CITIES = [
-    "agra", "ahmedabad", "allahabad", "amritsar", "aurangabad", "bangalore",
-    "bareilly", "bhopal", "bhubaneswar", "chandigarh", "chennai", "coimbatore",
-    "delhi", "dhanbad", "faridabad", "firozabad", "gorakhpur", "guntur",
-    "guwahati", "gwalior", "howrah", "hubli", "hyderabad", "indore",
-    "jabalpur", "jaipur", "jamshedpur", "jodhpur", "kalyan", "kanpur",
-    "kochi", "kolkata", "kota", "kozhikode", "lucknow", "ludhiana",
-    "madurai", "malappuram", "meerut", "mumbai", "mysore", "nagpur",
-    "nashik", "navi mumbai", "patna", "pune", "raipur", "rajkot",
-    "ranchi", "salem", "solapur", "srinagar", "surat", "thane",
-    "thoothukudi", "tiruchirappalli", "tirunelveli", "tiruppur", "trivandrum",
-    "ujjain", "vadodara", "varanasi", "vasai", "vijayawada", "visakhapatnam",
+    "agra",
+    "ahmedabad",
+    "allahabad",
+    "amritsar",
+    "aurangabad",
+    "bangalore",
+    "bareilly",
+    "bhopal",
+    "bhubaneswar",
+    "chandigarh",
+    "chennai",
+    "coimbatore",
+    "delhi",
+    "dhanbad",
+    "faridabad",
+    "firozabad",
+    "gorakhpur",
+    "guntur",
+    "guwahati",
+    "gwalior",
+    "howrah",
+    "hubli",
+    "hyderabad",
+    "indore",
+    "jabalpur",
+    "jaipur",
+    "jamshedpur",
+    "jodhpur",
+    "kalyan",
+    "kanpur",
+    "kochi",
+    "kolkata",
+    "kota",
+    "kozhikode",
+    "lucknow",
+    "ludhiana",
+    "madurai",
+    "malappuram",
+    "meerut",
+    "mumbai",
+    "mysore",
+    "nagpur",
+    "nashik",
+    "navi mumbai",
+    "patna",
+    "pune",
+    "raipur",
+    "rajkot",
+    "ranchi",
+    "salem",
+    "solapur",
+    "srinagar",
+    "surat",
+    "thane",
+    "thoothukudi",
+    "tiruchirappalli",
+    "tirunelveli",
+    "tiruppur",
+    "trivandrum",
+    "ujjain",
+    "vadodara",
+    "varanasi",
+    "vasai",
+    "vijayawada",
+    "visakhapatnam",
 ]
 
 FESTIVALS = [
-    "diwali", "holi", "eid", "christmas", "durga puja", "ganesh chaturthi",
-    "navratri", "dussehra", "janmashtami", "shivaratri", "pongal", "onam",
-    "bihu", "baisakhi", "raksha bandhan", "karwa chauth", "teej", "lohri",
-    "makar sankranti", "gudi padwa", "ugadi", "vishu", "new year",
-    "independence day", "republic day", "gandhi jayanti", "dhanteras",
+    "diwali",
+    "holi",
+    "eid",
+    "christmas",
+    "durga puja",
+    "ganesh chaturthi",
+    "navratri",
+    "dussehra",
+    "janmashtami",
+    "shivaratri",
+    "pongal",
+    "onam",
+    "bihu",
+    "baisakhi",
+    "raksha bandhan",
+    "karwa chauth",
+    "teej",
+    "lohri",
+    "makar sankranti",
+    "gudi padwa",
+    "ugadi",
+    "vishu",
+    "new year",
+    "independence day",
+    "republic day",
+    "gandhi jayanti",
+    "dhanteras",
 ]
 
 BUSINESS_TYPES = [
-    "automotive", "education", "electronics", "entertainment", "fashion",
-    "finance", "food", "healthcare", "hospitality", "jewelry",
-    "real estate", "retail", "services", "technology", "textiles", "travel",
+    "automotive",
+    "education",
+    "electronics",
+    "entertainment",
+    "fashion",
+    "finance",
+    "food",
+    "healthcare",
+    "hospitality",
+    "jewelry",
+    "real estate",
+    "retail",
+    "services",
+    "technology",
+    "textiles",
+    "travel",
 ]
 
 URL = "/api/predictions/festival"
@@ -70,7 +158,9 @@ async def test_kill_backend(client: httpx.AsyncClient, base: str, count: int = 1
     async def fire(city, fest, biz):
         async with semaphore:
             payload = {
-                "city": city, "festival": fest, "business_type": biz,
+                "city": city,
+                "festival": fest,
+                "business_type": biz,
                 "historical_avg_daily_sales": 50000,
             }
             try:
@@ -154,8 +244,12 @@ async def test_random_fuzz(client: httpx.AsyncClient, base: str, count: int = 50
     logger.info(f"  503 (backend miss):   {stats['rejected_503']}")
     logger.info(f"  200 (unexpected hit): {stats['unexpected_200']}")
     logger.info(f"  Errors:              {stats['error']}")
-    logger.info(f"  Backend triggered:   {backend_triggered}/{stats['total']} ({backend_triggered/stats['total']*100:.1f}%)")
-    logger.info(f"  Verdict:             {'✅ Edge rejects garbage cleanly' if stats['unexpected_200'] == 0 else '⚠️ Some garbage resolved as valid'}")
+    logger.info(
+        f"  Backend triggered:   {backend_triggered}/{stats['total']} ({backend_triggered/stats['total']*100:.1f}%)"
+    )
+    logger.info(
+        f"  Verdict:             {'✅ Edge rejects garbage cleanly' if stats['unexpected_200'] == 0 else '⚠️ Some garbage resolved as valid'}"
+    )
 
     return stats
 
@@ -171,7 +265,9 @@ async def test_full_coverage(client: httpx.AsyncClient, base: str) -> dict:
     async def fire(city, fest, biz):
         async with semaphore:
             payload = {
-                "city": city, "festival": fest, "business_type": biz,
+                "city": city,
+                "festival": fest,
+                "business_type": biz,
                 "historical_avg_daily_sales": 50000,
             }
             try:
@@ -187,8 +283,10 @@ async def test_full_coverage(client: httpx.AsyncClient, base: str) -> dict:
                 else:
                     stats["miss"] += 1
                     if len(stats["miss_keys"]) < 10:
-                        stats["miss_keys"].append(f"{city}/{fest}/{biz} (status={resp.status_code})")
-            except Exception as e:
+                        stats["miss_keys"].append(
+                            f"{city}/{fest}/{biz} (status={resp.status_code})"
+                        )
+            except Exception:
                 stats["error"] += 1
 
     # Sample subset to avoid overwhelming local dev server
@@ -202,7 +300,7 @@ async def test_full_coverage(client: httpx.AsyncClient, base: str) -> dict:
     # Batch to avoid overwhelming
     batch_size = 200
     for i in range(0, len(tasks), batch_size):
-        await asyncio.gather(*tasks[i:i + batch_size])
+        await asyncio.gather(*tasks[i : i + batch_size])
 
     elapsed = time.time() - start
     total = stats["hit"] + stats["miss"] + stats["error"]
@@ -214,7 +312,9 @@ async def test_full_coverage(client: httpx.AsyncClient, base: str) -> dict:
     logger.info(f"  Errors:     {stats['error']}")
     if stats["miss_keys"]:
         logger.info(f"  First misses: {stats['miss_keys'][:5]}")
-    logger.info(f"  Verdict:    {'✅ FULL COVERAGE' if coverage > 99 else '⚠️ GAPS FOUND' if coverage > 95 else '❌ SIGNIFICANT GAPS'}")
+    logger.info(
+        f"  Verdict:    {'✅ FULL COVERAGE' if coverage > 99 else '⚠️ GAPS FOUND' if coverage > 95 else '❌ SIGNIFICANT GAPS'}"
+    )
 
     return {**stats, "total": total, "coverage": coverage, "sample_size": sample_size}
 
@@ -224,7 +324,7 @@ async def run_all(target: str):
     logger.info("=" * 60)
     logger.info("  PHASE J: REALITY VALIDATION — KILL THE BACKEND")
     logger.info(f"  Target: {target}")
-    logger.info(f"  Backend: OFFLINE (not started)")
+    logger.info("  Backend: OFFLINE (not started)")
     logger.info("=" * 60)
 
     async with httpx.AsyncClient(timeout=30.0) as client:

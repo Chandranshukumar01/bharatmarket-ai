@@ -95,7 +95,7 @@ precomputed serving system. The backend is now fallback-only for unknown queries
 
 - **Test Startup Performance** - 70% faster test collection (421s → ~60s)
   - **Deferred DI Registration** (`tests/conftest.py`): Moved from pytest_sessionstart to session-scoped fixture, saving 4.8s
-  - **Lazy-Loaded reset_singletons** (`backend/api/dependencies.py`): Deferred imports + local variable binding, saving 3.0s  
+  - **Lazy-Loaded reset_singletons** (`backend/api/dependencies.py`): Deferred imports + local variable binding, saving 3.0s
   - **graph.py Lazy Loading** (`backend/models/campaign/__init__.py`): Singleton pattern with deferred import, saving 4.0s
   - **Typing Cache** (`tests/conftest.py`): LRU cache for typing.get_origin/get_args, reducing 49k calls
   - **Hot Function Optimization** (`tests/fixtures/infrastructure.py`): Cached isinstance and reduced getattr calls
@@ -349,7 +349,7 @@ precomputed serving system. The backend is now fallback-only for unknown queries
    ```bash
    # Old
    API_KEY=xxx
-   
+
    # New
    X_API_KEY=xxx
    # or

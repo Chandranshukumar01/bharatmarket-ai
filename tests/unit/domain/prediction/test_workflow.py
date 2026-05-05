@@ -1,8 +1,10 @@
 import pytest
-from apps.backend.domain.prediction.workflow import ShopOwnerInventoryWorkflow
+
 from apps.backend.domain.prediction.audit import get_audit_store
+from apps.backend.domain.prediction.workflow import ShopOwnerInventoryWorkflow
 
 pytestmark = pytest.mark.unit
+
 
 class TestShopOwnerInventoryWorkflow:
     """
@@ -26,18 +28,18 @@ class TestShopOwnerInventoryWorkflow:
             city="jaipur",
             festival="diwali",
             business_type="retail",
-            historical_avg_daily_sales=1000.0
+            historical_avg_daily_sales=1000.0,
         )
-        
+
         # Decision Assertions
         assert report["workflow_id"] == "SHOP_OWNER_INVENTORY_v1"
         assert "decision" in report
         assert "recommended_action" in report["decision"]
-        
+
         # Evidence Assertions
         assert "prediction" in report["evidence"]
         assert "confidence" in report["evidence"]
-        
+
         # Business Logic Assertion
         if report["evidence"]["prediction"] > 1000.0:
             assert report["decision"]["recommended_action"] == "PLACE_PURCHASE_ORDER"
@@ -53,12 +55,12 @@ class TestShopOwnerInventoryWorkflow:
         """
         store = get_audit_store()
         assert len(store.get_logs()) == 0
-        
+
         await self.workflow.execute(
             city="lucknow",
             festival="holi",
             business_type="retail",
-            historical_avg_daily_sales=500.0
+            historical_avg_daily_sales=500.0,
         )
-        
+
         assert len(store.get_logs()) == 1

@@ -51,8 +51,8 @@ pytest tests/ -v
 
 ### Our Policy
 
-✅ **Strict on our code** - Any deprecation in our codebase fails tests  
-✅ **Strict on resources** - Unclosed connections/sockets fail tests  
+✅ **Strict on our code** - Any deprecation in our codebase fails tests
+✅ **Strict on resources** - Unclosed connections/sockets fail tests
 ✅ **Tolerant of libraries** - Third-party internals are suppressed
 
 ### Configuration (`pytest.ini`)
@@ -177,7 +177,7 @@ pytest tests/integration/ -q
 
 ---
 
-**Status**: Production-Ready ✅  
+**Status**: Production-Ready ✅
 **Test Count**: ~52 Integration + ~41 E2E
 **Architecture**: SQLite-first Integration, Docker-based E2E
 **Warning Policy**: Strict on our code, tolerant of libraries

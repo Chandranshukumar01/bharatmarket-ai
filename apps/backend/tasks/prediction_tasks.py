@@ -1,17 +1,16 @@
 """Async Celery tasks for festival predictions.
 
-Offloads heavy AI and TimeGPT forecasting to background workers to prevent 
+Offloads heavy AI and TimeGPT forecasting to background workers to prevent
 event loop blocking and ensure low API latency.
 """
 
-import logging
 import asyncio
+import logging
 import time
-from typing import Dict, Any, List, Optional
-from celery import shared_task
+from typing import Any
 
 from backend.domain.prediction.orchestrator import orchestrate_festival_prediction
-from backend.core.cache.prediction import get_prediction_cache
+from celery import shared_task
 
 logger = logging.getLogger(__name__)
 
@@ -32,9 +31,9 @@ def generate_prediction_async(
     festival: str,
     business_type: str,
     historical_avg_daily_sales: float,
-    historical_series: Optional[List[Dict]] = None,
+    historical_series: list[dict] | None = None,
     request_id: str = None,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Async prediction generation task with caching and observability.
     """

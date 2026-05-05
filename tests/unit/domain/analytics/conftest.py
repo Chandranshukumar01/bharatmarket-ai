@@ -2,9 +2,10 @@
 Domain analytics test fixtures - competitive intelligence mocking.
 """
 
-import pytest
 from datetime import datetime
 from unittest.mock import MagicMock
+
+import pytest
 
 
 @pytest.fixture
@@ -17,7 +18,7 @@ def mock_competitor_price_point():
         currency="USD",
         unit="per_campaign",
         timestamp=datetime.now(),
-        source_url="https://test.com"
+        source_url="https://test.com",
     )
 
 
@@ -25,7 +26,8 @@ def mock_competitor_price_point():
 def mock_competitive_monitor():
     """Provide a mock competitive monitor with test data."""
     from apps.backend.infrastructure.analytics.competitive import (
-        CompetitiveMonitor, CompetitiveIntelligenceConfig
+        CompetitiveIntelligenceConfig,
+        CompetitiveMonitor,
     )
 
     config = CompetitiveIntelligenceConfig(test_mode=True)

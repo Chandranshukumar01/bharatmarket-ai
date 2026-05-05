@@ -11,10 +11,11 @@ BEHAVIORS COVERED:
 - budget/singleton_instance
 """
 
+from datetime import UTC, datetime
+from unittest import mock
+
 import pytest
 import pytest_asyncio
-from unittest import mock
-from datetime import datetime, timezone
 
 # Mark all tests as async
 pytestmark = pytest.mark.asyncio
@@ -35,6 +36,7 @@ class TestBudgetManagerUnit:
                 return_value=None,
             ):
                 from backend.domain.analytics.budget_manager import BudgetManager
+
                 bm = BudgetManager()
                 yield bm
 
@@ -42,6 +44,7 @@ class TestBudgetManagerUnit:
     async def manager_with_redis(self):
         """Create BudgetManager with mocked Redis."""
         from unittest.mock import AsyncMock
+
         mock_redis = AsyncMock()
         with mock.patch(
             "backend.domain.analytics.budget_manager.get_settings",
@@ -52,6 +55,7 @@ class TestBudgetManagerUnit:
                 return_value=mock_redis,
             ):
                 from backend.domain.analytics.budget_manager import BudgetManager
+
                 bm = BudgetManager()
                 yield bm, mock_redis
 
@@ -223,7 +227,7 @@ class TestBudgetManagerUnit:
     async def test_get_key_minute_window(self, manager_no_redis):
         """Minute window keys include year-month-day-hour-minute."""
         key = manager_no_redis._get_key("gemini_api")
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         assert key.startswith("budget:gemini_api:")
         assert now.strftime("%Y-%m-%d-%H-%M") in key
@@ -231,7 +235,7 @@ class TestBudgetManagerUnit:
     async def test_get_key_day_window(self, manager_no_redis):
         """Day window keys include year-month-day."""
         key = manager_no_redis._get_key("resend_emails")
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         assert key.startswith("budget:resend_emails:")
         assert now.strftime("%Y-%m-%d") in key
@@ -239,7 +243,7 @@ class TestBudgetManagerUnit:
     async def test_get_key_month_window(self, manager_no_redis):
         """Month window keys include year-month."""
         key = manager_no_redis._get_key("render_uptime")
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         assert key.startswith("budget:render_uptime:")
         assert now.strftime("%Y-%m") in key
@@ -256,13 +260,13 @@ class TestBudgetManagerUnit:
 
     async def test_get_budget_manager_singleton(self):
         """get_budget_manager returns singleton instance."""
-        from backend.domain.analytics.budget_manager import (
-            get_budget_manager,
-            BudgetManager,
-        )
-
         # Reset singleton for test
         import backend.domain.analytics.budget_manager as bm_module
+        from backend.domain.analytics.budget_manager import (
+            BudgetManager,
+            get_budget_manager,
+        )
+
         bm_module._budget_manager = None
 
         with mock.patch(

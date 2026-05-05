@@ -3,14 +3,15 @@
 3-tier cache manager (L1 memory → L2 Redis → L3 SQLite) tests.
 """
 
-import pytest
 from datetime import datetime, timedelta
 
+import pytest
+
 from apps.backend.core.cache.manager import (
-    IntelligentCache,
-    intelligent_cache,
-    cached,
     DISABLE_L3_CACHE,
+    IntelligentCache,
+    cached,
+    intelligent_cache,
 )
 
 

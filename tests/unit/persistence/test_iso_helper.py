@@ -4,7 +4,6 @@ BEHAVIOR: _to_iso datetime serialization
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
-import pytest
 from datetime import datetime
 
 

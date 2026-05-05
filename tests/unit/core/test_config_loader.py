@@ -3,7 +3,8 @@
 Tests for configuration loading functions.
 """
 
-from unittest.mock import patch, mock_open, MagicMock
+from unittest.mock import MagicMock, mock_open, patch
+
 import yaml
 
 from apps.backend.core.config.loader import (

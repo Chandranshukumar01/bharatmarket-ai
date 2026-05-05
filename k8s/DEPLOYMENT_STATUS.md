@@ -1,6 +1,6 @@
 # BharatMarket AI Kubernetes Deployment Status
-**Last Updated**: 2026-04-21  
-**Version**: v2.0.0 Industrial  
+**Last Updated**: 2026-04-21
+**Version**: v2.0.0 Industrial
 **Status**: 🟡 STAGING READY / 🔴 PRODUCTION NO-GO
 
 ---
@@ -49,7 +49,7 @@ bash k8s/validate-deployment.sh
    ```bash
    # Windows:
    k8s\fix-p1-hpa-metrics.bat
-   
+
    # Linux/Mac:
    helm install prometheus-adapter prometheus-community/prometheus-adapter \
      --namespace monitoring \

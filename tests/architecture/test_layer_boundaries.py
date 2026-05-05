@@ -13,12 +13,12 @@ All rules are loaded from centralized system configuration.
 NOTE: config/ is SYSTEM LAYER (permanent, CI-enforced)
       memory/ is AI CONTEXT (temporary, human-readable)
 """
+
 import ast
 import json
-import os
 from pathlib import Path
-import pytest
 
+import pytest
 
 # Load unified architecture rules from SYSTEM LAYER (config/)
 # These files are permanent, CI-enforced, NOT optional
@@ -31,14 +31,14 @@ def load_architecture_rules():
     if not RULES_PATH.exists():
         pytest.fail(f"CRITICAL: Architecture rules not found at {RULES_PATH}")
 
-    return json.loads(RULES_PATH.read_text(encoding='utf-8'))
+    return json.loads(RULES_PATH.read_text(encoding="utf-8"))
 
 
 def load_violations_log():
     """Load known violations for regression prevention."""
     if not VIOLATIONS_PATH.exists():
         return {"violations": []}
-    return json.loads(VIOLATIONS_PATH.read_text(encoding='utf-8'))
+    return json.loads(VIOLATIONS_PATH.read_text(encoding="utf-8"))
 
 
 # Load rules at module level
@@ -58,14 +58,18 @@ class TestLayerBoundaries:
             pytest.skip("No unit tests yet")
 
         db_modules = {
-            "sqlalchemy", "asyncpg", "psycopg", "psycopg2",
-            "redis", "aioredis",
+            "sqlalchemy",
+            "asyncpg",
+            "psycopg",
+            "psycopg2",
+            "redis",
+            "aioredis",
         }
         db_function_patterns = {"get_db_session", "get_async_session", "get_db", "get_async_db"}
 
         violations = []
         for test_file in unit_dir.rglob("test_*.py"):
-            content = test_file.read_text(encoding='utf-8')
+            content = test_file.read_text(encoding="utf-8")
             try:
                 tree = ast.parse(content)
             except SyntaxError:
@@ -104,7 +108,7 @@ class TestLayerBoundaries:
 
         violations = []
         for test_file in unit_dir.rglob("test_*.py"):
-            content = test_file.read_text(encoding='utf-8')
+            content = test_file.read_text(encoding="utf-8")
             try:
                 tree = ast.parse(content)
             except SyntaxError:
@@ -131,7 +135,9 @@ class TestLayerBoundaries:
                         if isinstance(node.func.value, ast.Name):
                             if node.func.value.id in http_aliases:
                                 if node.func.attr in http_call_patterns:
-                                    violations.append(f"{test_file}: {node.func.value.id}.{node.func.attr}()")
+                                    violations.append(
+                                        f"{test_file}: {node.func.value.id}.{node.func.attr}()"
+                                    )
 
         assert not violations, f"Unit tests with network calls: {violations}"
 
@@ -145,7 +151,7 @@ class TestLayerBoundaries:
 
         violations = []
         for test_file in e2e_dir.rglob("test_*.py"):
-            content = test_file.read_text(encoding='utf-8')
+            content = test_file.read_text(encoding="utf-8")
             try:
                 tree = ast.parse(content)
             except SyntaxError:
@@ -182,7 +188,7 @@ class TestLayerBoundaries:
             if "architecture" in str(test_file):
                 continue
 
-            content = test_file.read_text(encoding='utf-8')
+            content = test_file.read_text(encoding="utf-8")
             try:
                 tree = ast.parse(content)
             except SyntaxError:
@@ -191,7 +197,9 @@ class TestLayerBoundaries:
             # Count actual test functions
             test_count = 0
             for node in ast.walk(tree):
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
+                if isinstance(
+                    node, (ast.FunctionDef, ast.AsyncFunctionDef)
+                ) and node.name.startswith("test_"):
                     test_count += 1
 
             if test_count == 0:
@@ -211,7 +219,7 @@ class TestLayerBoundaries:
         duplicates = []
 
         for test_file in tests_dir.rglob("test_*.py"):
-            content = test_file.read_text(encoding='utf-8')
+            content = test_file.read_text(encoding="utf-8")
             try:
                 tree = ast.parse(content)
             except SyntaxError:
@@ -222,41 +230,43 @@ class TestLayerBoundaries:
                     self.filename = filename
                     self.current_class = None
                     self.found = []
-                
+
                 def visit_ClassDef(self, node):
                     old_class = self.current_class
                     self.current_class = node.name
                     self.generic_visit(node)
                     self.current_class = old_class
-                
+
                 def visit_FunctionDef(self, node):
                     self._check_test(node)
-                    
+
                 def visit_AsyncFunctionDef(self, node):
                     self._check_test(node)
-                    
+
                 def _check_test(self, node):
                     if not node.name.startswith("test_"):
                         return
-                        
+
                     # Skip fixtures
                     is_fixture = any(
-                        (isinstance(dec, ast.Name) and dec.id == "fixture") or
-                        (isinstance(dec, ast.Attribute) and dec.attr == "fixture") or
-                        (isinstance(dec, ast.Call) and getattr(dec.func, 'id', '') == "fixture") or
-                        (isinstance(dec, ast.Call) and getattr(dec.func, 'attr', '') == "fixture")
+                        (isinstance(dec, ast.Name) and dec.id == "fixture")
+                        or (isinstance(dec, ast.Attribute) and dec.attr == "fixture")
+                        or (isinstance(dec, ast.Call) and getattr(dec.func, "id", "") == "fixture")
+                        or (
+                            isinstance(dec, ast.Call) and getattr(dec.func, "attr", "") == "fixture"
+                        )
                         for dec in node.decorator_list
                     )
                     if is_fixture:
                         return
-                        
+
                     # We are already visiting, so this captures top-level or class-level.
                     name = f"{self.current_class}.{node.name}" if self.current_class else node.name
                     self.found.append(name)
-                    
+
             visitor = TestVisitor(test_file)
             visitor.visit(tree)
-            
+
             for full_name in visitor.found:
                 if full_name in test_names:
                     duplicates.append(f"{full_name} in {test_file} and {test_names[full_name]}")
@@ -282,35 +292,47 @@ class TestTestQualityRules:
             if "architecture" in str(test_file):
                 continue  # Skip self
 
-            content = test_file.read_text(encoding='utf-8')
+            content = test_file.read_text(encoding="utf-8")
             try:
                 tree = ast.parse(content)
             except SyntaxError:
                 continue
 
             for node in ast.walk(tree):
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
+                if isinstance(
+                    node, (ast.FunctionDef, ast.AsyncFunctionDef)
+                ) and node.name.startswith("test_"):
                     # CRITICAL: Ignore nested functions (e.g. mock handlers or internal helper functions)
                     # Only check top-level functions or class methods
                     is_nested = False
                     for parent in ast.walk(tree):
-                        if parent is node: continue
+                        if parent is node:
+                            continue
                         if isinstance(parent, (ast.FunctionDef, ast.AsyncFunctionDef)):
                             for child in ast.walk(parent):
                                 if child is node:
                                     is_nested = True
                                     break
-                        if is_nested: break
-                    
+                        if is_nested:
+                            break
+
                     if is_nested:
                         continue
 
                     # Skip fixtures
                     is_fixture = any(
-                        (isinstance(dec, ast.Name) and dec.id == "fixture") or
-                        (isinstance(dec, ast.Attribute) and dec.attr == "fixture") or
-                        (isinstance(dec, ast.Call) and isinstance(dec.func, ast.Name) and dec.func.id == "fixture") or
-                        (isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute) and dec.func.attr == "fixture")
+                        (isinstance(dec, ast.Name) and dec.id == "fixture")
+                        or (isinstance(dec, ast.Attribute) and dec.attr == "fixture")
+                        or (
+                            isinstance(dec, ast.Call)
+                            and isinstance(dec.func, ast.Name)
+                            and dec.func.id == "fixture"
+                        )
+                        or (
+                            isinstance(dec, ast.Call)
+                            and isinstance(dec.func, ast.Attribute)
+                            and dec.func.attr == "fixture"
+                        )
                         for dec in node.decorator_list
                     )
                     if is_fixture:
@@ -334,35 +356,47 @@ class TestTestQualityRules:
             if "architecture" in str(test_file):
                 continue  # Skip self
 
-            content = test_file.read_text(encoding='utf-8')
+            content = test_file.read_text(encoding="utf-8")
             try:
                 tree = ast.parse(content)
             except SyntaxError:
                 continue
 
             for node in ast.walk(tree):
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
+                if isinstance(
+                    node, (ast.FunctionDef, ast.AsyncFunctionDef)
+                ) and node.name.startswith("test_"):
                     # CRITICAL: Ignore nested functions (e.g. mock handlers or internal helper functions)
                     # Only check top-level functions or class methods
                     is_nested = False
                     for parent in ast.walk(tree):
-                        if parent is node: continue
+                        if parent is node:
+                            continue
                         if isinstance(parent, (ast.FunctionDef, ast.AsyncFunctionDef)):
                             for child in ast.walk(parent):
                                 if child is node:
                                     is_nested = True
                                     break
-                        if is_nested: break
-                    
+                        if is_nested:
+                            break
+
                     if is_nested:
                         continue
 
                     # Skip fixtures
                     is_fixture = any(
-                        (isinstance(dec, ast.Name) and dec.id == "fixture") or
-                        (isinstance(dec, ast.Attribute) and dec.attr == "fixture") or
-                        (isinstance(dec, ast.Call) and isinstance(dec.func, ast.Name) and dec.func.id == "fixture") or
-                        (isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute) and dec.func.attr == "fixture")
+                        (isinstance(dec, ast.Name) and dec.id == "fixture")
+                        or (isinstance(dec, ast.Attribute) and dec.attr == "fixture")
+                        or (
+                            isinstance(dec, ast.Call)
+                            and isinstance(dec.func, ast.Name)
+                            and dec.func.id == "fixture"
+                        )
+                        or (
+                            isinstance(dec, ast.Call)
+                            and isinstance(dec.func, ast.Attribute)
+                            and dec.func.attr == "fixture"
+                        )
                         for dec in node.decorator_list
                     )
                     if is_fixture:
@@ -381,11 +415,11 @@ class TestTestQualityRules:
                                 func_name = n.func.attr
                             elif isinstance(n.func, ast.Name):
                                 func_name = n.func.id
-                            
+
                             if func_name in ("raises", "fail") or func_name.startswith("assert_"):
                                 has_assert = True
                                 break
-                    
+
                     if not has_assert:
                         violations.append(f"{test_file}:{node.name}")
 
@@ -399,7 +433,18 @@ class TestFolderStructure:
         """
         BEHAVIOR_ID: ARCH_008
         """
-        allowed = {"unit", "integration", "e2e", "architecture", "contract", "fixtures", "resilience", "helpers", "conftest.py", "__pycache__"}
+        allowed = {
+            "unit",
+            "integration",
+            "e2e",
+            "architecture",
+            "contract",
+            "fixtures",
+            "resilience",
+            "helpers",
+            "conftest.py",
+            "__pycache__",
+        }
         ignored = {"__pycache__", ".git", ".pytest_cache", "node_modules"}
 
         tests_dir = Path("tests")
@@ -411,7 +456,9 @@ class TestFolderStructure:
             if item.is_dir() and item.name not in allowed and item.name not in ignored:
                 violations.append(item.name)
 
-        assert not violations, f"UNAUTHORIZED TEST FOLDERS: {violations}. Allowed: {allowed - ignored}"
+        assert (
+            not violations
+        ), f"UNAUTHORIZED TEST FOLDERS: {violations}. Allowed: {allowed - ignored}"
 
     def test_no_test_files_in_root(self):
         """
@@ -452,7 +499,7 @@ class TestSystemArchitecture:
             if "__pycache__" in str(py_file):
                 continue
 
-            content = py_file.read_text(encoding='utf-8')
+            content = py_file.read_text(encoding="utf-8")
             try:
                 tree = ast.parse(content)
             except SyntaxError:
@@ -469,7 +516,9 @@ class TestSystemArchitecture:
                     if any(forbidden in module_name for forbidden in forbidden_imports):
                         violations.append(f"{py_file}: from {module_name} import ...")
 
-        assert not violations, f"DOMAIN PURITY VIOLATIONS (domain/ must not import frameworks): {violations}"
+        assert (
+            not violations
+        ), f"DOMAIN PURITY VIOLATIONS (domain/ must not import frameworks): {violations}"
 
     def test_domain_no_infra_imports(self):
         """
@@ -488,16 +537,16 @@ class TestSystemArchitecture:
             if "__pycache__" in str(py_file):
                 continue
 
-            content = py_file.read_text(encoding='utf-8')
-            lines = content.split('\n')
+            content = py_file.read_text(encoding="utf-8")
+            lines = content.split("\n")
 
             for line_num, line in enumerate(lines, 1):
                 stripped = line.strip()
-                if not stripped.startswith('from '):
+                if not stripped.startswith("from "):
                     continue
 
                 # Skip stdlib imports
-                import_match = stripped.replace('from ', '').split(' import')[0].strip()
+                import_match = stripped.replace("from ", "").split(" import")[0].strip()
                 if any(stdlib in import_match for stdlib in allowed_stdlib):
                     continue
 
@@ -525,7 +574,7 @@ class TestSystemArchitecture:
             if "__pycache__" in str(py_file) or "test_" in py_file.name:
                 continue
 
-            content = py_file.read_text(encoding='utf-8')
+            content = py_file.read_text(encoding="utf-8")
             try:
                 tree = ast.parse(content)
             except SyntaxError:
@@ -535,11 +584,15 @@ class TestSystemArchitecture:
                 if isinstance(node, ast.Import):
                     for alias in node.names:
                         if alias.name in forbidden_sync:
-                            violations.append(f"{py_file}: import {alias.name} (use {async_rules['required_async_libraries']['http']})")
+                            violations.append(
+                                f"{py_file}: import {alias.name} (use {async_rules['required_async_libraries']['http']})"
+                            )
 
                 elif isinstance(node, ast.ImportFrom):
                     if node.module in forbidden_sync:
-                        violations.append(f"{py_file}: from {node.module} import ... (use {async_rules['required_async_libraries']['http']})")
+                        violations.append(
+                            f"{py_file}: from {node.module} import ... (use {async_rules['required_async_libraries']['http']})"
+                        )
 
         assert not violations, f"ASYNC VIOLATION (sync HTTP found): {violations}"
 
@@ -581,7 +634,7 @@ class TestSystemArchitecture:
             if is_whitelisted:
                 continue
 
-            content = py_file.read_text(encoding='utf-8')
+            content = py_file.read_text(encoding="utf-8")
             try:
                 tree = ast.parse(content)
             except SyntaxError:
@@ -591,9 +644,13 @@ class TestSystemArchitecture:
                 if isinstance(node, ast.Call):
                     if isinstance(node.func, ast.Attribute):
                         # Check asyncio.create_task pattern
-                        if (isinstance(node.func.value, ast.Name) and
-                            node.func.value.id == "asyncio" and
-                            node.func.attr == "create_task"):
-                            violations.append(f"{py_file}: asyncio.create_task() (use TaskManager/TaskGroup)")
+                        if (
+                            isinstance(node.func.value, ast.Name)
+                            and node.func.value.id == "asyncio"
+                            and node.func.attr == "create_task"
+                        ):
+                            violations.append(
+                                f"{py_file}: asyncio.create_task() (use TaskManager/TaskGroup)"
+                            )
 
         assert not violations, f"CONCURRENCY VIOLATION (untracked create_task): {violations}"

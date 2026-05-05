@@ -69,10 +69,10 @@ def test_admin_role_gets_full_access(self, admin_context):
         rules={"admin_full_access": {"condition": "...", "action": "allow"}},
     )
     engine.register_policy(policy)
-    
+
     # Act
     decision = engine.make_decision(admin_context)
-    
+
     # Assert
     assert decision["allowed"] is True
 ```
@@ -101,10 +101,10 @@ def test_something(self):
     """Description of behavior."""
     # Arrange - setup
     engine = GovernanceEngine()
-    
+
     # Act - execute
     result = engine.make_decision(context)
-    
+
     # Assert - verify
     assert result["allowed"] is True
 ```

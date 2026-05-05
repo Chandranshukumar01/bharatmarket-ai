@@ -1,6 +1,6 @@
 # 🚨 INCIDENT MODE ROUTER
 
-> **STOP.** Do not think about "which document to open". 
+> **STOP.** Do not think about "which document to open".
 > Answer one question: **What MODE are you in right now?**
 
 ---

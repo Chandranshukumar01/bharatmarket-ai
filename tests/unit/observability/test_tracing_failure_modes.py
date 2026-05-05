@@ -5,9 +5,9 @@ Critical: Tracing gaps = request correlation loss. OTel unavailable = no crash.
 Tests: OTel fallback, span creation, request ID propagation, key truncation.
 """
 
+from unittest.mock import MagicMock, patch
+
 import pytest
-import asyncio
-from unittest.mock import patch, MagicMock, AsyncMock
 
 pytestmark = pytest.mark.unit
 
@@ -15,6 +15,7 @@ pytestmark = pytest.mark.unit
 # =============================================================================
 # FAILURE MODE 1: OpenTelemetry Unavailable
 # =============================================================================
+
 
 class TestOpenTelemetryUnavailable:
     """OTel unavailable → graceful fallback (no-op spans)."""
@@ -28,7 +29,7 @@ class TestOpenTelemetryUnavailable:
 
         tracer = BharatMarketTracer()
 
-        with patch.object(tracer, '_tracer', None):
+        with patch.object(tracer, "_tracer", None):
             # Simulate import error by not calling initialize
             # In real scenario, initialize() would catch ImportError
             tracer._tracer = None
@@ -84,6 +85,7 @@ class TestOpenTelemetryUnavailable:
 # =============================================================================
 # FAILURE MODE 2: Request ID Propagation
 # =============================================================================
+
 
 class TestRequestIDPropagation:
     """Request ID must propagate correctly across async boundaries."""
@@ -145,7 +147,7 @@ class TestRequestIDPropagation:
         BEHAVIOR_ID: OBS_202
         BEHAVIOR: BEHAVIOR_ID: OBS_145
         """
-        from apps.backend.observability.tracing import set_request_id, get_request_id
+        from apps.backend.observability.tracing import get_request_id, set_request_id
 
         set_request_id("new-req-456")
 
@@ -155,6 +157,7 @@ class TestRequestIDPropagation:
 # =============================================================================
 # FAILURE MODE 3: Key Truncation
 # =============================================================================
+
 
 class TestKeyTruncation:
     """Long keys must be truncated to prevent high cardinality."""
@@ -198,6 +201,7 @@ class TestKeyTruncation:
 # FAILURE MODE 4: Session ID Truncation
 # =============================================================================
 
+
 class TestSessionIDTruncation:
     """Session IDs must be truncated for span attributes."""
 
@@ -222,6 +226,7 @@ class TestSessionIDTruncation:
 # =============================================================================
 # FAILURE MODE 5: Tracer Initialization Edge Cases
 # =============================================================================
+
 
 class TestTracerInitializationEdgeCases:
     """Tracer initialization must handle edge cases."""
@@ -262,7 +267,6 @@ class TestTracerInitializationEdgeCases:
         BEHAVIOR_ID: OBS_208
         BEHAVIOR: BEHAVIOR_ID: OBS_151
         """
-        from apps.backend.observability.tracing import log_db_query
 
         # Should not raise even without proper initialization
         with patch("apps.backend.observability.tracing.request_id_var"):
@@ -275,13 +279,17 @@ class TestTracerInitializationEdgeCases:
 # FAILURE MODE 6: Async Context Propagation
 # =============================================================================
 
+
 class TestAsyncContextPropagation:
     """Request ID must propagate through async boundaries."""
 
     @pytest.mark.asyncio
     async def test_request_id_persists_across_async_calls(self):
         """Request ID set in one async call → persists in another."""
-        from apps.backend.observability.tracing import set_request_id, get_request_id, request_id_var
+        from apps.backend.observability.tracing import (
+            get_request_id,
+            set_request_id,
+        )
 
         set_request_id("async-req-123")
 
@@ -295,8 +303,8 @@ class TestAsyncContextPropagation:
     @pytest.mark.asyncio
     async def test_concurrent_requests__isolated_ids(self):
         """Concurrent async requests → isolated request IDs."""
-        from apps.backend.observability.tracing import set_request_id, get_request_id
-        import asyncio
+
+        from apps.backend.observability.tracing import get_request_id, set_request_id
 
         async def task_a():
             set_request_id("req-a")
@@ -320,6 +328,7 @@ class TestAsyncContextPropagation:
 # HAPPY PATHS (Tested last)
 # =============================================================================
 
+
 class TestHappyPaths:
     """Correct behavior - tested after failure modes."""
 
@@ -330,11 +339,12 @@ class TestHappyPaths:
         BEHAVIOR: BEHAVIOR_ID: OBS_152
         """
         from apps.backend.observability.tracing import BharatMarketTracer
+
         tracer = BharatMarketTracer()
         # Mocking the internal tracer creation
         tracer._initialized = True
         tracer._tracer = MagicMock()
-        
+
         assert tracer._initialized is True
         assert tracer._tracer is not None
 
@@ -348,7 +358,9 @@ class TestHappyPaths:
         tracer = BharatMarketTracer()
         tracer._tracer = MagicMock()
         mock_span = MagicMock()
-        tracer._tracer.start_as_current_span.return_value.__enter__ = MagicMock(return_value=mock_span)
+        tracer._tracer.start_as_current_span.return_value.__enter__ = MagicMock(
+            return_value=mock_span
+        )
         tracer._tracer.start_as_current_span.return_value.__exit__ = MagicMock(return_value=False)
 
         result = tracer.trace_db_operation("SELECT", "users", "session-123")

@@ -7,15 +7,16 @@ Minimal mocks — prefer real integrations or DI injection.
 Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @chaos_testing @state_machine_testing @integration_testing @contract_testing
 """
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
 
 from apps.backend.domain.prediction.orchestrator import (
-    orchestrate_festival_prediction,
+    PredictionServiceError,
+    PredictionValidationError,
     batch_predict_festivals,
     get_upcoming_festivals_for_city,
-    PredictionValidationError,
-    PredictionServiceError,
+    orchestrate_festival_prediction,
 )
 
 
@@ -62,10 +63,7 @@ class TestHistoricalSalesBoundaries:
             )
         except PredictionValidationError as e:
             # Should not be a validation error about positive sales
-            assert (
-                "positive" not in str(e).lower()
-                or "must be positive" not in str(e).lower()
-            )
+            assert "positive" not in str(e).lower() or "must be positive" not in str(e).lower()
 
 
 # ============================================================================
@@ -124,14 +122,10 @@ class TestAnalyticsAndPersistence:
             "confidence": 0.85,
         }
 
-        with patch(
-            "backend.domain.prediction.orchestrator.prediction_service"
-        ) as mock_pred:
+        with patch("backend.domain.prediction.orchestrator.prediction_service") as mock_pred:
             mock_pred.predict_festival_sales = AsyncMock(return_value=mock_result)
 
-            with patch(
-                "backend.domain.prediction.orchestrator.analytics_store"
-            ) as mock_analytics:
+            with patch("backend.domain.prediction.orchestrator.analytics_store") as mock_analytics:
                 mock_analytics.record_prediction = MagicMock()
 
                 result = await orchestrate_festival_prediction(
@@ -152,18 +146,12 @@ class TestAnalyticsAndPersistence:
             "confidence": 0.85,
         }
 
-        with patch(
-            "backend.domain.prediction.orchestrator.prediction_service"
-        ) as mock_pred:
+        with patch("backend.domain.prediction.orchestrator.prediction_service") as mock_pred:
             mock_pred.predict_festival_sales = AsyncMock(return_value=mock_result)
 
-            with patch(
-                "backend.domain.prediction.orchestrator.analytics_store"
-            ) as mock_analytics:
+            with patch("backend.domain.prediction.orchestrator.analytics_store") as mock_analytics:
                 # Make analytics recording fail
-                mock_analytics.record_prediction = MagicMock(
-                    side_effect=Exception("DB error")
-                )
+                mock_analytics.record_prediction = MagicMock(side_effect=Exception("DB error"))
 
                 # Should still return result despite analytics failure
                 result = await orchestrate_festival_prediction(
@@ -192,17 +180,11 @@ class TestFallbackStateMachine:
             "confidence": 0.80,
         }
 
-        with patch(
-            "backend.domain.prediction.orchestrator.prediction_service"
-        ) as mock_pred:
+        with patch("backend.domain.prediction.orchestrator.prediction_service") as mock_pred:
             # Service fails
-            mock_pred.predict_festival_sales = AsyncMock(
-                side_effect=Exception("Service timeout")
-            )
+            mock_pred.predict_festival_sales = AsyncMock(side_effect=Exception("Service timeout"))
 
-            with patch(
-                "backend.core.cache.prediction.get_prediction_cache"
-            ) as mock_cache_get:
+            with patch("backend.core.cache.prediction.get_prediction_cache") as mock_cache_get:
                 mock_cache = AsyncMock()
                 mock_cache.get_prediction = AsyncMock(return_value=cached_result)
                 mock_cache_get.return_value = mock_cache
@@ -221,16 +203,10 @@ class TestFallbackStateMachine:
     @pytest.mark.anyio
     async def test_service_failure_no_cache_raises_error(self):
         """[O09] Service failure + no cache → PredictionServiceError."""
-        with patch(
-            "backend.domain.prediction.orchestrator.prediction_service"
-        ) as mock_pred:
-            mock_pred.predict_festival_sales = AsyncMock(
-                side_effect=Exception("Service timeout")
-            )
+        with patch("backend.domain.prediction.orchestrator.prediction_service") as mock_pred:
+            mock_pred.predict_festival_sales = AsyncMock(side_effect=Exception("Service timeout"))
 
-            with patch(
-                "backend.core.cache.prediction.get_prediction_cache"
-            ) as mock_cache_get:
+            with patch("backend.core.cache.prediction.get_prediction_cache") as mock_cache_get:
                 mock_cache_get.return_value = None  # No cache available
 
                 with pytest.raises(PredictionServiceError, match="Prediction failed"):
@@ -245,18 +221,12 @@ class TestFallbackStateMachine:
     async def test_fallback_bypass_mutation_caught(self):
         """[O10] Kill: fallback bypass → error propagated."""
         # If the fallback logic is bypassed (mutation), the test should fail
-        with patch(
-            "backend.domain.prediction.orchestrator.prediction_service"
-        ) as mock_pred:
-            mock_pred.predict_festival_sales = AsyncMock(
-                side_effect=Exception("Service down")
-            )
+        with patch("backend.domain.prediction.orchestrator.prediction_service") as mock_pred:
+            mock_pred.predict_festival_sales = AsyncMock(side_effect=Exception("Service down"))
 
             # If fallback is bypassed due to mutation, this would not raise
             # or would raise a different exception
-            with patch(
-                "backend.core.cache.prediction.get_prediction_cache"
-            ) as mock_cache_get:
+            with patch("backend.core.cache.prediction.get_prediction_cache") as mock_cache_get:
                 mock_cache_get.return_value = None
 
                 # This MUST raise PredictionServiceError

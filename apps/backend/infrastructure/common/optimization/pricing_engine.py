@@ -4,13 +4,12 @@ Handles segment-based discount rules and automated experimentation.
 
 import logging
 import random  # nosec B311 - Used only for A/B test variant selection, not cryptography
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID
-
-from sqlalchemy import select
 
 from backend.core.db import get_async_session
 from backend.core.db.models import ABTest, ABTestVariant
+from sqlalchemy import select
 
 logger = logging.getLogger(__name__)
 
@@ -24,9 +23,7 @@ class PricingEngine:
         # Margin floor: never discount more than this percentage
         self.max_discount_limit = 35.0
 
-    async def get_recommended_offer(
-        self, segment_name: str, business_id: UUID
-    ) -> Dict[str, Any]:
+    async def get_recommended_offer(self, segment_name: str, business_id: UUID) -> dict[str, Any]:
         """Get recommended offer based on segment behavior and A/B testing.
 
         2026 FIX: All paths now properly managed within transaction boundaries.
@@ -53,7 +50,7 @@ class PricingEngine:
 
     async def _determine_offer(
         self, session, segment_name: str, business_id: UUID
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Internal method - all paths return through caller for transaction management."""
         seg_lower = segment_name.lower()
 
@@ -130,7 +127,7 @@ class PricingEngine:
 
         return selected.offer_details
 
-    def _get_fallback_offer(self) -> Dict[str, Any]:
+    def _get_fallback_offer(self) -> dict[str, Any]:
         return {
             "type": "discount",
             "value": 15,
@@ -143,9 +140,7 @@ class PricingEngine:
 
     async def _initialize_default_test(self, session, business_id: UUID) -> ABTest:
         """Initialize default A/B test with variants."""
-        test = ABTest(
-            business_id=business_id, name="General Pricing Experiment", status="active"
-        )
+        test = ABTest(business_id=business_id, name="General Pricing Experiment", status="active")
         session.add(test)
         await session.flush()
 
@@ -172,9 +167,7 @@ class PricingEngine:
         # NOTE: Do not commit here - let caller manage transaction
         return test
 
-    async def _optimize_test(
-        self, session, test: ABTest, variants: List[ABTestVariant]
-    ):
+    async def _optimize_test(self, session, test: ABTest, variants: list[ABTestVariant]):
         """Analyze results and promote winner."""
 
         # Calculate conversion rates
@@ -192,7 +185,7 @@ class PricingEngine:
         )
 
 
-_pricing_engine: Optional[PricingEngine] = None
+_pricing_engine: PricingEngine | None = None
 
 
 def get_pricing_engine() -> PricingEngine:

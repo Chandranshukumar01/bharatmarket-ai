@@ -3,10 +3,12 @@
 Based on actual implementation in apps/backend/domain/prediction/timegpt.py.
 """
 
-import pytest
-from unittest.mock import patch, AsyncMock
 from datetime import datetime
-from apps.backend.domain.prediction.timegpt import TimeGPTService, ForecastCacheEntry
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from apps.backend.domain.prediction.timegpt import ForecastCacheEntry, TimeGPTService
 
 
 @pytest.fixture
@@ -68,12 +70,8 @@ class TestTimeGPTService:
         )
 
         # Patch Tier cache to avoid Redis hits
-        with patch(
-            "backend.core.cache.manager.intelligent_cache.get", return_value=None
-        ):
-            result = await service.forecast(
-                historical_avg_daily_sales=100.0, horizon_days=7
-            )
+        with patch("backend.core.cache.manager.intelligent_cache.get", return_value=None):
+            result = await service.forecast(historical_avg_daily_sales=100.0, horizon_days=7)
 
             assert result["forecast_mean"] == 120.0
             assert result["cached"] is True
@@ -94,9 +92,7 @@ class TestTimeGPTService:
             "forecast_mean": 120.0,
         }
 
-        result = await service.forecast(
-            historical_avg_daily_sales=100.0, horizon_days=7
-        )
+        result = await service.forecast(historical_avg_daily_sales=100.0, horizon_days=7)
 
         assert result["forecast_mean"] == 120.0
         assert result["model_used"] == "timegpt"
@@ -117,9 +113,7 @@ class TestTimeGPTService:
         }
 
         # Patch Tier cache to avoid Redis hits
-        with patch(
-            "backend.core.cache.manager.intelligent_cache.get", return_value=None
-        ):
+        with patch("backend.core.cache.manager.intelligent_cache.get", return_value=None):
             result = await service.forecast(historical_avg_daily_sales=100.0)
 
             assert result["model_used"] == "heuristic_fallback"
@@ -131,13 +125,18 @@ class TestTimeGPTService:
         # Mock base forecast
         base_result = {"forecast_mean": 1000.0, "model_used": "timegpt"}
 
-        with patch.object(service, "forecast", return_value=base_result), patch(
-            "backend.domain.prediction.market_calibration.IndianMarketCalendar.calibrate_forecast"
-        ) as mock_cal, patch(
-            "backend.domain.prediction.market_calibration.IndianMarketCalendar.identify_key_factors"
-        ) as mock_factors, patch(
-            "backend.domain.prediction.forecast_tracker.get_forecast_tracker"
-        ) as mock_tracker:
+        with (
+            patch.object(service, "forecast", return_value=base_result),
+            patch(
+                "backend.domain.prediction.market_calibration.IndianMarketCalendar.calibrate_forecast"
+            ) as mock_cal,
+            patch(
+                "backend.domain.prediction.market_calibration.IndianMarketCalendar.identify_key_factors"
+            ) as mock_factors,
+            patch(
+                "backend.domain.prediction.forecast_tracker.get_forecast_tracker"
+            ) as mock_tracker,
+        ):
             mock_cal.return_value = ([1100.0] * 30, [{"total_multiplier": 1.1}])
             mock_factors.return_value = ["Diwali"]
             mock_tracker_instance = AsyncMock()
@@ -161,9 +160,7 @@ class TestTimeGPTService:
         service.fallback_enabled = True
 
         # Force fallback by making API fail or setting enabled=False
-        result = await service._fallback_forecast(
-            historical_avg_daily_sales=100.0, horizon_days=7
-        )
+        result = await service._fallback_forecast(historical_avg_daily_sales=100.0, horizon_days=7)
 
         assert result["model_used"] == "heuristic_fallback"
         assert result["forecast_mean"] > 100.0

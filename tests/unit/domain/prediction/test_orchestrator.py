@@ -7,12 +7,14 @@ Tests business logic in backend.domain.prediction.orchestrator:
 - Result persistence
 """
 
+from unittest.mock import AsyncMock, patch
+
 import pytest
-from unittest.mock import patch, AsyncMock
+
 from apps.backend.domain.prediction.orchestrator import (
-    orchestrate_festival_prediction,
-    PredictionValidationError,
     PredictionServiceError,
+    PredictionValidationError,
+    orchestrate_festival_prediction,
 )
 
 

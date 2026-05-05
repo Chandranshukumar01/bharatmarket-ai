@@ -6,9 +6,10 @@ The ONLY authorized way to create background tasks in this codebase.
 RULE: Any asyncio.create_task() outside this file = ARCHITECTURE VIOLATION
 SOURCE: memory/ARCHITECTURE_RULES.json async_rules.structured_concurrency
 """
+
 import asyncio
-from typing import Set, Optional, Callable
 import logging
+from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
 
@@ -24,15 +25,15 @@ class TaskManager:
     """
 
     def __init__(self):
-        self._tasks: Set[asyncio.Task] = set()
+        self._tasks: set[asyncio.Task] = set()
         self._running = False
 
     def create(
         self,
         coro,
-        name: Optional[str] = None,
-        on_complete: Optional[Callable] = None,
-        on_error: Optional[Callable] = None
+        name: str | None = None,
+        on_complete: Callable | None = None,
+        on_error: Callable | None = None,
     ) -> asyncio.Task:
         """
         Create a managed background task.
@@ -80,7 +81,7 @@ class TaskManager:
         if wait and self._tasks:
             await asyncio.gather(*self._tasks, return_exceptions=True)
 
-    def get_active_tasks(self) -> Set[asyncio.Task]:
+    def get_active_tasks(self) -> set[asyncio.Task]:
         """Return currently tracked non-completed tasks."""
         return {t for t in self._tasks if not t.done()}
 
@@ -90,7 +91,7 @@ class TaskManager:
 
 
 # Global instance for application-wide task management
-_task_manager: Optional[TaskManager] = None
+_task_manager: TaskManager | None = None
 
 
 def get_task_manager() -> TaskManager:
@@ -109,7 +110,7 @@ class TaskGroupContext:
     """
 
     def __init__(self):
-        self._tg: Optional[asyncio.TaskGroup] = None
+        self._tg: asyncio.TaskGroup | None = None
 
     async def __aenter__(self):
         self._tg = asyncio.TaskGroup()
@@ -120,7 +121,7 @@ class TaskGroupContext:
 
 
 # Convenience function for fire-and-forget with tracking
-def spawn_task(coro, name: Optional[str] = None) -> asyncio.Task:
+def spawn_task(coro, name: str | None = None) -> asyncio.Task:
     """
     Spawn a background task with automatic lifecycle management.
 

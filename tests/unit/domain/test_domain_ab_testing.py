@@ -3,14 +3,15 @@
 A/B Testing Framework with consistent hashing and statistical tracking tests.
 """
 
-import pytest
 import uuid
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from apps.backend.domain.common.optimization.ab_testing import (
-    _ensure_uuid,
-    ConsistentHash,
     CampaignABTest,
+    ConsistentHash,
+    _ensure_uuid,
 )
 
 
@@ -211,9 +212,7 @@ async def test_get_user_variant_new():
     mock_result.scalar_one_or_none.return_value = None
     mock_session.execute.return_value = mock_result
 
-    with patch.object(
-        ab_test, "assign_variant", return_value={"variant_id": "variant_b"}
-    ):
+    with patch.object(ab_test, "assign_variant", return_value={"variant_id": "variant_b"}):
         variant = await ab_test.get_user_variant("test_123", "user_456")
 
         assert variant == "variant_b"

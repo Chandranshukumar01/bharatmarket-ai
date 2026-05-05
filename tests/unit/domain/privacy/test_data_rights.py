@@ -7,16 +7,17 @@ BEHAVIORS COVERED:
 - Right to Grievance (Section 12.4)
 """
 
+from unittest.mock import AsyncMock, patch
+
 import pytest
-from unittest.mock import patch, AsyncMock, MagicMock
-from datetime import datetime, timedelta, timezone
 from pydantic import ValidationError
 
 from apps.backend.infrastructure.privacy.data_rights import (
     DataPrincipalRightsService,
-    GrievanceRequest,
     GrievanceOfficer,
+    GrievanceRequest,
 )
+
 
 class TestGrievanceRequest:
     """Tests for GrievanceRequest model."""
@@ -43,6 +44,7 @@ class TestGrievanceRequest:
                 description="Test",
                 contact_email="invalid-email",
             )
+
 
 class TestDataPrincipalRightsService:
     """Tests for DataPrincipalRightsService."""
@@ -87,10 +89,15 @@ class TestDataPrincipalRightsService:
     async def test_erasure_cascades_properly(self, service):
         """BEHAVIOR_ID: PRIV_157
         Erasure right triggers deletion in repository."""
-        with patch("apps.backend.core.persistence.service.delete_user_data", new_callable=AsyncMock) as mock_p, \
-             patch("apps.backend.domain.analytics.store.delete_user_analytics", new_callable=AsyncMock) as mock_a, \
-             patch.object(service, "_withdraw_all_consents", new_callable=AsyncMock) as mock_c:
-            
+        with (
+            patch(
+                "apps.backend.core.persistence.service.delete_user_data", new_callable=AsyncMock
+            ) as mock_p,
+            patch(
+                "apps.backend.domain.analytics.store.delete_user_analytics", new_callable=AsyncMock
+            ) as mock_a,
+            patch.object(service, "_withdraw_all_consents", new_callable=AsyncMock) as mock_c,
+        ):
             result = await service.right_to_erasure("user_123")
             assert result is True
             mock_p.assert_called_once()
@@ -107,10 +114,13 @@ class TestDataPrincipalRightsService:
             description="Test",
             contact_email="test@example.com",
         )
-        with patch("apps.backend.core.persistence.service.save_grievance_ticket", new_callable=AsyncMock) as mock_save:
+        with patch(
+            "apps.backend.core.persistence.service.save_grievance_ticket", new_callable=AsyncMock
+        ) as mock_save:
             mock_save.return_value = True
             result = await service.right_to_grievance(complaint)
             assert result.startswith("GRV-")
+
 
 class TestGrievanceOfficer:
     """Tests for GrievanceOfficer."""

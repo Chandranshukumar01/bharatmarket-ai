@@ -1,20 +1,21 @@
 import json
 import os
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
-from datetime import datetime, UTC
+
 
 def get_mutation_score_trend():
     history_file = Path("memory/test/MUTATION_SCORE_HISTORY.json")
     if not history_file.exists():
         return "Unknown", "No history found"
-    
+
     try:
-        with open(history_file, "r") as f:
+        with open(history_file) as f:
             data = json.load(f)
         if not data:
             return "Unknown", "Empty history"
-            
+
         latest = data[-1]["score"]
         trend = "Stable/Improving"
         if len(data) >= 2:
@@ -25,18 +26,19 @@ def get_mutation_score_trend():
     except Exception as e:
         return "Error", str(e)
 
+
 def count_mock_violations():
     # Run the enforce_no_mock_regression.py script and count violations
     env = os.environ.copy()
     env["PYTHONPATH"] = os.path.abspath("apps")
-    
+
     result = subprocess.run(
         ["py", "-3.12", "scripts/enforce_no_mock_regression.py"],
         capture_output=True,
         text=True,
-        env=env
+        env=env,
     )
-    
+
     # Parse the output to find the summary line: "[FAILED] Found X mock-illusion regression(s)."
     for line in result.stdout.splitlines():
         if "[FAILED] Found" in line:
@@ -46,34 +48,36 @@ def count_mock_violations():
                     return int(part)
     return 0 if "[SUCCESS]" in result.stdout else "Unknown"
 
+
 def analyze_test_classes():
     # Basic heuristic: if a test file imports 'mock' or uses 'patch', it's interacting/boundary
     # If not, it's state-based.
     state_based = 0
     interaction_based = 0
-    
+
     target_dirs = ["tests/unit/domain", "tests/unit/core"]
     for d in target_dirs:
         base_path = Path(d)
         if not base_path.exists():
             continue
         for file_path in base_path.rglob("test_*.py"):
-            with open(file_path, "r", encoding="utf-8") as f:
+            with open(file_path, encoding="utf-8") as f:
                 content = f.read()
                 # 'patch' or 'MagicMock' or 'AsyncMock' indicates interaction-based
                 if "patch" in content or "MagicMock" in content or "AsyncMock" in content:
                     interaction_based += 1
                 else:
                     state_based += 1
-                    
+
     return state_based, interaction_based
+
 
 def generate_dashboard():
     score, trend = get_mutation_score_trend()
     violations = count_mock_violations()
     state_based, interaction_based = analyze_test_classes()
     total_tests = state_based + interaction_based
-    
+
     report = f"""# 🧩 MVTC v1.0 System Truth Dashboard
 *Generated: {datetime.now(UTC).isoformat()}*
 
@@ -97,16 +101,22 @@ def generate_dashboard():
 - **Mock Regression Guard**: Active
 - **Mutation Tracker**: Active
 """
-    
+
     # Save to artifact
     artifact_path = Path("artifacts/system_truth_dashboard.md")
     artifact_path.parent.mkdir(exist_ok=True)
     with open(artifact_path, "w", encoding="utf-8") as f:
         f.write(report)
-        
+
     # Print safe version without emojis for Windows console
-    safe_report = report.replace("🧩", "").replace("🟢", "[OK]").replace("🔴", "[FAIL]").replace("🟡", "[WARN]")
+    safe_report = (
+        report.replace("🧩", "")
+        .replace("🟢", "[OK]")
+        .replace("🔴", "[FAIL]")
+        .replace("🟡", "[WARN]")
+    )
     print(safe_report)
+
 
 if __name__ == "__main__":
     generate_dashboard()

@@ -1,13 +1,14 @@
 from __future__ import annotations
 
-import os
 import math
+import os
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any, AsyncIterator, Optional
+from typing import Any
 
 from backend.core.config.settings import get_settings
 
-_async_engine: Optional[Any] = None
+_async_engine: Any | None = None
 
 
 def _register_sqlite_functions(sync_engine_or_conn):
@@ -17,6 +18,7 @@ def _register_sqlite_functions(sync_engine_or_conn):
     NotImplementedError on synchronous event listeners.
     """
     import sqlite3
+
     from sqlalchemy import event
 
     def stddev_func(values):

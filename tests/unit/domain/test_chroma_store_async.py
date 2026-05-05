@@ -3,15 +3,16 @@
 Async ChromaDB Wrapper tests.
 """
 
-import pytest
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import MagicMock, patch
 
+import pytest
+
+from apps.backend.domain.ai.vector_store.chroma_store import VectorDocument
 from apps.backend.domain.ai.vector_store.chroma_store_async import (
     AsyncChromaVectorStore,
     get_async_chroma_store,
 )
-from apps.backend.domain.ai.vector_store.chroma_store import VectorDocument
 
 
 @pytest.mark.unit
@@ -65,9 +66,7 @@ async def test_add_documents_success():
 async def test_query_success():
     """Test successful query."""
     mock_sync_store = MagicMock()
-    mock_sync_store.query.return_value = [
-        VectorDocument(id="1", text="result1", metadata={})
-    ]
+    mock_sync_store.query.return_value = [VectorDocument(id="1", text="result1", metadata={})]
 
     with patch(
         "backend.domain.ai.vector_store.chroma_store_async.ChromaVectorStore",
@@ -133,9 +132,7 @@ async def test_add_batch_with_embeddings():
         result = await store.add_batch(ids, texts, embeddings=embeddings)
 
         assert result == 2
-        mock_collection.add.assert_called_once_with(
-            ids=ids, embeddings=embeddings, metadatas=None
-        )
+        mock_collection.add.assert_called_once_with(ids=ids, embeddings=embeddings, metadatas=None)
 
 
 @pytest.mark.unit
@@ -159,9 +156,7 @@ async def test_add_batch_without_embeddings():
         result = await store.add_batch(ids, texts, metadatas=metadatas)
 
         assert result == 2
-        mock_collection.add.assert_called_once_with(
-            ids=ids, documents=texts, metadatas=metadatas
-        )
+        mock_collection.add.assert_called_once_with(ids=ids, documents=texts, metadatas=metadatas)
 
 
 @pytest.mark.unit

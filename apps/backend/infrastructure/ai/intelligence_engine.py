@@ -6,24 +6,23 @@ Industrial-grade implementation with Circuit Breaker for resilience.
 import logging
 import random
 import uuid
-from datetime import datetime, UTC, timedelta
-from typing import Any, Dict, Optional, TypedDict
+from datetime import UTC, datetime, timedelta
+from typing import Any, TypedDict
 
-from sqlalchemy import func, select
-
-from backend.domain.privacy.adversarial_shield import shield
-from backend.domain.privacy.semantic_firewall import firewall
-from backend.domain.common.shadow_manager import shadow_manager
-from backend.domain.campaign.quality_judge import quality_judge
-from backend.domain.common.chaos_controller import chaos_controller
 from backend.core.clients import get_redis_client
+from backend.core.config.settings import get_settings
 from backend.core.db import get_async_session
 from backend.core.db.models import (
     CampaignEngagement,
     CampaignRun,
     IntelligenceCache,
 )
-from backend.core.config.settings import get_settings
+from backend.domain.campaign.quality_judge import quality_judge
+from backend.domain.common.chaos_controller import chaos_controller
+from backend.domain.common.shadow_manager import shadow_manager
+from backend.domain.privacy.adversarial_shield import shield
+from backend.domain.privacy.semantic_firewall import firewall
+from sqlalchemy import func, select
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +40,7 @@ class CulturalIntelligenceCircuitBreaker:
     def __init__(self, failure_threshold: int = 3, recovery_timeout: int = 300):
         self.failure_count = 0
         self.failure_threshold = failure_threshold
-        self.last_failure: Optional[datetime] = None
+        self.last_failure: datetime | None = None
         self.recovery_timeout = timedelta(seconds=recovery_timeout)
         self._state = "CLOSED"
 
@@ -56,9 +55,7 @@ class CulturalIntelligenceCircuitBreaker:
         self.last_failure = datetime.now(UTC)
         if self.failure_count >= self.failure_threshold:
             self._state = "OPEN"
-            logger.error(
-                "CIRCUIT_BREAKER_OPEN: Cultural data service marked unavailable"
-            )
+            logger.error("CIRCUIT_BREAKER_OPEN: Cultural data service marked unavailable")
 
     @property
     def is_open(self) -> bool:
@@ -88,8 +85,8 @@ class CampaignContext(TypedDict):
     festival: str
     business_type: str
     budget: float
-    language: Optional[str]
-    metadata: Optional[Dict[str, Any]]
+    language: str | None
+    metadata: dict[str, Any] | None
 
 
 class IntelligenceEngine:
@@ -120,9 +117,7 @@ class IntelligenceEngine:
                 CampaignRun.business_type,
                 func.avg(CampaignRun.expected_roi).label("avg_roi"),
                 func.count().label("sample_size"),
-            ).group_by(
-                CampaignRun.city, CampaignRun.festival, CampaignRun.business_type
-            )
+            ).group_by(CampaignRun.city, CampaignRun.festival, CampaignRun.business_type)
 
             result = await session.execute(stmt)
             matrix = {}
@@ -143,7 +138,7 @@ class IntelligenceEngine:
 
     async def get_historical_benchmark(
         self, city: str, festival: str, business_type: str
-    ) -> Optional[Dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         async with get_async_session() as session:
             if session is None:
                 return None
@@ -158,7 +153,7 @@ class IntelligenceEngine:
 
     async def get_cultural_recommendation(
         self, city: str, festival: str, business_type: str
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Layer 2: Load cultural patterns with circuit breaker protection.
 
         Industrial-grade implementation:
@@ -172,9 +167,7 @@ class IntelligenceEngine:
         # Fast fail if circuit is open
         if _cultural_cb.is_open:
             logger.error("CULTURAL_DATA_CIRCUIT_OPEN: Failing fast to prevent cascade")
-            raise RuntimeError(
-                "Cultural data service unavailable - circuit breaker open"
-            )
+            raise RuntimeError("Cultural data service unavailable - circuit breaker open")
 
         try:
             async with get_async_session() as session:
@@ -213,7 +206,7 @@ class IntelligenceEngine:
             logger.error(f"CULTURAL_DATA_FAILURE: {e}")
             raise  # Fail fast - never silently use mock data in production
 
-    def _get_safe_default_recommendation(self) -> Dict[str, Any]:
+    def _get_safe_default_recommendation(self) -> dict[str, Any]:
         """Safe defaults when no cultural data available.
 
         These are conservative industry averages, not mock data.
@@ -230,9 +223,7 @@ class IntelligenceEngine:
 
     # --- Layer 3: Competitive Intelligence (Simulated Benchmark) ---
 
-    async def get_market_benchmarks(
-        self, city: str, business_type: str
-    ) -> Dict[str, Any]:
+    async def get_market_benchmarks(self, city: str, business_type: str) -> dict[str, Any]:
         """Anonymized industry benchmarks for Indian SMEs."""
         # In a real app, this comes from an aggregated global project
         # For demo, we use regional heuristics
@@ -255,9 +246,7 @@ class IntelligenceEngine:
 
     # --- Layer 4: Predictive Scoring Engine ---
 
-    async def predict_campaign_performance(
-        self, context: CampaignContext
-    ) -> Dict[str, Any]:
+    async def predict_campaign_performance(self, context: CampaignContext) -> dict[str, Any]:
         """Weighted ensemble prediction engine using MCP-aligned context."""
         city = context.get("city", "")
         festival = context.get("festival", "")
@@ -272,9 +261,7 @@ class IntelligenceEngine:
         # 2026 Standard: Enforce least-knowledge policy for A2A
         # Note: In a real system, 'source' would be derived from the JWT or context binding.
         source_agent = context.get("metadata", {}).get("source_agent", "Unknown")
-        context = await firewall.validate_transition(
-            source_agent, "IntelligenceEngine", context
-        )
+        context = await firewall.validate_transition(source_agent, "IntelligenceEngine", context)
         if not context:
             logger.error(
                 f"ZERO_TRUST_VIOLATION: Unauthorized transition {source_agent} -> IntelligenceEngine blocked."
@@ -407,9 +394,7 @@ class IntelligenceEngine:
                 from backend.core.common.self_healing import get_self_healing
 
                 try:
-                    await get_self_healing().report_prediction_feedback(
-                        predicted_roi, actual_roi
-                    )
+                    await get_self_healing().report_prediction_feedback(predicted_roi, actual_roi)
                 except Exception as e:
                     logger.warning(f"Failed to report AIOps feedback: {e}")
 
@@ -428,7 +413,7 @@ class IntelligenceEngine:
             )
 
 
-_intelligence_engine: Optional[IntelligenceEngine] = None
+_intelligence_engine: IntelligenceEngine | None = None
 
 
 def get_intelligence_engine() -> IntelligenceEngine:

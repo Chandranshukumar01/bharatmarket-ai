@@ -11,13 +11,13 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from typing import AsyncGenerator, Optional
+from collections.abc import AsyncGenerator
+
+from backend.services.ai_cache import cache_ai_call
 
 # 2026 FIX: Defer heavy imports to first use (reduces startup time by 500-800ms)
 # import google.generativeai as genai  # Moved to lazy import in _get_model()
 from opentelemetry import trace
-
-from backend.services.ai_cache import cache_ai_call
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 class GeminiService:
     """Service for generating content using Google's Gemini models."""
 
-    def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None):
+    def __init__(self, api_key: str | None = None, model: str | None = None):
         """Initialize Gemini service.
 
         Args:
@@ -34,14 +34,14 @@ class GeminiService:
         """
         self.api_key = api_key
         self.model_name = model or "gemini-1.5-flash"
-        self._model: Optional[Any] = None  # Lazy loaded
+        self._model: Any | None = None  # Lazy loaded
         self._genai = None  # Lazy loaded
-        
+
         # 2026 Concurrency Control: Prevent cascade failure under load
         # Without this, 50 concurrent requests fire 50 simultaneous API calls
         self._semaphore = asyncio.Semaphore(5)  # Max 5 concurrent Gemini calls
         self._api_timeout = 30.0  # Hard deadline per API call (seconds)
-        
+
         # 2026 Circuit Breaker State
         self._failure_count = 0
         self._last_failure_time = 0.0
@@ -54,7 +54,7 @@ class GeminiService:
         if self._genai is None:
             import google.generativeai as genai
             from google.generativeai.types import GenerationConfig
-            
+
             # Export for use in generate_content
             self._GenerationConfig = GenerationConfig
 
@@ -102,9 +102,7 @@ class GeminiService:
 
         # 2026 FIX: Bound concurrency to prevent cascade failure
         async with self._semaphore:
-            return await self._generate_content_inner(
-                prompt, temperature, max_tokens, **kwargs
-            )
+            return await self._generate_content_inner(prompt, temperature, max_tokens, **kwargs)
 
     async def _generate_content_inner(
         self, prompt: str, temperature: float, max_tokens: int, **kwargs
@@ -136,9 +134,7 @@ class GeminiService:
                     ai_start = time.time()
                     # 2026 FIX: Hard timeout prevents hung requests
                     response = await asyncio.wait_for(
-                        asyncio.to_thread(
-                            model.generate_content, prompt, generation_config=config
-                        ),
+                        asyncio.to_thread(model.generate_content, prompt, generation_config=config),
                         timeout=self._api_timeout,
                     )
                     ai_duration = time.time() - ai_start
@@ -148,7 +144,7 @@ class GeminiService:
                         # SUCCESS: Reset circuit breaker
                         self._failure_count = 0
                         self._circuit_open = False
-                        
+
                         metadata = {
                             "ai_generated": True,
                             "model": self.model_name,
@@ -157,9 +153,7 @@ class GeminiService:
 
                         # Add token usage to OTel span (estimated)
                         output_tokens = len(response.text.split()) * 1.3
-                        span.set_attribute(
-                            "gen_ai.usage.output_tokens", int(output_tokens)
-                        )
+                        span.set_attribute("gen_ai.usage.output_tokens", int(output_tokens))
 
                         return {"text": response.text, "metadata": metadata}
                     else:
@@ -170,7 +164,7 @@ class GeminiService:
                 # FAILURE: Track for circuit breaker
                 self._failure_count += 1
                 self._last_failure_time = time.time()
-                
+
                 if self._failure_count >= self._threshold:
                     self._circuit_open = True
                     logger.error(f"Circuit Breaker: OPENED after {self._failure_count} failures")
@@ -180,9 +174,7 @@ class GeminiService:
                     wait_time = 2**attempt  # 1, 2, 4 seconds
                     await asyncio.sleep(wait_time)
                 else:
-                    logger.error(
-                        f"Gemini generation failed after {max_retries} attempts: {e}"
-                    )
+                    logger.error(f"Gemini generation failed after {max_retries} attempts: {e}")
                     raise RuntimeError(f"Failed to generate content: {e}") from e
 
         return {"text": "", "metadata": {}}  # Should never reach here
@@ -203,9 +195,7 @@ class GeminiService:
         """
         model = self._get_model()
 
-        config = GenerationConfig(
-            temperature=temperature, max_output_tokens=max_tokens, **kwargs
-        )
+        config = GenerationConfig(temperature=temperature, max_output_tokens=max_tokens, **kwargs)
 
         try:
             response = await asyncio.to_thread(
@@ -243,9 +233,7 @@ Please respond with valid JSON matching this schema:
 
 Return ONLY the JSON object, no markdown formatting, no explanation."""
 
-        response = await self.generate_content(
-            structured_prompt, temperature=temperature, **kwargs
-        )
+        response = await self.generate_content(structured_prompt, temperature=temperature, **kwargs)
         response_text = response.get("text", "")
 
         # Clean up common formatting issues
@@ -267,10 +255,10 @@ Return ONLY the JSON object, no markdown formatting, no explanation."""
 
 
 # Singleton instance for lazy loading
-_gemini_service: Optional[GeminiService] = None
+_gemini_service: GeminiService | None = None
 
 
-def get_gemini_service(api_key: Optional[str] = None) -> GeminiService:
+def get_gemini_service(api_key: str | None = None) -> GeminiService:
     """Get or create Gemini service singleton.
 
     Args:

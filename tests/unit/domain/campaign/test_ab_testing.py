@@ -4,13 +4,13 @@ Target: 58% → 90% coverage
 Uses shared SQLite fixtures from conftest.py
 """
 
-import pytest
 import uuid
 
+import pytest
 from sqlalchemy import select
 
+from apps.backend.services.db_models import ABTest, ABTestEvent, ABTestVariant
 from apps.backend.services.optimization.ab_testing import CampaignABTest, ConsistentHash
-from apps.backend.services.db_models import ABTest, ABTestVariant, ABTestEvent
 
 
 class TestConsistentHash:
@@ -509,9 +509,7 @@ class TestCreateTest:
         test_id = uuid.UUID(test_id_str)
 
         # Verify test created
-        test_result = await db_session.execute(
-            select(ABTest).where(ABTest.id == test_id)
-        )
+        test_result = await db_session.execute(select(ABTest).where(ABTest.id == test_id))
         test = test_result.scalar_one_or_none()
         assert test is not None
         assert test.name == "New A/B Test"

@@ -15,16 +15,16 @@ MOCKING STRATEGY:
 """
 
 import asyncio
+
 import pytest
-import time
-from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime, UTC
 
 from apps.backend.infrastructure.common.background_tasks import (
     ReliableBackgroundTaskManager,
     TaskPriority,
-    TaskStatus
+    TaskStatus,
 )
+
+
 async def wait_until(condition, timeout: float = 1.0, interval: float = 0.05):
     """Wait until condition returns True or timeout is reached."""
     start = asyncio.get_event_loop().time()
@@ -58,7 +58,7 @@ class TestReliableBackgroundTaskManager:
         manager = ReliableBackgroundTaskManager()
         assert manager._running is False
         assert len(manager.tasks) == 0
-        
+
         await manager.start()
         assert manager._running is True
         await manager.stop()
@@ -70,13 +70,13 @@ class TestReliableBackgroundTaskManager:
         """
         manager = ReliableBackgroundTaskManager()
         await manager.start()
-        
+
         # Submit a long-running task
         async def slow_task():
             await asyncio.sleep(10)
-        
+
         await manager.submit("slow", slow_task)
-        
+
         await manager.stop()
         assert manager._running is False
         # Task should be cancelled or marked as stopped
@@ -86,9 +86,10 @@ class TestReliableBackgroundTaskManager:
         """
         BEHAVIOR: Submitting task adds it to internal registry.
         """
+
         async def test_task():
             pass
-        
+
         task_id = await manager.submit("test_task", test_task)
         assert task_id in manager.tasks
         assert manager.tasks[task_id].status in [TaskStatus.PENDING, TaskStatus.RUNNING]
@@ -99,24 +100,24 @@ class TestReliableBackgroundTaskManager:
         BEHAVIOR: Task runs and completes successfully.
         """
         execution_flag = asyncio.Event()
-        
+
         async def test_task():
             execution_flag.set()
-        
+
         task_id = await manager.submit("success_task", test_task)
-        
+
         # Wait for execution
         try:
             async with asyncio.timeout(1.0):
                 await execution_flag.wait()
-        except asyncio.TimeoutError:
+        except TimeoutError:
             pytest.fail("Task failed to execute within timeout")
-            
+
         # V5 FIX: Use wait_until for status check
         await wait_until(
             lambda: manager.tasks[task_id].status == TaskStatus.COMPLETED,
             timeout=0.5,
-            interval=0.01
+            interval=0.01,
         )
         assert manager.tasks[task_id].status == TaskStatus.COMPLETED
 
@@ -125,18 +126,19 @@ class TestReliableBackgroundTaskManager:
         """
         BEHAVIOR: Failed tasks are marked as failed and errors captured.
         """
+
         async def failing_task():
             raise ValueError("Execution failed")
-        
-        task_id = await manager.submit("failing_task", failing_task, max_retries=2, retry_delay=0.01)
-        
+
+        task_id = await manager.submit(
+            "failing_task", failing_task, max_retries=2, retry_delay=0.01
+        )
+
         # Wait for failure status
         await wait_until(
-            lambda: manager.tasks[task_id].status == TaskStatus.FAILED,
-            timeout=0.5,
-            interval=0.01
+            lambda: manager.tasks[task_id].status == TaskStatus.FAILED, timeout=0.5, interval=0.01
         )
-        
+
         assert manager.tasks[task_id].status == TaskStatus.FAILED
         assert "Execution failed" in str(manager.tasks[task_id].error)
 
@@ -147,29 +149,25 @@ class TestReliableBackgroundTaskManager:
         """
         manager = ReliableBackgroundTaskManager()
         # Don't start worker yet so we can queue
-        
+
         execution_order = []
-        
+
         async def low_task():
             execution_order.append("low")
-            
+
         async def high_task():
             execution_order.append("high")
-            
+
         # Submit low then high
         await manager.submit("low", low_task, priority=TaskPriority.LOW)
         await manager.submit("high", high_task, priority=TaskPriority.HIGH)
-        
+
         # Start worker
         await manager.start()
 
         # V5 FIX: Use wait_until instead of fixed sleep for faster, more reliable tests
-        await wait_until(
-            lambda: len(execution_order) >= 2,
-            timeout=0.5,
-            interval=0.01
-        )
-        
+        await wait_until(lambda: len(execution_order) >= 2, timeout=0.5, interval=0.01)
+
         assert execution_order == ["high", "low"]
 
         await manager.stop()
@@ -207,15 +205,13 @@ Risk Score: 1.05 (Reliability of asynchronous background operations)
 Focus: Retries, concurrency, recovery
 """
 
-import pytest
-import asyncio
-from unittest.mock import patch, MagicMock, AsyncMock
-from apps.backend.infrastructure.common.background_tasks import ReliableBackgroundTaskManager, TaskPriority, TaskStatus
 
+import pytest
 
 # ============================================================================
 # A. RETRY LOGIC (CRITICAL)
 # ============================================================================
+
 
 class TestTaskRetryLogic:
     """CRITICAL: Failed tasks must be retried based on policy."""
@@ -224,8 +220,9 @@ class TestTaskRetryLogic:
     async def test_retries_failed_task(self):
         """CRITICAL: Must retry task according to max_retries."""
         manager = ReliableBackgroundTaskManager()
-        
+
         call_count = 0
+
         async def flakey_task():
             nonlocal call_count
             call_count += 1
@@ -233,22 +230,13 @@ class TestTaskRetryLogic:
                 raise ValueError("Temporary failure")
             return "Success"
 
-        await manager.submit(
-            "retry_test", 
-            flakey_task, 
-            max_retries=3,
-            retry_delay=0.01
-        )
-        
+        await manager.submit("retry_test", flakey_task, max_retries=3, retry_delay=0.01)
+
         await manager.start()
-        
+
         # Wait for success
-        await wait_until(
-            lambda: call_count >= 3,
-            timeout=1.0,
-            interval=0.05
-        )
-        
+        await wait_until(lambda: call_count >= 3, timeout=1.0, interval=0.05)
+
         assert call_count == 3
         await manager.stop()
 
@@ -256,29 +244,25 @@ class TestTaskRetryLogic:
     async def test_marks_as_failed_after_max_retries(self):
         """HIGH: Must mark as FAILED after all retries exhausted."""
         manager = ReliableBackgroundTaskManager()
-        
+
         call_count = 0
+
         async def permanent_failure():
             nonlocal call_count
             call_count += 1
             raise ValueError("Permanent failure")
 
         task_id = await manager.submit(
-            "max_retry_test", 
-            permanent_failure, 
-            max_retries=2,
-            retry_delay=0.01
+            "max_retry_test", permanent_failure, max_retries=2, retry_delay=0.01
         )
-        
+
         await manager.start()
-        
+
         # Wait for all retries (1 initial + 2 retries = 3 calls)
         await wait_until(
-            lambda: manager.tasks[task_id].status == TaskStatus.FAILED,
-            timeout=1.0,
-            interval=0.05
+            lambda: manager.tasks[task_id].status == TaskStatus.FAILED, timeout=1.0, interval=0.05
         )
-        
+
         assert call_count == 3
         assert manager.tasks[task_id].status == TaskStatus.FAILED
         await manager.stop()
@@ -288,6 +272,7 @@ class TestTaskRetryLogic:
 # B. CONCURRENCY LIMITS
 # ============================================================================
 
+
 class TestConcurrencyLimits:
     """HIGH: Must respect maximum concurrent tasks."""
 
@@ -295,8 +280,9 @@ class TestConcurrencyLimits:
     async def test_respects_max_concurrent_tasks(self):
         """HIGH: Must not exceed max_concurrent_tasks limit."""
         from apps.backend.infrastructure.common.background_tasks import BackgroundTaskConfig
+
         manager = ReliableBackgroundTaskManager(config=BackgroundTaskConfig(max_concurrent=2))
-        
+
         running_count = 0
         max_seen = 0
         lock = asyncio.Lock()
@@ -313,15 +299,15 @@ class TestConcurrencyLimits:
         # Submit 5 tasks
         for i in range(5):
             await manager.submit(f"task_{i}", concurrent_task)
-            
+
         await manager.start()
-        
+
         # Wait for all tasks to complete
         await wait_until(
             lambda: all(t.status == TaskStatus.COMPLETED for t in manager.tasks.values()),
             timeout=2.0,
-            interval=0.1
+            interval=0.1,
         )
-        
+
         assert max_seen <= 2
         await manager.stop()

@@ -5,11 +5,11 @@ Industrial-grade ConsentAudit fixtures for deep testing.
 for DPDP Act 2023 compliance testing.
 """
 
-import uuid
 import hashlib
-from datetime import datetime, timedelta, timezone
-from typing import Optional, List, Dict, Any
+import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest_asyncio
 
@@ -28,12 +28,10 @@ class ConsentAuditFactory:
         purpose: str,
         status: str,
         timestamp: datetime,
-        consent_id: Optional[str] = None,
+        consent_id: str | None = None,
     ) -> str:
         """Generate cryptographically stable audit hash per DPDP requirements."""
-        data = (
-            f"{user_id}:{purpose}:{status}:{timestamp.isoformat()}:{consent_id or ''}"
-        )
+        data = f"{user_id}:{purpose}:{status}:{timestamp.isoformat()}:{consent_id or ''}"
         return hashlib.sha256(data.encode()).hexdigest()
 
     @classmethod
@@ -41,11 +39,11 @@ class ConsentAuditFactory:
         cls,
         user_id: str,
         purpose: str = "marketing",
-        granted_at: Optional[datetime] = None,
+        granted_at: datetime | None = None,
         expires_days: int = 365,
         ip_address: str = "192.168.1.1",
-        consent_id: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        consent_id: str | None = None,
+    ) -> dict[str, Any]:
         """
         Create a GRANTED ConsentAudit record.
 
@@ -60,7 +58,7 @@ class ConsentAuditFactory:
         Returns:
             Dict suitable for ConsentAudit(**data) instantiation
         """
-        now = granted_at or datetime.now(timezone.utc)
+        now = granted_at or datetime.now(UTC)
         expires = now + timedelta(days=expires_days) if expires_days else None
         cid = consent_id or f"consent_{uuid.uuid4().hex[:16]}"
 
@@ -88,13 +86,13 @@ class ConsentAuditFactory:
         cls,
         user_id: str,
         purpose: str = "marketing",
-        granted_at: Optional[datetime] = None,
-        withdrawn_at: Optional[datetime] = None,
+        granted_at: datetime | None = None,
+        withdrawn_at: datetime | None = None,
         ip_address: str = "192.168.1.1",
-        consent_id: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        consent_id: str | None = None,
+    ) -> dict[str, Any]:
         """Create a withdrawn consent record (was granted, now withdrawn)."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         granted = granted_at or (now - timedelta(days=30))
         withdrawn = withdrawn_at or now
         cid = consent_id or f"consent_{uuid.uuid4().hex[:16]}"
@@ -123,13 +121,13 @@ class ConsentAuditFactory:
         cls,
         user_id: str,
         purpose: str = "marketing",
-        granted_at: Optional[datetime] = None,
-        expired_at: Optional[datetime] = None,
+        granted_at: datetime | None = None,
+        expired_at: datetime | None = None,
         ip_address: str = "192.168.1.1",
-        consent_id: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        consent_id: str | None = None,
+    ) -> dict[str, Any]:
         """Create an expired consent record (beyond 365 days)."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         granted = granted_at or (now - timedelta(days=400))  # Way past expiration
         expired = expired_at or (granted + timedelta(days=365))
         cid = consent_id or f"consent_{uuid.uuid4().hex[:16]}"
@@ -159,11 +157,11 @@ class ConsentAuditFactory:
         user_id: str,
         purpose: str = "marketing",
         ip_address: str = "192.168.1.1",
-        consent_id: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        consent_id: str | None = None,
+    ) -> dict[str, Any]:
         """Create a pending consent request (not yet granted)."""
         cid = consent_id or f"consent_{uuid.uuid4().hex[:16]}"
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         # Pending records have no granted_at, no expires_at
         audit_hash = cls._generate_audit_hash(
@@ -210,15 +208,15 @@ async def consent_audit_seeder(db_session):
     from apps.backend.services.db import get_async_session
     from apps.backend.services.db_models import ConsentAudit
 
-    created_records: List[ConsentAudit] = []
+    created_records: list[ConsentAudit] = []
 
     async def seed_granted(
         user_id: str,
         purpose: str = "marketing",
-        granted_at: Optional[datetime] = None,
+        granted_at: datetime | None = None,
         expires_days: int = 365,
         ip_address: str = "192.168.1.1",
-        consent_id: Optional[str] = None,
+        consent_id: str | None = None,
     ) -> ConsentAudit:
         """Seed a granted consent record."""
         data = ConsentAuditFactory.create_granted(
@@ -242,10 +240,10 @@ async def consent_audit_seeder(db_session):
     async def seed_withdrawn(
         user_id: str,
         purpose: str = "marketing",
-        granted_at: Optional[datetime] = None,
-        withdrawn_at: Optional[datetime] = None,
+        granted_at: datetime | None = None,
+        withdrawn_at: datetime | None = None,
         ip_address: str = "192.168.1.1",
-        consent_id: Optional[str] = None,
+        consent_id: str | None = None,
     ) -> ConsentAudit:
         """Seed a withdrawn consent record."""
         data = ConsentAuditFactory.create_withdrawn(
@@ -268,9 +266,9 @@ async def consent_audit_seeder(db_session):
     async def seed_expired(
         user_id: str,
         purpose: str = "marketing",
-        granted_at: Optional[datetime] = None,
+        granted_at: datetime | None = None,
         ip_address: str = "192.168.1.1",
-        consent_id: Optional[str] = None,
+        consent_id: str | None = None,
     ) -> ConsentAudit:
         """Seed an expired consent record (granted > 365 days ago)."""
         data = ConsentAuditFactory.create_expired(
@@ -289,7 +287,7 @@ async def consent_audit_seeder(db_session):
             created_records.append(audit)
             return audit
 
-    async def seed_multiple(records_data: List[Dict[str, Any]]) -> List[ConsentAudit]:
+    async def seed_multiple(records_data: list[dict[str, Any]]) -> list[ConsentAudit]:
         """Seed multiple consent records in a single transaction."""
         async with get_async_session() as session:
             audits = []
@@ -349,19 +347,15 @@ async def consent_test_scenario(db_session, consent_audit_seeder):
 
     async def single_granted(user_id: str, purpose: str = "marketing"):
         """Single granted consent for a user."""
-        audit = await consent_audit_seeder.seed_granted(
-            user_id=user_id, purpose=purpose
-        )
+        audit = await consent_audit_seeder.seed_granted(user_id=user_id, purpose=purpose)
         return {"granted": [audit], "user_id": user_id}
 
-    async def multiple_purposes(user_id: str, purposes: List[str] = None):
+    async def multiple_purposes(user_id: str, purposes: list[str] = None):
         """Multiple granted consents for different purposes."""
         purposes = purposes or ["marketing", "analytics"]
         audits = []
         for purpose in purposes:
-            audit = await consent_audit_seeder.seed_granted(
-                user_id=user_id, purpose=purpose
-            )
+            audit = await consent_audit_seeder.seed_granted(user_id=user_id, purpose=purpose)
             audits.append(audit)
         return {"granted": audits, "user_id": user_id, "purposes": purposes}
 
@@ -376,9 +370,7 @@ async def consent_test_scenario(db_session, consent_audit_seeder):
 
     async def expired(user_id: str, purpose: str = "marketing"):
         """An expired consent (granted > 365 days ago)."""
-        audit = await consent_audit_seeder.seed_expired(
-            user_id=user_id, purpose=purpose
-        )
+        audit = await consent_audit_seeder.seed_expired(user_id=user_id, purpose=purpose)
         return {"expired": [audit], "user_id": user_id}
 
     async def mixed_user(user_id: str):

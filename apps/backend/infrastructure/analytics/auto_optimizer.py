@@ -12,14 +12,14 @@ distributed consistency between database and external systems.
 from __future__ import annotations
 
 import asyncio
-from sqlalchemy import func, select  # type: ignore
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
-from backend.core.db import get_async_session
+from datetime import UTC, datetime
+from typing import Any
 
 import numpy as np
+from backend.core.db import get_async_session
+from sqlalchemy import func, select  # type: ignore
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +55,7 @@ class OptimizationRecommendation:
     priority: int  # 1-5, 5 = highest
     expected_impact: float  # Expected ROI improvement
     state: str = "pending"  # pending -> approved -> applied
-    campaign_id: Optional[int] = None
+    campaign_id: int | None = None
 
 
 @dataclass
@@ -65,8 +65,8 @@ class OptimizationResult:
     campaign_id: int
     status: str  # auto_optimized, recommendations_ready, insufficient_data
     confidence: float
-    recommendations: List[OptimizationRecommendation] = field(default_factory=list)
-    changes_applied: List[Dict[str, Any]] = field(default_factory=list)
+    recommendations: list[OptimizationRecommendation] = field(default_factory=list)
+    changes_applied: list[dict[str, Any]] = field(default_factory=list)
     expected_improvement: float = 0.0
 
 
@@ -76,9 +76,7 @@ class CampaignPerformanceAnalyzer:
     def __init__(self, min_samples: int = 10):
         self.min_samples = min_samples
 
-    def calculate_trends(
-        self, performances: List[CampaignPerformance]
-    ) -> Dict[str, Any]:
+    def calculate_trends(self, performances: list[CampaignPerformance]) -> dict[str, Any]:
         """Calculate performance trends from historical data."""
         if len(performances) < 2:
             return {"error": "Insufficient data for trend analysis"}
@@ -123,9 +121,7 @@ class CampaignPerformanceAnalyzer:
             else ("declining" if roi_trend < -0.05 else "stable"),
         }
 
-    def detect_anomalies(
-        self, performances: List[CampaignPerformance]
-    ) -> List[Dict[str, Any]]:
+    def detect_anomalies(self, performances: list[CampaignPerformance]) -> list[dict[str, Any]]:
         """Detect anomalous performance patterns."""
         if len(performances) < 5:
             return []
@@ -174,10 +170,10 @@ class AutoOptimizer:
         self.optimization_interval = optimization_interval
 
         self.analyzer = CampaignPerformanceAnalyzer(min_samples)
-        self.optimization_history: List[Dict[str, Any]] = []
+        self.optimization_history: list[dict[str, Any]] = []
         self.running = False
         self._state = "idle"  # idle -> analyzing -> optimizing -> applied
-        self._task: Optional[asyncio.Task] = None
+        self._task: asyncio.Task | None = None
 
         logger.info("Auto-Optimizer initialized")
 
@@ -194,9 +190,7 @@ class AutoOptimizer:
             logger.info(f"AUTO_OPTIMIZER_STATE: {self._state} -> {new_state}")
             self._state = new_state
         else:
-            logger.warning(
-                f"AUTO_OPTIMIZER_INVALID_TRANSITION: {self._state} -> {new_state}"
-            )
+            logger.warning(f"AUTO_OPTIMIZER_INVALID_TRANSITION: {self._state} -> {new_state}")
             # For testing purposes, we allow it but log a warning
             self._state = new_state
 
@@ -207,8 +201,8 @@ class AutoOptimizer:
         logger.info("AUTO_OPTIMIZER_RESET: State and history cleared.")
 
     def _calculate_trend_indicators(
-        self, performances: List[CampaignPerformance]
-    ) -> Dict[str, Any]:
+        self, performances: list[CampaignPerformance]
+    ) -> dict[str, Any]:
         """Calculate trend indicators from historical performance data."""
         if len(performances) < 2:
             return {"ctr_trend": 0.0, "engagement_velocity": 0.0}
@@ -227,9 +221,7 @@ class AutoOptimizer:
         # Engagement velocity
         recent_engagement = np.mean([p.engagement_score for p in recent])
         older_engagement = np.mean([p.engagement_score for p in older])
-        engagement_velocity = (recent_engagement - older_engagement) / (
-            older_engagement + 0.001
-        )
+        engagement_velocity = (recent_engagement - older_engagement) / (older_engagement + 0.001)
 
         return {
             "ctr_trend": round(ctr_trend, 3),
@@ -238,7 +230,7 @@ class AutoOptimizer:
 
     def _recommend_targeting_optimization(
         self, performance: CampaignPerformance
-    ) -> List[OptimizationRecommendation]:
+    ) -> list[OptimizationRecommendation]:
         """Generate targeting optimization recommendations."""
         recommendations = []
 
@@ -285,7 +277,7 @@ class AutoOptimizer:
 
     def _recommend_creative_optimization(
         self, performance: CampaignPerformance
-    ) -> List[OptimizationRecommendation]:
+    ) -> list[OptimizationRecommendation]:
         """Generate creative optimization recommendations."""
         recommendations = []
 
@@ -315,9 +307,7 @@ class AutoOptimizer:
 
         return recommendations
 
-    async def get_campaign_performance(
-        self, campaign_id: int
-    ) -> List[CampaignPerformance]:
+    async def get_campaign_performance(self, campaign_id: int) -> list[CampaignPerformance]:
         """Fetch campaign performance history from database."""
         from backend.core.db import get_async_session
         from backend.core.db.models import CampaignRun
@@ -352,7 +342,7 @@ class AutoOptimizer:
 
         return performances
 
-    async def optimize_campaign(self, campaign_id: int) -> Dict[str, Any]:
+    async def optimize_campaign(self, campaign_id: int) -> dict[str, Any]:
         """Analyze and optimize a single campaign."""
         performances = await self.get_campaign_performance(campaign_id)
 
@@ -382,9 +372,7 @@ class AutoOptimizer:
 
         self.running = True
         # 2026 FIX: Use direct asyncio.create_task - AutoOptimizer manages its own task lifecycle
-        self._task = asyncio.create_task(
-            self._optimization_loop(), name="auto_optimizer_loop"
-        )
+        self._task = asyncio.create_task(self._optimization_loop(), name="auto_optimizer_loop")
         logger.info("Auto-Optimizer started")
 
     async def stop(self):
@@ -394,7 +382,7 @@ class AutoOptimizer:
             self._task.cancel()
             try:
                 # Only await if it's a real asyncio.Task (not a mock in tests)
-                if isinstance(self._task, asyncio.Task) and hasattr(self._task, '__await__'):
+                if isinstance(self._task, asyncio.Task) and hasattr(self._task, "__await__"):
                     await self._task
             except (asyncio.CancelledError, TypeError):
                 # TypeError handles mock objects that can't be awaited
@@ -502,9 +490,7 @@ class AutoOptimizer:
             # 4. Write to Transactional Outbox (same transaction = atomic)
             outbox_entry = OptimizationOutbox(
                 campaign_id=campaign_id,
-                action_type="optimization_applied"
-                if not needs_manual
-                else "optimization_pending",
+                action_type="optimization_applied" if not needs_manual else "optimization_pending",
                 payload={
                     "old_budget": old_budget,
                     "new_budget": budget,
@@ -513,7 +499,7 @@ class AutoOptimizer:
                     "reason": reason,
                     "risk_score": risk_score,
                     "needs_manual_review": needs_manual,
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "timestamp": datetime.now(UTC).isoformat(),
                 },
             )
             session.add(outbox_entry)
@@ -546,8 +532,8 @@ class AutoOptimizer:
         """
         from backend.core.db import get_async_session
         from backend.core.db.models import OptimizationOutbox
-        from sqlalchemy import select
         from backend.core.persistence.service import save_optimization_action
+        from sqlalchemy import select
 
         relayed_count = 0
 
@@ -583,7 +569,7 @@ class AutoOptimizer:
                         )
 
                         # Mark as processed
-                        entry.processed_at = datetime.now(timezone.utc)
+                        entry.processed_at = datetime.now(UTC)
                         relayed_count += 1
                         logger.debug(f"OUTBOX_RELAYED: entry={entry.id}")
 
@@ -616,10 +602,7 @@ class AutoOptimizer:
         results = []
         try:
             async with asyncio.TaskGroup() as tg:
-                tasks = [
-                    tg.create_task(self.analyze_and_optimize(cid))
-                    for cid in active_campaigns
-                ]
+                tasks = [tg.create_task(self.analyze_and_optimize(cid)) for cid in active_campaigns]
 
             # After TaskGroup finishes, collect results
             for t in tasks:
@@ -639,9 +622,7 @@ class AutoOptimizer:
                 logger.error(f"Structured task failure in group: {e}")
             logger.error("Some optimization tasks failed in the current cycle")
 
-        logger.info(
-            f"Optimization cycle complete: {len(results)} campaigns analyzed concurrently"
-        )
+        logger.info(f"Optimization cycle complete: {len(results)} campaigns analyzed concurrently")
 
     async def analyze_and_optimize(self, campaign_id: int) -> OptimizationResult:
         """
@@ -672,9 +653,7 @@ class AutoOptimizer:
         )
 
         # Calculate confidence
-        confidence = self._calculate_confidence(
-            recommendations, trends, len(performances)
-        )
+        confidence = self._calculate_confidence(recommendations, trends, len(performances))
 
         # Auto-apply if confidence is high enough
         if confidence >= self.auto_optimize_threshold and recommendations:
@@ -715,10 +694,10 @@ class AutoOptimizer:
     def _generate_recommendations(
         self,
         campaign_id: int,
-        trends: Dict[str, Any],
+        trends: dict[str, Any],
         latest: CampaignPerformance,
-        anomalies: List[Dict[str, Any]],
-    ) -> List[OptimizationRecommendation]:
+        anomalies: list[dict[str, Any]],
+    ) -> list[OptimizationRecommendation]:
         """Generate optimization recommendations based on analysis."""
         recommendations = []
 
@@ -805,8 +784,8 @@ class AutoOptimizer:
 
     def _calculate_confidence(
         self,
-        recommendations: List[OptimizationRecommendation],
-        trends: Dict[str, Any],
+        recommendations: list[OptimizationRecommendation],
+        trends: dict[str, Any],
         sample_count: int,
     ) -> float:
         """Calculate confidence score for auto-optimization."""
@@ -830,8 +809,8 @@ class AutoOptimizer:
         return min(base_confidence, 0.95)
 
     async def _apply_optimizations(
-        self, campaign_id: int, recommendations: List[OptimizationRecommendation]
-    ) -> List[Dict[str, Any]]:
+        self, campaign_id: int, recommendations: list[OptimizationRecommendation]
+    ) -> list[dict[str, Any]]:
         """Apply optimization changes to a campaign."""
         changes = []
 
@@ -848,7 +827,7 @@ class AutoOptimizer:
 
     async def _execute_change(
         self, campaign_id: int, recommendation: OptimizationRecommendation
-    ) -> Optional[Dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """Execute a single optimization change."""
         logger.info(
             f"Applying optimization to campaign {campaign_id}: "
@@ -888,10 +867,10 @@ class AutoOptimizer:
 
         return change_record
 
-    async def _get_active_campaigns(self) -> List[int]:
+    async def _get_active_campaigns(self) -> list[int]:
         """Fetch list of active campaign IDs from database."""
-        from backend.core.db.models import CampaignRun
         from backend.core.db import get_async_session
+        from backend.core.db.models import CampaignRun
 
         if CampaignRun is None:
             return []
@@ -909,10 +888,10 @@ class AutoOptimizer:
             logger.warning(f"Failed to fetch active campaigns: {e}")
             return []
 
-    async def _fetch_performance(self, campaign_id: int) -> List[CampaignPerformance]:
+    async def _fetch_performance(self, campaign_id: int) -> list[CampaignPerformance]:
         """Fetch historical performance data for a campaign from database."""
-        from backend.core.db.models import CampaignOutcome, CampaignRun
         from backend.core.db import get_async_session
+        from backend.core.db.models import CampaignOutcome, CampaignRun
 
         if CampaignOutcome is None or CampaignRun is None:
             return []
@@ -967,14 +946,12 @@ class AutoOptimizer:
                 return performances
 
         except Exception as e:
-            logger.warning(
-                f"Failed to fetch performance for campaign {campaign_id}: {e}"
-            )
+            logger.warning(f"Failed to fetch performance for campaign {campaign_id}: {e}")
             return []
 
     def get_optimization_history(
-        self, campaign_id: Optional[int] = None, limit: int = 100
-    ) -> List[Dict[str, Any]]:
+        self, campaign_id: int | None = None, limit: int = 100
+    ) -> list[dict[str, Any]]:
         """Get optimization history, optionally filtered by campaign."""
         history = self.optimization_history
 
@@ -985,7 +962,7 @@ class AutoOptimizer:
 
     # ==================== PROMPT OPTIMIZATION (Day 2) ====================
 
-    async def optimize_campaign_generation(self) -> Dict[str, Any]:
+    async def optimize_campaign_generation(self) -> dict[str, Any]:
         """
         Daily optimization: Switch to winning prompt variant based on A/B test data.
 
@@ -1032,10 +1009,10 @@ class AutoOptimizer:
             "winner_stats": winner_stats,
         }
 
-    async def _get_variant_stats(self, variant_name: str) -> Dict[str, Any]:
+    async def _get_variant_stats(self, variant_name: str) -> dict[str, Any]:
         """Get detailed performance stats for a prompt variant."""
-        from backend.core.db.models import PromptTestResult
         from backend.core.db import get_async_session
+        from backend.core.db.models import PromptTestResult
 
         try:
             async with get_async_session() as session:
@@ -1122,9 +1099,7 @@ class AutoOptimizer:
             logger.warning(f"Failed to set default variant in Redis: {e}")
             # Continue without Redis - not critical
 
-    async def get_current_default_variant(
-        self, test_id: str = "campaign_generation"
-    ) -> str:
+    async def get_current_default_variant(self, test_id: str = "campaign_generation") -> str:
         """Get the current default variant from Redis or return 'basic'."""
         try:
             from backend.core.clients import get_redis_client
@@ -1139,7 +1114,7 @@ class AutoOptimizer:
         except Exception:
             return "basic"
 
-    async def get_all_variant_stats(self) -> Dict[str, Any]:
+    async def get_all_variant_stats(self) -> dict[str, Any]:
         """Get performance stats for all prompt variants."""
         from backend.infrastructure.ai.prompt_optimizer import get_prompt_optimizer
 
@@ -1184,7 +1159,7 @@ class AutoOptimizer:
 
 
 # Global optimizer instance - DEPRECATED: Use container.get("auto_optimizer")
-_auto_optimizer: Optional[AutoOptimizer] = None
+_auto_optimizer: AutoOptimizer | None = None
 
 
 def get_auto_optimizer(container=None) -> AutoOptimizer:

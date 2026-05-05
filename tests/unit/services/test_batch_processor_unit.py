@@ -3,15 +3,15 @@
 Tests for refactored, dependency-injection-friendly batch processor.
 """
 
-import pytest
 import asyncio
-from typing import List, Dict, Any
+from typing import Any
+
+import pytest
 
 from apps.backend.domain.common.batch_processor import (
     BatchProcessor,
     BatchProcessorConfig,
 )
-
 
 # =============================================================================
 # Test Fixtures and Helpers
@@ -22,8 +22,8 @@ class MockSleepTracker:
     """Tracks sleep calls for testing."""
 
     def __init__(self):
-        self.async_delays: List[float] = []
-        self.sync_delays: List[float] = []
+        self.async_delays: list[float] = []
+        self.sync_delays: list[float] = []
 
     async def async_sleep(self, delay: float) -> None:
         self.async_delays.append(delay)
@@ -139,9 +139,7 @@ class TestBatchProcessorInitialization:
 
     def test_config_object_initialization(self):
         """Processor should accept config object."""
-        config = BatchProcessorConfig(
-            batch_size=25, max_workers=2, enable_progress_bar=False
-        )
+        config = BatchProcessorConfig(batch_size=25, max_workers=2, enable_progress_bar=False)
         processor = BatchProcessor(config=config)
 
         assert processor.config is config
@@ -165,7 +163,7 @@ class TestSynchronousProcessing:
         items = list(range(25))  # 25 items
         processed_count = [0]
 
-        def process_fn(batch: List[int]) -> Dict[str, Any]:
+        def process_fn(batch: list[int]) -> dict[str, Any]:
             processed_count[0] += len(batch)
             return {"processed": len(batch)}
 
@@ -187,7 +185,7 @@ class TestSynchronousProcessing:
 
         items = list(range(10))
 
-        def process_fn(batch: List[int]) -> Dict[str, Any]:
+        def process_fn(batch: list[int]) -> dict[str, Any]:
             if len(batch) > 3:  # Fail larger batches
                 raise ValueError("Batch too large")
             return {"processed": len(batch)}
@@ -229,9 +227,9 @@ class TestAsynchronousProcessing:
         )
 
         items = list(range(25))
-        processed_batches: List[List[int]] = []
+        processed_batches: list[list[int]] = []
 
-        async def process_fn(batch: List[int]) -> Dict[str, Any]:
+        async def process_fn(batch: list[int]) -> dict[str, Any]:
             processed_batches.append(batch)
             await asyncio.sleep(0.001)  # Simulate async work
             return {"processed": len(batch)}
@@ -251,7 +249,7 @@ class TestAsynchronousProcessing:
 
         items = list(range(10))
 
-        def sync_process_fn(batch: List[int]) -> Dict[str, Any]:
+        def sync_process_fn(batch: list[int]) -> dict[str, Any]:
             return {"processed": len(batch)}
 
         results = await processor.process_batches_async(items, sync_process_fn)
@@ -277,7 +275,7 @@ class TestAsynchronousProcessing:
         items = list(range(5))
         attempt_count = [0]
 
-        async def flaky_process_fn(batch: List[int]) -> Dict[str, Any]:
+        async def flaky_process_fn(batch: list[int]) -> dict[str, Any]:
             attempt_count[0] += 1
             if attempt_count[0] < 3:
                 raise ValueError(f"Attempt {attempt_count[0]} failed")
@@ -312,7 +310,7 @@ class TestRetryLogic:
 
         attempt_count = [0]
 
-        def flaky_fn(batch: List[int]) -> Dict[str, Any]:
+        def flaky_fn(batch: list[int]) -> dict[str, Any]:
             attempt_count[0] += 1
             if attempt_count[0] < 3:
                 raise ValueError("Fail")
@@ -328,7 +326,7 @@ class TestRetryLogic:
         """Should fail after all retries exhausted."""
         processor = BatchProcessor(config=BatchProcessorConfig(retry_attempts=2))
 
-        def always_fails(batch: List[int]) -> Dict[str, Any]:
+        def always_fails(batch: list[int]) -> dict[str, Any]:
             raise ValueError("Always fails")
 
         with pytest.raises(ValueError, match="Always fails"):
@@ -346,7 +344,7 @@ class TestRetryLogic:
 
         attempt_count = [0]
 
-        async def flaky_fn(batch: List[int]) -> Dict[str, Any]:
+        async def flaky_fn(batch: list[int]) -> dict[str, Any]:
             attempt_count[0] += 1
             if attempt_count[0] < 3:
                 raise ValueError("Fail")
@@ -410,7 +408,7 @@ class TestDependencyInjection:
 
         items = list(range(5))
 
-        def process_fn(batch: List[int]) -> Dict[str, Any]:
+        def process_fn(batch: list[int]) -> dict[str, Any]:
             return {"ok": True}
 
         processor.process_batches(items, process_fn)
@@ -419,9 +417,7 @@ class TestDependencyInjection:
 
     def test_disabled_progress_bar(self):
         """Should skip tqdm when disabled."""
-        processor = BatchProcessor(
-            config=BatchProcessorConfig(enable_progress_bar=False)
-        )
+        processor = BatchProcessor(config=BatchProcessorConfig(enable_progress_bar=False))
 
         items = list(range(5))
         result = processor._get_tqdm(items, desc="Test")
@@ -432,7 +428,7 @@ class TestDependencyInjection:
     @pytest.mark.asyncio
     async def test_custom_async_sleep(self):
         """Should use custom async sleep function."""
-        sleep_calls: List[float] = []
+        sleep_calls: list[float] = []
 
         async def custom_sleep(delay: float) -> None:
             sleep_calls.append(delay)
@@ -447,14 +443,12 @@ class TestDependencyInjection:
 
     def test_custom_sync_sleep(self):
         """Should use custom sync sleep function."""
-        sleep_calls: List[float] = []
+        sleep_calls: list[float] = []
 
         def custom_sleep(delay: float) -> None:
             sleep_calls.append(delay)
 
-        processor = BatchProcessor(
-            config=BatchProcessorConfig(sleep_sync_fn=custom_sleep)
-        )
+        processor = BatchProcessor(config=BatchProcessorConfig(sleep_sync_fn=custom_sleep))
 
         processor._sleep_sync(2.0)
 
@@ -471,11 +465,9 @@ class TestEdgeCases:
 
     def test_empty_list(self):
         """Should handle empty list gracefully."""
-        processor = BatchProcessor(
-            config=BatchProcessorConfig(enable_progress_bar=False)
-        )
+        processor = BatchProcessor(config=BatchProcessorConfig(enable_progress_bar=False))
 
-        def process_fn(batch: List[int]) -> Dict[str, Any]:
+        def process_fn(batch: list[int]) -> dict[str, Any]:
             return {"processed": len(batch)}
 
         results = processor.process_batches([], process_fn)
@@ -487,11 +479,9 @@ class TestEdgeCases:
     @pytest.mark.asyncio
     async def test_empty_list_async(self):
         """Should handle empty list in async mode."""
-        processor = BatchProcessor(
-            config=BatchProcessorConfig(enable_progress_bar=False)
-        )
+        processor = BatchProcessor(config=BatchProcessorConfig(enable_progress_bar=False))
 
-        async def process_fn(batch: List[int]) -> Dict[str, Any]:
+        async def process_fn(batch: list[int]) -> dict[str, Any]:
             return {"processed": len(batch)}
 
         results = await processor.process_batches_async([], process_fn)
@@ -505,7 +495,7 @@ class TestEdgeCases:
             batch_size=10, config=BatchProcessorConfig(enable_progress_bar=False)
         )
 
-        def process_fn(batch: List[int]) -> Dict[str, Any]:
+        def process_fn(batch: list[int]) -> dict[str, Any]:
             return {"sum": sum(batch)}
 
         results = processor.process_batches([42], process_fn)
@@ -519,7 +509,7 @@ class TestEdgeCases:
             batch_size=100, config=BatchProcessorConfig(enable_progress_bar=False)
         )
 
-        def process_fn(batch: List[int]) -> Dict[str, Any]:
+        def process_fn(batch: list[int]) -> dict[str, Any]:
             return {"size": len(batch)}
 
         results = processor.process_batches([1, 2, 3], process_fn)

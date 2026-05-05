@@ -5,12 +5,12 @@ Provides async-compatible stubs for Redis, ChromaDB, PDF generation, and DB.
 """
 
 import asyncio
-import json
 import hashlib
-from typing import Any, Dict, List, Optional
+import json
 from datetime import datetime, timedelta
-import numpy as np
+from typing import Any
 
+import numpy as np
 
 # =============================================================================
 # Fake Redis Implementation (Async-compatible)
@@ -21,10 +21,10 @@ class FakeRedis:
     """In-memory async Redis stub with TTL support."""
 
     def __init__(self):
-        self._store: Dict[str, tuple[Any, Optional[datetime]]] = {}
+        self._store: dict[str, tuple[Any, datetime | None]] = {}
         self._lock = asyncio.Lock()
 
-    async def get(self, key: str) -> Optional[Any]:
+    async def get(self, key: str) -> Any | None:
         """Get value from fake Redis with TTL check."""
         async with self._lock:
             if key not in self._store:
@@ -39,7 +39,7 @@ class FakeRedis:
 
             return value
 
-    async def set(self, key: str, value: Any, ex: Optional[int] = None) -> bool:
+    async def set(self, key: str, value: Any, ex: int | None = None) -> bool:
         """Set value with optional TTL."""
         async with self._lock:
             expiry = datetime.now() + timedelta(seconds=ex) if ex else None
@@ -84,7 +84,7 @@ class FakeRedis:
             await self.set(key, str(new_val))
             return new_val
 
-    async def hget(self, key: str, field: str) -> Optional[str]:
+    async def hget(self, key: str, field: str) -> str | None:
         """Get hash field."""
         async with self._lock:
             value = await self.get(key)
@@ -106,7 +106,7 @@ class FakeRedis:
             await self.set(key, json.dumps(hash_data))
             return 1
 
-    async def hgetall(self, key: str) -> Dict[str, str]:
+    async def hgetall(self, key: str) -> dict[str, str]:
         """Get all hash fields."""
         async with self._lock:
             value = await self.get(key)
@@ -132,7 +132,7 @@ class FakePipeline:
 
     def __init__(self, redis: FakeRedis):
         self._redis = redis
-        self._commands: List[tuple] = []
+        self._commands: list[tuple] = []
 
     def __enter__(self):
         return self
@@ -152,7 +152,7 @@ class FakePipeline:
         self._commands.append(("delete", key))
         return self
 
-    async def execute(self) -> List[Any]:
+    async def execute(self) -> list[Any]:
         """Execute all pipelined commands."""
         results = []
         for cmd in self._commands:
@@ -176,7 +176,7 @@ class FakeChromaDB:
     """In-memory ChromaDB stub for vector search testing."""
 
     def __init__(self):
-        self._collections: Dict[str, "FakeCollection"] = {}
+        self._collections: dict[str, "FakeCollection"] = {}
 
     def get_or_create_collection(self, name: str, **kwargs) -> "FakeCollection":
         """Get or create a collection."""
@@ -199,17 +199,17 @@ class FakeCollection:
 
     def __init__(self, name: str):
         self.name = name
-        self._documents: List[Dict[str, Any]] = []
-        self._embeddings: List[List[float]] = []
-        self._metadatas: List[Dict[str, Any]] = []
-        self._ids: List[str] = []
+        self._documents: list[dict[str, Any]] = []
+        self._embeddings: list[list[float]] = []
+        self._metadatas: list[dict[str, Any]] = []
+        self._ids: list[str] = []
 
     def add(
         self,
-        documents: List[str],
-        embeddings: List[List[float]],
-        metadatas: Optional[List[Dict]] = None,
-        ids: Optional[List[str]] = None,
+        documents: list[str],
+        embeddings: list[list[float]],
+        metadatas: list[dict] | None = None,
+        ids: list[str] | None = None,
     ):
         """Add documents to collection."""
         if ids is None:
@@ -224,10 +224,10 @@ class FakeCollection:
 
     def query(
         self,
-        query_embeddings: List[List[float]],
+        query_embeddings: list[list[float]],
         n_results: int = 10,
-        where: Optional[Dict] = None,
-    ) -> Dict[str, Any]:
+        where: dict | None = None,
+    ) -> dict[str, Any]:
         """Query collection with cosine similarity."""
         if not self._embeddings:
             return {
@@ -278,7 +278,7 @@ class FakeCollection:
             "metadatas": [r["metadatas"] for r in results],
         }
 
-    def _cosine_similarity(self, a: List[float], b: List[float]) -> float:
+    def _cosine_similarity(self, a: list[float], b: list[float]) -> float:
         """Calculate cosine similarity between two vectors."""
         a_arr = np.array(a)
         b_arr = np.array(b)
@@ -289,7 +289,7 @@ class FakeCollection:
             return 0.0
         return dot / (norm_a * norm_b)
 
-    def _matches_where(self, metadata: Dict, where: Dict) -> bool:
+    def _matches_where(self, metadata: dict, where: dict) -> bool:
         """Check if metadata matches where clause."""
         for key, value in where.items():
             if key not in metadata or metadata[key] != value:
@@ -311,9 +311,9 @@ class FakeHTML:
 
     def __init__(
         self,
-        string: Optional[str] = None,
-        url: Optional[str] = None,
-        filename: Optional[str] = None,
+        string: str | None = None,
+        url: str | None = None,
+        filename: str | None = None,
         **kwargs,
     ):
         self.string = string
@@ -321,7 +321,7 @@ class FakeHTML:
         self.filename = filename
         self._content = string or ""
 
-    def write_pdf(self, target: Optional[str] = None) -> bytes:
+    def write_pdf(self, target: str | None = None) -> bytes:
         """Return fake PDF bytes."""
         # Return minimal valid PDF structure
         pdf_content = b"%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n2 0 obj\n<<\n/Type /Pages\n/Kids [3 0 R]\n/Count 1\n>>\nendobj\n3 0 obj\n<<\n/Type /Page\n/Parent 2 0 R\n/MediaBox [0 0 612 792]\n/Contents 4 0 R\n>>\nendobj\n4 0 obj\n<<\n/Length 44\n>>\nstream\nBT\n/F1 12 Tf\n100 700 Td\n(Test) Tj\nET\nendstream\nendobj\nxref\n0 5\n0000000000 65535 f\n0000000009 00000 n\n0000000058 00000 n\n0000000115 00000 n\n0000000214 00000 n\ntrailer\n<<\n/Size 5\n/Root 1 0 R\n>>\nstartxref\n298\n%%EOF\n"
@@ -363,7 +363,8 @@ def fake_weasyprint_html(*args, **kwargs) -> FakeHTML:
 
 import logging
 import operator
-from typing import Any, Callable, Dict, List, Optional, Sequence, Type, Tuple
+from collections.abc import Callable, Sequence
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -371,18 +372,18 @@ logger = logging.getLogger(__name__)
 class FakeResult:
     """Enhanced fake SQLAlchemy result with full scalars() chain support."""
 
-    def __init__(self, data: Optional[List] = None):
+    def __init__(self, data: list | None = None):
         self._data = data or []
 
     def scalars(self) -> "FakeScalars":
         """Return scalars wrapper for method chaining."""
         return FakeScalars(self._data)
 
-    def scalar(self) -> Optional[Any]:
+    def scalar(self) -> Any | None:
         """Return first scalar value or None."""
         return self._data[0] if self._data else None
 
-    def scalar_one_or_none(self) -> Optional[Any]:
+    def scalar_one_or_none(self) -> Any | None:
         """Return exactly one result or None."""
         if not self._data:
             return None
@@ -396,15 +397,15 @@ class FakeResult:
             raise LookupError("Multiple rows found")
         return self._data[0]
 
-    def all(self) -> List[Any]:
+    def all(self) -> list[Any]:
         """Return all results."""
         return self._data
 
-    def first(self) -> Optional[Any]:
+    def first(self) -> Any | None:
         """Return first result or None."""
         return self._data[0] if self._data else None
 
-    def fetchall(self) -> List[Any]:
+    def fetchall(self) -> list[Any]:
         """Fetch all results."""
         return self._data
 
@@ -419,18 +420,18 @@ class FakeResult:
 class FakeScalars:
     """Enhanced scalars result wrapper with full chain support."""
 
-    def __init__(self, data: List[Any]):
+    def __init__(self, data: list[Any]):
         self._data = data
 
-    def all(self) -> List[Any]:
+    def all(self) -> list[Any]:
         """Return all scalar values."""
         return self._data
 
-    def first(self) -> Optional[Any]:
+    def first(self) -> Any | None:
         """Return first scalar or None."""
         return self._data[0] if self._data else None
 
-    def one_or_none(self) -> Optional[Any]:
+    def one_or_none(self) -> Any | None:
         """Return exactly one scalar or None."""
         if not self._data:
             return None
@@ -462,14 +463,14 @@ class FakeAsyncSession:
     """
 
     def __init__(self, enable_logging: bool = False):
-        self._storage: Dict[str, List[Any]] = {}
+        self._storage: dict[str, list[Any]] = {}
         self._id_counter = 0
-        self._committed: List[Dict] = []
+        self._committed: list[dict] = []
         self._rolled_back = False
         self._closed = False
         self._enable_logging = enable_logging
-        self._query_handlers: Dict[Type, Callable] = {}
-        self._pending_adds: List[Any] = []
+        self._query_handlers: dict[type, Callable] = {}
+        self._pending_adds: list[Any] = []
 
     def _log(self, msg: str):
         """Log message if logging enabled."""
@@ -484,7 +485,7 @@ class FakeAsyncSession:
         # Fall back to class name
         return obj.__class__.__name__
 
-    def _get_model_class(self, statement: Any) -> Optional[Type]:
+    def _get_model_class(self, statement: Any) -> type | None:
         """Extract model class from SELECT statement."""
         try:
             # SQLAlchemy 2.0+ style
@@ -526,7 +527,7 @@ class FakeAsyncSession:
         for obj in objects:
             self.add(obj)
 
-    def register_query_handler(self, model_type: Type, handler: Callable) -> None:
+    def register_query_handler(self, model_type: type, handler: Callable) -> None:
         """
         Register custom handler for specific model queries.
 
@@ -535,7 +536,7 @@ class FakeAsyncSession:
         self._query_handlers[model_type] = handler
         self._log(f"Registered query handler for {model_type.__name__}")
 
-    def _parse_where_clause(self, clause) -> List[Tuple[str, Callable, Any]]:
+    def _parse_where_clause(self, clause) -> list[tuple[str, Callable, Any]]:
         """
         Parse SQLAlchemy WHERE clause into filter tuples.
 
@@ -591,9 +592,7 @@ class FakeAsyncSession:
                     filters.append(
                         (
                             col_name,
-                            lambda x, v: x in v
-                            if not isinstance(v, (list, tuple))
-                            else x in v,
+                            lambda x, v: x in v if not isinstance(v, (list, tuple)) else x in v,
                             value,
                         )
                     )
@@ -618,9 +617,7 @@ class FakeAsyncSession:
             "ilike_op": lambda x, y: y.lower() in x.lower()
             if isinstance(x, str) and isinstance(y, str)
             else False,
-            "in_op": lambda x, y: x in y
-            if isinstance(y, (list, tuple, set))
-            else x == y,
+            "in_op": lambda x, y: x in y if isinstance(y, (list, tuple, set)) else x == y,
             "is_": lambda x, y: x is y,
             "isnot": lambda x, y: x is not y,
         }
@@ -637,8 +634,8 @@ class FakeAsyncSession:
         return operator.eq
 
     def _apply_filters(
-        self, rows: List[Any], filters: List[Tuple[str, Callable, Any]]
-    ) -> List[Any]:
+        self, rows: list[Any], filters: list[tuple[str, Callable, Any]]
+    ) -> list[Any]:
         """
         Apply parsed filters to rows.
         2026 Optimization: Local variable binding for getattr reduces overhead.
@@ -662,7 +659,7 @@ class FakeAsyncSession:
             result = filtered
         return result
 
-    def _get_order_by(self, statement) -> List[Tuple[str, bool]]:
+    def _get_order_by(self, statement) -> list[tuple[str, bool]]:
         """
         Extract ORDER BY columns.
         2026 Optimization: Reduced hasattr calls via local binding.
@@ -681,9 +678,7 @@ class FakeAsyncSession:
                     # Check for desc() - minimize hasattr calls
                     if _hasattr(clause, "element"):
                         col = clause.element
-                        is_asc = (
-                            not _hasattr(clause, "modifier") or clause.modifier is None
-                        )
+                        is_asc = not _hasattr(clause, "modifier") or clause.modifier is None
 
                     # Extract column name - try key first, then name
                     col_name = None
@@ -698,9 +693,7 @@ class FakeAsyncSession:
             self._log(f"Error parsing ORDER BY: {e}")
         return order_by
 
-    def _apply_order_by(
-        self, rows: List[Any], order_by: List[Tuple[str, bool]]
-    ) -> List[Any]:
+    def _apply_order_by(self, rows: list[Any], order_by: list[tuple[str, bool]]) -> list[Any]:
         """
         Apply ORDER BY to rows.
         2026 Optimization: Use operator.attrgetter for faster attribute access.
@@ -741,7 +734,7 @@ class FakeAsyncSession:
             self._log(f"Error during sort: {e}")
             return rows
 
-    def _get_limit_offset(self, statement) -> Tuple[Optional[int], Optional[int]]:
+    def _get_limit_offset(self, statement) -> tuple[int | None, int | None]:
         """
         Extract LIMIT and OFFSET values.
 
@@ -761,8 +754,8 @@ class FakeAsyncSession:
         return (limit, offset)
 
     def _apply_pagination(
-        self, rows: List[Any], limit: Optional[int], offset: Optional[int]
-    ) -> List[Any]:
+        self, rows: list[Any], limit: int | None, offset: int | None
+    ) -> list[Any]:
         """Apply LIMIT and OFFSET to rows."""
         start = offset or 0
         end = start + limit if limit else None
@@ -882,7 +875,7 @@ class FakeAsyncSession:
             self._storage[table].remove(obj)
             self._log(f"Deleted {obj.__class__.__name__} from {table}")
 
-    async def get(self, model: Type, id: Any) -> Optional[Any]:
+    async def get(self, model: type, id: Any) -> Any | None:
         """Get object by ID."""
         table = getattr(model, "__tablename__", model.__name__)
         if table not in self._storage:
@@ -908,7 +901,7 @@ class FakeAsyncSession:
         # Return False to propagate exceptions
         return False
 
-    def debug_dump(self) -> Dict[str, Any]:
+    def debug_dump(self) -> dict[str, Any]:
         """
         Dump full session state for debugging.
 
@@ -932,7 +925,7 @@ class FakeAsyncSession:
             "rolled_back": self._rolled_back,
         }
 
-    def query_stats(self, table_name: str) -> Dict[str, int]:
+    def query_stats(self, table_name: str) -> dict[str, int]:
         """Get query statistics for a table."""
         return {
             "total_rows": len(self._storage.get(table_name, [])),
@@ -944,7 +937,7 @@ class FakeAsyncEngine:
     """Fake SQLAlchemy async engine."""
 
     def __init__(self):
-        self._storage: Dict[str, List[Any]] = {}
+        self._storage: dict[str, list[Any]] = {}
 
     async def dispose(self):
         """Dispose engine."""
@@ -988,8 +981,8 @@ class FakeAsyncConnection:
 # Global Infrastructure Instances
 # =============================================================================
 
-_fake_redis_instance: Optional[FakeRedis] = None
-_fake_chromadb_instance: Optional[FakeChromaDB] = None
+_fake_redis_instance: FakeRedis | None = None
+_fake_chromadb_instance: FakeChromaDB | None = None
 
 
 def get_fake_redis() -> FakeRedis:

@@ -3,9 +3,9 @@
 Provides DI container management and cleanup for test isolation.
 """
 
-import pytest
 import warnings
 
+import pytest
 
 # Deferred DI registration state
 _di_container_initialized = False

@@ -5,7 +5,6 @@ DEPENDENCIES: Real SQLite DB, Mocked TimeGPT
 """
 
 import pytest
-from uuid import uuid4
 
 pytestmark = pytest.mark.integration
 
@@ -39,13 +38,13 @@ class TestCreatePredictionFlow:
         BEHAVIOR: Historical series incorporated into prediction
         """
         from apps.backend.domain.prediction.service import predict_festival_sales
-        
+
         historical_series = [
             {"date": "2026-01-01", "sales": 40000},
             {"date": "2026-01-02", "sales": 42000},
             {"date": "2026-01-03", "sales": 45000},
         ]
-        
+
         result = await predict_festival_sales(
             city="chennai",
             festival="pongal",
@@ -53,7 +52,7 @@ class TestCreatePredictionFlow:
             historical_avg_daily_sales=42000.0,
             historical_series=historical_series,
         )
-        
+
         assert result is not None
         assert result.get("model_used") in ["timegpt", "rule_based", "rule_based_yaml"]
 
@@ -62,9 +61,10 @@ class TestCreatePredictionFlow:
         BEHAVIOR_ID: PRED_CREATE_003
         BEHAVIOR: Prediction persisted and retrievable from DB
         """
-        from apps.backend.domain.prediction.service import predict_festival_sales
-        from apps.backend.core.db.models import PredictionRun
         from sqlalchemy import select
+
+        from apps.backend.core.db.models import PredictionRun
+        from apps.backend.domain.prediction.service import predict_festival_sales
 
         # Manually save prediction to DB (predict_festival_sales returns data but doesn't persist)
         result = await predict_festival_sales(

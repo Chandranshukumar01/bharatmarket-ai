@@ -6,15 +6,15 @@ Tests input validation, DPDPA consent, parallel generation,
 background tasks, and error handling.
 """
 
+from unittest.mock import AsyncMock, Mock, patch
+
 import pytest
-import asyncio
-from unittest.mock import Mock, patch, AsyncMock, MagicMock
 from fastapi import HTTPException
 
 from apps.backend.api.routes.campaigns.generate import (
+    CampaignGenerationRequest,
     generate_campaign,
     spawn_background_task,
-    CampaignGenerationRequest,
 )
 
 
@@ -48,10 +48,14 @@ class TestCampaignGenerationValidation:
         )
 
         # Mock consent check and generation
-        with patch("apps.backend.api.routes.campaigns.generate.get_consent_manager") as mock_consent:
+        with patch(
+            "apps.backend.api.routes.campaigns.generate.get_consent_manager"
+        ) as mock_consent:
             mock_consent.return_value.verify_consent = AsyncMock(return_value=True)
-            
-            with patch("apps.backend.api.routes.campaigns.generate.generate_campaign_with_langgraph") as mock_gen:
+
+            with patch(
+                "apps.backend.api.routes.campaigns.generate.generate_campaign_with_langgraph"
+            ) as mock_gen:
                 mock_gen.return_value = {
                     "draft": {"whatsapp_text": "Test", "sms_text": "Test"},
                     "cultural_score": 0.85,
@@ -67,15 +71,19 @@ class TestCampaignGenerationValidation:
                     save_campaign_run=AsyncMock(),
                     get_email_service=Mock(return_value=Mock(send_campaign_generated=AsyncMock())),
                     get_whatsapp_service=Mock(return_value=Mock(send_template_message=AsyncMock())),
-                    get_webhook_service=Mock(return_value=Mock(notify_campaign_created=AsyncMock())),
+                    get_webhook_service=Mock(
+                        return_value=Mock(notify_campaign_created=AsyncMock())
+                    ),
                     get_search_service=Mock(return_value=Mock(index_campaign=AsyncMock())),
                 ):
                     # Mock graph attribution
-                    with patch("apps.backend.api.routes.campaigns.generate.record_campaign_node") as mock_node:
+                    with patch(
+                        "apps.backend.api.routes.campaigns.generate.record_campaign_node"
+                    ) as mock_node:
                         mock_node.return_value = AsyncMock()
-                        
+
                         response = await generate_campaign(request)
-                        
+
                         # Should return campaign data
                         assert "campaign_plan" in response
                         assert "templates" in response
@@ -113,14 +121,16 @@ class TestCampaignGenerationValidation:
 
         # Should get 400 for budget validation (or 422 for validation error)
         assert exc_info.value.status_code in [400, 422]
-        assert any(msg in exc_info.value.detail.lower() for msg in ["budget", "positive", "validation"])
+        assert any(
+            msg in exc_info.value.detail.lower() for msg in ["budget", "positive", "validation"]
+        )
 
     @pytest.mark.asyncio
     @patch("apps.backend.api.routes.campaigns.generate.validate_city")
     async def test_invalid_city_rejected(self, mock_city):
         """Invalid city raises validation error."""
         from apps.backend.domain.validators import ValidationError
-        
+
         mock_city.side_effect = ValidationError("Invalid city: unknown_city")
 
         request = CampaignGenerationRequest(
@@ -143,7 +153,7 @@ class TestCampaignGenerationValidation:
     async def test_invalid_festival_rejected(self, mock_festival):
         """Invalid festival raises validation error."""
         from apps.backend.domain.validators import ValidationError
-        
+
         mock_festival.side_effect = ValidationError("Invalid festival: unknown_fest")
 
         request = CampaignGenerationRequest(
@@ -166,7 +176,7 @@ class TestCampaignGenerationValidation:
     async def test_invalid_business_type_rejected(self, mock_business):
         """Invalid business type raises validation error."""
         from apps.backend.domain.validators import ValidationError
-        
+
         mock_business.side_effect = ValidationError("Invalid business type: unknown")
 
         request = CampaignGenerationRequest(
@@ -214,7 +224,9 @@ class TestCampaignGenerationConsent:
         request.tone = "professional"
         request.user_id = "user_123"
 
-        with patch("apps.backend.api.routes.campaigns.generate.get_consent_manager") as mock_consent:
+        with patch(
+            "apps.backend.api.routes.campaigns.generate.get_consent_manager"
+        ) as mock_consent:
             mock_consent.return_value.verify_consent = AsyncMock(return_value=False)
 
             with pytest.raises(HTTPException) as exc_info:
@@ -249,10 +261,14 @@ class TestCampaignGenerationConsent:
         request.tone = "professional"
         request.user_id = "user_123"
 
-        with patch("apps.backend.api.routes.campaigns.generate.get_consent_manager") as mock_consent:
+        with patch(
+            "apps.backend.api.routes.campaigns.generate.get_consent_manager"
+        ) as mock_consent:
             mock_consent.return_value.verify_consent = AsyncMock(return_value=True)
 
-            with patch("apps.backend.api.routes.campaigns.generate.generate_campaign_with_langgraph") as mock_gen:
+            with patch(
+                "apps.backend.api.routes.campaigns.generate.generate_campaign_with_langgraph"
+            ) as mock_gen:
                 mock_gen.return_value = {
                     "draft": {"whatsapp_text": "Test"},
                     "cultural_score": 0.85,
@@ -268,12 +284,14 @@ class TestCampaignGenerationConsent:
                     save_campaign_run=AsyncMock(),
                     get_email_service=Mock(return_value=Mock(send_campaign_generated=AsyncMock())),
                     get_whatsapp_service=Mock(return_value=Mock(send_template_message=AsyncMock())),
-                    get_webhook_service=Mock(return_value=Mock(notify_campaign_created=AsyncMock())),
+                    get_webhook_service=Mock(
+                        return_value=Mock(notify_campaign_created=AsyncMock())
+                    ),
                     get_search_service=Mock(return_value=Mock(index_campaign=AsyncMock())),
                     record_campaign_node=Mock(return_value=AsyncMock()),
                 ):
                     response = await generate_campaign(request)
-                    
+
                     # Should succeed
                     assert "campaign_plan" in response
 
@@ -303,11 +321,17 @@ class TestCampaignGenerationConsent:
         request.tone = "professional"
         request.user_id = "user_123"
 
-        with patch("apps.backend.api.routes.campaigns.generate.get_consent_manager") as mock_consent:
+        with patch(
+            "apps.backend.api.routes.campaigns.generate.get_consent_manager"
+        ) as mock_consent:
             # Consent check fails with exception
-            mock_consent.return_value.verify_consent = AsyncMock(side_effect=Exception("Consent service down"))
+            mock_consent.return_value.verify_consent = AsyncMock(
+                side_effect=Exception("Consent service down")
+            )
 
-            with patch("apps.backend.api.routes.campaigns.generate.generate_campaign_with_langgraph") as mock_gen:
+            with patch(
+                "apps.backend.api.routes.campaigns.generate.generate_campaign_with_langgraph"
+            ) as mock_gen:
                 mock_gen.return_value = {
                     "draft": {"whatsapp_text": "Test"},
                     "cultural_score": 0.85,
@@ -323,13 +347,15 @@ class TestCampaignGenerationConsent:
                     save_campaign_run=AsyncMock(),
                     get_email_service=Mock(return_value=Mock(send_campaign_generated=AsyncMock())),
                     get_whatsapp_service=Mock(return_value=Mock(send_template_message=AsyncMock())),
-                    get_webhook_service=Mock(return_value=Mock(notify_campaign_created=AsyncMock())),
+                    get_webhook_service=Mock(
+                        return_value=Mock(notify_campaign_created=AsyncMock())
+                    ),
                     get_search_service=Mock(return_value=Mock(index_campaign=AsyncMock())),
                     record_campaign_node=Mock(return_value=AsyncMock()),
                 ):
                     # Should still proceed (fail-open in dev for consent service issues)
                     response = await generate_campaign(request)
-                    
+
                     # Should succeed despite consent service failure
                     assert "campaign_plan" in response
 
@@ -364,6 +390,7 @@ class TestCampaignGenerationParallel:
         )
 
         call_count = 0
+
         async def mock_generate(*args, **kwargs):
             nonlocal call_count
             call_count += 1
@@ -376,7 +403,10 @@ class TestCampaignGenerationParallel:
                 "budget_allocation": {},
             }
 
-        with patch("apps.backend.api.routes.campaigns.generate.generate_campaign_with_langgraph", side_effect=mock_generate):
+        with patch(
+            "apps.backend.api.routes.campaigns.generate.generate_campaign_with_langgraph",
+            side_effect=mock_generate,
+        ):
             with patch.multiple(
                 "apps.backend.api.routes.campaigns.generate",
                 record_campaign=AsyncMock(),
@@ -388,10 +418,10 @@ class TestCampaignGenerationParallel:
                 record_campaign_node=Mock(return_value=AsyncMock()),
             ):
                 response = await generate_campaign(request)
-                
+
                 # All 3 languages should be called
                 assert call_count == 3
-                
+
                 # Response should include templates for all languages
                 assert "templates" in response
 
@@ -421,7 +451,9 @@ class TestCampaignGenerationParallel:
             tone="professional",
         )
 
-        with patch("apps.backend.api.routes.campaigns.generate.generate_campaign_with_langgraph") as mock_gen:
+        with patch(
+            "apps.backend.api.routes.campaigns.generate.generate_campaign_with_langgraph"
+        ) as mock_gen:
             mock_gen.return_value = {
                 "draft": {"whatsapp_text": "Test campaign"},
                 "cultural_score": 0.85,
@@ -442,7 +474,7 @@ class TestCampaignGenerationParallel:
                 record_campaign_node=Mock(return_value=AsyncMock()),
             ):
                 response = await generate_campaign(request)
-                
+
                 # Should have campaign data
                 assert "campaign_plan" in response
                 assert "timeline" in response["campaign_plan"]
@@ -500,7 +532,10 @@ class TestCampaignGenerationBestSelection:
                     "budget_allocation": {},
                 }
 
-        with patch("apps.backend.api.routes.campaigns.generate.generate_campaign_with_langgraph", side_effect=mock_generate):
+        with patch(
+            "apps.backend.api.routes.campaigns.generate.generate_campaign_with_langgraph",
+            side_effect=mock_generate,
+        ):
             with patch.multiple(
                 "apps.backend.api.routes.campaigns.generate",
                 record_campaign=AsyncMock(),
@@ -512,7 +547,7 @@ class TestCampaignGenerationBestSelection:
                 record_campaign_node=Mock(return_value=AsyncMock()),
             ):
                 response = await generate_campaign(request)
-                
+
                 # Should use best score (0.95 from Hindi)
                 assert response["cultural_validation"]["score"] == 0.95
 
@@ -546,7 +581,9 @@ class TestCampaignGenerationErrorHandling:
             tone="professional",
         )
 
-        with patch("apps.backend.api.routes.campaigns.generate.generate_campaign_with_langgraph") as mock_gen:
+        with patch(
+            "apps.backend.api.routes.campaigns.generate.generate_campaign_with_langgraph"
+        ) as mock_gen:
             mock_gen.return_value = None  # All generations fail
 
             with pytest.raises(HTTPException) as exc_info:
@@ -585,10 +622,10 @@ class TestBackgroundTaskSpawning:
         """spawn_background_task creates and tracks asyncio task."""
         with patch("asyncio.create_task") as mock_create:
             mock_create.return_value = Mock()
-            
+
             mock_coro = AsyncMock()
             spawn_background_task(mock_coro)
-            
+
             mock_create.assert_called_once()
 
 

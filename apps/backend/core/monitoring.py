@@ -5,10 +5,10 @@ Used for detecting resource exhaustion and triggering graceful degradation.
 """
 
 import logging
-from typing import Optional
 
 try:
     import psutil
+
     PSUTIL_AVAILABLE = True
 except ImportError:
     PSUTIL_AVAILABLE = False

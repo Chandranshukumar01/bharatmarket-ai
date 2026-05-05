@@ -3,14 +3,15 @@
 Server-Sent Events (SSE) for real-time campaign status updates.
 """
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
 
 from apps.backend.api.routes.campaign_stream import (
-    get_campaign_queue,
-    update_campaign_status,
     campaign_status_generator,
+    get_campaign_queue,
     stream_campaign_generation,
+    update_campaign_status,
 )
 
 
@@ -18,9 +19,7 @@ from apps.backend.api.routes.campaign_stream import (
 @pytest.mark.asyncio
 async def test_get_campaign_queue():
     """Test get_campaign_queue delegates to manager."""
-    with patch(
-        "backend.api.routes.campaign_stream.campaign_stream_manager"
-    ) as mock_manager:
+    with patch("backend.api.routes.campaign_stream.campaign_stream_manager") as mock_manager:
         mock_queue = MagicMock()
         mock_manager.get_queue = AsyncMock(return_value=mock_queue)
 
@@ -34,9 +33,7 @@ async def test_get_campaign_queue():
 @pytest.mark.asyncio
 async def test_update_campaign_status():
     """Test update_campaign_status delegates to manager."""
-    with patch(
-        "backend.api.routes.campaign_stream.campaign_stream_manager"
-    ) as mock_manager:
+    with patch("backend.api.routes.campaign_stream.campaign_stream_manager") as mock_manager:
         mock_manager.update_campaign_status = AsyncMock()
 
         await update_campaign_status(
@@ -56,9 +53,7 @@ async def test_update_campaign_status():
 @pytest.mark.asyncio
 async def test_campaign_status_generator():
     """Test campaign_status_generator delegates to manager."""
-    with patch(
-        "backend.api.routes.campaign_stream.campaign_stream_manager"
-    ) as mock_manager:
+    with patch("backend.api.routes.campaign_stream.campaign_stream_manager") as mock_manager:
         # Mock async generator
         async def mock_generator(campaign_id):
             yield "event: status\ndata: {}\n\n"

@@ -3,8 +3,9 @@
 Forecasting API Routes with Indian Market Calibration tests.
 """
 
-import pytest
 from unittest.mock import AsyncMock, patch
+
+import pytest
 from fastapi import HTTPException
 
 from apps.backend.api.routes.forecasting import (
@@ -44,9 +45,7 @@ def test_calibrated_forecast_request_defaults():
 @pytest.mark.unit
 def test_record_actual_request_model():
     """Test RecordActualRequest model."""
-    request = RecordActualRequest(
-        prediction_id=123, date="2024-01-15", actual_value=75000.0
-    )
+    request = RecordActualRequest(prediction_id=123, date="2024-01-15", actual_value=75000.0)
 
     assert request.prediction_id == 123
     assert request.date == "2024-01-15"
@@ -96,14 +95,10 @@ async def test_get_calibrated_forecast_error(mock_get_client, mock_redis):
     """Test calibrated forecast with error."""
     # Setup mock client to raise exception when forecast_with_calibration is called
     mock_client = AsyncMock()
-    mock_client.forecast_with_calibration.side_effect = Exception(
-        "TimeGPT service unavailable"
-    )
+    mock_client.forecast_with_calibration.side_effect = Exception("TimeGPT service unavailable")
     mock_get_client.return_value = mock_client
 
-    request = CalibratedForecastRequest(
-        city="mumbai", business_type="jewelry", horizon_days=7
-    )
+    request = CalibratedForecastRequest(city="mumbai", business_type="jewelry", horizon_days=7)
 
     with pytest.raises(HTTPException) as exc_info:
         await get_calibrated_forecast(request)

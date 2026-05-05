@@ -4,16 +4,12 @@ Risk Score: 1.40 (Vector store abstractions)
 Focus: Document model, base class contracts
 """
 
-import pytest
-from datetime import datetime, UTC
-from hypothesis import given, settings
-import hypothesis.strategies as st
-from apps.backend.domain.ai.vector_store.base import VectorDocument, VectorStore
-
+from apps.backend.domain.ai.vector_store.base import VectorDocument
 
 # ============================================================================
 # A. VECTOR DOCUMENT MODEL (CRITICAL)
 # ============================================================================
+
 
 class TestVectorDocument:
     """CRITICAL: VectorDocument must hold all required fields."""
@@ -26,7 +22,7 @@ class TestVectorDocument:
         doc = VectorDocument(
             id="doc_123",
             text="Test document content",
-            metadata={"source": "test", "category": "festival"}
+            metadata={"source": "test", "category": "festival"},
         )
 
         assert doc.id == "doc_123"
@@ -39,15 +35,9 @@ class TestVectorDocument:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_073
         """
         embedding = [0.1, 0.2, 0.3, 0.4]
-        doc = VectorDocument(
-            id="doc_123",
-            text="Test",
-            embedding=embedding,
-            metadata={}
-        )
+        doc = VectorDocument(id="doc_123", text="Test", embedding=embedding, metadata={})
 
         assert doc.embedding == embedding
-
 
     def test_equality_based_on_id(self):
         """
@@ -63,6 +53,7 @@ class TestVectorDocument:
 # ============================================================================
 # C. DOCUMENT VALIDATION
 # ============================================================================
+
 
 class TestDocumentValidation:
     """HIGH: Documents must be validated."""
@@ -82,13 +73,14 @@ class TestDocumentValidation:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_076
         """
         doc = VectorDocument(id="doc_123", text="Test")
-        
+
         assert doc.metadata == {}
 
 
 # ============================================================================
 # D. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability."""
@@ -99,11 +91,11 @@ class TestContractCompliance:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_077
         """
         doc = VectorDocument(id="doc_123", text="Test", metadata={})
-        
-        assert hasattr(doc, 'id')
-        assert hasattr(doc, 'text')
-        assert hasattr(doc, 'metadata')
-        assert hasattr(doc, 'embedding')
+
+        assert hasattr(doc, "id")
+        assert hasattr(doc, "text")
+        assert hasattr(doc, "metadata")
+        assert hasattr(doc, "embedding")
 
     def test_document_string_representation(self):
         """
@@ -111,6 +103,6 @@ class TestContractCompliance:
         BEHAVIOR: BEHAVIOR_ID: VECTOR_078
         """
         doc = VectorDocument(id="doc_123", text="Test content", metadata={"key": "value"})
-        
+
         repr_str = repr(doc)
         assert "doc_123" in repr_str

@@ -5,10 +5,9 @@ Critical: False positives/negatives directly impact operations.
 Tests: Statistical edge cases, insufficient data, ML edge cases, correlations.
 """
 
-import pytest
 import statistics
-from datetime import datetime
-from unittest.mock import MagicMock
+
+import pytest
 
 pytestmark = pytest.mark.unit
 
@@ -16,6 +15,7 @@ pytestmark = pytest.mark.unit
 # =============================================================================
 # FAILURE MODE 1: Insufficient Data
 # =============================================================================
+
 
 class TestInsufficientData:
     """Anomaly detection must handle insufficient data gracefully."""
@@ -75,6 +75,7 @@ class TestInsufficientData:
 # =============================================================================
 # FAILURE MODE 2: Statistical Edge Cases
 # =============================================================================
+
 
 class TestStatisticalEdgeCases:
     """Edge cases in statistical calculations."""
@@ -167,6 +168,7 @@ class TestStatisticalEdgeCases:
 # FAILURE MODE 3: Window Management
 # =============================================================================
 
+
 class TestWindowManagement:
     """Sliding window must maintain size correctly."""
 
@@ -219,6 +221,7 @@ class TestWindowManagement:
 # FAILURE MODE 4: Anomaly Classification
 # =============================================================================
 
+
 class TestAnomalyClassification:
     """Anomaly types must be classified correctly."""
 
@@ -265,6 +268,7 @@ class TestAnomalyClassification:
 # FAILURE MODE 5: Multi-Metric Correlations
 # =============================================================================
 
+
 class TestMultiMetricCorrelations:
     """Multi-metric correlation detection."""
 
@@ -273,7 +277,9 @@ class TestMultiMetricCorrelations:
         BEHAVIOR_ID: QC_092
         BEHAVIOR: BEHAVIOR_ID: QC_052
         """
-        from apps.backend.quality_control.validation.anomaly_detector import MultiMetricAnomalyDetector
+        from apps.backend.quality_control.validation.anomaly_detector import (
+            MultiMetricAnomalyDetector,
+        )
 
         multi = MultiMetricAnomalyDetector()
 
@@ -286,7 +292,10 @@ class TestMultiMetricCorrelations:
         BEHAVIOR_ID: QC_093
         BEHAVIOR: BEHAVIOR_ID: QC_053
         """
-        from apps.backend.quality_control.validation.anomaly_detector import MultiMetricAnomalyDetector, AnomalyDetector
+        from apps.backend.quality_control.validation.anomaly_detector import (
+            AnomalyDetector,
+            MultiMetricAnomalyDetector,
+        )
 
         multi = MultiMetricAnomalyDetector()
 
@@ -315,6 +324,7 @@ class TestMultiMetricCorrelations:
 # =============================================================================
 # FAILURE MODE 6: Anomaly Period Detection
 # =============================================================================
+
 
 class TestAnomalyPeriodDetection:
     """Anomaly period detection must be accurate."""
@@ -346,6 +356,7 @@ class TestAnomalyPeriodDetection:
 # =============================================================================
 # HAPPY PATHS (Tested last)
 # =============================================================================
+
 
 class TestHappyPaths:
     """Correct behavior - tested after failure modes."""
@@ -406,8 +417,8 @@ class TestHappyPaths:
 
         # Create anomalies
         detector.detect_anomaly(1000.0)  # critical
-        detector.detect_anomaly(500.0)   # high
-        detector.detect_anomaly(300.0)   # medium
+        detector.detect_anomaly(500.0)  # high
+        detector.detect_anomaly(300.0)  # medium
 
         summary = detector.get_anomaly_summary()
 

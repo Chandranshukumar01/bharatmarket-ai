@@ -3,9 +3,10 @@
 Multi-tenant analytics storage with lock-free, queue-based actor model.
 """
 
-import pytest
 import asyncio
-from unittest.mock import patch, AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 # Import actual classes from store module
 from apps.backend.domain.analytics.store import (
@@ -315,18 +316,14 @@ class TestAnalyticsStoreStateTransitions:
         original_metrics = await store.get_campaign_metrics("campaign-1")
 
         # Simulate crash (create new store instance, reconnect to Redis)
-        new_store = TestableAnalyticsStore(
-            tenant_id="test-tenant", use_shared_state=True
-        )
+        new_store = TestableAnalyticsStore(tenant_id="test-tenant", use_shared_state=True)
 
         # Reconnect to Redis
         recovered_metrics = await new_store.get_campaign_metrics("campaign-1")
 
         # Verify: State recovered from Redis
         assert recovered_metrics is not None
-        assert (
-            recovered_metrics["total_campaigns"] == original_metrics["total_campaigns"]
-        )
+        assert recovered_metrics["total_campaigns"] == original_metrics["total_campaigns"]
 
 
 class TestAnalyticsStoreCrossModule:
@@ -542,9 +539,7 @@ class TestStoreOperationsElite:
     @pytest.mark.unit
     @pytest.mark.asyncio
     @patch("backend.domain.analytics.store.get_redis_client")
-    @patch(
-        "backend.domain.analytics.store._remove_tenant_actor", new_callable=AsyncMock
-    )
+    @patch("backend.domain.analytics.store._remove_tenant_actor", new_callable=AsyncMock)
     async def test_delete_user_analytics_impl(self, mock_remove_actor, mock_get_redis):
         """Test the actual delete_user_analytics function."""
         from backend.domain.analytics.store import delete_user_analytics
@@ -597,9 +592,7 @@ class TestStoreOperationsElite:
     @pytest.mark.asyncio
     @patch("backend.domain.analytics.store._get_redis")
     @patch("backend.domain.analytics.store._get_tenant_actor", new_callable=AsyncMock)
-    async def test_get_model_performance_impl(
-        self, mock_get_actor, mock_get_redis_priv
-    ):
+    async def test_get_model_performance_impl(self, mock_get_actor, mock_get_redis_priv):
         """Test the real get_model_performance with redis success then fallback."""
         from backend.domain.analytics.store import get_model_performance
 
@@ -839,7 +832,7 @@ class TestStoreObservabilityElite:
     @pytest.mark.asyncio
     async def test_get_tenant_metrics(self):
         """Test retrieving metrics for a single tenant."""
-        from backend.domain.analytics.store import get_tenant_metrics, _get_tenant_actor
+        from backend.domain.analytics.store import _get_tenant_actor, get_tenant_metrics
 
         # Active tenant
         actor = await _get_tenant_actor("t1")
@@ -868,8 +861,8 @@ class TestStoreCompatElite:
     async def test_compat_wrappers(self, tenant_id):
         """Test all compat wrappers call the underlying multi-tenant functions."""
         from backend.domain.analytics.store import (
-            record_campaign_compat,
             get_overview_metrics_compat,
+            record_campaign_compat,
         )
 
         # We just need to verify they don't crash and pass the tenant_id
@@ -886,16 +879,14 @@ class TestStoreCompatElite:
             assert mock_rec.called
             assert mock_rec.call_args.kwargs["tenant_id"] == tenant_id
 
-        with patch(
-            "backend.domain.analytics.store.get_overview_metrics_sync"
-        ) as mock_sync:
+        with patch("backend.domain.analytics.store.get_overview_metrics_sync") as mock_sync:
             get_overview_metrics_compat(tenant_id=tenant_id)
             assert mock_sync.called
 
     @pytest.mark.unit
     def test_record_campaign_legacy(self):
         """Test legacy global store recording."""
-        from backend.domain.analytics.store import record_campaign_legacy, _LEGACY_STORE
+        from backend.domain.analytics.store import _LEGACY_STORE, record_campaign_legacy
 
         _LEGACY_STORE.total_campaigns = 0
         record_campaign_legacy(
@@ -922,9 +913,7 @@ class TestStoreSurgicalElite:
             {b"retail": b"10", b"retail_roi": b"2.5"},  # businesses
         ]
 
-        with patch(
-            "backend.domain.analytics.store._get_redis", return_value=mock_redis
-        ):
+        with patch("backend.domain.analytics.store._get_redis", return_value=mock_redis):
             with patch("backend.core.config.settings.get_settings") as mock_settings:
                 mock_settings.return_value.target_business_types = ["retail"]
 
@@ -942,9 +931,7 @@ class TestStoreSurgicalElite:
         mock_redis = MagicMock()
         mock_redis.hgetall.side_effect = Exception("Redis error")
 
-        with patch(
-            "backend.domain.analytics.store._get_redis", return_value=mock_redis
-        ):
+        with patch("backend.domain.analytics.store._get_redis", return_value=mock_redis):
             with patch(
                 "backend.domain.analytics.store.get_cultural_safety_trend",
                 return_value=[],
@@ -956,8 +943,6 @@ class TestStoreSurgicalElite:
                     # Should fallback to actor
                     res = await get_dashboard_charts(tenant_id)
                     assert "city_distribution" in res
-
-
 
     @pytest.mark.unit
     @pytest.mark.asyncio
@@ -983,9 +968,7 @@ class TestStoreSurgicalElite:
         mock_redis.smembers.return_value = set()  # No index
         mock_redis.scan.return_value = (0, [b"key1", b"key2"])  # Scan finds keys
 
-        with patch(
-            "backend.domain.analytics.store.get_redis_client", return_value=mock_redis
-        ):
+        with patch("backend.domain.analytics.store.get_redis_client", return_value=mock_redis):
             res = await delete_user_analytics(tenant_id)
             assert res is True
             assert mock_redis.scan.called
@@ -1013,8 +996,8 @@ class TestStoreSurgicalElite:
     async def test_get_dashboard_charts_actor_fallback(self, tenant_id):
         """Test dashboard charts falling back to actor stores when redis fails."""
         from backend.domain.analytics.store import (
-            get_dashboard_charts,
             _get_tenant_actor,
+            get_dashboard_charts,
         )
 
         # Redis returns empty or fails

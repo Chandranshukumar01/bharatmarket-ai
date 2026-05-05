@@ -36,7 +36,9 @@ class TestMalformedContextHandling:
         from apps.backend.utils.governance import GovernanceEngine, GovernancePolicy
 
         engine = GovernanceEngine()
-        policy = GovernancePolicy(name="test", rules={"r1": {"condition": "True", "action": "allow"}})
+        policy = GovernancePolicy(
+            name="test", rules={"r1": {"condition": "True", "action": "allow"}}
+        )
         engine.register_policy(policy)
 
         with pytest.raises(ValueError):
@@ -51,7 +53,9 @@ class TestMalformedContextHandling:
         from apps.backend.utils.governance import GovernanceEngine, GovernancePolicy
 
         engine = GovernanceEngine()
-        policy = GovernancePolicy(name="test", rules={"r1": {"condition": "True", "action": "allow"}})
+        policy = GovernancePolicy(
+            name="test", rules={"r1": {"condition": "True", "action": "allow"}}
+        )
         engine.register_policy(policy)
 
         with pytest.raises(ValueError):

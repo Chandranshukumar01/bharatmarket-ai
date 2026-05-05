@@ -1,14 +1,16 @@
 """Tests for API versioning strategy."""
 
-import pytest
 from unittest.mock import Mock
-from fastapi import Request, HTTPException
+
+import pytest
+from fastapi import HTTPException, Request
+
 from apps.backend.api.versioning import (
     APIVersion,
     VersionConfig,
-    get_api_version,
-    check_version_status,
     VersionedResponse,
+    check_version_status,
+    get_api_version,
 )
 
 
@@ -23,7 +25,7 @@ class TestAPIVersioning:
             ("/api/v1/campaigns", {}, APIVersion.V1),
             ("/health", {}, APIVersion.V1),
         ],
-        ids=["header_override", "path_v2", "path_v1", "default_v1"]
+        ids=["header_override", "path_v2", "path_v1", "default_v1"],
     )
     def test_get_api_version(self, path, headers, expected_version):
         """Should accurately extract the API version from Request."""

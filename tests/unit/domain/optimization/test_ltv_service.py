@@ -4,15 +4,15 @@ Risk Score: HIGH — Core financial prediction logic with zero prior coverage.
 Focus: Fallback heuristics, RFM extraction, and model validation.
 """
 
-import pytest
-from datetime import datetime, timezone, timedelta
-from uuid import uuid4
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
+from uuid import uuid4
 
 from apps.backend.domain.optimization.ltv_service import (
-    LTVService,
     LTVResult,
+    LTVService,
 )
+
 
 class TestLTVModel:
     """MEDIUM: LTVResult model validation."""
@@ -26,11 +26,12 @@ class TestLTVModel:
             "customer_id": str(uuid4()),
             "predicted_90d_spend": 1500.50,
             "confidence_score": 0.85,
-            "reasoning": "Test reasoning"
+            "reasoning": "Test reasoning",
         }
         result = LTVResult(**data)
         assert result.predicted_90d_spend == 1500.50
         assert result.confidence_score == 0.85
+
 
 class TestLTVHeuristics:
     """CRITICAL: Heuristic fallback logic must be mathematically sound."""
@@ -47,7 +48,7 @@ class TestLTVHeuristics:
             "id": "cust_1",
             "avg_order_value": 1000.0,
             "days_since_last_order": 10,
-            "total_orders": 10
+            "total_orders": 10,
         }
         result = self.service._get_fallback_result("cust_1", rfm)
         # 1000 * 1.5 = 1500
@@ -63,7 +64,7 @@ class TestLTVHeuristics:
             "id": "cust_2",
             "avg_order_value": 1000.0,
             "days_since_last_order": 10,
-            "total_orders": 3
+            "total_orders": 3,
         }
         result = self.service._get_fallback_result("cust_2", rfm)
         # 1000 * 1.0 = 1000
@@ -78,7 +79,7 @@ class TestLTVHeuristics:
             "id": "cust_3",
             "avg_order_value": 1000.0,
             "days_since_last_order": 45,
-            "total_orders": 5
+            "total_orders": 5,
         }
         result = self.service._get_fallback_result("cust_3", rfm)
         # 1000 * 0.5 = 500
@@ -93,11 +94,12 @@ class TestLTVHeuristics:
             "id": "cust_4",
             "avg_order_value": 1000.0,
             "days_since_last_order": 120,
-            "total_orders": 5
+            "total_orders": 5,
         }
         result = self.service._get_fallback_result("cust_4", rfm)
         # 1000 * 0.1 = 100
         assert result.predicted_90d_spend == 100.0
+
 
 class TestRFMExtraction:
     """HIGH: RFM data extraction from Customer entities."""
@@ -115,7 +117,7 @@ class TestRFMExtraction:
         customer.total_orders = 5
         customer.total_revenue = 5000.0
         customer.avg_order_value = 1000.0
-        customer.last_order_at = datetime.now(timezone.utc) - timedelta(days=10)
+        customer.last_order_at = datetime.now(UTC) - timedelta(days=10)
         customer.city_tier = 1
 
         rfm = self.service._extract_rfm(customer)
@@ -136,5 +138,5 @@ class TestRFMExtraction:
         customer.city_tier = 2
 
         rfm = self.service._extract_rfm(customer)
-        assert rfm["days_since_last_order"] == 365 # Default
+        assert rfm["days_since_last_order"] == 365  # Default
         assert rfm["total_orders"] == 0

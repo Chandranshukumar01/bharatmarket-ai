@@ -1,6 +1,8 @@
+import uuid
+
 import pytest
 import pytest_asyncio
-import uuid
+
 from apps.backend.services.db import get_async_session
 from apps.backend.services.db_models import Business
 
@@ -24,9 +26,7 @@ async def setup_default_business():
 async def test_auto_segment_endpoint(async_client):
     """Test that the auto-segment endpoint returns the default segments."""
     # Note: This might return 0 customers but should return the list of segments
-    response = await async_client.post(
-        "/api/v1/segments/auto", json={"force_recalculation": True}
-    )
+    response = await async_client.post("/api/v1/segments/auto", json={"force_recalculation": True})
     assert response.status_code == 200
     segments = response.json()
     assert isinstance(segments, list)

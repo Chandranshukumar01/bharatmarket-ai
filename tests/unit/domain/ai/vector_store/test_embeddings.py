@@ -4,20 +4,22 @@ Risk Score: 1.40 (Embedding generation)
 Focus: Unified service, Gemini primary, Sentence-Transformers fallback, Singleton pattern
 """
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import patch, AsyncMock, MagicMock
+
 from apps.backend.domain.ai.vector_store.embeddings import (
-    UnifiedEmbeddingService,
-    GeminiEmbeddingService,
     EmbeddingService,
+    GeminiEmbeddingService,
+    UnifiedEmbeddingService,
     get_embedding_service,
     reset_embedding_services,
 )
 
-
 # ============================================================================
 # A. UNIFIED SERVICE (CRITICAL)
 # ============================================================================
+
 
 class TestUnifiedEmbeddingService:
     """CRITICAL: Unified service must handle primary and fallback logic."""
@@ -29,16 +31,16 @@ class TestUnifiedEmbeddingService:
         BEHAVIOR: Should use Gemini if available.
         """
         service = UnifiedEmbeddingService()
-        
+
         # Mock Gemini as available
         service.gemini = MagicMock(spec=GeminiEmbeddingService)
         service.gemini.available = True
         service.gemini.embed_documents = AsyncMock(return_value=[[0.1] * 768])
-        
+
         service.fallback = MagicMock(spec=EmbeddingService)
-        
+
         results = await service.embed_documents(["test"])
-        
+
         assert results == [[0.1] * 768]
         service.gemini.embed_documents.assert_called_once()
         service.fallback.embed_documents_async.assert_not_called()
@@ -50,16 +52,16 @@ class TestUnifiedEmbeddingService:
         BEHAVIOR: Should use fallback if Gemini fails or is unavailable.
         """
         service = UnifiedEmbeddingService()
-        
+
         # Mock Gemini as unavailable
         service.gemini = MagicMock(spec=GeminiEmbeddingService)
         service.gemini.available = False
-        
+
         service.fallback = MagicMock(spec=EmbeddingService)
         service.fallback.embed_documents_async = AsyncMock(return_value=[[0.2] * 384])
-        
+
         results = await service.embed_documents(["test"])
-        
+
         assert results == [[0.2] * 384]
         service.fallback.embed_documents_async.assert_called_once()
 
@@ -70,16 +72,16 @@ class TestUnifiedEmbeddingService:
         BEHAVIOR: Should fall back if Gemini raises an error.
         """
         service = UnifiedEmbeddingService()
-        
+
         service.gemini = MagicMock(spec=GeminiEmbeddingService)
         service.gemini.available = True
         service.gemini.embed_documents = AsyncMock(side_effect=RuntimeError("API Key Invalid"))
-        
+
         service.fallback = MagicMock(spec=EmbeddingService)
         service.fallback.embed_documents_async = AsyncMock(return_value=[[0.3] * 384])
-        
+
         results = await service.embed_documents(["test"])
-        
+
         assert results == [[0.3] * 384]
         service.fallback.embed_documents_async.assert_called_once()
 
@@ -87,6 +89,7 @@ class TestUnifiedEmbeddingService:
 # ============================================================================
 # B. GEMINI SERVICE
 # ============================================================================
+
 
 class TestGeminiEmbeddingService:
     """HIGH: Gemini-specific logic."""
@@ -100,10 +103,10 @@ class TestGeminiEmbeddingService:
         service = GeminiEmbeddingService()
         service.batch_size = 2
         service.available = True
-        
+
         mock_client = MagicMock()
         service._genai = mock_client
-        
+
         def mock_embed(model, contents, config):
             resp = MagicMock()
             embs = []
@@ -117,13 +120,13 @@ class TestGeminiEmbeddingService:
             return resp
 
         mock_client.models.embed_content.side_effect = mock_embed
-        
+
         texts = ["t1", "t2", "t3", "t4", "t5"]
         # With batch_size 2, it should take 3 calls (2+2+1)
-        
+
         with patch("anyio.to_thread.run_sync", side_effect=lambda f: f()):
             results = await service.embed_documents(texts)
-            
+
         assert len(results) == 5
         assert mock_client.models.embed_content.call_count == 3
 
@@ -131,6 +134,7 @@ class TestGeminiEmbeddingService:
 # ============================================================================
 # C. SINGLETON PATTERN
 # ============================================================================
+
 
 class TestSingletonPattern:
     """CRITICAL: Singletons must be stable and resettable."""
@@ -160,6 +164,7 @@ class TestSingletonPattern:
 # D. SYNC METHODS
 # ============================================================================
 
+
 class TestSyncMethods:
     """HIGH: Synchronous methods for legacy compatibility."""
 
@@ -170,8 +175,10 @@ class TestSyncMethods:
         """
         service = UnifiedEmbeddingService()
         service.gemini.available = False
-        
-        with patch.object(service.fallback, 'embed_documents', return_value=[[0.5]*384]) as mock_sync:
+
+        with patch.object(
+            service.fallback, "embed_documents", return_value=[[0.5] * 384]
+        ) as mock_sync:
             results = service.embed_documents_sync(["test"])
-            assert results == [[0.5]*384]
+            assert results == [[0.5] * 384]
             mock_sync.assert_called_once()

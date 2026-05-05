@@ -7,22 +7,20 @@ This is the single highest-value untested file in the codebase.
 All methods are pure Python class methods — no DB, no Redis, no LLM.
 """
 
+from datetime import datetime
+
 import pytest
-from datetime import datetime, timedelta
-from unittest.mock import patch
 
 from apps.backend.domain.prediction.market_calibration import (
     IndianMarketCalendar,
-    FestivalData,
-    CityData,
     calibrate_forecast,
     get_forecast_factors,
 )
 
-
 # ============================================================================
 # A. FESTIVAL IMPACT CALCULATIONS (CRITICAL)
 # ============================================================================
+
 
 class TestFestivalImpact:
     """CRITICAL: Festival multipliers drive core revenue predictions."""
@@ -34,9 +32,7 @@ class TestFestivalImpact:
         """
         # Diwali 2026 is Nov 12, duration 15 days
         diwali_date = datetime(2026, 11, 13)
-        impact = IndianMarketCalendar.get_festival_impact(
-            diwali_date, "mumbai", "jewelry"
-        )
+        impact = IndianMarketCalendar.get_festival_impact(diwali_date, "mumbai", "jewelry")
         # Diwali base = 2.5, jewelry diwali multiplier = 3.0 → 7.5x
         assert impact > 2.0, "Diwali + jewelry must produce significant boost"
         assert impact == 2.5 * 3.0  # 7.5x total
@@ -47,9 +43,7 @@ class TestFestivalImpact:
         BEHAVIOR: Diwali for a non-specialized business uses base festival impact.
         """
         diwali_date = datetime(2026, 11, 14)
-        impact = IndianMarketCalendar.get_festival_impact(
-            diwali_date, "mumbai", "general"
-        )
+        impact = IndianMarketCalendar.get_festival_impact(diwali_date, "mumbai", "general")
         # general business has no BUSINESS_SEASONALITY entry → business_boost = 1.0
         assert impact == 2.5
 
@@ -60,9 +54,7 @@ class TestFestivalImpact:
         """
         # Dhanteras 2026 is Nov 10, duration 2 days
         dhanteras_date = datetime(2026, 11, 10)
-        impact = IndianMarketCalendar.get_festival_impact(
-            dhanteras_date, "mumbai", "jewelry"
-        )
+        impact = IndianMarketCalendar.get_festival_impact(dhanteras_date, "mumbai", "jewelry")
         # Dhanteras base = 2.2, jewelry dhanteras multiplier = 4.0 → 8.8x
         assert impact == 2.2 * 4.0
 
@@ -74,15 +66,11 @@ class TestFestivalImpact:
         """HIGH: Regional festivals must respect city festival lists."""
         pongal_date = datetime(2026, 1, 15)  # Pongal Jan 14, duration 5
         # Chennai observes Pongal
-        chennai_impact = IndianMarketCalendar.get_festival_impact(
-            pongal_date, "chennai", "food"
-        )
+        chennai_impact = IndianMarketCalendar.get_festival_impact(pongal_date, "chennai", "food")
         assert chennai_impact > 1.0, "Chennai must observe Pongal"
 
         # Delhi does NOT observe Pongal
-        delhi_impact = IndianMarketCalendar.get_festival_impact(
-            pongal_date, "delhi", "food"
-        )
+        delhi_impact = IndianMarketCalendar.get_festival_impact(pongal_date, "delhi", "food")
         assert delhi_impact == 1.0, "Delhi must NOT observe Pongal"
 
     def test_durga_puja_kolkata(self):
@@ -91,9 +79,7 @@ class TestFestivalImpact:
         BEHAVIOR: Durga Puja is major in Kolkata (east region).
         """
         durga_date = datetime(2026, 10, 22)  # Oct 20, duration 10
-        impact = IndianMarketCalendar.get_festival_impact(
-            durga_date, "kolkata", "fashion"
-        )
+        impact = IndianMarketCalendar.get_festival_impact(durga_date, "kolkata", "fashion")
         # Kolkata observes durga_puja, base = 1.9, no fashion-specific durga multiplier
         assert impact == 1.9
 
@@ -103,9 +89,7 @@ class TestFestivalImpact:
         BEHAVIOR: Non-festival dates must return 1.0 (no impact).
         """
         random_date = datetime(2026, 4, 10)  # No festival around this date
-        impact = IndianMarketCalendar.get_festival_impact(
-            random_date, "mumbai", "jewelry"
-        )
+        impact = IndianMarketCalendar.get_festival_impact(random_date, "mumbai", "jewelry")
         assert impact == 1.0
 
     def test_unknown_city_returns_baseline(self):
@@ -126,9 +110,7 @@ class TestFestivalImpact:
         """
         # Nov 11 could be in both Dhanteras (Nov 10, 2 days) and near Diwali (Nov 12, 15 days)
         overlap_date = datetime(2026, 11, 11)
-        impact = IndianMarketCalendar.get_festival_impact(
-            overlap_date, "mumbai", "jewelry"
-        )
+        impact = IndianMarketCalendar.get_festival_impact(overlap_date, "mumbai", "jewelry")
         # Dhanteras: 2.2 * 4.0 = 8.8; should use max
         assert impact >= 2.2 * 4.0
 
@@ -138,9 +120,7 @@ class TestFestivalImpact:
         BEHAVIOR: Holi + food should apply food-specific multiplier.
         """
         holi_date = datetime(2026, 3, 5)  # Holi Mar 3, duration 7
-        impact = IndianMarketCalendar.get_festival_impact(
-            holi_date, "delhi", "food"
-        )
+        impact = IndianMarketCalendar.get_festival_impact(holi_date, "delhi", "food")
         # Holi base = 1.8, food holi = 1.6 → 2.88
         assert impact == 1.8 * 1.6
 
@@ -148,6 +128,7 @@ class TestFestivalImpact:
 # ============================================================================
 # B. PAYDAY BOOST CYCLES (CRITICAL)
 # ============================================================================
+
 
 class TestPaydayBoost:
     """CRITICAL: Payday cycles directly affect send-time and revenue predictions."""
@@ -229,6 +210,7 @@ class TestPaydayBoost:
 # C. WEATHER IMPACT (HIGH)
 # ============================================================================
 
+
 class TestWeatherImpact:
     """HIGH: Weather-based adjustments for monsoon and wedding seasons."""
 
@@ -273,6 +255,7 @@ class TestWeatherImpact:
 # D. CITY MULTIPLIER (HIGH)
 # ============================================================================
 
+
 class TestCityMultiplier:
     """HIGH: City tier multipliers affect all forecasts."""
 
@@ -310,6 +293,7 @@ class TestCityMultiplier:
 # ============================================================================
 # E. CALIBRATE FORECAST PIPELINE (CRITICAL)
 # ============================================================================
+
 
 class TestCalibrateForcast:
     """CRITICAL: End-to-end calibration pipeline correctness."""
@@ -360,7 +344,7 @@ class TestCalibrateForcast:
     def test_multiple_day_calibration(self):
         """HIGH: Multi-day forecast calibrates each day independently."""
         dates = [
-            datetime(2026, 5, 1),   # Payday boost = 1.25
+            datetime(2026, 5, 1),  # Payday boost = 1.25
             datetime(2026, 5, 10),  # Neutral
             datetime(2026, 5, 28),  # Month-end dip = 0.85
         ]
@@ -404,15 +388,14 @@ class TestCalibrateForcast:
 # F. IDENTIFY KEY FACTORS (HIGH)
 # ============================================================================
 
+
 class TestIdentifyKeyFactors:
     """HIGH: Factor identification for forecast explainability."""
 
     def test_identifies_festival_factor(self):
         """HIGH: Must identify active festival as a key factor."""
         dates = [datetime(2026, 11, 13)]  # During Diwali
-        factors = IndianMarketCalendar.identify_key_factors(
-            dates, "mumbai", "jewelry"
-        )
+        factors = IndianMarketCalendar.identify_key_factors(dates, "mumbai", "jewelry")
 
         assert len(factors) > 0
         festival_factors = [f for f in factors if f["type"] == "festival"]
@@ -422,9 +405,7 @@ class TestIdentifyKeyFactors:
     def test_identifies_payday_factor(self):
         """HIGH: Must identify payday boost/dip."""
         dates = [datetime(2026, 5, 1)]  # Payday
-        factors = IndianMarketCalendar.identify_key_factors(
-            dates, "mumbai", "general"
-        )
+        factors = IndianMarketCalendar.identify_key_factors(dates, "mumbai", "general")
 
         payday_factors = [f for f in factors if f["type"] == "payday"]
         assert len(payday_factors) > 0
@@ -433,9 +414,7 @@ class TestIdentifyKeyFactors:
     def test_identifies_month_end_dip(self):
         """HIGH: Must identify month-end salary exhaustion."""
         dates = [datetime(2026, 5, 28)]
-        factors = IndianMarketCalendar.identify_key_factors(
-            dates, "mumbai", "general"
-        )
+        factors = IndianMarketCalendar.identify_key_factors(dates, "mumbai", "general")
 
         dip_factors = [f for f in factors if f["type"] == "payday"]
         assert len(dip_factors) > 0
@@ -444,9 +423,7 @@ class TestIdentifyKeyFactors:
     def test_top_n_limits_results(self):
         """MEDIUM: top_n parameter limits returned factors."""
         dates = [datetime(2026, 11, 13), datetime(2026, 5, 1), datetime(2026, 7, 15)]
-        factors = IndianMarketCalendar.identify_key_factors(
-            dates, "mumbai", "jewelry", top_n=2
-        )
+        factors = IndianMarketCalendar.identify_key_factors(dates, "mumbai", "jewelry", top_n=2)
         assert len(factors) <= 2
 
     def test_convenience_function_get_forecast_factors(self):
@@ -459,6 +436,7 @@ class TestIdentifyKeyFactors:
 # ============================================================================
 # G. FESTIVAL CALENDAR & CITY INSIGHTS (MEDIUM)
 # ============================================================================
+
 
 class TestCalendarAndInsights:
     """MEDIUM: Read-only calendar and city data accessors."""

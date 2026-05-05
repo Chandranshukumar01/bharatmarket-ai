@@ -4,9 +4,10 @@ Agentic AI system for hyperlocal marketing intelligence.
 
 import asyncio
 import os
-from sqlalchemy import text
 import time
 from contextlib import asynccontextmanager
+
+from sqlalchemy import text
 
 try:
     from fastapi.responses import ORJSONResponse
@@ -17,10 +18,22 @@ except ImportError:
 
 import anyio
 import structlog
-from fastapi import FastAPI, HTTPException, APIRouter, Request
-from fastapi.exceptions import RequestValidationError
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from backend.api.admin import router as admin_router
+from backend.api.clerk_auth import ClerkAuthMiddleware
+from backend.api.competitive import router as competitive_router
+from backend.api.demo import router as demo_router
+from backend.api.dependencies import reset_singletons
+from backend.api.middleware import (
+    BodyBufferMiddleware,
+    CloudflareCacheControlMiddleware,
+    RateLimitMiddleware,
+)
+from backend.api.middleware.consolidated.usage_tracker import UsageTracker
+from backend.api.middleware.metrics_auth import MetricsAuthMiddleware
+from backend.api.middleware.security import (
+    SecurityHeadersMiddleware,
+)
+from backend.api.prompt_analytics import router as prompt_analytics_router
 from backend.api.routes import (
     analytics,
     attribution,
@@ -35,32 +48,19 @@ from backend.api.routes import (
     segments,
     webhooks,
 )
-from backend.api.routes.campaigns import router as campaigns_router
-from backend.api.routes.campaign_stream import router as campaign_stream_router
-from backend.api.routes.forecasting import router as forecasting_router
-from backend.api.admin import router as admin_router
-from backend.api.competitive import router as competitive_router
-from backend.api.routes.developer import router as developer_router
-from backend.api.prompt_analytics import router as prompt_analytics_router
-from backend.api.demo import router as demo_router
 from backend.api.routes.auth_mock import router as auth_mock_router
-
-from backend.api.dependencies import reset_singletons
-from backend.api.clerk_auth import ClerkAuthMiddleware
-from backend.api.middleware import (
-    BodyBufferMiddleware,
-    CloudflareCacheControlMiddleware,
-    RateLimitMiddleware,
-)
-from backend.api.middleware.security import (
-    SecurityHeadersMiddleware,
-)
-from backend.api.middleware.consolidated.usage_tracker import UsageTracker
-from backend.api.middleware.metrics_auth import MetricsAuthMiddleware
-from backend.observability.middleware import LoggingMiddleware, RequestIDMiddleware
-from backend.core.observability.glitchtip_config import init_glitchtip
+from backend.api.routes.campaign_stream import router as campaign_stream_router
+from backend.api.routes.campaigns import router as campaigns_router
+from backend.api.routes.developer import router as developer_router
+from backend.api.routes.forecasting import router as forecasting_router
 from backend.core.config.logging_config import configure_logging
 from backend.core.config.settings import get_settings
+from backend.core.observability.glitchtip_config import init_glitchtip
+from backend.observability.middleware import LoggingMiddleware, RequestIDMiddleware
+from fastapi import APIRouter, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 try:
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
@@ -104,9 +104,10 @@ async def lifespan(app: FastAPI):
     """Application lifespan manager - 2026 FINAL: Engine in app.state."""
     import os
 
+    from backend.core.db.models import Base
+
     # 2026 FINAL ARCHITECTURE: Engine created here, stored in app.state
     from backend.db.session_app_scoped import create_engine_from_settings
-    from backend.core.db.models import Base
 
     # Create engine and store in app state (ZERO globals)
     settings = get_settings()
@@ -158,6 +159,7 @@ async def lifespan(app: FastAPI):
 
     # 2026 CPU Offloading: Initialize ProcessPoolExecutor for CPU-bound tasks
     from concurrent.futures import ProcessPoolExecutor
+
     app.state.cpu_pool = ProcessPoolExecutor(max_workers=max(2, os.cpu_count() or 2))
     logger.info("CPU ProcessPoolExecutor initialized")
 
@@ -170,7 +172,7 @@ async def lifespan(app: FastAPI):
 
         await self_healing_manager.start()
 
-    from backend.models.langgraph_workflow import setup_checkpointer, close_checkpointer
+    from backend.models.langgraph_workflow import close_checkpointer, setup_checkpointer
 
     await setup_checkpointer()
 
@@ -187,15 +189,16 @@ async def lifespan(app: FastAPI):
     _STARTUP_TOTAL = time.time() - _STARTUP_START
     logger.info(f"Startup completed in {_STARTUP_TOTAL:.2f}s")
 
-
     # Performance Optimisation: Keep-alive + Cache Warmer
     if not settings.test_mode and not settings.demo_mode:
         from backend.services.keepalive_service import install_keepalive
+
         await install_keepalive(app, settings)
         logger.info("KeepAlive installed")
-        
+
     if not settings.demo_mode:
         from backend.services.cache_warmer import install_cache_warmer
+
         await install_cache_warmer(app)
         logger.info("CacheWarmer installed")
     yield
@@ -208,13 +211,15 @@ async def lifespan(app: FastAPI):
     if not settings.test_mode and not settings.demo_mode:
         try:
             from backend.services.keepalive_service import shutdown_keepalive
+
             await shutdown_keepalive(app)
         except Exception as e:
             logger.warning(f"Keepalive shutdown error: {e}")
-            
+
     if not settings.demo_mode:
         try:
             from backend.services.cache_warmer import shutdown_cache_warmer
+
             await shutdown_cache_warmer(app)
         except Exception as e:
             logger.warning(f"Cache warmer shutdown error: {e}")
@@ -274,9 +279,11 @@ app = FastAPI(
     default_response_class=DEFAULT_RESPONSE_CLASS,  # Fast JSON serialization
 )
 
+
 @app.middleware("http")
 async def track_latency_and_errors(request: Request, call_next):
     import time
+
     start = time.time()
     try:
         response = await call_next(request)
@@ -287,8 +294,11 @@ async def track_latency_and_errors(request: Request, call_next):
         return response
     except Exception as e:
         duration = (time.time() - start) * 1000
-        logger.error(f"[METRIC] error=1 type={type(e).__name__} path={request.url.path} latency_ms={duration:.2f}")
+        logger.error(
+            f"[METRIC] error=1 type={type(e).__name__} path={request.url.path} latency_ms={duration:.2f}"
+        )
         raise
+
 
 # ============================================================================
 # 2026 CRITICAL FIX: Health endpoints mounted BEFORE middleware
@@ -339,7 +349,7 @@ async def custom_metrics(request: Request):
 
         return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
 
-    from backend.observability.metrics import generate_metrics, CONTENT_TYPE_LATEST
+    from backend.observability.metrics import CONTENT_TYPE_LATEST, generate_metrics
     from starlette.responses import Response
 
     metrics_data = generate_metrics()
@@ -396,19 +406,13 @@ async def readiness_probe(fail_on_degraded: bool = True):
     # 2026 TEST_MODE FIX: Allow not_configured in test environments to pass health checks
     is_test = os.getenv("TEST_MODE") == "true"
 
-    postgres_ok = postgres_status == "ok" or (
-        is_test and postgres_status == "not_configured"
-    )
+    postgres_ok = postgres_status == "ok" or (is_test and postgres_status == "not_configured")
     redis_ok = redis_status == "ok" or (is_test and redis_status == "not_configured")
 
     critical_healthy = postgres_ok and redis_ok
-    all_healthy = critical_healthy and (
-        neo4j_status in ("ok", "not_configured") or is_test
-    )
+    all_healthy = critical_healthy and (neo4j_status in ("ok", "not_configured") or is_test)
 
-    status = (
-        "healthy" if all_healthy else ("degraded" if critical_healthy else "unhealthy")
-    )
+    status = "healthy" if all_healthy else ("degraded" if critical_healthy else "unhealthy")
     simulation_mode = neo4j_status != "ok"
 
     result = {
@@ -508,8 +512,9 @@ async def debug_full():
     if settings.is_production:
         raise HTTPException(status_code=404, detail="Not Found")
     # Simulate a real endpoint: DB + Redis + some logic
-    from backend.core.clients import get_postgres_pool
     import random
+
+    from backend.core.clients import get_postgres_pool
 
     results = {}
 
@@ -559,8 +564,8 @@ async def debug_raw():
     # Defense in depth: runtime production check
     if settings.is_production:
         raise HTTPException(status_code=404, detail="Not Found")
-    from starlette.responses import Response
     import orjson
+    from starlette.responses import Response
 
     # Manual JSON with orjson - bypasses Pydantic validation
     body = orjson.dumps({"msg": "ok", "timestamp": time.time()})
@@ -574,7 +579,7 @@ async def pprof_index():
     # Defense in depth: runtime production check
     if settings.is_production:
         raise HTTPException(status_code=404, detail="Not Found")
-    from backend.observability.profiling import profiling_manager, get_pprof_endpoints
+    from backend.observability.profiling import get_pprof_endpoints, profiling_manager
     from starlette.responses import PlainTextResponse
 
     endpoints = get_pprof_endpoints()
@@ -876,9 +881,7 @@ if os.getenv("TEST_MODE") == "true":
     app.include_router(auth_mock_router)
 
 app.include_router(admin_router, prefix="/admin", tags=["Admin"])
-app.include_router(
-    competitive_router, prefix="/competitive", tags=["Competitive Intelligence"]
-)
+app.include_router(competitive_router, prefix="/competitive", tags=["Competitive Intelligence"])
 app.include_router(developer_router, prefix="/developer", tags=["Developer"])
 app.include_router(
     prompt_analytics_router, prefix="/prompt-analytics", tags=["Prompt Optimization"]
@@ -886,24 +889,16 @@ app.include_router(
 
 app.include_router(demo_router, prefix="/api/v1/demo", tags=["Demo"])
 
-app.include_router(
-    predictions.router, prefix="/api/v1/predictions", tags=["Festival Predictions"]
-)
+app.include_router(predictions.router, prefix="/api/v1/predictions", tags=["Festival Predictions"])
 
 app.include_router(
     forecasting_router, prefix="/api/v1/forecasting", tags=["Calibrated Forecasting"]
 )
 
-app.include_router(
-    campaigns_router, prefix="/api/v1/campaigns", tags=["Campaign Generation"]
-)
-app.include_router(
-    campaign_stream_router, prefix="/api/v1/campaigns", tags=["Campaign Streaming"]
-)
+app.include_router(campaigns_router, prefix="/api/v1/campaigns", tags=["Campaign Generation"])
+app.include_router(campaign_stream_router, prefix="/api/v1/campaigns", tags=["Campaign Streaming"])
 
-app.include_router(
-    analytics.router, prefix="/api/v1/analytics", tags=["Analytics & Metrics"]
-)
+app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["Analytics & Metrics"])
 
 app.include_router(history.router, prefix="/api/v1/history", tags=["History"])
 
@@ -912,9 +907,7 @@ app.include_router(evaluation.router, prefix="/api/v1/evaluation", tags=["Evalua
 # Email, Webhook, PDF routes
 app.include_router(emails.router, prefix="/api/v1/emails", tags=["Email Notifications"])
 
-app.include_router(
-    webhooks.router, prefix="/api/v1/webhooks", tags=["Webhook Integrations"]
-)
+app.include_router(webhooks.router, prefix="/api/v1/webhooks", tags=["Webhook Integrations"])
 
 app.include_router(pdf.router, prefix="/api/v1/pdf", tags=["PDF Export"])
 
@@ -956,9 +949,7 @@ async def validation_exception_handler(request, exc):
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request, exc):
     logger.error(f"HTTP error: {exc.detail}")
-    return DEFAULT_RESPONSE_CLASS(
-        status_code=exc.status_code, content={"error": exc.detail}
-    )
+    return DEFAULT_RESPONSE_CLASS(status_code=exc.status_code, content={"error": exc.detail})
 
 
 @app.exception_handler(Exception)

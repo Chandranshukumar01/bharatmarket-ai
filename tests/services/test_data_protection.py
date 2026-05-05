@@ -1,17 +1,14 @@
 """Unit tests for Data Protection Service."""
 
-import pytest
 import os
-import base64
 from unittest.mock import patch
 
-from apps.backend.services.data_protection import (
-    DataEncryption,
-    PIIProtector,
-    SecureHasher
-)
+import pytest
+
+from apps.backend.services.data_protection import DataEncryption, PIIProtector, SecureHasher
 
 # --- DataEncryption Tests ---
+
 
 @pytest.fixture
 def crypto():
@@ -23,7 +20,7 @@ def test_encrypt_decrypt_string(crypto):
     """Test standard string encryption."""
     original = "secret_password_123"
     encrypted = crypto.encrypt(original)
-    
+
     assert encrypted != original
     assert crypto.decrypt(encrypted) == original
 
@@ -35,20 +32,20 @@ def test_encrypt_dict(crypto):
         "email": "john@example.com",
         "password": "supersecret",
         "age": 30,  # non-string
-        "api_key": "abc-123-xyz"
+        "api_key": "abc-123-xyz",
     }
-    
+
     encrypted_dict = crypto.encrypt_dict(data)
-    
+
     # Non-sensitive / Non-strings stay the same
     assert encrypted_dict["name"] == "John Doe"
     assert encrypted_dict["age"] == 30
-    
+
     # Sensitive strings get encrypted
     assert encrypted_dict["email"] != "john@example.com"
     assert encrypted_dict["password"] != "supersecret"
     assert encrypted_dict["api_key"] != "abc-123-xyz"
-    
+
     # We can decrypt them back
     assert crypto.decrypt(encrypted_dict["password"]) == "supersecret"
 
@@ -56,8 +53,9 @@ def test_encrypt_dict(crypto):
 def test_data_encryption_with_env_key():
     """Test initialization with ENCRYPTION_KEY from environment."""
     from cryptography.fernet import Fernet
+
     test_key = Fernet.generate_key().decode()
-    
+
     with patch.dict(os.environ, {"ENCRYPTION_KEY": test_key}):
         env_crypto = DataEncryption()
         text = env_crypto.encrypt("hello")
@@ -67,14 +65,16 @@ def test_data_encryption_with_env_key():
 def test_data_encryption_with_explicit_key():
     """Test initialization with explicit key."""
     from cryptography.fernet import Fernet
+
     test_key = Fernet.generate_key()
-    
+
     explicit_crypto = DataEncryption(key=test_key)
     text = explicit_crypto.encrypt("hello")
     assert explicit_crypto.decrypt(text) == "hello"
 
 
 # --- PIIProtector Tests ---
+
 
 def test_mask_email():
     assert PIIProtector.mask_email("user@example.com") == "u**r@example.com"
@@ -99,11 +99,11 @@ def test_sanitize_for_logs():
         "card_number": "1111222233334444",
         "db_password": "mypassword123",
         "public_bio": "Hello world",
-        "age": 25
+        "age": 25,
     }
-    
+
     clean = PIIProtector.sanitize_for_logs(data)
-    
+
     assert clean["user_email"] == "t**t@test.com"
     assert clean["user_phone"] == "98****3210"
     assert clean["card_number"] == "************4444"
@@ -114,10 +114,11 @@ def test_sanitize_for_logs():
 
 # --- SecureHasher Tests ---
 
+
 def test_hash_sensitive_data():
     password = "SecurePassword123"
     hashed = SecureHasher.hash_sensitive_data(password)
-    
+
     assert ":" in hashed
     assert hashed != password
     assert SecureHasher.verify_hash(password, hashed)

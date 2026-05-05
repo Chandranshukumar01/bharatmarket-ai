@@ -4,25 +4,24 @@ Risk Score: 0.95 (Entry point attack surface - high frequency)
 Focus: SQL injection, XSS, path traversal, rate limiting, input sanitization
 """
 
-import pytest
 import os
 from pathlib import Path
-from unittest.mock import MagicMock, patch
-from hypothesis import given, strategies as st
+
+import pytest
 
 from apps.backend.domain.common.input_validation import (
-    ValidationError,
-    SanitizedInput,
     CampaignGenerationInput,
     InputSanitizer,
     RateLimitValidator,
+    SanitizedInput,
+    ValidationError,
     rate_limiter,
 )
-
 
 # ============================================================================
 # A. VALIDATION ERROR
 # ============================================================================
+
 
 class TestValidationError:
     """HIGH: ValidationError must be Exception."""
@@ -48,6 +47,7 @@ class TestValidationError:
 # B. SANITIZED INPUT BASE
 # ============================================================================
 
+
 class TestSanitizedInput:
     """HIGH: Must sanitize all string inputs."""
 
@@ -56,6 +56,7 @@ class TestSanitizedInput:
         BEHAVIOR_ID: VALID_003
         BEHAVIOR: Must remove null bytes from strings.
         """
+
         class TestInput(SanitizedInput):
             name: str
 
@@ -67,6 +68,7 @@ class TestSanitizedInput:
         BEHAVIOR_ID: VALID_004
         BEHAVIOR: Must strip whitespace from strings.
         """
+
         class TestInput(SanitizedInput):
             name: str
 
@@ -77,6 +79,7 @@ class TestSanitizedInput:
 # ============================================================================
 # C. CAMPAIGN GENERATION INPUT (CRITICAL)
 # ============================================================================
+
 
 class TestCampaignGenerationInput:
     """CRITICAL: Must validate all campaign input fields."""
@@ -168,8 +171,13 @@ class TestCampaignGenerationInput:
         BEHAVIOR: Valid business type must pass.
         """
         allowed_types = [
-            "retail", "food", "services", "electronics",
-            "textiles", "jewelry", "healthcare",
+            "retail",
+            "food",
+            "services",
+            "electronics",
+            "textiles",
+            "jewelry",
+            "healthcare",
         ]
 
         for biz_type in allowed_types:
@@ -238,8 +246,14 @@ class TestCampaignGenerationInput:
     def test_valid_language_passes(self):
         """CRITICAL: Valid language must pass."""
         allowed_languages = [
-            "hindi", "english", "marathi", "gujarati",
-            "punjabi", "bengali", "tamil", "telugu",
+            "hindi",
+            "english",
+            "marathi",
+            "gujarati",
+            "punjabi",
+            "bengali",
+            "tamil",
+            "telugu",
         ]
 
         for lang in allowed_languages:
@@ -282,6 +296,7 @@ class TestCampaignGenerationInput:
 # D. INPUT SANITIZER - SQL INJECTION
 # ============================================================================
 
+
 class TestSQLInjectionDetection:
     """CRITICAL: Must detect SQL injection patterns."""
 
@@ -322,6 +337,7 @@ class TestSQLInjectionDetection:
 # E. INPUT SANITIZER - XSS
 # ============================================================================
 
+
 class TestXSSDetection:
     """CRITICAL: Must detect XSS patterns."""
 
@@ -344,6 +360,7 @@ class TestXSSDetection:
 # ============================================================================
 # F. INPUT SANITIZER - VALIDATION
 # ============================================================================
+
 
 class TestInputValidation:
     """CRITICAL: Must validate and sanitize input."""
@@ -406,6 +423,7 @@ class TestInputValidation:
 # G. FILENAME SANITIZATION
 # ============================================================================
 
+
 class TestFilenameSanitization:
     """CRITICAL: Must sanitize filenames."""
 
@@ -445,6 +463,7 @@ class TestFilenameSanitization:
 # ============================================================================
 # H. PATH VALIDATION
 # ============================================================================
+
 
 class TestPathValidation:
     """CRITICAL: Must validate file paths."""
@@ -500,6 +519,7 @@ class TestPathValidation:
 # I. PAYLOAD SANITIZATION
 # ============================================================================
 
+
 class TestPayloadSanitization:
     """HIGH: Must recursively sanitize payloads."""
 
@@ -541,6 +561,7 @@ class TestPayloadSanitization:
 # ============================================================================
 # J. RATE LIMITING
 # ============================================================================
+
 
 class TestRateLimiting:
     """CRITICAL: Must enforce rate limits."""
@@ -590,6 +611,7 @@ class TestRateLimiting:
 # K. GLOBAL RATE LIMITER
 # ============================================================================
 
+
 class TestGlobalRateLimiter:
     """HIGH: Global rate limiter must be available."""
 
@@ -602,6 +624,7 @@ class TestGlobalRateLimiter:
 # ============================================================================
 # L. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability."""

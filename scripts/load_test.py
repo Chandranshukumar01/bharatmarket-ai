@@ -57,12 +57,28 @@ WARM_PAYLOAD = {
 
 # Cold cache payloads — each is unique so no cache hits are possible
 COLD_CITIES = [
-    "mumbai", "delhi", "bangalore", "hyderabad", "ahmedabad",
-    "jaipur", "surat", "pune", "lucknow", "chennai",
+    "mumbai",
+    "delhi",
+    "bangalore",
+    "hyderabad",
+    "ahmedabad",
+    "jaipur",
+    "surat",
+    "pune",
+    "lucknow",
+    "chennai",
 ]
 COLD_FESTIVALS = [
-    "diwali", "dhanteras", "holi", "eid", "christmas",
-    "durga_puja", "onam", "pongal", "navratri", "ganesh_chaturthi",
+    "diwali",
+    "dhanteras",
+    "holi",
+    "eid",
+    "christmas",
+    "durga_puja",
+    "onam",
+    "pongal",
+    "navratri",
+    "ganesh_chaturthi",
 ]
 
 
@@ -83,11 +99,36 @@ def _cold_payload(index: int) -> dict:
 
 # Warm payloads with slight variations (tests semantic matching)
 WARM_VARIANTS = [
-    {"city": "mumbai", "festival": "diwali", "business_type": "jewelry", "historical_avg_daily_sales": 50000},
-    {"city": "mumbai", "festival": "diwali", "business_type": "jewelry", "historical_avg_daily_sales": 50001},
-    {"city": "delhi", "festival": "dhanteras", "business_type": "textiles", "historical_avg_daily_sales": 40000},
-    {"city": "jaipur", "festival": "diwali", "business_type": "jewelry", "historical_avg_daily_sales": 55000},
-    {"city": "bangalore", "festival": "diwali", "business_type": "electronics", "historical_avg_daily_sales": 60000},
+    {
+        "city": "mumbai",
+        "festival": "diwali",
+        "business_type": "jewelry",
+        "historical_avg_daily_sales": 50000,
+    },
+    {
+        "city": "mumbai",
+        "festival": "diwali",
+        "business_type": "jewelry",
+        "historical_avg_daily_sales": 50001,
+    },
+    {
+        "city": "delhi",
+        "festival": "dhanteras",
+        "business_type": "textiles",
+        "historical_avg_daily_sales": 40000,
+    },
+    {
+        "city": "jaipur",
+        "festival": "diwali",
+        "business_type": "jewelry",
+        "historical_avg_daily_sales": 55000,
+    },
+    {
+        "city": "bangalore",
+        "festival": "diwali",
+        "business_type": "electronics",
+        "historical_avg_daily_sales": 60000,
+    },
 ]
 
 
@@ -163,10 +204,12 @@ def _print_report(scenario: str, results: list, total_time: float, total_request
     logger.info(f"  Throughput     : {total_requests / max(0.001, total_time):.2f} req/s")
     logger.info(f"  Statuses       : {dict(statuses)}")
     logger.info(f"  Match types    : {dict(match_types)}")
-    logger.info(f"  Cache hits     : {cache_hits}/{total_requests} ({cache_hits/max(1,total_requests)*100:.1f}%)")
+    logger.info(
+        f"  Cache hits     : {cache_hits}/{total_requests} ({cache_hits/max(1,total_requests)*100:.1f}%)"
+    )
     logger.info(f"  Recompute %    : {match_types.get('miss', 0)/max(1,total_requests)*100:.1f}%")
     logger.info(f"  Stale served   : {match_types.get('stale', 0)}")
-    logger.info(f"")
+    logger.info("")
     logger.info(f"  All 200 OK latencies ({len(ok_latencies)}):")
     logger.info(_stats(ok_latencies))
     logger.info(f"  Cache HIT latencies ({len(hit_latencies)}):")
@@ -186,7 +229,9 @@ async def run_warm_cache(concurrency: int = 20, total_requests: int = 100):
     limits = httpx.Limits(max_keepalive_connections=concurrency, max_connections=concurrency)
     async with httpx.AsyncClient(limits=limits) as client:
         seed_result = await _fetch(client, WARM_PAYLOAD)
-        logger.info(f"[WARM] Seed: status={seed_result['status']} latency={seed_result['latency_s']*1000:.1f}ms match={seed_result['match_type']}")
+        logger.info(
+            f"[WARM] Seed: status={seed_result['status']} latency={seed_result['latency_s']*1000:.1f}ms match={seed_result['match_type']}"
+        )
         await asyncio.sleep(0.2)
 
         logger.info(f"[WARM] Firing {total_requests} requests at concurrency {concurrency}...")
@@ -211,6 +256,7 @@ async def run_cold_cache(concurrency: int = 10, total_requests: int = 50):
     semaphore = asyncio.Semaphore(concurrency)
 
     async with httpx.AsyncClient(limits=limits) as client:
+
         async def bounded(idx):
             async with semaphore:
                 return await _fetch(client, _cold_payload(idx))
@@ -235,7 +281,9 @@ async def run_mixed_traffic(concurrency: int = 50, total_requests: int = 1000):
         # Seed all warm variants
         for payload in WARM_VARIANTS:
             seed = await _fetch(client, payload)
-            logger.info(f"[MIXED] Seed: {payload['city']}/{payload['festival']} → {seed['match_type']} ({seed['latency_s']*1000:.0f}ms)")
+            logger.info(
+                f"[MIXED] Seed: {payload['city']}/{payload['festival']} → {seed['match_type']} ({seed['latency_s']*1000:.0f}ms)"
+            )
 
         await asyncio.sleep(0.5)
 
@@ -247,7 +295,9 @@ async def run_mixed_traffic(concurrency: int = 50, total_requests: int = 1000):
             payloads.append(_cold_payload(10000 + i))  # high offset to avoid collision
         random.shuffle(payloads)
 
-        logger.info(f"[MIXED] Firing {total_requests} requests ({warm_count} warm / {cold_count} cold) at concurrency {concurrency}...")
+        logger.info(
+            f"[MIXED] Firing {total_requests} requests ({warm_count} warm / {cold_count} cold) at concurrency {concurrency}..."
+        )
         semaphore = asyncio.Semaphore(concurrency)
 
         async def bounded(payload):
@@ -260,7 +310,9 @@ async def run_mixed_traffic(concurrency: int = 50, total_requests: int = 1000):
 
     _print_report(
         f"MIXED TRAFFIC ({warm_count} warm / {cold_count} cold)",
-        list(results), total_time, total_requests,
+        list(results),
+        total_time,
+        total_requests,
     )
     return results
 
@@ -269,10 +321,16 @@ async def main():
     parser = argparse.ArgumentParser(description="BharatMarket AI Production Load Test")
     parser.add_argument("--warm", action="store_true", help="Run warm cache scenario only")
     parser.add_argument("--cold", action="store_true", help="Run cold cache scenario only")
-    parser.add_argument("--mixed", action="store_true", help="Run mixed traffic scenario (production sim)")
+    parser.add_argument(
+        "--mixed", action="store_true", help="Run mixed traffic scenario (production sim)"
+    )
     parser.add_argument("--all", action="store_true", help="Run all scenarios")
-    parser.add_argument("--concurrency", type=int, default=50, help="Concurrent requests (default: 50)")
-    parser.add_argument("--requests", type=int, default=1000, help="Total requests per scenario (default: 1000)")
+    parser.add_argument(
+        "--concurrency", type=int, default=50, help="Concurrent requests (default: 50)"
+    )
+    parser.add_argument(
+        "--requests", type=int, default=1000, help="Total requests per scenario (default: 1000)"
+    )
     args = parser.parse_args()
 
     run_all = args.all or (not args.warm and not args.cold and not args.mixed)

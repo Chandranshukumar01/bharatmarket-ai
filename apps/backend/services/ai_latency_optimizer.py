@@ -36,7 +36,7 @@ import hashlib
 import json
 import logging
 import time
-from typing import Any, Optional
+from typing import Any
 
 from backend.services.cache_manager import intelligent_cache
 from backend.utils.async_singleflight import get_prediction_singleflight
@@ -59,8 +59,8 @@ _SYSTEM_PREAMBLE = (
 )
 
 # TTLs for AI responses – longer than generic cache because AI output is expensive
-_L1_TTL = 300    # 5 min  – in-process memory
-_L2_TTL = 7200   # 2 hr   – Redis
+_L1_TTL = 300  # 5 min  – in-process memory
+_L2_TTL = 7200  # 2 hr   – Redis
 _L3_TTL = 43200  # 12 hr  – SQLite disk
 
 # Gemini context cache TTL (Gemini-side, in seconds).  Min 60 s, max 1 day.
@@ -87,7 +87,7 @@ def build_campaign_cache_key(
     city: str,
     festival: str,
     business_type: str,
-    budget_band: str,     # "low" / "mid" / "high" – not the raw INR figure
+    budget_band: str,  # "low" / "mid" / "high" – not the raw INR figure
     tone: str,
     language: str,
 ) -> str:
@@ -127,6 +127,7 @@ def classify_budget_band(budget_inr: float) -> str:
 # Layer 3: Gemini Context Cache helper
 # ---------------------------------------------------------------------------
 
+
 class _GeminiContextCache:
     """Lazy wrapper around Gemini's context-caching API.
 
@@ -139,12 +140,12 @@ class _GeminiContextCache:
     """
 
     def __init__(self) -> None:
-        self._cache_name: Optional[str] = None
+        self._cache_name: str | None = None
         self._expires_at: float = 0.0
         self._lock = asyncio.Lock()
-        self._supported: Optional[bool] = None  # None = unknown yet
+        self._supported: bool | None = None  # None = unknown yet
 
-    async def get_cache_name(self, model_name: str) -> Optional[str]:
+    async def get_cache_name(self, model_name: str) -> str | None:
         """Return a valid Gemini context-cache name, creating one if needed."""
         now = time.time()
 
@@ -163,7 +164,7 @@ class _GeminiContextCache:
 
             return await self._create_cache(model_name)
 
-    async def _create_cache(self, model_name: str) -> Optional[str]:
+    async def _create_cache(self, model_name: str) -> str | None:
         try:
             import google.generativeai as genai
             import google.generativeai.caching as caching
@@ -198,6 +199,7 @@ _ctx_cache = _GeminiContextCache()
 # Public API
 # ---------------------------------------------------------------------------
 
+
 async def optimized_generate(
     *,
     city: str,
@@ -215,9 +217,7 @@ async def optimized_generate(
     Returns the same ``{"text": ..., "metadata": ...}`` shape.
     """
     budget_band = classify_budget_band(budget_inr)
-    cache_key = build_campaign_cache_key(
-        city, festival, business_type, budget_band, tone, language
-    )
+    cache_key = build_campaign_cache_key(city, festival, business_type, budget_band, tone, language)
 
     # ── Layer 1: exact cache lookup ──────────────────────────────────────────
     t0 = time.perf_counter()
@@ -265,6 +265,7 @@ async def _do_generate(
     # Resolve service lazily
     if gemini_service is None:
         from backend.services.gemini_service import get_gemini_service
+
         gemini_service = get_gemini_service()
 
     model_name = gemini_service.model_name
@@ -285,9 +286,7 @@ async def _do_generate(
     )
 
     if ctx_name:
-        result = await _generate_with_context_cache(
-            gemini_service, variable_prompt, ctx_name
-        )
+        result = await _generate_with_context_cache(gemini_service, variable_prompt, ctx_name)
     else:
         result = await gemini_service.generate_content(
             prompt=variable_prompt,
@@ -365,9 +364,7 @@ async def _generate_with_context_cache(
         import google.generativeai as genai
         import google.generativeai.caching as caching
 
-        cached_content = await asyncio.to_thread(
-            caching.CachedContent, name=ctx_name
-        )
+        cached_content = await asyncio.to_thread(caching.CachedContent, name=ctx_name)
         model = await asyncio.to_thread(
             genai.GenerativeModel,
             gemini_service.model_name,
@@ -388,14 +385,13 @@ async def _generate_with_context_cache(
         logger.warning(f"Context-cache generate failed ({exc}), falling back")
 
     # Fallback to normal generate
-    return await gemini_service.generate_content(
-        prompt=prompt, temperature=0.4, max_tokens=1024
-    )
+    return await gemini_service.generate_content(prompt=prompt, temperature=0.4, max_tokens=1024)
 
 
 # ---------------------------------------------------------------------------
 # Utility: latency stats
 # ---------------------------------------------------------------------------
+
 
 async def get_latency_stats() -> dict:
     """Return current cache stats relevant to AI latency optimisation."""

@@ -1,5 +1,5 @@
-import json
 import datetime
+import json
 
 # Create fresh coverage truth
 fresh_truth = {
@@ -10,7 +10,7 @@ fresh_truth = {
     "commands_used": [
         "coverage erase",
         "coverage run -m pytest tests/ -v --tb=short",
-        "coverage report -m"
+        "coverage report -m",
     ],
     "total_coverage": 11,
     "total_statements": 31532,
@@ -21,15 +21,15 @@ fresh_truth = {
         "failed": 2,
         "skipped": 106,
         "total": 470,
-        "pass_rate_percent": 77.0
+        "pass_rate_percent": 77.0,
     },
     "errors": [],
     "notes": [
         "2 failed tests are infrastructure/dependency related, not code failures",
         "106 skipped tests require --run-slow flag or external services",
-        "Actual code coverage: 11% (up from 6% baseline)"
+        "Actual code coverage: 11% (up from 6% baseline)",
     ],
-    "completed_at": datetime.datetime.now().isoformat()
+    "completed_at": datetime.datetime.now().isoformat(),
 }
 
 with open("memory/registry/COVERAGE_TRUTH.json", "w") as f:
@@ -37,4 +37,6 @@ with open("memory/registry/COVERAGE_TRUTH.json", "w") as f:
 
 print("Coverage truth updated successfully")
 print(f"Total Coverage: {fresh_truth['total_coverage']}%")
-print(f"Tests: {fresh_truth['test_results']['passed']}/{fresh_truth['test_results']['total']} passed")
+print(
+    f"Tests: {fresh_truth['test_results']['passed']}/{fresh_truth['test_results']['total']} passed"
+)

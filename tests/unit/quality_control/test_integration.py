@@ -4,34 +4,35 @@ End-to-end tests for the complete quality control system.
 Validates all components work together correctly.
 """
 
-import pytest
 import asyncio
 from datetime import datetime
 
+import pytest
+
 # Import quality control components
 from apps.backend.quality_control.control_plane import (
+    ActionType,
     QualityControlPlane,
     QualityViolation,
-    ActionType,
     SystemMode,
 )
-from apps.backend.quality_control.validation.drift_detector import DriftDetector
-from apps.backend.quality_control.validation.slo_tracker import SLOTracker
-from apps.backend.quality_control.validation.anomaly_detector import AnomalyDetector
-from apps.backend.quality_control.policies import DriftPolicy, SLOPolicy, AnomalyPolicy
 from apps.backend.quality_control.feedback.incident_capture import (
     IncidentCapture,
     ProductionIncident,
 )
 from apps.backend.quality_control.feedback.test_generator import TestGenerator
-from apps.backend.quality_control.human_in_loop.review_queue import (
-    ReviewQueue,
-    ReviewPriority,
-)
 from apps.backend.quality_control.human_in_loop.override_system import (
-    OverrideSystem,
     OverrideScope,
+    OverrideSystem,
 )
+from apps.backend.quality_control.human_in_loop.review_queue import (
+    ReviewPriority,
+    ReviewQueue,
+)
+from apps.backend.quality_control.policies import AnomalyPolicy, DriftPolicy, SLOPolicy
+from apps.backend.quality_control.validation.anomaly_detector import AnomalyDetector
+from apps.backend.quality_control.validation.drift_detector import DriftDetector
+from apps.backend.quality_control.validation.slo_tracker import SLOTracker
 
 
 @pytest.fixture
@@ -205,9 +206,7 @@ class TestPolicyIntegration:
         violation = policy()
 
         # Should detect spike - anomaly should trigger a violation
-        assert (
-            violation is not None
-        ), "Anomaly detector should flag 10x spike as violation"
+        assert violation is not None, "Anomaly detector should flag 10x spike as violation"
 
 
 class TestFeedbackLoopIntegration:

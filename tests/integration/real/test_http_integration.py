@@ -2,13 +2,14 @@
 Uses fake HTTP server (not mocks) to test timeout + retry.
 """
 
-import warnings
-import pytest
 import asyncio
-import aiohttp
-from aiohttp import web
 import threading
 import time
+import warnings
+
+import aiohttp
+import pytest
+from aiohttp import web
 
 # Suppress ResourceWarnings from threaded HTTP server socket cleanup
 warnings.filterwarnings("ignore", category=ResourceWarning)
@@ -43,21 +44,19 @@ class FakeHTTPServer:
     async def _start_server(self):
         """Start the aiohttp server."""
         app = web.Application()
-        app.router.add_get('/pricing', self._pricing_handler)
-        app.router.add_get('/slow', self._slow_handler)
-        app.router.add_get('/error', self._error_handler)
+        app.router.add_get("/pricing", self._pricing_handler)
+        app.router.add_get("/slow", self._slow_handler)
+        app.router.add_get("/error", self._error_handler)
 
         self._runner = web.AppRunner(app)
         await self._runner.setup()
-        site = web.TCPSite(self._runner, 'localhost', self.port)
+        site = web.TCPSite(self._runner, "localhost", self.port)
         await site.start()
 
     async def _pricing_handler(self, request):
-        return web.json_response({
-            "service": "campaign_generation",
-            "price": 150.0,
-            "currency": "USD"
-        })
+        return web.json_response(
+            {"service": "campaign_generation", "price": 150.0, "currency": "USD"}
+        )
 
     async def _slow_handler(self, request):
         await asyncio.sleep(5)  # Slow response
@@ -118,15 +117,14 @@ class TestRealHTTPIntegration:
         monitor.config.http_timeout = 1.0  # Short timeout
 
         # Create real client with timeout
-        import aiohttp
         timeout = aiohttp.ClientTimeout(total=1.0)
 
         async with aiohttp.ClientSession(timeout=timeout) as session:
             start = time.time()
             try:
-                async with session.get('http://localhost:9999/slow') as resp:
+                async with session.get("http://localhost:9999/slow") as resp:
                     await resp.json()
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass  # Expected
             elapsed = time.time() - start
 
@@ -143,10 +141,9 @@ class TestRealHTTPIntegration:
 
         monitor = CompetitiveMonitor()
 
-        import aiohttp
         timeout = aiohttp.ClientTimeout(total=5.0)
         async with aiohttp.ClientSession(timeout=timeout) as session:
-            async with session.get('http://localhost:9999/error') as resp:
+            async with session.get("http://localhost:9999/error") as resp:
                 assert resp.status == 500
 
                 # Should handle gracefully
@@ -163,10 +160,9 @@ class TestRealHTTPIntegration:
 
         monitor = CompetitiveMonitor()
 
-        import aiohttp
         timeout = aiohttp.ClientTimeout(total=5.0)
         async with aiohttp.ClientSession(timeout=timeout) as session:
-            async with session.get('http://localhost:9999/pricing') as resp:
+            async with session.get("http://localhost:9999/pricing") as resp:
                 assert resp.status == 200
 
                 data = await resp.json()
@@ -184,10 +180,9 @@ class TestRealHTTPIntegration:
         monitor = CompetitiveMonitor()
         monitor.config.test_mode = False
 
-        import aiohttp
         try:
             async with aiohttp.ClientSession() as session:
-                async with session.get('http://localhost:59999/nonexistent') as resp:
+                async with session.get("http://localhost:59999/nonexistent") as resp:
                     pass
         except (aiohttp.ClientConnectorError, OSError):
             assert True, "Connection refused handled gracefully"

@@ -3,12 +3,13 @@
 Instrumented Redis client wrapper with Prometheus metrics tests.
 """
 
-import pytest
 from unittest.mock import patch
 
+import pytest
+
 from apps.backend.infrastructure.redis_instrumented import (
-    instrument_redis_method,
     METRICS_AVAILABLE,
+    instrument_redis_method,
 )
 
 

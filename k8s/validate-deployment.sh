@@ -82,7 +82,7 @@ fi
 echo -e "\n🔍 CHECK 5: Custom Metrics API"
 if kubectl get --raw /apis/custom.metrics.k8s.io/v1beta1 2>/dev/null | grep -q "resources"; then
     echo "  ✅ Custom metrics API available"
-    
+
     # Check specific metrics
     if kubectl get --raw /apis/custom.metrics.k8s.io/v1beta1/namespaces/$NAMESPACE/pods/*/http_requests_per_second 2>/dev/null | grep -q "value"; then
         echo "  ✅ http_requests_per_second metric available"

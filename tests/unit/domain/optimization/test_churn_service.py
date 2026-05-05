@@ -4,15 +4,13 @@ Risk Score: MEDIUM — Customer retention logic with zero prior coverage.
 Focus: Risk level classification and service instantiation.
 """
 
-import pytest
-from datetime import datetime, UTC, timedelta
-from unittest.mock import MagicMock
-from uuid import uuid4
+from datetime import UTC, datetime, timedelta
 
 from apps.backend.infrastructure.optimization.churn_service import (
     ChurnService,
     get_churn_service,
 )
+
 
 class TestChurnRiskLogic:
     """HIGH: Risk level classification based on activity age."""
@@ -27,10 +25,10 @@ class TestChurnRiskLogic:
         """
         # We need to simulate the list comprehension logic in get_at_risk_high_value_customers
         # for c in customers: "High" if days > 60 else "Medium"
-        
+
         now = datetime.now(UTC)
         old_date = now - timedelta(days=61)
-        
+
         # Simulating the classification logic
         risk = "High" if (now - old_date).days > 60 else "Medium"
         assert risk == "High"
@@ -42,9 +40,10 @@ class TestChurnRiskLogic:
         """
         now = datetime.now(UTC)
         medium_date = now - timedelta(days=45)
-        
+
         risk = "High" if (now - medium_date).days > 60 else "Medium"
         assert risk == "Medium"
+
 
 class TestChurnServiceLifecycle:
     """MEDIUM: Service instantiation and singletons."""

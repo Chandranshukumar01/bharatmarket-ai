@@ -4,8 +4,9 @@ CROSS-MODULE: Optimizer → Store → Segmentation
 Light DB usage - Transaction rollback after test.
 """
 
+from unittest.mock import AsyncMock, patch
+
 import pytest
-from unittest.mock import patch, AsyncMock
 
 
 @pytest.mark.integration
@@ -18,14 +19,19 @@ class TestOptimizerFullCycle:
         BEHAVIOR_ID: OPT_CYCLE_001
         BEHAVIOR: Full optimization cycle with mocked DB
         """
-        from apps.backend.infrastructure.analytics.auto_optimizer import get_auto_optimizer
-        from apps.backend.infrastructure.analytics.auto_optimizer import CampaignPerformance
         from datetime import datetime
+
+        from apps.backend.infrastructure.analytics.auto_optimizer import (
+            CampaignPerformance,
+            get_auto_optimizer,
+        )
 
         optimizer = get_auto_optimizer()
 
         # Mock the DB layer - use public method get_campaign_performance
-        with patch.object(optimizer, "get_campaign_performance", new_callable=AsyncMock) as mock_get:
+        with patch.object(
+            optimizer, "get_campaign_performance", new_callable=AsyncMock
+        ) as mock_get:
             mock_get.return_value = [
                 CampaignPerformance(
                     campaign_id=123,
@@ -55,7 +61,7 @@ class TestOptimizerFullCycle:
         BEHAVIOR: Recommendations flow to outbox for processing
         """
         from apps.backend.infrastructure.analytics.auto_optimizer import OptimizationRecommendation
-        
+
         rec = OptimizationRecommendation(
             type="targeting",
             action="Expand",
@@ -63,16 +69,16 @@ class TestOptimizerFullCycle:
             priority=4,
             expected_impact=0.25,
         )
-        
+
         assert rec.state == "pending"
-        
+
         # Simulate outbox write
         outbox_entry = {
             "type": rec.type,
             "action": rec.action,
             "status": "pending",
         }
-        
+
         assert outbox_entry["status"] == "pending"
 
 
@@ -85,9 +91,10 @@ class TestOptimizerStoreIntegration:
         BEHAVIOR_ID: OPT_CYCLE_003
         BEHAVIOR: Performance data written to store
         """
-        from apps.backend.infrastructure.analytics.auto_optimizer import CampaignPerformance
         from datetime import datetime
-        
+
+        from apps.backend.infrastructure.analytics.auto_optimizer import CampaignPerformance
+
         perf = CampaignPerformance(
             campaign_id=1,
             city="mumbai",
@@ -101,20 +108,21 @@ class TestOptimizerStoreIntegration:
             roi=2.5,
             timestamp=datetime.now(),
         )
-        
+
         # Simulate store write
         store_record = {
             "campaign_id": perf.campaign_id,
             "ctr": perf.ctr,
             "roi": perf.roi,
         }
-        
+
         assert store_record["campaign_id"] == 1
         assert store_record["ctr"] == 0.05
 
 
 class MagicMock:
     """Simple mock for type checking"""
+
     def __init__(self, **kwargs):
         for k, v in kwargs.items():
             setattr(self, k, v)

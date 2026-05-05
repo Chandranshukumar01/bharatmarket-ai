@@ -1,4 +1,5 @@
 import pytest
+
 from apps.backend.models.campaign.nodes.adapter import cultural_adapter
 
 
@@ -12,11 +13,7 @@ def test_cultural_adapter_mapping():
         mp.setattr(
             adapter_mod,
             "load_cities",
-            lambda: {
-                "jaipur": {
-                    "cultural_context": {"communication_style": {"tone": "polite"}}
-                }
-            },
+            lambda: {"jaipur": {"cultural_context": {"communication_style": {"tone": "polite"}}}},
         )
 
         result = cultural_adapter(state)

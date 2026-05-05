@@ -4,10 +4,11 @@ BLOCKER FIX: All blocking calls wrapped with asyncio.wait_for()
 Event loop isolation for Windows compatibility.
 """
 
-import pytest
 import asyncio
 import sys
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -65,9 +66,7 @@ async def test_slow_route_timeout_mocked():
     await asyncio.wait_for(mock_middleware({}, AsyncMock(), capture_send), timeout=2.0)
 
     # Verify timeout response received
-    response_starts = [
-        m for m in received_messages if m.get("type") == "http.response.start"
-    ]
+    response_starts = [m for m in received_messages if m.get("type") == "http.response.start"]
     assert len(response_starts) == 1
     assert response_starts[0].get("status") == 503
 

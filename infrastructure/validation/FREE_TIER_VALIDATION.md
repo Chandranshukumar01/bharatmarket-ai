@@ -7,7 +7,7 @@ I've configured a robust, industry-standard stack to simulate and validate free-
 I've created a dedicated `docker-compose.freetier.yml` containing:
 1. **Application Stack**: Backend, Celery Worker, PostgreSQL, Redis.
 2. **Resource Constraints**: Hard-coded CPU (`cpus: 0.5`) and Memory (`memory: 512M`) limits on each container to mimic free-tier setups.
-3. **Metrics Pipeline**: 
+3. **Metrics Pipeline**:
     - **cAdvisor**: Collects deep container-level metrics (OOM kills, CPU throttling, memory spikes).
     - **Prometheus**: Scrapes cAdvisor and backend metrics.
     - **Grafana**: Visualizes the resource saturation under load.
@@ -17,7 +17,7 @@ I've created a dedicated `docker-compose.freetier.yml` containing:
 To truly claim "cloud-ready" status, observing CPU and memory isn't enough. You must build these panels in Grafana using the following PromQL queries:
 
 ### 1. CPU Reality Panel (Tracking Hidden Throttling)
-Docker doesn't just slow down; it actively throttles CPU. Throttling can occur even if CPU utilization looks low. 
+Docker doesn't just slow down; it actively throttles CPU. Throttling can occur even if CPU utilization looks low.
 Instead of raw seconds (which multi-threading inflates), we measure the **percentage of throttled periods**:
 - **CPU Throttling %**: `sum(rate(container_cpu_cfs_throttled_periods_total{name=~".+"}[5m])) / sum(rate(container_cpu_cfs_periods_total{name=~".+"}[5m]))`
 - **CPU Usage**: `rate(container_cpu_usage_seconds_total{name=~".+"}[5m])`

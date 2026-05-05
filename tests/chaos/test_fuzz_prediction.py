@@ -1,6 +1,9 @@
-import pytest
-from hypothesis import given, strategies as st, settings, HealthCheck
 from datetime import datetime
+
+import pytest
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
+
 from apps.backend.services.prediction_service import predict_festival_sales
 
 
@@ -48,8 +51,8 @@ async def test_predict_festival_sales_fuzz(target_date, category, is_holiday):
         # but NOT SystemError or Crash.
         pass
     except Exception as e:
-        import traceback
         import sys
+        import traceback
 
         print(
             f"CRASH INPUT: date={target_date}, cat={category}, holiday={is_holiday}",

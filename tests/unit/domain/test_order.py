@@ -1,8 +1,10 @@
 """Tests for order.py (backend/domain/analytics/order.py)."""
 
-import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
+
+import pytest
+
 from apps.backend.domain.analytics.order import OrderService
 
 
@@ -67,9 +69,7 @@ async def test_record_order_customer_not_found(order_service, mock_db_session):
     mock_result.scalar_one_or_none.return_value = None
     mock_db_session.execute.return_value = mock_result
 
-    order = await order_service.record_order(
-        business_id=uuid4(), customer_id=uuid4(), amount=500.0
-    )
+    order = await order_service.record_order(business_id=uuid4(), customer_id=uuid4(), amount=500.0)
 
     assert order is None
     assert not mock_db_session.add.called
@@ -81,9 +81,7 @@ async def test_record_order_exception_rollback(order_service, mock_db_session):
     """Test that exceptions trigger a rollback."""
     mock_db_session.execute.side_effect = Exception("DB Error")
 
-    order = await order_service.record_order(
-        business_id=uuid4(), customer_id=uuid4(), amount=100.0
-    )
+    order = await order_service.record_order(business_id=uuid4(), customer_id=uuid4(), amount=100.0)
 
     assert order is None
     assert mock_db_session.rollback.called

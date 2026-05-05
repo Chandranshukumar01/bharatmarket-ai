@@ -3,13 +3,14 @@
 Circuit Breaker Pattern for External Service Resilience tests.
 """
 
-import pytest
 import asyncio
 
+import pytest
+
 from apps.backend.infrastructure.circuit_breaker import (
-    CircuitState,
     CircuitBreaker,
     CircuitBreakerOpen,
+    CircuitState,
     RedisCircuitBreaker,
 )
 
@@ -25,9 +26,7 @@ def test_circuit_state_enum():
 @pytest.mark.unit
 def test_circuit_breaker_init():
     """Test CircuitBreaker initialization."""
-    breaker = CircuitBreaker(
-        name="test_breaker", failure_threshold=3, recovery_timeout=10.0
-    )
+    breaker = CircuitBreaker(name="test_breaker", failure_threshold=3, recovery_timeout=10.0)
 
     assert breaker.name == "test_breaker"
     assert breaker.failure_threshold == 3

@@ -3,17 +3,16 @@ Tracks customer transactions and triggers RFM updates.
 """
 
 import logging
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
-
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.db import get_async_session
 from backend.core.db.models import Customer, Order
 from backend.infrastructure.analytics.segmentation import SegmentationService
-from backend.infrastructure.common.background_tasks import task_manager, TaskPriority
+from backend.infrastructure.common.background_tasks import TaskPriority, task_manager
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
@@ -30,8 +29,8 @@ class OrderService:
         customer_id: UUID,
         amount: float,
         discount_amount: float = 0.0,
-        metadata: Optional[Dict[str, Any]] = None,
-    ) -> Optional[Order]:
+        metadata: dict[str, Any] | None = None,
+    ) -> Order | None:
         """Record a new customer order and trigger RFM calculation."""
         try:
             # Transactionally lock customer row to avoid concurrent update races.
@@ -59,16 +58,14 @@ class OrderService:
                     customer_id=customer_id,
                     amount=amount,
                     discount_amount=discount_amount,
-                    created_at=datetime.now(timezone.utc),
+                    created_at=datetime.now(UTC),
                 )
                 self.db.add(order)
                 await self.db.flush()
 
             await self.db.refresh(order)
 
-            logger.info(
-                f"Order {order.id} recorded for customer {customer_id}: ₹{amount}"
-            )
+            logger.info(f"Order {order.id} recorded for customer {customer_id}: ₹{amount}")
 
             # Trigger RFM recalculation in background
             def create_rfm_task():
@@ -93,7 +90,7 @@ class OrderService:
 
     async def get_customer_orders(
         self, customer_id: UUID, limit: int = 50, offset: int = 0
-    ) -> List[Order]:
+    ) -> list[Order]:
         """Retrieve order history for a specific customer."""
         query = (
             select(Order)

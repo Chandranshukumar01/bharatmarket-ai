@@ -4,23 +4,22 @@ Risk Score: 0.88 (Memory + performance - hidden risks: double-load, cache invali
 Focus: Double-checked locking, singleton pattern, thread safety, cache management
 """
 
-import pytest
 import threading
 import time
 from unittest.mock import MagicMock, patch
-from hypothesis import given, strategies as st
+
+import pytest
 
 from apps.backend.domain.common.lazy_loaders import (
     LazyModuleLoader,
     get_observability,
-    get_runnables,
     reset_observability,
 )
-
 
 # ============================================================================
 # A. LAZY MODULE LOADER - INITIALIZATION
 # ============================================================================
+
 
 class TestLazyModuleLoaderInitialization:
     """CRITICAL: Must initialize with correct state."""
@@ -48,6 +47,7 @@ class TestLazyModuleLoaderInitialization:
 # ============================================================================
 # B. LAZY MODULE LOADER - SINGLETON PATTERN
 # ============================================================================
+
 
 class TestLazyModuleLoaderSingleton:
     """CRITICAL: Must enforce singleton pattern."""
@@ -98,6 +98,7 @@ class TestLazyModuleLoaderSingleton:
 # ============================================================================
 # C. LAZY MODULE LOADER - LAZY LOADING
 # ============================================================================
+
 
 class TestLazyModuleLoaderLoading:
     """CRITICAL: Must defer loading until first access."""
@@ -166,6 +167,7 @@ class TestLazyModuleLoaderLoading:
 
             # Multiple threads accessing simultaneously
             results = []
+
             def access_attr():
                 results.append(loader.some_attr)
 
@@ -197,6 +199,7 @@ class TestLazyModuleLoaderLoading:
 # ============================================================================
 # D. LAZY MODULE LOADER - ATTRIBUTE ACCESS
 # ============================================================================
+
 
 class TestLazyModuleLoaderAttributeAccess:
     """CRITICAL: Must proxy attribute access correctly."""
@@ -237,10 +240,11 @@ class TestLazyModuleLoaderAttributeAccess:
         BEHAVIOR_ID: LAZY_013
         BEHAVIOR: Must raise AttributeError for missing attributes.
         """
+
         class MockModule:
             def __getattr__(self, name):
                 raise AttributeError(f"Module has no attribute '{name}'")
-        
+
         mock_module = MockModule()
 
         with patch("importlib.import_module", return_value=mock_module):
@@ -254,6 +258,7 @@ class TestLazyModuleLoaderAttributeAccess:
 # ============================================================================
 # E. LAZY MODULE LOADER - RESET
 # ============================================================================
+
 
 class TestLazyModuleLoaderReset:
     """CRITICAL: Must support reset for test isolation."""
@@ -333,6 +338,7 @@ class TestLazyModuleLoaderReset:
 # F. LEGACY FUNCTIONS - OBSERVABILITY
 # ============================================================================
 
+
 class TestLegacyObservability:
     """HIGH: Legacy observability loader must work."""
 
@@ -386,6 +392,7 @@ class TestLegacyObservability:
 # G. EDGE CASES
 # ============================================================================
 
+
 class TestLazyLoaderEdgeCases:
     """HIGH: Must handle edge cases."""
 
@@ -435,6 +442,7 @@ class TestLazyLoaderEdgeCases:
 # H. THREAD SAFETY STRESS TEST
 # ============================================================================
 
+
 class TestThreadSafety:
     """CRITICAL: Must be thread-safe under stress."""
 
@@ -456,6 +464,7 @@ class TestThreadSafety:
             loader = LazyModuleLoader.get("test.concurrent.module")
 
             results = []
+
             def access_and_increment():
                 for _ in range(10):
                     results.append(loader.increment())
@@ -474,6 +483,7 @@ class TestThreadSafety:
 # ============================================================================
 # I. CONTRACT TESTS
 # ============================================================================
+
 
 class TestContractCompliance:
     """API contract stability."""

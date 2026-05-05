@@ -1,8 +1,9 @@
 """Tests for API middleware - timeout, CORS, etc."""
 
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch, PropertyMock
-from apps.backend.api import main
+
 import apps.backend.api.main as main_module
 from apps.backend.api.main import app, settings
 

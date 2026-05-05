@@ -13,16 +13,17 @@ Usage:
     python scripts/test_cycle.py status   # Show current state
     python scripts/test_cycle.py validate # Validate registry integrity
 """
+
 import json
 import sys
 from pathlib import Path
-from typing import Dict, List, Any, Tuple, Set
+from typing import Any
 
 REGISTRY_PATH = Path("memory/TEST_REGISTRY.json")
 STATE_PATH = Path("memory/TEST_STATE.md")
 
 
-def load_registry() -> Dict[str, Any]:
+def load_registry() -> dict[str, Any]:
     """Load the test registry."""
     if not REGISTRY_PATH.exists():
         print("❌ ERROR: TEST_REGISTRY.json not found")
@@ -30,7 +31,7 @@ def load_registry() -> Dict[str, Any]:
     return json.loads(REGISTRY_PATH.read_text())
 
 
-def check_coverage(registry: Dict[str, Any]) -> None:
+def check_coverage(registry: dict[str, Any]) -> None:
     """Show coverage gaps and recommendations."""
     behaviors = registry.get("behaviors", {})
     tests = registry.get("tests", [])
@@ -76,16 +77,16 @@ def check_coverage(registry: Dict[str, Any]) -> None:
     if critical_missing:
         target = critical_missing[0]
         print(f"  Target: {target}")
-        print(f"  Estimated tests needed: 3-5")
+        print("  Estimated tests needed: 3-5")
 
 
-def detect_duplicates(registry: Dict[str, Any]) -> List[Dict[str, Any]]:
+def detect_duplicates(registry: dict[str, Any]) -> list[dict[str, Any]]:
     """Detect potential duplicate tests."""
     tests = registry.get("tests", [])
     duplicates = []
 
     # Group by behavior covered
-    behavior_tests: Dict[str, List[str]] = {}
+    behavior_tests: dict[str, list[str]] = {}
     for test in tests:
         for behavior in test.get("covers", []):
             if behavior not in behavior_tests:
@@ -95,16 +96,12 @@ def detect_duplicates(registry: Dict[str, Any]) -> List[Dict[str, Any]]:
     # Find behaviors with multiple tests
     for behavior, test_ids in behavior_tests.items():
         if len(test_ids) > 2:  # More than 2 tests for same behavior
-            duplicates.append({
-                "behavior": behavior,
-                "tests": test_ids,
-                "count": len(test_ids)
-            })
+            duplicates.append({"behavior": behavior, "tests": test_ids, "count": len(test_ids)})
 
     return duplicates
 
 
-def check_behavior_balance(registry: Dict[str, Any]) -> Dict[str, Any]:
+def check_behavior_balance(registry: dict[str, Any]) -> dict[str, Any]:
     """Check if behaviors have balanced coverage."""
     behaviors = registry.get("behaviors", {})
 
@@ -122,14 +119,10 @@ def check_behavior_balance(registry: Dict[str, Any]) -> Dict[str, Any]:
             if len(covered_by) > 3:
                 excessive.append(f"{module}/{behavior}: {len(covered_by)} tests")
 
-    return {
-        "orphaned": orphaned,
-        "excessive": excessive,
-        "untracked": untracked
-    }
+    return {"orphaned": orphaned, "excessive": excessive, "untracked": untracked}
 
 
-def validate_registry(registry: Dict[str, Any]) -> Tuple[bool, List[str], List[str]]:
+def validate_registry(registry: dict[str, Any]) -> tuple[bool, list[str], list[str]]:
     """Validate registry integrity. Returns (is_valid, errors, warnings)."""
     errors = []
     warnings = []
@@ -165,7 +158,9 @@ def validate_registry(registry: Dict[str, Any]) -> Tuple[bool, List[str], List[s
     dupes = detect_duplicates(registry)
     if dupes:
         for d in dupes:
-            warnings.append(f"Behavior '{d['behavior']}' has {d['count']} tests (possible duplication)")
+            warnings.append(
+                f"Behavior '{d['behavior']}' has {d['count']} tests (possible duplication)"
+            )
 
     # Check 5: Behaviors marked covered have tests
     for module, items in behaviors.items():
@@ -186,7 +181,7 @@ def validate_registry(registry: Dict[str, Any]) -> Tuple[bool, List[str], List[s
     return len(errors) == 0, errors, warnings
 
 
-def print_validation_report(is_valid: bool, errors: List[str], warnings: List[str]) -> None:
+def print_validation_report(is_valid: bool, errors: list[str], warnings: list[str]) -> None:
     """Print formatted validation report."""
     print("=" * 60)
     print("REGISTRY VALIDATION")
@@ -205,7 +200,9 @@ def print_validation_report(is_valid: bool, errors: List[str], warnings: List[st
     if not errors and not warnings:
         print("\n✅ All checks passed!")
 
-    print(f"\n{'VALID' if is_valid else 'INVALID'} - Registry is {'ready' if is_valid else 'NOT ready'} for test execution")
+    print(
+        f"\n{'VALID' if is_valid else 'INVALID'} - Registry is {'ready' if is_valid else 'NOT ready'} for test execution"
+    )
 
 
 def main():

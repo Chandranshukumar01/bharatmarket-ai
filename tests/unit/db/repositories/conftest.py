@@ -4,17 +4,13 @@ DB Repository test fixtures.
 V5 FIX: Now uses shared fixtures from tests.fixtures.mocks
 """
 
+from datetime import UTC, datetime, timedelta
+from unittest.mock import MagicMock
+from uuid import uuid4
+
 import pytest
-from datetime import datetime, UTC, timedelta
-from unittest.mock import AsyncMock, MagicMock
-from uuid import UUID, uuid4
 
 # Import shared fixtures to eliminate Ghost Utility redundancy
-from tests.fixtures.mocks.standard import (
-    mock_db_session,
-    mock_execute_result as mock_query_result,
-)
-
 
 # Note: mock_query_result imported from shared fixtures as alias of mock_execute_result
 # Shared fixture already has all needed attributes

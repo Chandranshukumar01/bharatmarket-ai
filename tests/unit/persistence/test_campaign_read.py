@@ -4,9 +4,10 @@ BEHAVIOR: list_campaign_runs with filtering
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
-import pytest
 from datetime import datetime
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
+import pytest
 
 
 class TestCampaignReadEmptyResults:
@@ -18,7 +19,9 @@ class TestCampaignReadEmptyResults:
         When DB not configured, returns empty list."""
         from apps.backend.core.persistence.service import list_campaign_runs
 
-        with patch("apps.backend.core.persistence.service.is_postgres_configured", return_value=False):
+        with patch(
+            "apps.backend.core.persistence.service.is_postgres_configured", return_value=False
+        ):
             result = await list_campaign_runs()
 
             assert result == []
@@ -29,8 +32,12 @@ class TestCampaignReadEmptyResults:
         When CampaignRun model is None, returns empty list."""
         from apps.backend.core.persistence.service import list_campaign_runs
 
-        with patch("apps.backend.core.persistence.service.is_postgres_configured", return_value=True), \
-             patch("apps.backend.core.persistence.service.CampaignRun", None):
+        with (
+            patch(
+                "apps.backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            patch("apps.backend.core.persistence.service.CampaignRun", None),
+        ):
             result = await list_campaign_runs()
 
             assert result == []
@@ -62,8 +69,15 @@ class TestCampaignReadSuccess:
         mock_execute_result.scalars.return_value.all.return_value = [mock_row]
         mock_db_session.execute.return_value = mock_execute_result
 
-        with patch("apps.backend.core.persistence.service.is_postgres_configured", return_value=True), \
-             patch("apps.backend.core.persistence.service.get_db_session_fallback", return_value=mock_session_cm):
+        with (
+            patch(
+                "apps.backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            patch(
+                "apps.backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_session_cm,
+            ),
+        ):
             result = await list_campaign_runs()
 
             assert len(result) == 1
@@ -80,8 +94,15 @@ class TestCampaignReadSuccess:
         mock_execute_result.scalars.return_value.all.return_value = []
         mock_db_session.execute.return_value = mock_execute_result
 
-        with patch("apps.backend.core.persistence.service.is_postgres_configured", return_value=True), \
-             patch("apps.backend.core.persistence.service.get_db_session_fallback", return_value=mock_session_cm):
+        with (
+            patch(
+                "apps.backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            patch(
+                "apps.backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_session_cm,
+            ),
+        ):
             await list_campaign_runs(city="mumbai")
 
             # Verify query was executed

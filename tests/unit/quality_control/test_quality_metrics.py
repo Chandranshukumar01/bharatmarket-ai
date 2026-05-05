@@ -3,13 +3,14 @@
 Quality Control Metrics Endpoint tests.
 """
 
-import pytest
 from unittest.mock import MagicMock
 
+import pytest
+
+from apps.backend.quality_control.control_plane import ActionType
 from apps.backend.quality_control.metrics import (
     QualityMetricsExporter,
 )
-from apps.backend.quality_control.control_plane import ActionType
 
 
 @pytest.mark.unit

@@ -1,11 +1,12 @@
 """
 Property-based tests using Hypothesis.
 """
-import pytest
-from hypothesis import given, strategies as st, settings, assume
 
+from hypothesis import assume, given, settings
+from hypothesis import strategies as st
 
 # Core system properties
+
 
 @given(st.text())
 @settings(max_examples=50)
@@ -14,8 +15,8 @@ def test_string_encoding_idempotent(text):
     BEHAVIOR_ID: PROP_096
     BEHAVIOR: BEHAVIOR_ID: PROP_053
     """
-    encoded = text.encode('utf-8')
-    decoded = encoded.decode('utf-8')
+    encoded = text.encode("utf-8")
+    decoded = encoded.decode("utf-8")
     assert decoded == text
 
 
@@ -114,6 +115,7 @@ def test_abs_non_negative(x):
 
 # Additional property tests (28 more to reach 38)
 # These are core mathematical/data structure properties
+
 
 @given(st.lists(st.integers()))
 @settings(max_examples=30)

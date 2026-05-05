@@ -3,18 +3,26 @@
 API middleware tests for API key validation and sensitive data handling.
 """
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
+
 import apps.backend.api.middleware as middleware_module
 
 
 @pytest.mark.unit
 @pytest.mark.timeout(5)
-@pytest.mark.parametrize("scope,expected", [
-    ({"headers": [(b"x-forwarded-for", b"203.0.113.195, 70.41.3.18")]}, "203.0.113.195"),  # X-Forwarded-For
-    ({"headers": [], "client": ("192.168.1.1", 12345)}, "192.168.1.1"),  # Client fallback
-    ({"headers": [], "client": None}, "unknown"),  # No info
-])
+@pytest.mark.parametrize(
+    "scope,expected",
+    [
+        (
+            {"headers": [(b"x-forwarded-for", b"203.0.113.195, 70.41.3.18")]},
+            "203.0.113.195",
+        ),  # X-Forwarded-For
+        ({"headers": [], "client": ("192.168.1.1", 12345)}, "192.168.1.1"),  # Client fallback
+        ({"headers": [], "client": None}, "unknown"),  # No info
+    ],
+)
 def test_client_identifier_asgi(scope, expected):
     """Test _client_identifier_asgi extracts identifier from various sources."""
     result = middleware_module._client_identifier_asgi(scope)

@@ -4,15 +4,15 @@ Tests for constants, lazy loader, and common utilities.
 """
 
 from apps.backend.core.common.constants import (
-    SLA_GRIEVANCE_USER_DAYS,
-    SLA_GRIEVANCE_INTERNAL_DAYS,
     CONSENT_DEFAULT_EXPIRY_DAYS,
-    DATA_RETENTION_DAYS,
     COVERAGE_THRESHOLD,
+    DATA_RETENTION_DAYS,
     LOG_DATA_CORRECTED,
     LOG_DATA_ERASED,
-    LOG_GRIEVANCE_FILED,
     LOG_FORMAT_CORRECTION,
+    LOG_GRIEVANCE_FILED,
+    SLA_GRIEVANCE_INTERNAL_DAYS,
+    SLA_GRIEVANCE_USER_DAYS,
 )
 from apps.backend.core.common.lazy_loader import LazyServiceLoader
 

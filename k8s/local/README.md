@@ -1,8 +1,8 @@
 # Local Testing Setup (Docker Desktop)
 ## INDUSTRIAL TESTING - LAYER 1: Functional Only
 
-**Purpose**: Validate correctness, not scale  
-**Environment**: Docker Desktop (single node)  
+**Purpose**: Validate correctness, not scale
+**Environment**: Docker Desktop (single node)
 **Goal**: Does the app start? Do health checks pass?
 
 ---

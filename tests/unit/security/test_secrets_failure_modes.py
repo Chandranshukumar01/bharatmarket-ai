@@ -5,10 +5,11 @@ Tests failures BEFORE happy paths - that's where production incidents live.
 Critical: Credential exposure, silent failures, undefined behavior.
 """
 
-import pytest
 import os
-from datetime import datetime, UTC, timedelta
-from unittest.mock import patch, MagicMock, mock_open
+from datetime import UTC, datetime, timedelta
+from unittest.mock import mock_open, patch
+
+import pytest
 
 pytestmark = pytest.mark.unit
 
@@ -16,6 +17,7 @@ pytestmark = pytest.mark.unit
 # =============================================================================
 # FAILURE MODE 1: Missing Secrets (Most Critical)
 # =============================================================================
+
 
 class TestMissingSecrets:
     """Missing secrets = immediate system failure. Test first."""
@@ -67,6 +69,7 @@ class TestMissingSecrets:
 # FAILURE MODE 2: Invalid/Empty Values
 # =============================================================================
 
+
 class TestInvalidSecretValues:
     """Empty/malformed secrets = undefined behavior."""
 
@@ -117,6 +120,7 @@ class TestInvalidSecretValues:
 # FAILURE MODE 3: Rotation Status & Expiration
 # =============================================================================
 
+
 class TestRotationFailures:
     """Untracked rotations = credential exposure risk."""
 
@@ -125,7 +129,7 @@ class TestRotationFailures:
         BEHAVIOR_ID: SECURE_021
         BEHAVIOR: Secret >90 days old → CRITICAL rotation alert.
         """
-        from apps.backend.security.secrets import SecretsManager, SecretMetadata, SecretStatus
+        from apps.backend.security.secrets import SecretMetadata, SecretsManager, SecretStatus
 
         manager = SecretsManager()
         # Simulate old rotation
@@ -136,7 +140,7 @@ class TestRotationFailures:
             expires_at=old_date + timedelta(days=90),
             status=SecretStatus.HEALTHY,
             source="env",
-            hash_prefix="abc123"
+            hash_prefix="abc123",
         )
 
         alerts = manager.check_rotation_status()
@@ -150,7 +154,7 @@ class TestRotationFailures:
         BEHAVIOR_ID: SECURE_022
         BEHAVIOR: Secret >75 days → WARNING alert (15 days until mandatory).
         """
-        from apps.backend.security.secrets import SecretsManager, SecretMetadata, SecretStatus
+        from apps.backend.security.secrets import SecretMetadata, SecretsManager, SecretStatus
 
         manager = SecretsManager()
         old_date = datetime.now(UTC) - timedelta(days=80)
@@ -160,7 +164,7 @@ class TestRotationFailures:
             expires_at=old_date + timedelta(days=90),
             status=SecretStatus.HEALTHY,
             source="env",
-            hash_prefix="def456"
+            hash_prefix="def456",
         )
 
         alerts = manager.check_rotation_status()
@@ -174,7 +178,7 @@ class TestRotationFailures:
         BEHAVIOR_ID: SECURE_023
         BEHAVIOR: Non-mandatory secrets (like CLERK_PUBLISHABLE_KEY) → no 90-day alert.
         """
-        from apps.backend.security.secrets import SecretsManager, SecretMetadata, SecretStatus
+        from apps.backend.security.secrets import SecretMetadata, SecretsManager, SecretStatus
 
         manager = SecretsManager()
         old_date = datetime.now(UTC) - timedelta(days=200)  # Way overdue
@@ -184,7 +188,7 @@ class TestRotationFailures:
             expires_at=old_date + timedelta(days=365),
             status=SecretStatus.HEALTHY,
             source="env",
-            hash_prefix="pub789"
+            hash_prefix="pub789",
         )
 
         alerts = manager.check_rotation_status()
@@ -196,6 +200,7 @@ class TestRotationFailures:
 # =============================================================================
 # FAILURE MODE 4: Hardcoded Secret Detection (SAST)
 # =============================================================================
+
 
 class TestHardcodedSecretDetection:
     """Hardcoded secrets = immediate security incident."""
@@ -240,7 +245,7 @@ class TestHardcodedSecretDetection:
 
         manager = SecretsManager()
 
-        with patch("builtins.open", side_effect=IOError("Permission denied")):
+        with patch("builtins.open", side_effect=OSError("Permission denied")):
             violations = manager.validate_no_hardcoded_secrets(["/etc/shadow"])
 
         assert len(violations) > 0
@@ -250,6 +255,7 @@ class TestHardcodedSecretDetection:
 # =============================================================================
 # FAILURE MODE 5: Secret Retrieval Failures
 # =============================================================================
+
 
 class TestSecretRetrievalFailures:
     """Secret retrieval failures must be explicit."""
@@ -285,6 +291,7 @@ class TestSecretRetrievalFailures:
 # FAILURE MODE 6: Health Report Edge Cases
 # =============================================================================
 
+
 class TestHealthReportFailures:
     """Health reporting must never crash."""
 
@@ -309,18 +316,21 @@ class TestHealthReportFailures:
         from apps.backend.security.secrets import SecretsManager
 
         # Provide all required secrets to avoid MISSING alerts
-        with patch.dict(os.environ, {
-            "GOOGLE_API_KEY": "fresh_key",
-            "OPENAI_API_KEY": "fresh_key",
-            "TIMEGPT_API_KEY": "fresh_key",
-            "CLERK_SECRET_KEY": "fresh_key",
-            "CLERK_PUBLISHABLE_KEY": "fresh_key",
-            "DATABASE_URL": "postgresql://localhost/db",
-            "REDIS_URL": "redis://localhost:6379",
-            "NEO4J_PASSWORD": "fresh_password",
-            "JWT_SECRET": "fresh_secret",
-            "ENCRYPTION_KEY": "fresh_key",
-        }):
+        with patch.dict(
+            os.environ,
+            {
+                "GOOGLE_API_KEY": "fresh_key",
+                "OPENAI_API_KEY": "fresh_key",
+                "TIMEGPT_API_KEY": "fresh_key",
+                "CLERK_SECRET_KEY": "fresh_key",
+                "CLERK_PUBLISHABLE_KEY": "fresh_key",
+                "DATABASE_URL": "postgresql://localhost/db",
+                "REDIS_URL": "redis://localhost:6379",
+                "NEO4J_PASSWORD": "fresh_password",
+                "JWT_SECRET": "fresh_secret",
+                "ENCRYPTION_KEY": "fresh_key",
+            },
+        ):
             manager = SecretsManager()
             manager.initialize_from_env()
             report = manager.get_health_report()
@@ -332,6 +342,7 @@ class TestHealthReportFailures:
 # =============================================================================
 # HAPPY PATHS (Tested last - only after failures are covered)
 # =============================================================================
+
 
 class TestHappyPaths:
     """Correct behavior - tested after failure modes."""
@@ -388,6 +399,7 @@ class TestHappyPaths:
 # CI/CD VALIDATION
 # =============================================================================
 
+
 class TestCIValidation:
     """CI gates - prevent secrets from entering codebase."""
 
@@ -396,15 +408,19 @@ class TestCIValidation:
         BEHAVIOR_ID: SECURE_034
         BEHAVIOR: Hardcoded secrets in CI → build fails.
         """
-        from apps.backend.security.secrets import validate_secrets_in_ci, SecretsManager
+        from apps.backend.security.secrets import SecretsManager
 
         manager = SecretsManager()
         mock_code = 'SECRET = "hardcoded"'
 
         with patch("builtins.open", mock_open(read_data=mock_code)):
-            with patch.object(manager, 'validate_no_hardcoded_secrets', return_value=[{
-                "file": "bad.py", "line": 1, "severity": "CRITICAL", "message": "Hardcoded"
-            }]):
+            with patch.object(
+                manager,
+                "validate_no_hardcoded_secrets",
+                return_value=[
+                    {"file": "bad.py", "line": 1, "severity": "CRITICAL", "message": "Hardcoded"}
+                ],
+            ):
                 result = manager.validate_no_hardcoded_secrets(["bad.py"])
                 assert len([v for v in result if v["severity"] == "CRITICAL"]) > 0
 

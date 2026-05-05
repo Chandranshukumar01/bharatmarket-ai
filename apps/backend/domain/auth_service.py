@@ -3,12 +3,14 @@ Authentication Service - BharatMarket AI
 
 Domain logic for user authentication without framework dependencies.
 """
-from datetime import datetime, timezone
-from typing import Optional, Dict, Any, Tuple
+
 import hashlib
 import secrets
-import jwt
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+import jwt
 
 
 @dataclass
@@ -18,7 +20,7 @@ class User:
     password_hash: str
     business_type: str
     city: str
-    last_login: Optional[datetime] = None
+    last_login: datetime | None = None
     failed_attempts: int = 0
     is_active: bool = True
 
@@ -26,7 +28,7 @@ class User:
 class UserRepository:
     """Abstract repository - to be mocked in unit tests."""
 
-    def get_by_email(self, email: str) -> Optional[User]:
+    def get_by_email(self, email: str) -> User | None:
         """Fetch user by email. Returns None if not found."""
         raise NotImplementedError("Repository must be implemented")
 
@@ -60,17 +62,15 @@ def generate_token(user: User) -> str:
         "email": user.email,
         "business_type": user.business_type,
         "city": user.city,
-        "exp": datetime.now(timezone.utc).timestamp() + 3600,  # 1 hour expiry
+        "exp": datetime.now(UTC).timestamp() + 3600,  # 1 hour expiry
     }
     # In production: use proper secret key from env
     return jwt.encode(payload, "demo-secret-key-that-is-at-least-32-bytes-long", algorithm="HS256")
 
 
 def authenticate_user(
-    email: str,
-    password: str,
-    repository: UserRepository
-) -> Optional[Dict[str, Any]]:
+    email: str, password: str, repository: UserRepository
+) -> dict[str, Any] | None:
     """
     Authenticate user with email and password.
 
@@ -101,7 +101,7 @@ def authenticate_user(
 
     # BEHAVIOR: Valid credentials grant access with token
     # Update last login timestamp
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     repository.update_last_login(user.id, now)
 
     # Reset failed attempts on success
@@ -127,7 +127,7 @@ def update_last_login(user_id: str, repository: UserRepository) -> None:
     Update last login timestamp for user.
     Called internally by authenticate_user on successful login.
     """
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     repository.update_last_login(user_id, now)
 
 

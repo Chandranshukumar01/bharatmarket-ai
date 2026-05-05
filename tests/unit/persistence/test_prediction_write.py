@@ -4,8 +4,9 @@ BEHAVIOR: save_prediction_run success and failure paths
 LINE BUDGET: ≤150 lines | TEST BUDGET: ≤10 tests
 """
 
+from unittest.mock import MagicMock, patch
+
 import pytest
-from unittest.mock import patch, MagicMock
 
 
 class TestPredictionWriteSuccess:
@@ -23,10 +24,16 @@ class TestPredictionWriteSuccess:
         payload = {"city": "Pune", "festival": "Ganesh Chaturthi", "business_type": "cafe"}
         result_data = {"predicted_sales": 1000, "confidence": 0.85}
 
-        with patch("apps.backend.core.persistence.service.is_postgres_configured", return_value=True), \
-             patch("apps.backend.core.persistence.service.get_db_session_fallback", return_value=mock_session_cm), \
-             patch("apps.backend.core.persistence.service.PredictionRun", return_value=mock_row):
-
+        with (
+            patch(
+                "apps.backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            patch(
+                "apps.backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_session_cm,
+            ),
+            patch("apps.backend.core.persistence.service.PredictionRun", return_value=mock_row),
+        ):
             result = await save_prediction_run(payload=payload, result=result_data)
 
             assert result == 789
@@ -41,7 +48,9 @@ class TestPredictionWriteFailures:
         When DB not configured, returns None."""
         from apps.backend.core.persistence.service import save_prediction_run
 
-        with patch("apps.backend.core.persistence.service.is_postgres_configured", return_value=False):
+        with patch(
+            "apps.backend.core.persistence.service.is_postgres_configured", return_value=False
+        ):
             result = await save_prediction_run(payload={}, result={})
 
             assert result is None
@@ -52,8 +61,12 @@ class TestPredictionWriteFailures:
         When PredictionRun model is None, returns None."""
         from apps.backend.core.persistence.service import save_prediction_run
 
-        with patch("apps.backend.core.persistence.service.is_postgres_configured", return_value=True), \
-             patch("apps.backend.core.persistence.service.PredictionRun", None):
+        with (
+            patch(
+                "apps.backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            patch("apps.backend.core.persistence.service.PredictionRun", None),
+        ):
             result = await save_prediction_run(payload={}, result={})
 
             assert result is None
@@ -66,9 +79,16 @@ class TestPredictionWriteFailures:
 
         mock_db_session.commit.side_effect = Exception("Commit failed")
 
-        with patch("apps.backend.core.persistence.service.is_postgres_configured", return_value=True), \
-             patch("apps.backend.core.persistence.service.get_db_session_fallback", return_value=mock_session_cm), \
-             patch("apps.backend.core.persistence.service.PredictionRun", return_value=MagicMock()):
+        with (
+            patch(
+                "apps.backend.core.persistence.service.is_postgres_configured", return_value=True
+            ),
+            patch(
+                "apps.backend.core.persistence.service.get_db_session_fallback",
+                return_value=mock_session_cm,
+            ),
+            patch("apps.backend.core.persistence.service.PredictionRun", return_value=MagicMock()),
+        ):
             result = await save_prediction_run(payload={"city": "test"}, result={})
 
             assert result is None

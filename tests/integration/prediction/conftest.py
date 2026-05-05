@@ -10,11 +10,9 @@ NOTE: db_session fixture inherited from parent tests/integration/conftest.py
 """
 
 import pytest
-from datetime import datetime
-from unittest.mock import patch, Mock
 
 # Import shared fixtures to eliminate Ghost Utility redundancy
-from tests.fixtures.mocks.standard import mock_timegpt
+
 # Shared fixture provides a MagicMock with predict, forecast, get_forecast methods
 
 

@@ -16,18 +16,16 @@ import json
 import logging
 import time
 from dataclasses import dataclass
-from datetime import datetime, UTC, timedelta
-from typing import Dict, List, Optional
+from datetime import UTC, datetime, timedelta
 
 import anyio
 import httpx
 import numpy as np
-
 from tenacity import (
     retry,
+    retry_if_exception_type,
     stop_after_attempt,
     wait_exponential,
-    retry_if_exception_type,
 )
 
 try:
@@ -45,10 +43,10 @@ try:
 except ImportError:
     NixtlaClient = None
 
-from backend.core.config.settings import get_settings
-
 # 2026 FIX: Import from services.ai_cache for backward compatibility
 from backend.core.cache.manager import intelligent_cache
+from backend.core.config.settings import get_settings
+
 # 2026 FIX: Removed unused get_container import - explicit singleton pattern used
 
 logger = logging.getLogger(__name__)
@@ -58,7 +56,7 @@ logger = logging.getLogger(__name__)
 class ForecastCacheEntry:
     """Cache entry for forecast results."""
 
-    result: Dict[str, float]
+    result: dict[str, float]
     timestamp: float
     params_hash: str
 
@@ -74,20 +72,20 @@ class TimeGPTService:
         self.fallback_enabled = self.settings.timegpt_fallback_enabled
 
         # In-memory cache: params_hash -> ForecastCacheEntry
-        self._cache: Dict[str, ForecastCacheEntry] = {}
+        self._cache: dict[str, ForecastCacheEntry] = {}
 
         # Rate limiting counter (resets monthly - simplified to track in-memory)
         self.calls_this_month = 0
         self._last_reset = datetime.now()
 
         # httpx client for async requests
-        self._httpx_client: Optional[httpx.AsyncClient] = None
+        self._httpx_client: httpx.AsyncClient | None = None
 
     def _get_cache_key(
         self,
         historical_avg_daily_sales: float,
         horizon_days: int,
-        historical_series: Optional[List[Dict]] = None,
+        historical_series: list[dict] | None = None,
     ) -> str:
         """Generate cache key from forecast parameters."""
         key_data = {
@@ -106,7 +104,7 @@ class TimeGPTService:
         key_string = json.dumps(key_data, sort_keys=True)
         return hashlib.md5(key_string.encode(), usedforsecurity=False).hexdigest()
 
-    def _get_cached_result(self, cache_key: str) -> Optional[Dict[str, float]]:
+    def _get_cached_result(self, cache_key: str) -> dict[str, float] | None:
         """Get cached forecast if still valid."""
         if cache_key not in self._cache:
             return None
@@ -121,7 +119,7 @@ class TimeGPTService:
         logger.info(f"TimeGPT cache hit for key {cache_key[:8]}...")
         return entry.result
 
-    def _cache_result(self, cache_key: str, result: Dict[str, float]) -> None:
+    def _cache_result(self, cache_key: str, result: dict[str, float]) -> None:
         """Store forecast result in cache."""
         self._cache[cache_key] = ForecastCacheEntry(
             result=result,
@@ -140,9 +138,7 @@ class TimeGPTService:
         limit = int(self.rate_limit_calls) if self.rate_limit_calls is not None else 0
 
         if self.calls_this_month >= limit:
-            logger.warning(
-                f"TimeGPT rate limit reached: {self.calls_this_month}/{limit}"
-            )
+            logger.warning(f"TimeGPT rate limit reached: {self.calls_this_month}/{limit}")
             return False
         return True
 
@@ -155,8 +151,8 @@ class TimeGPTService:
         self,
         avg_daily_sales: float,
         days: int = 30,
-        historical_series: Optional[List[Dict]] = None,
-    ) -> Optional[pd.DataFrame]:
+        historical_series: list[dict] | None = None,
+    ) -> pd.DataFrame | None:
         """Build synthetic time series data when historical data not available."""
         if pd is None:
             logger.warning("pandas not available for synthetic series")
@@ -167,9 +163,7 @@ class TimeGPTService:
                 df = pd.DataFrame(historical_series)
                 if "ds" in df.columns and "y" in df.columns:
                     return df
-                logger.warning(
-                    "Invalid historical series format for synthetic fallback"
-                )
+                logger.warning("Invalid historical series format for synthetic fallback")
             except Exception:
                 logger.warning("Failed to convert historical series to DataFrame")
 
@@ -192,8 +186,8 @@ class TimeGPTService:
         self,
         historical_avg_daily_sales: float,
         horizon_days: int,
-        historical_series: Optional[List[Dict]] = None,
-    ) -> Optional[Dict[str, float]]:
+        historical_series: list[dict] | None = None,
+    ) -> dict[str, float] | None:
         """Fallback forecasting using Prophet or simple heuristics."""
         if not self.fallback_enabled:
             return None
@@ -206,9 +200,7 @@ class TimeGPTService:
                 if historical_series:
                     df = pd.DataFrame(historical_series)
                 else:
-                    df = self._build_synthetic_series(
-                        historical_avg_daily_sales, days=30
-                    )
+                    df = self._build_synthetic_series(historical_avg_daily_sales, days=30)
                     if df is None:
                         raise ValueError("No data available for forecasting")
 
@@ -261,9 +253,9 @@ class TimeGPTService:
         *,
         historical_avg_daily_sales: float,
         horizon_days: int = 7,
-        historical_series: Optional[List[Dict]] = None,
+        historical_series: list[dict] | None = None,
         festival_boost: float = 1.0,
-    ) -> Optional[Dict[str, float]]:
+    ) -> dict[str, float] | None:
         """Async forecast with 3-tier caching (L1/L2/L3) and fallback."""
         if historical_avg_daily_sales <= 0:
             logger.warning("Invalid historical_avg_daily_sales")
@@ -272,9 +264,7 @@ class TimeGPTService:
         # Apply festival boost to historical average
         adjusted_avg = historical_avg_daily_sales * festival_boost
 
-        cache_key = self._get_cache_key(
-            historical_avg_daily_sales, horizon_days, historical_series
-        )
+        cache_key = self._get_cache_key(historical_avg_daily_sales, horizon_days, historical_series)
 
         # Try 3-tier cache first (L1 memory, L2 Redis, L3 SQLite)
         tier_cached = await intelligent_cache.get(f"timegpt:{cache_key}")
@@ -294,9 +284,7 @@ class TimeGPTService:
             )
             if result:
                 self._cache_result(cache_key, result)
-                await intelligent_cache.set(
-                    f"timegpt:{cache_key}", result, 300, 3600, 21600
-                )
+                await intelligent_cache.set(f"timegpt:{cache_key}", result, 300, 3600, 21600)
             return result
 
         if not self.api_key:
@@ -306,9 +294,7 @@ class TimeGPTService:
             )
             if result:
                 self._cache_result(cache_key, result)
-                await intelligent_cache.set(
-                    f"timegpt:{cache_key}", result, 300, 3600, 21600
-                )
+                await intelligent_cache.set(f"timegpt:{cache_key}", result, 300, 3600, 21600)
             return result
 
         if not self._check_rate_limit():
@@ -318,9 +304,7 @@ class TimeGPTService:
             )
             if result:
                 self._cache_result(cache_key, result)
-                await intelligent_cache.set(
-                    f"timegpt:{cache_key}", result, 300, 3600, 21600
-                )
+                await intelligent_cache.set(f"timegpt:{cache_key}", result, 300, 3600, 21600)
             return result
 
         try:
@@ -349,9 +333,7 @@ class TimeGPTService:
         )
         if result:
             self._cache_result(cache_key, result)
-            await intelligent_cache.set(
-                f"timegpt:{cache_key}", result, 300, 3600, 21600
-            )
+            await intelligent_cache.set(f"timegpt:{cache_key}", result, 300, 3600, 21600)
         return result
 
     @retry(
@@ -364,8 +346,8 @@ class TimeGPTService:
         self,
         historical_avg_daily_sales: float,
         horizon_days: int,
-        historical_series: Optional[List[Dict]] = None,
-    ) -> Optional[Dict[str, float]]:
+        historical_series: list[dict] | None = None,
+    ) -> dict[str, float] | None:
         """Make async call to TimeGPT API."""
         if NixtlaClient is None or pd is None:
             logger.warning("nixtla or pandas not available")
@@ -423,9 +405,9 @@ class TimeGPTService:
         business_type: str,
         metric: str = "sales",
         horizon_days: int = 30,
-        historical_avg_daily_sales: Optional[float] = None,
-        historical_series: Optional[List[Dict]] = None,
-    ) -> Optional[Dict]:
+        historical_avg_daily_sales: float | None = None,
+        historical_series: list[dict] | None = None,
+    ) -> dict | None:
         """
         Get TimeGPT forecast with Indian market calibration.
 
@@ -474,9 +456,7 @@ class TimeGPTService:
 
         # Calculate confidence based on calibration strength
         avg_multiplier = (
-            np.mean([f["total_multiplier"] for f in factors_log])
-            if factors_log
-            else 1.0
+            np.mean([f["total_multiplier"] for f in factors_log]) if factors_log else 1.0
         )
         confidence = min(
             0.95, 0.7 + (avg_multiplier - 1.0) * 0.1
@@ -502,9 +482,7 @@ class TimeGPTService:
         # Calculate uplift
         calibrated_mean = np.mean(calibrated_values)
         base_mean = np.mean(base_values)
-        uplift_percent = (
-            ((calibrated_mean / base_mean) - 1.0) * 100 if base_mean > 0 else 0
-        )
+        uplift_percent = ((calibrated_mean / base_mean) - 1.0) * 100 if base_mean > 0 else 0
 
         logger.info(
             f"Calibrated forecast for {city} {business_type}: "
@@ -539,7 +517,7 @@ class TimeGPTService:
 TimeGPTClient = TimeGPTService
 
 # Global service instance - DEPRECATED: Use container.get("timegpt_service")
-_timegpt_service: Optional[TimeGPTService] = None
+_timegpt_service: TimeGPTService | None = None
 
 # Backward compatibility alias for old variable name
 _timegpt_client = _timegpt_service
@@ -575,8 +553,8 @@ async def forecast_uplift(
     *,
     historical_avg_daily_sales: float,
     horizon_days: int = 7,
-    historical_series: Optional[List[Dict]] = None,
-) -> Optional[Dict[str, float]]:
+    historical_series: list[dict] | None = None,
+) -> dict[str, float] | None:
     """Legacy compatibility wrapper - async forecast with caching and fallback."""
     service = get_timegpt_service()
     return await service.forecast(
