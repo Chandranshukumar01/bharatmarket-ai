@@ -8,7 +8,7 @@ import asyncio
 from unittest.mock import patch, AsyncMock, MagicMock
 
 # Import actual classes from store module
-from backend.domain.analytics.store import (
+from apps.backend.domain.analytics.store import (
     _TenantActor,
     _TenantAnalyticsStore,
     _TenantMetrics,

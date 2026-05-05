@@ -1,5 +1,5 @@
 import pytest
-from backend.models.campaign.nodes.adapter import cultural_adapter
+from apps.backend.models.campaign.nodes.adapter import cultural_adapter
 
 
 def test_cultural_adapter_mapping():

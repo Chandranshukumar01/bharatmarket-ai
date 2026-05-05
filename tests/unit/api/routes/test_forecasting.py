@@ -7,7 +7,7 @@ import pytest
 from unittest.mock import AsyncMock, patch
 from fastapi import HTTPException
 
-from backend.api.routes.forecasting import (
+from apps.backend.api.routes.forecasting import (
     CalibratedForecastRequest,
     RecordActualRequest,
     get_calibrated_forecast,

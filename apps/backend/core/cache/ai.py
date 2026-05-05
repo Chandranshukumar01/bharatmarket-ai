@@ -8,6 +8,7 @@ Provides semantic caching capabilities for AI calls with:
 
 import hashlib
 import string
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import List, Optional, Any

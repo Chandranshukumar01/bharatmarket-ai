@@ -6,7 +6,7 @@ AI Governance Framework for responsible AI deployment tests.
 import pytest
 from datetime import datetime, timezone
 
-from backend.domain.ai.governance import (
+from apps.backend.domain.ai.governance import (
     COMPLIANCE_THRESHOLDS,
     RiskLevel,
     ModelDeployment,

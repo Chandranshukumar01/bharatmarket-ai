@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from backend.infrastructure.circuit_breaker import (
+from apps.backend.infrastructure.circuit_breaker import (
     CircuitBreaker,
     CircuitBreakerOpen,
     CircuitState,

@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from backend.domain.ai.vector_store.memory_store import MemoryVectorStore
+from apps.backend.domain.ai.vector_store.memory_store import MemoryVectorStore
 
 
 @pytest.fixture

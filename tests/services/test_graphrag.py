@@ -3,7 +3,7 @@
 import os
 import pytest
 from unittest.mock import patch, MagicMock
-from backend.services.graphrag import get_festival_graph_context
+from apps.backend.services.graphrag import get_festival_graph_context
 
 # Skip all tests in this module if Neo4j is not configured
 NEO4J_CONFIGURED = bool(os.getenv("NEO4J_URI"))

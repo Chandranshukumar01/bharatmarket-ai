@@ -7,12 +7,12 @@ Merges:
 
 import pytest
 from unittest.mock import patch
-from backend.domain.campaign.evaluation import (
+from apps.backend.domain.campaign.evaluation import (
     _normalize_key,
     cultural_safety_score,
     compare_campaign_to_experts,
 )
-from backend.domain.campaign.critic import (
+from apps.backend.domain.campaign.critic import (
     ValidationSeverity,
     ValidationIssue,
     CampaignCritic,

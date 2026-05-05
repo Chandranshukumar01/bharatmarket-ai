@@ -6,7 +6,7 @@ Embedding services for vector search tests.
 import pytest
 from unittest.mock import MagicMock, patch
 
-from backend.domain.ai.vector_store.embeddings import (
+from apps.backend.domain.ai.vector_store.embeddings import (
     GeminiEmbeddingService,
 )
 

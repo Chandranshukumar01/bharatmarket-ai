@@ -7,7 +7,7 @@ import pytest
 from unittest.mock import AsyncMock, patch
 from fastapi import HTTPException
 
-from backend.api.routes.optimization import (
+from apps.backend.api.routes.optimization import (
     ConversionRecordRequest,
     run_prompt_optimization,
     get_prompt_optimization_status,

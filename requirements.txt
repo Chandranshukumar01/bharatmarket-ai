@@ -207,3 +207,6 @@ zope.event>=6.1
 zope.interface>=8.2
 zstandard>=0.25.0
 PyJWT[crypto]>=2.8.0
+celery>=5.3.0
+uvloop>=0.22.1; sys_platform != 'win32'
+hiredis>=3.3.1

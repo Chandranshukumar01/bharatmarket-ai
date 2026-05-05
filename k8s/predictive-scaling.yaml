@@ -1,0 +1,194 @@
+# Predictive Scaling for BharatMarket AI
+# INDUSTRIAL GRADE - Pre-scale before traffic spikes
+# Version: v2.0.0 Netflix-Grade
+#
+# PURPOSE: Eliminate cold-start latency by scaling BEFORE traffic arrives
+# STRATEGY: Cron-based pre-scaling for known traffic patterns
+#
+# PREDICTIVE + REACTIVE = STABLE SYSTEM (Netflix Pattern)
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# PREDICTIVE SCALING - FESTIVAL TRAFFIC (Diwali, Holi, New Year)
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: predictive-scale-festival
+  namespace: production
+  labels:
+    app: bharatmarket-ai-api
+    scaling-type: predictive
+    tier: infrastructure
+spec:
+  # Pre-scale 30 minutes before peak festival traffic
+  # India festivals: 10 AM - 2 PM and 6 PM - 10 PM peak
+  schedule: "30 9 * * *"  # 9:30 AM daily (adjust for festivals)
+  timeZone: "Asia/Kolkata"
+  concurrencyPolicy: Replace
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: predictive-scaler
+        spec:
+          serviceAccountName: scaler-sa
+          restartPolicy: OnFailure
+          containers:
+            - name: scaler
+              image: bitnami/kubectl:latest
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  echo "[PREDICTIVE] Pre-scaling for festival traffic..."
+                  
+                  # Scale to 70% of max capacity (buffer zone)
+                  # Production max = 100 replicas
+                  # Buffer = 70 replicas (pre-warmed)
+                  kubectl scale deployment bharatmarket-ai-api \
+                    --replicas=70 \
+                    -n production
+                  
+                  echo "[PREDICTIVE] Scaled to 70 replicas (buffer capacity)"
+                  
+                  # Verify scaling
+                  kubectl rollout status deployment/bharatmarket-ai-api \
+                    -n production \
+                    --timeout=300s
+                  
+                  echo "[PREDICTIVE] Pods ready - system pre-warmed"
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# PREDICTIVE SCALING - EVENING PEAK (Daily 6-10 PM)
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: predictive-scale-evening
+  namespace: production
+  labels:
+    app: bharatmarket-ai-api
+    scaling-type: predictive
+    tier: infrastructure
+spec:
+  # Pre-scale at 5:30 PM before evening peak
+  schedule: "30 17 * * *"
+  timeZone: "Asia/Kolkata"
+  concurrencyPolicy: Replace
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: predictive-scaler
+        spec:
+          serviceAccountName: scaler-sa
+          restartPolicy: OnFailure
+          containers:
+            - name: scaler
+              image: bitnami/kubectl:latest
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  echo "[PREDICTIVE] Pre-scaling for evening peak..."
+                  
+                  # Scale to 50 replicas (50% of max)
+                  kubectl scale deployment bharatmarket-ai-api \
+                    --replicas=50 \
+                    -n production
+                  
+                  echo "[PREDICTIVE] Scaled to 50 replicas for evening peak"
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# SCALE-DOWN AFTER PEAK (Cost Optimization)
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: predictive-scale-down
+  namespace: production
+  labels:
+    app: bharatmarket-ai-api
+    scaling-type: predictive
+    tier: infrastructure
+spec:
+  # Scale down at 11 PM after evening peak
+  schedule: "0 23 * * *"
+  timeZone: "Asia/Kolkata"
+  concurrencyPolicy: Replace
+  
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: predictive-scaler
+        spec:
+          serviceAccountName: scaler-sa
+          restartPolicy: OnFailure
+          containers:
+            - name: scaler
+              image: bitnami/kubectl:latest
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  echo "[PREDICTIVE] Scaling down after peak hours..."
+                  
+                  # Return control to HPA (minReplicas = 30)
+                  # HPA will scale based on actual demand
+                  kubectl scale deployment bharatmarket-ai-api \
+                    --replicas=30 \
+                    -n production
+                  
+                  echo "[PREDICTIVE] Scaled to 30 (HPA baseline)"
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# SERVICE ACCOUNT FOR SCALER (RBAC)
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: scaler-sa
+  namespace: production
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: scaler-role
+  namespace: production
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    verbs: ["get", "update", "patch"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: scaler-binding
+  namespace: production
+subjects:
+  - kind: ServiceAccount
+    name: scaler-sa
+    namespace: production
+roleRef:
+  kind: Role
+  name: scaler-role
+  apiGroup: rbac.authorization.k8s.io

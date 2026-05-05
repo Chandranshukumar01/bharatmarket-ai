@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
-from backend.services.evaluation import compare_campaign_to_experts, load_expert_campaigns
+from apps.backend.services.evaluation import compare_campaign_to_experts, load_expert_campaigns
 OUTPUT_PATH = ROOT / "data" / "evaluation" / "baseline.json"
 
 

@@ -7,14 +7,14 @@ import pytest
 from datetime import datetime
 from unittest.mock import MagicMock
 
-from backend.quality_control.policies import (
+from apps.backend.quality_control.policies import (
     DriftPolicy,
     SLOPolicy,
     AnomalyPolicy,
     PredictionQualityPolicy,
     CompositePolicy,
 )
-from backend.quality_control.control_plane import QualityViolation, ActionType
+from apps.backend.quality_control.control_plane import QualityViolation, ActionType
 
 
 @pytest.mark.unit

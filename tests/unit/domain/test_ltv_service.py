@@ -9,7 +9,7 @@ from uuid import UUID
 from datetime import datetime, timezone
 from unittest.mock import MagicMock, AsyncMock, patch
 
-from backend.domain.common.optimization.ltv_service import (
+from apps.backend.domain.common.optimization.ltv_service import (
     LTVResult,
     LTVService,
     get_ltv_service,

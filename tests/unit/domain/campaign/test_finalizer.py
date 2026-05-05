@@ -1,4 +1,4 @@
-from backend.models.campaign.nodes.finalizer import finalizer
+from apps.backend.models.campaign.nodes.finalizer import finalizer
 
 
 def test_finalizer_packaging():

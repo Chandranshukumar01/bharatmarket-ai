@@ -16,6 +16,7 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 import inspect
+from functools import wraps
 from typing import Any, Callable, Optional
 
 from backend.services.clients import get_redis_client
@@ -240,10 +241,10 @@ class IntelligentCache:
         await asyncio.to_thread(self._l3_invalidate, pattern)
 
     def _make_key(self, prefix: str, params: dict) -> str:
-        """Deterministic cache key."""
-        param_str = json.dumps(params, sort_keys=True)
+        """Deterministic cache key with collision-resistant hash."""
+        param_str = json.dumps(params, sort_keys=True, default=str)
         hash_val = hashlib.md5(param_str.encode(), usedforsecurity=False).hexdigest()[
-            :12
+            :16
         ]
         return f"{prefix}:{hash_val}"
 
@@ -266,7 +267,7 @@ class IntelligentCache:
         redis = get_redis_client()
         if redis:
             try:
-                val = redis.get(f"l2:{key}")
+                val = await redis.get(f"l2:{key}")
                 if val:
                     # Promote to L1
                     data = json.loads(val.decode("utf-8"))
@@ -275,7 +276,7 @@ class IntelligentCache:
                     logger.debug(f"L2→L1 promotion: {key}")
                     return data
             except Exception as e:
-                logger.warning(f"Redis L2 miss: {e}")
+                logger.warning(f"Redis L2 miss: {e}", exc_info=True)
 
         self.redis_misses += 1
 
@@ -293,9 +294,9 @@ class IntelligentCache:
             self._l1_set(key, l3_data, ttl_seconds=60)
             if redis:
                 try:
-                    redis.setex(f"l2:{key}", 300, json.dumps(l3_data).encode())
+                    await redis.setex(f"l2:{key}", 300, json.dumps(l3_data).encode())
                 except Exception as e:
-                    logger.debug(f"L3→L2 promotion failed: {e}")
+                    logger.error(f"L3→L2 promotion failed: {e}", exc_info=True)
             self.l3_hits += 1
             logger.debug(f"L3→L1/L2 promotion: {key}")
             return l3_data
@@ -324,9 +325,9 @@ class IntelligentCache:
         redis = get_redis_client()
         if redis:
             try:
-                redis.setex(f"l2:{key}", l2_ttl, json.dumps(value).encode())
+                await redis.setex(f"l2:{key}", l2_ttl, json.dumps(value).encode())
             except Exception as e:
-                logger.warning(f"Redis L2 set failed: {e}")
+                logger.error(f"Redis L2 set failed: {e}", exc_info=True)
 
         # L3: SQLite disk (persistent) - 2026 HYBRID: Native async with thread fallback
         # VALIDATION: Set DISABLE_L3_CACHE=1 to bypass L3 writes
@@ -377,7 +378,7 @@ class IntelligentCache:
             try:
                 keys = redis.keys(f"l2:*{pattern}*")
                 if keys:
-                    redis.delete(*keys)
+                    await redis.delete(*keys)
             except Exception as e:
                 logger.warning(f"Redis invalidation failed: {e}")
 
@@ -433,9 +434,24 @@ def cached(prefix: str, l1_ttl: int = 60, l2_ttl: int = 300, l3_ttl: int = 3600)
     """
 
     def decorator(func):
+        @wraps(func)
         async def wrapper(*args, **kwargs):
-            # Build cache key from function name and arguments
-            cache_key = f"{prefix}:{func.__name__}:{args}:{kwargs}"
+            # 2026 FIX: Deterministic cache key via JSON serialization
+            # Previous: f"{prefix}:{func.__name__}:{args}:{kwargs}" leaked object
+            # memory addresses into the key, causing permanent cache misses.
+            try:
+                key_parts = [str(a) for a in args]
+                for k, v in sorted(kwargs.items()):
+                    key_parts.append(f"{k}={v}")
+                key_data = json.dumps(key_parts, sort_keys=True, default=str)
+                key_hash = hashlib.md5(
+                    key_data.encode(), usedforsecurity=False
+                ).hexdigest()[:16]
+                cache_key = f"{prefix}:{func.__name__}:{key_hash}"
+            except (TypeError, ValueError):
+                # Fallback for truly unserializable args — skip cache
+                logger.debug(f"Cache key generation failed for {func.__name__}, skipping cache")
+                return await func(*args, **kwargs)
 
             # Try to get from cache
             result = await intelligent_cache.get(cache_key)

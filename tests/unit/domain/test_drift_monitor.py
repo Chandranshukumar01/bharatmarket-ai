@@ -10,7 +10,7 @@ Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @prope
 import pytest
 import numpy as np
 
-from backend.domain.analytics.drift_monitor import (
+from apps.backend.domain.analytics.drift_monitor import (
     DriftMonitor,
     get_drift_monitor,
     reset_drift_monitor,

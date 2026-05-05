@@ -2,7 +2,7 @@ import pytest
 import anyio
 import asyncio
 import time
-from backend.utils.async_singleflight import AsyncSingleflight
+from apps.backend.utils.async_singleflight import AsyncSingleflight
 
 @pytest.mark.anyio
 async def test_repro_dedup_hardened():

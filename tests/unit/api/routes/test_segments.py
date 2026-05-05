@@ -9,11 +9,11 @@ from fastapi import HTTPException
 from uuid import UUID
 from datetime import datetime
 
-from backend.api.routes.segments import (
+from apps.backend.api.routes.segments import (
     auto_segment_customers,
     list_segments,
 )
-from backend.models.segmentation import (
+from apps.backend.models.segmentation import (
     AutoSegmentRequest,
     CustomerSegmentResponse,
     SegmentCriteria,

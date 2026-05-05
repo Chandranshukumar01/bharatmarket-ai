@@ -7,7 +7,7 @@ import pytest
 from datetime import datetime
 from unittest.mock import MagicMock, AsyncMock, patch
 
-from backend.domain.analytics.auto_optimizer import (
+from apps.backend.domain.analytics.auto_optimizer import (
     CampaignPerformance,
     OptimizationRecommendation,
     get_auto_optimizer,

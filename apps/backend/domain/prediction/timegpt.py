@@ -212,23 +212,29 @@ class TimeGPTService:
                     if df is None:
                         raise ValueError("No data available for forecasting")
 
-                df["ds"] = pd.to_datetime(df["ds"])
-                df = df.rename(columns={"ds": "ds", "y": "y"})
-                df = df[["ds", "y"]].dropna()
+                def _run_prophet():
+                    df_copy = df.copy()
+                    df_copy["ds"] = pd.to_datetime(df_copy["ds"])
+                    df_copy = df_copy.rename(columns={"ds": "ds", "y": "y"})
+                    df_copy = df_copy[["ds", "y"]].dropna()
 
-                model = Prophet(
-                    daily_seasonality=True,
-                    weekly_seasonality=True,
-                    yearly_seasonality=False,
-                    interval_width=0.95,
-                )
-                model.fit(df)
+                    model = Prophet(
+                        daily_seasonality=True,
+                        weekly_seasonality=True,
+                        yearly_seasonality=False,
+                        interval_width=0.95,
+                    )
+                    model.fit(df_copy)
 
-                future = model.make_future_dataframe(periods=horizon_days)
-                forecast = model.predict(future)
+                    future = model.make_future_dataframe(periods=horizon_days)
+                    forecast = model.predict(future)
 
-                future_forecast = forecast.tail(horizon_days)
-                mean_forecast = float(future_forecast["yhat"].mean())
+                    future_forecast = forecast.tail(horizon_days)
+                    mean_forecast = float(future_forecast["yhat"].mean())
+                    return mean_forecast
+
+                # Offload heavy CPU work to thread
+                mean_forecast = await anyio.to_thread.run_sync(_run_prophet)
 
                 uplift = (mean_forecast / historical_avg_daily_sales - 1.0) * 100.0
 

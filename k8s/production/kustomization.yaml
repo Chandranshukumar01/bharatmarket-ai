@@ -1,0 +1,143 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: production
+
+namePrefix: prod-
+
+commonLabels:
+  environment: production
+  app.kubernetes.io/part-of: bharatmarket-ai
+  app.kubernetes.io/managed-by: kustomize
+
+resources:
+  - namespace.yaml
+  - secrets.yaml
+  - configmap.yaml
+  - redis-cluster.yaml
+  - api-deployment.yaml
+  - api-service.yaml
+  - api-hpa.yaml
+  - api-vpa.yaml
+  - ingress.yaml
+  - pod-disruption-budget.yaml
+  - network-policies.yaml
+
+# Production patches for 10k RPS
+patches:
+  # API Deployment: Production scale
+  - target:
+      kind: Deployment
+      name: bharatmarket-api
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 10
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 1000m
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: 2Gi
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: 4000m
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/memory
+        value: 8Gi
+      # Remove image pull policy for registry
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
+      # Add topology spread for AZ distribution
+      - op: add
+        path: /spec/template/spec/topologySpreadConstraints
+        value:
+          - maxSkew: 1
+            topologyKey: topology.kubernetes.io/zone
+            whenUnsatisfiable: DoNotSchedule
+            labelSelector:
+              matchLabels:
+                app: bharatmarket-api
+
+  # HPA: Production RPS-based scaling
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: bharatmarket-api-hpa
+    patch: |
+      - op: replace
+        path: /spec/minReplicas
+        value: 10
+      - op: replace
+        path: /spec/maxReplicas
+        value: 100
+      - op: replace
+        path: /spec/metrics
+        value:
+          - type: Resource
+            resource:
+              name: cpu
+              target:
+                type: Utilization
+                averageUtilization: 60
+          - type: Resource
+            resource:
+              name: memory
+              target:
+                type: Utilization
+                averageUtilization: 70
+          - type: Pods
+            pods:
+              metric:
+                name: http_requests_per_second
+              target:
+                type: AverageValue
+                averageValue: "100"
+      - op: add
+        path: /spec/behavior
+        value:
+          scaleDown:
+            stabilizationWindowSeconds: 300
+            policies:
+              - type: Percent
+                value: 10
+                periodSeconds: 60
+          scaleUp:
+            stabilizationWindowSeconds: 60
+            policies:
+              - type: Percent
+                value: 100
+                periodSeconds: 60
+              - type: Pods
+                value: 10
+                periodSeconds: 60
+            selectPolicy: Max
+
+  # Ingress: Production annotations
+  - target:
+      kind: Ingress
+      name: bharatmarket-api
+    patch: |
+      - op: add
+        path: /metadata/annotations/ingress.kubernetes.io~1ssl-redirect
+        value: "true"
+      - op: add
+        path: /metadata/annotations/nginx.ingress.kubernetes.io~1rate-limit
+        value: "1000"
+      - op: add
+        path: /metadata/annotations/nginx.ingress.kubernetes.io~1rate-limit-window
+        value: "1m"
+
+configMapGenerator:
+  - name: app-config
+    literals:
+      - APP_ENV=production
+      - LOG_LEVEL=INFO
+      - ENABLE_CACHE=true
+      - REDIS_CLUSTER_MODE=true
+      - DB_POOL_SIZE=50
+      - RATE_LIMIT_RPS=1000
+
+images:
+  - name: bharatmarket/api
+    newTag: v1.0.0-prod

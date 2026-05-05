@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
-from config.settings import get_settings
+from backend.core.config.settings import get_settings
 
 # 2026 FIX: Delegate to infrastructure layer instead of using DI container directly
 # This breaks the DI God Object pattern by using explicit factories

@@ -6,7 +6,7 @@ Circuit Breaker Pattern for External Service Resilience tests.
 import pytest
 import asyncio
 
-from backend.infrastructure.circuit_breaker import (
+from apps.backend.infrastructure.circuit_breaker import (
     CircuitState,
     CircuitBreaker,
     CircuitBreakerOpen,

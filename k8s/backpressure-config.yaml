@@ -1,0 +1,245 @@
+# Backpressure System - Flow Control + Circuit Breaker
+# SRE-GRADE - Prevent cascade failures under load
+# Version: v2.0.0 SRE-Level
+#
+# PRINCIPLE: Autoscaling ≠ protection. Need flow control at every layer.
+# WITHOUT THIS: Scaling pods = scaling failure faster
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# CONFIGMAP: BACKPRESSURE CONFIGURATION
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backpressure-config
+  namespace: production
+data:
+  # ═══════════════════════════════════════════════════════════════════════════
+  # LAYER 1: API GATEWAY RATE LIMITING
+  # ═══════════════════════════════════════════════════════════════════════════
+  nginx-rate-limit.conf: |
+    # Rate limit per IP: 100 requests/minute
+    limit_req_zone $binary_remote_addr zone=api:10m rate=100r/m;
+    
+    # Burst allowance for legitimate traffic spikes
+    limit_req zone=api burst=200 nodelay;
+    
+    # Return 429 Too Many Requests when exceeded
+    limit_req_status 429;
+    
+    # Connection limiting (prevent connection exhaustion)
+    limit_conn_zone $binary_remote_addr zone=addr:10m;
+    limit_conn addr 50;
+    limit_conn_status 503;
+  
+  # ═══════════════════════════════════════════════════════════════════════════
+  # LAYER 2: APPLICATION CIRCUIT BREAKER
+  # ═══════════════════════════════════════════════════════════════════════════
+  circuit-breaker.yaml: |
+    # Circuit breaker for external dependencies
+    circuit_breaker:
+      # DB Circuit Breaker
+      database:
+        failure_threshold: 50          # Open after 50 failures
+        recovery_timeout: 30s        # Try half-open after 30s
+        half_open_max_calls: 10       # Allow 10 test requests
+        success_threshold: 5          # Close after 5 successes
+        fallback: "return_cached_data" # Return stale cache
+      
+      # Redis Circuit Breaker
+      redis:
+        failure_threshold: 20
+        recovery_timeout: 15s
+        half_open_max_calls: 5
+        success_threshold: 3
+        fallback: "skip_cache"        # Hit DB directly
+      
+      # External API Circuit Breaker
+      external_apis:
+        failure_threshold: 10
+        recovery_timeout: 60s
+        half_open_max_calls: 3
+        success_threshold: 2
+        fallback: "return_error"       # Fail fast
+  
+  # ═══════════════════════════════════════════════════════════════════════════
+  # LAYER 3: CONCURRENCY LIMITING (IN-APP)
+  # ═══════════════════════════════════════════════════════════════════════════
+  concurrency-limits.conf: |
+    # Gunicorn worker limits (prevents memory exhaustion)
+    workers: 4                          # Fixed workers (not auto)
+    threads: 2                          # Threads per worker
+    max_requests: 1000                  # Restart after 1000 reqs
+    max_requests_jitter: 50             # Randomize restart
+    timeout: 30                         # Kill slow requests
+    graceful_timeout: 10                # Time to finish
+    keepalive: 5                       # Keep-alive timeout
+    
+    # Connection pool limits
+    db_pool_size: 20                    # Max DB connections per pod
+    db_max_overflow: 10                 # Emergency overflow
+    db_pool_timeout: 5                  # Wait max 5s for connection
+    
+    # Redis connection limits
+    redis_pool_size: 50
+    redis_pool_timeout: 3
+  
+  # ═══════════════════════════════════════════════════════════════════════════
+  # LAYER 4: QUEUE-BASED BACKPRESSURE (FOR ASYNC WORK)
+  # ═══════════════════════════════════════════════════════════════════════════
+  queue-config.yaml: |
+    # Redis queue configuration
+    queue:
+      max_length: 10000                 # Reject when queue full
+      visibility_timeout: 300           # 5min to process
+      max_retries: 3                    # Retry 3 times
+      dead_letter_queue: true           # Save failed jobs
+      
+    # Kafka configuration (if using)
+    kafka:
+      producer:
+        max_in_flight_requests: 5       # Limit concurrent sends
+        retries: 3
+        acks: 1                         # Wait for leader
+      consumer:
+        max_poll_records: 500           # Process max 500 at once
+        max_poll_interval_ms: 300000    # 5min max between polls
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# REDIS CONFIGMAP - CACHE PROTECTION (HARD LIMITS)
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-protection-config
+  namespace: production
+data:
+  redis.conf: |
+    # ═══════════════════════════════════════════════════════════════════════════
+    # MEMORY PROTECTION (CRITICAL)
+    # ═══════════════════════════════════════════════════════════════════════════
+    maxmemory 2gb                      # Hard limit: 2GB
+    maxmemory-policy allkeys-lru       # Evict least recently used
+    
+    # Why LRU? Common access patterns in e-commerce:
+    # - Product catalogs: Recently viewed products
+    # - User sessions: Active users
+    # - Cache warming: Pre-populated hot data
+    
+    # ═══════════════════════════════════════════════════════════════════════════
+    # CONNECTION PROTECTION
+    # ═══════════════════════════════════════════════════════════════════════════
+    maxclients 1000                    # Max 1000 concurrent clients
+    timeout 300                        # Close idle connections after 5min
+    tcp-keepalive 60                   # TCP keepalive
+    
+    # ═══════════════════════════════════════════════════════════════════════════
+    # PERSISTENCE (DURABILITY)
+    # ═══════════════════════════════════════════════════════════════════════════
+    # Don't save on every write (performance)
+    save 900 1                         # Save if 1 key changed in 15min
+    save 300 10                        # Save if 10 keys changed in 5min
+    save 60 10000                      # Save if 10k keys changed in 1min
+    
+    # ═══════════════════════════════════════════════════════════════════════════
+    # SLOW LOG (DETECT PROBLEMS)
+    # ═══════════════════════════════════════════════════════════════════════════
+    slowlog-log-slower-than 10000      # Log queries > 10ms
+    slowlog-max-len 128                # Keep last 128 slow queries
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# PGBOUNCER PROTECTION (DB CONNECTION POOLING)
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pgbouncer-protection
+  namespace: production
+data:
+  pgbouncer.ini: |
+    [databases]
+    bharatmarket = host=postgres port=5432 dbname=bharatmarket
+    
+    [pgbouncer]
+    # ═════════════════════════════════════════════════════════════════════════
+    # POOL SIZING (CRITICAL MATH)
+    # ═════════════════════════════════════════════════════════════════════════
+    # Formula: max_client_conn = pods × db_pool_size
+    # Example: 100 pods × 20 connections = 2000 max_client_conn
+    # But PostgreSQL max_connections = 200
+    # So: pool_size must limit actual DB connections
+    
+    pool_mode = transaction            # Best for APIs (short transactions)
+    max_client_conn = 2000             # Allow 2000 app connections
+    default_pool_size = 20             # But only 20 actual DB connections
+    max_db_connections = 100           # Total to PostgreSQL
+    reserve_pool_size = 5              # Emergency connections
+    reserve_pool_timeout = 3           # Wait 3s for reserve
+    
+    # ═════════════════════════════════════════════════════════════════════════
+    # TIMEOUTS (KILL SLOW QUERIES)
+    # ═════════════════════════════════════════════════════════════════════════
+    server_idle_timeout = 600          # Close idle DB conn after 10min
+    server_lifetime = 3600             # Recycle connections after 1h
+    server_connect_timeout = 15        # Timeout connecting to DB
+    query_timeout = 30                 # Kill queries > 30s
+    query_wait_timeout = 10            # Wait max 10s for connection
+    client_idle_timeout = 300          # Close idle clients after 5min
+    
+    # ═════════════════════════════════════════════════════════════════════════
+    # ADMIN SETTINGS
+    # ═════════════════════════════════════════════════════════════════════════
+    admin_users = postgres
+    stats_users = stats_collector
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# NETWORK POLICY - RATE LIMITING AT NETWORK LAYER
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-rate-limit-policy
+  namespace: production
+spec:
+  podSelector:
+    matchLabels:
+      app: bharatmarket-ai-api
+  policyTypes:
+    - Ingress
+  ingress:
+    # Allow from ingress controller (rate limited there)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8000
+    # Deny direct access (force through ingress)
+    - from: []
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# CRITICAL: WITHOUT THESE PROTECTIONS
+# ═══════════════════════════════════════════════════════════════════════════════
+# Scenario 1: No rate limiting
+#   → 10k req/s hit API → 10k DB queries → DB CPU 100% → cascade failure
+#
+# Scenario 2: No circuit breaker
+#   → DB slow (1s response) → All pods wait → All requests timeout
+#
+# Scenario 3: No connection pooling
+#   → 100 pods × 20 connections = 2000 DB connections
+#   → PostgreSQL max_connections = 200 → 1800 connection failures
+#
+# Scenario 4: No cache eviction
+#   → Redis fills up → OOM → Cache cleared → All queries hit DB → Death
+#
+# BACKPRESSURE PRINCIPLE:
+#   Slow down incoming requests before system overloads
+#   Fail fast (429/503) instead of timing out
+#   Protect downstream services (DB, Redis, external APIs)

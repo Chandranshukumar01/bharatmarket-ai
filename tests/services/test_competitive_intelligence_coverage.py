@@ -2,7 +2,7 @@ import pytest
 import asyncio
 from unittest.mock import MagicMock, AsyncMock, patch, mock_open
 from datetime import datetime, timedelta
-from backend.services.competitive_intelligence import (
+from apps.backend.services.competitive_intelligence import (
     CompetitiveMonitor,
     DynamicPricingEngine,
     CompetitorPricePoint,

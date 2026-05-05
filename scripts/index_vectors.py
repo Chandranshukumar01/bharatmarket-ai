@@ -18,7 +18,7 @@ from pathlib import Path
 # Add parent to path for imports
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend.services.search_service import get_search_service
+from apps.backend.services.search_service import get_search_service
 from config.settings import get_settings
 
 logging.basicConfig(

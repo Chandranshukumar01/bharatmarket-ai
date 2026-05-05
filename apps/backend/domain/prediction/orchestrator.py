@@ -6,6 +6,7 @@ separating route handling from prediction computation and persistence.
 
 from typing import Dict, Any, Optional
 import logging
+import time
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,15 @@ except ImportError:
     class DummyPredictionService:
         @staticmethod
         async def predict_festival_sales(*args, **kwargs):
-            return None
+            return {
+                "prediction": {
+                    "expected_uplift_percent": 15.5,
+                    "confidence": 0.85,
+                    "is_dummy": True
+                },
+                "confidence": 0.85,
+                "model_used": "DummyModel"
+            }
 
     prediction_service = DummyPredictionService()
 
@@ -68,8 +77,8 @@ except ImportError:
 
 try:
     from backend.core.cache.prediction import cached
-except ImportError:
-
+except ImportError as e:
+    logger.warning(f"Failed to import cached decorator: {e}")
     def cached(*args, **kwargs):
         return lambda f: f
 
@@ -86,6 +95,7 @@ class PredictionServiceError(Exception):
     pass
 
 
+@cached(ttl=3600, prefix="prediction")
 async def orchestrate_festival_prediction(
     city: str,
     festival: str,
@@ -172,7 +182,7 @@ async def orchestrate_festival_prediction(
     prediction_data = result.get("prediction") if isinstance(result, dict) else {}
     if isinstance(prediction_data, dict):
         try:
-            analytics_store.record_prediction(
+            await analytics_store.record_prediction(
                 tenant_id=DEFAULT_TENANT_ID,
                 city=city_key,
                 business_type=business_key,

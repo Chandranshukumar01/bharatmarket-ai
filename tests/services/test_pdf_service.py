@@ -5,7 +5,7 @@ Tests for PDF Export Service
 import pytest
 from unittest.mock import patch, MagicMock
 
-from backend.services.pdf_service import PDFExportService, get_pdf_service
+from apps.backend.services.pdf_service import PDFExportService, get_pdf_service
 
 
 @pytest.fixture

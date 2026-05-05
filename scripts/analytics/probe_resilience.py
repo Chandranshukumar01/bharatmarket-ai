@@ -14,8 +14,8 @@ import json
 import asyncio
 from datetime import datetime
 from sqlalchemy import select, func
-from backend.services.db import get_async_session
-from backend.services.db_models import HealIncident
+from apps.backend.services.db import get_async_session
+from apps.backend.services.db_models import HealIncident
 
 async def analyze_resilience():
     """Analyze MTTSH and healing ratios."""

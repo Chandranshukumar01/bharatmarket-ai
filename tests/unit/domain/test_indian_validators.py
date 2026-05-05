@@ -3,7 +3,7 @@ Pure functions - no mocking needed. All ~50 tests should pass instantly.
 """
 
 import pytest
-from backend.domain.validators import (
+from apps.backend.domain.validators import (
     validate_gst,
     validate_pan,
     validate_phone,

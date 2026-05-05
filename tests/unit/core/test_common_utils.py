@@ -3,7 +3,7 @@
 Tests for constants, lazy loader, and common utilities.
 """
 
-from backend.core.common.constants import (
+from apps.backend.core.common.constants import (
     SLA_GRIEVANCE_USER_DAYS,
     SLA_GRIEVANCE_INTERNAL_DAYS,
     CONSENT_DEFAULT_EXPIRY_DAYS,
@@ -14,7 +14,7 @@ from backend.core.common.constants import (
     LOG_GRIEVANCE_FILED,
     LOG_FORMAT_CORRECTION,
 )
-from backend.core.common.lazy_loader import LazyServiceLoader
+from apps.backend.core.common.lazy_loader import LazyServiceLoader
 
 
 class TestConstants:

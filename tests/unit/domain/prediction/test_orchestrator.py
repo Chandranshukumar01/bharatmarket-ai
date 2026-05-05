@@ -9,7 +9,7 @@ Tests business logic in backend.domain.prediction.orchestrator:
 
 import pytest
 from unittest.mock import patch, AsyncMock
-from backend.domain.prediction.orchestrator import (
+from apps.backend.domain.prediction.orchestrator import (
     orchestrate_festival_prediction,
     PredictionValidationError,
     PredictionServiceError,

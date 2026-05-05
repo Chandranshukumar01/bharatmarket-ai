@@ -6,7 +6,7 @@ Failure modes:
 - Metrics not checked → promotion on bad data
 """
 
-from backend.quality_control.deployment import QualitySystemDeployer, DeploymentPhase
+from apps.backend.quality_control.deployment import QualitySystemDeployer, DeploymentPhase
 
 
 class TestDeploymentCriticalPaths:

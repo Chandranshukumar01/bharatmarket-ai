@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from typing import AsyncGenerator, Optional
 
 # 2026 FIX: Defer heavy imports to first use (reduces startup time by 500-800ms)
@@ -35,11 +36,27 @@ class GeminiService:
         self.model_name = model or "gemini-1.5-flash"
         self._model: Optional[Any] = None  # Lazy loaded
         self._genai = None  # Lazy loaded
+        
+        # 2026 Concurrency Control: Prevent cascade failure under load
+        # Without this, 50 concurrent requests fire 50 simultaneous API calls
+        self._semaphore = asyncio.Semaphore(5)  # Max 5 concurrent Gemini calls
+        self._api_timeout = 30.0  # Hard deadline per API call (seconds)
+        
+        # 2026 Circuit Breaker State
+        self._failure_count = 0
+        self._last_failure_time = 0.0
+        self._circuit_open = False
+        self._threshold = 5  # Open circuit after 5 consecutive failures
+        self._reset_timeout = 60  # Try again after 60 seconds
 
     def _get_genai(self):
         """Lazy import and configure google.generativeai."""
         if self._genai is None:
             import google.generativeai as genai
+            from google.generativeai.types import GenerationConfig
+            
+            # Export for use in generate_content
+            self._GenerationConfig = GenerationConfig
 
             if self.api_key:
                 genai.configure(api_key=self.api_key)
@@ -73,9 +90,30 @@ class GeminiService:
         Raises:
             RuntimeError: If generation fails after retries.
         """
+        # 2026 Circuit Breaker Check
+        if self._circuit_open:
+            if time.time() - self._last_failure_time > self._reset_timeout:
+                logger.info("Circuit Breaker: Attempting reset (Half-Open)")
+                self._circuit_open = False
+                self._failure_count = 0
+            else:
+                logger.warning("Circuit Breaker: Circuit is OPEN, skipping API call")
+                return {"text": "", "metadata": {"circuit_breaker": "open"}}
+
+        # 2026 FIX: Bound concurrency to prevent cascade failure
+        async with self._semaphore:
+            return await self._generate_content_inner(
+                prompt, temperature, max_tokens, **kwargs
+            )
+
+    async def _generate_content_inner(
+        self, prompt: str, temperature: float, max_tokens: int, **kwargs
+    ) -> dict:
+        """Inner generation logic with retry, circuit breaker, and timeout."""
         model = self._get_model()
 
-        config = GenerationConfig(
+        # Use the lazy-loaded class
+        config = self._GenerationConfig(
             temperature=temperature, max_output_tokens=max_tokens, **kwargs
         )
 
@@ -95,11 +133,22 @@ class GeminiService:
                         }
                     )
 
-                    response = await asyncio.to_thread(
-                        model.generate_content, prompt, generation_config=config
+                    ai_start = time.time()
+                    # 2026 FIX: Hard timeout prevents hung requests
+                    response = await asyncio.wait_for(
+                        asyncio.to_thread(
+                            model.generate_content, prompt, generation_config=config
+                        ),
+                        timeout=self._api_timeout,
                     )
+                    ai_duration = time.time() - ai_start
+                    logger.info(f"[METRIC] ai_latency={ai_duration:.2f}")
 
                     if response.text:
+                        # SUCCESS: Reset circuit breaker
+                        self._failure_count = 0
+                        self._circuit_open = False
+                        
                         metadata = {
                             "ai_generated": True,
                             "model": self.model_name,
@@ -118,6 +167,14 @@ class GeminiService:
                         return {"text": "", "metadata": {}}
 
             except Exception as e:
+                # FAILURE: Track for circuit breaker
+                self._failure_count += 1
+                self._last_failure_time = time.time()
+                
+                if self._failure_count >= self._threshold:
+                    self._circuit_open = True
+                    logger.error(f"Circuit Breaker: OPENED after {self._failure_count} failures")
+
                 logger.warning(f"Gemini generation attempt {attempt + 1} failed: {e}")
                 if attempt < max_retries - 1:
                     wait_time = 2**attempt  # 1, 2, 4 seconds

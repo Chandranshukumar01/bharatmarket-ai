@@ -6,7 +6,7 @@ Tests the actual business logic in backend/domain/campaign/optimizer.py
 from datetime import datetime, timedelta
 
 
-from backend.domain.campaign.optimizer import (
+from apps.backend.domain.campaign.optimizer import (
     CampaignPerformance,
     OptimizationRecommendation,
     OptimizationResult,

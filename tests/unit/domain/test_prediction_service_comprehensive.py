@@ -15,7 +15,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from backend.domain.prediction.service import (
+from apps.backend.domain.prediction.service import (
     _coerce_peak_window,
     predict_festival_sales,
 )

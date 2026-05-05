@@ -7,6 +7,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException
 from fastapi_cache.decorator import cache
+from ...core.cache.prediction import cached, festival_city_key
 from pydantic import BaseModel, Field
 
 from backend.domain.prediction.orchestrator import (
@@ -77,14 +78,11 @@ class FestivalPredictionResponse(BaseModel):
     model_used: str
 
 
-@router.post("/festival")
-@cache(expire=3600)
-async def predict_festival_sales(prediction_request: FestivalPredictionRequest):
-    """Predict sales uplift for a specific festival.
+from fastapi.responses import ORJSONResponse
 
-    Uses an ensemble of TimeGPT, XGBoost, LightGBM, and CatBoost models
-    combined with GraphRAG cultural context for hyperlocal predictions.
-    """
+@router.post("/festival", response_class=ORJSONResponse)
+async def predict_festival_sales(prediction_request: FestivalPredictionRequest):
+    """Predict sales uplift for a specific festival (Synchronous)."""
     try:
         result = await orchestrate_festival_prediction(
             city=prediction_request.city,
@@ -93,12 +91,39 @@ async def predict_festival_sales(prediction_request: FestivalPredictionRequest):
             historical_avg_daily_sales=prediction_request.historical_avg_daily_sales,
             historical_series=prediction_request.historical_series,
         )
-        return result
+        return ORJSONResponse(content=result)
     except PredictionValidationError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except PredictionServiceError as e:
         logger.exception("Festival prediction failed")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/festival/async")
+async def predict_festival_sales_async(prediction_request: FestivalPredictionRequest):
+    """
+    Predict sales uplift for a specific festival (Asynchronous).
+    Returns a task_id for polling.
+    """
+    try:
+        from backend.tasks.prediction_tasks import generate_prediction_async
+        
+        task = generate_prediction_async.delay(
+            city=prediction_request.city,
+            festival=prediction_request.festival,
+            business_type=prediction_request.business_type,
+            historical_avg_daily_sales=prediction_request.historical_avg_daily_sales,
+            historical_series=prediction_request.historical_series,
+        )
+        
+        return {
+            "task_id": str(task.id),
+            "status": "submitted",
+            "message": "Prediction task submitted to background workers"
+        }
+    except Exception as e:
+        logger.exception("Async prediction submission failed")
+        raise HTTPException(status_code=500, detail=f"Failed to submit background task: {e}")
 
 
 @router.get("/festivals/{city}")

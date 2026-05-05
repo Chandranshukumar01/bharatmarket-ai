@@ -2,7 +2,7 @@ import pytest
 import math
 from unittest.mock import MagicMock, AsyncMock, patch
 from datetime import datetime
-from backend.services.prompt_optimizer import PromptVariant, PromptABTest, get_prompt_optimizer
+from apps.backend.services.prompt_optimizer import PromptVariant, PromptABTest, get_prompt_optimizer
 
 @pytest.fixture
 def prompt_ab_test():

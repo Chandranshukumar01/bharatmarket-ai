@@ -1,0 +1,87 @@
+# BharatMarket AI - Docker Ignore
+# Reduces build context and image size
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info
+dist
+build
+.eggs
+
+# Virtual environments
+venv
+env
+ENV
+.venv
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# Testing
+.pytest_cache
+.coverage
+htmlcov
+tox.ini
+pytest.ini
+
+# Documentation (not needed in image)
+docs
+*.md
+!README.md
+
+# CI/CD
+.github
+.gitlab-ci.yml
+.travis.yml
+
+# Docker
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Kubernetes (not needed in app image)
+k8s
+helm
+
+# Node modules (frontend built separately)
+node_modules
+.next
+out
+
+# Local data
+*.db
+*.sqlite3
+data
+logs
+temp
+tmp
+
+# Large files
+*.pdf
+*.zip
+*.tar.gz
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# OS files
+.DS_Store
+Thumbs.db

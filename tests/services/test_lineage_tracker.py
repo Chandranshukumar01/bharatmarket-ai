@@ -12,7 +12,7 @@ from datetime import datetime
 from unittest.mock import patch, MagicMock
 import json
 
-from backend.services.lineage_tracker import (
+from apps.backend.services.lineage_tracker import (
     LineageTracker,
     LineageEvent,
 )

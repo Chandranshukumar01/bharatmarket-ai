@@ -1,7 +1,7 @@
 """Unit tests for Campaign Critic."""
 
 import pytest
-from backend.services.campaign_critic import (
+from apps.backend.services.campaign_critic import (
     CampaignCritic, 
     ValidationSeverity
 )

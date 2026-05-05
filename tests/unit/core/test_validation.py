@@ -1,4 +1,4 @@
-from backend.models.campaign.nodes.validator import (
+from apps.backend.models.campaign.nodes.validator import (
     cultural_validator,
     should_regenerate,
 )

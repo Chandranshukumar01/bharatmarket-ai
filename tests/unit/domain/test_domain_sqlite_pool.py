@@ -19,7 +19,7 @@ mock_aiosqlite.sqlite_version_info = (3, 40, 0)  # Real SQLite version tuple
 sys.modules["aiosqlite"] = mock_aiosqlite
 sys.modules["aiosqlitepool"] = MagicMock()
 
-from backend.domain.common.sqlite_pool import (
+from apps.backend.domain.common.sqlite_pool import (
     SQLITE_PRAGMAS,
     POOL_CONFIG,
     AIOSQLITE_AVAILABLE,

@@ -15,13 +15,13 @@ from fastapi import Request
 from fastapi.responses import StreamingResponse
 
 # Import the manager for state management
-from backend.api.routes.campaign_stream_manager import (
+from apps.backend.api.routes.campaign_stream_manager import (
     campaign_stream_manager,
     CampaignStatus,
 )
 
 # Import the route functions
-from backend.api.routes.campaign_stream import (
+from apps.backend.api.routes.campaign_stream import (
     campaign_status_generator,
     update_campaign_status,
     campaign_stream,

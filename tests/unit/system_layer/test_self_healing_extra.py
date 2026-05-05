@@ -1,7 +1,7 @@
 import pytest
 import unittest.mock as mock
 from datetime import timedelta
-from backend.core.common.self_healing import SelfHealingManager
+from apps.backend.core.common.self_healing import SelfHealingManager
 
 
 @pytest.fixture

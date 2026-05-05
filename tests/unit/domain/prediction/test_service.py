@@ -6,7 +6,7 @@ Spec-locked: SPEC-PS1 through SPEC-PS8
 
 import pytest
 from unittest.mock import MagicMock, AsyncMock, patch
-from backend.domain.prediction.service import (
+from apps.backend.domain.prediction.service import (
     _strength_from_rating,
     _coerce_peak_window,
     _estimated_window_days,

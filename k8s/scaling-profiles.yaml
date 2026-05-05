@@ -1,0 +1,317 @@
+# Dynamic Scaling Profiles - minReplicas Based on Traffic Class
+# SRE-GRADE - Context-aware autoscaling (not fixed 30%)
+# Version: v2.0.0 SRE-Level
+#
+# CRITICAL INSIGHT: minReplicas = 30% is NOT always safe
+# - Wastes cost for low-traffic systems
+# - Critical APIs need 50% buffer
+# - Steady traffic needs 20% buffer
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# SCALING PROFILE: LOW TRAFFIC (Internal APIs, Admin Panels)
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: bharatmarket-ai-api-low-traffic
+  namespace: production
+  labels:
+    app: bharatmarket-ai-api
+    traffic-class: low
+    cost-optimization: aggressive
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: bharatmarket-ai-api
+  
+  # Low traffic: 2-5 pods (minimal baseline)
+  # Rationale: Bursty pattern, unpredictable, don't waste cost
+  minReplicas: 2
+  maxReplicas: 10
+  
+  metrics:
+    # Primary: CPU (simpler for low traffic)
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+  
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 60   # Slower (not urgent)
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 60
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 120
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# SCALING PROFILE: STEADY TRAFFIC (SaaS, B2B APIs)
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: bharatmarket-ai-api-steady-traffic
+  namespace: production
+  labels:
+    app: bharatmarket-ai-api
+    traffic-class: steady
+    cost-optimization: balanced
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: bharatmarket-ai-api
+  
+  # Steady traffic: 20-30% buffer
+  # Rationale: Predictable patterns, optimize for cost + performance
+  minReplicas: 20    # 20% of maxReplicas: 100
+  maxReplicas: 100
+  
+  metrics:
+    # Primary: RPS (for steady traffic, optimize per-pod throughput)
+    - type: Pods
+      pods:
+        metric:
+          name: http_requests_per_second
+        target:
+          type: AverageValue
+          averageValue: "200"
+    
+    # Secondary: CPU
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 65
+  
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 50
+          periodSeconds: 15
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 10
+          periodSeconds: 60
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# SCALING PROFILE: CRITICAL / FESTIVAL (E-commerce, Payment APIs)
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: bharatmarket-ai-api-critical
+  namespace: production
+  labels:
+    app: bharatmarket-ai-api
+    traffic-class: critical
+    cost-optimization: performance
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: bharatmarket-ai-api
+  
+  # Critical traffic: 50% buffer (max availability)
+  # Rationale: Cannot afford cold-start latency during Diwali sale
+  minReplicas: 50    # 50% of maxReplicas: 100
+  maxReplicas: 100
+  
+  metrics:
+    # Primary: RPS (aggressive scaling)
+    - type: Pods
+      pods:
+        metric:
+          name: http_requests_per_second
+        target:
+          type: AverageValue
+          averageValue: "150"  # Lower target = more aggressive scaling
+    
+    # Secondary: Latency (scale if slow)
+    - type: ContainerResource
+      containerResource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50  # Scale earlier
+  
+  behavior:
+    # Aggressive scale-up (festival needs)
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 10   # Double every 10s
+        - type: Pods
+          value: 20
+          periodSeconds: 10   # Or +20 pods
+      selectPolicy: Max
+    
+    # Conservative scale-down (don't kill capacity early)
+    scaleDown:
+      stabilizationWindowSeconds: 600   # 10min cooldown
+      policies:
+        - type: Percent
+          value: 5
+          periodSeconds: 120   # Remove 5% every 2min
+      selectPolicy: Min
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# SCALING PROFILE: BURSTY / UNPREDICTABLE (Webhooks, Event Processing)
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: bharatmarket-ai-api-bursty
+  namespace: production
+  labels:
+    app: bharatmarket-ai-api
+    traffic-class: bursty
+    cost-optimization: reactive
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: bharatmarket-ai-api
+  
+  # Bursty: Scale from zero (KEDA) or minimal baseline
+  # Rationale: Zero traffic for hours, then 10k RPS spike
+  minReplicas: 1     # Scale from zero (KEDA)
+  maxReplicas: 50
+  
+  metrics:
+    # Use KEDA for event-driven scaling (queue-based)
+    # This HPA is fallback only
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 80
+  
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Pods
+          value: 10
+          periodSeconds: 15   # Rapid scale for bursts
+    scaleDown:
+      stabilizationWindowSeconds: 60   # Quick scale-down when idle
+      policies:
+        - type: Pods
+          value: 5
+          periodSeconds: 60
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# TRAFFIC CLASS SELECTOR (HOW TO CHOOSE)
+# ═══════════════════════════════════════════════════════════════════════════════
+# Use Kustomize overlays to select profile:
+#
+# kustomization.yaml (production-festival/)
+# resources:
+#   - ../../base
+# patches:
+#   - path: hpa-critical.yaml  # Use critical profile
+#
+# kustomization.yaml (production-internal/)
+# patches:
+#   - path: hpa-low-traffic.yaml  # Use low-traffic profile
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# COST vs PERFORMANCE TRADE-OFF TABLE
+# ═══════════════════════════════════════════════════════════════════════════════
+# 
+# Traffic Class    | minReplicas | Cost Impact | Latency Risk | Use Case
+# -----------------|-------------|-------------|--------------|------------------
+# Low              | 2           | $$$         | Medium       | Admin panels
+# Steady           | 20 (20%)    | $$          | Low          | SaaS APIs
+# Critical         | 50 (50%)    | $           | Very Low     | Festival sales
+# Bursty           | 1           | $$$$        | High*        | Webhooks
+# 
+# * Bursty uses KEDA to scale from zero, eliminating cost when idle
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# DYNAMIC MINREPLICAS BASED ON TIME OF DAY (ADVANCED)
+# ═══════════════════════════════════════════════════════════════════════════════
+# Use CronJobs to switch profiles:
+#
+# 6 AM - 6 PM: Use steady profile (business hours)
+# 6 PM - 11 PM: Use critical profile (evening shopping peak)
+# 11 PM - 6 AM: Use low profile (minimal traffic)
+#
+# Implementation: CronJob patches HPA every 6 hours
+
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: switch-to-critical-profile
+  namespace: production
+spec:
+  schedule: "0 18 * * *"  # 6 PM daily
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: switcher
+              image: bitnami/kubectl:latest
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  echo "Switching to CRITICAL profile (evening peak)"
+                  kubectl patch hpa bharatmarket-ai-api-steady-traffic \
+                    --type='merge' \
+                    -p '{"spec":{"minReplicas":50}}' \
+                    -n production
+          restartPolicy: OnFailure
+
+---
+# CronJob to revert to steady profile
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: switch-to-steady-profile
+  namespace: production
+spec:
+  schedule: "0 23 * * *"  # 11 PM daily
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: switcher
+              image: bitnami/kubectl:latest
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  echo "Switching to STEADY profile (post-peak)"
+                  kubectl patch hpa bharatmarket-ai-api-critical \
+                    --type='merge' \
+                    -p '{"spec":{"minReplicas":20}}' \
+                    -n production
+          restartPolicy: OnFailure

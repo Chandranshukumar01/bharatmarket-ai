@@ -49,4 +49,19 @@ secure_scheme_headers = {
 # Performance tuning
 preload_app = False  # Don't preload - allows lazy loading to work
 max_requests = 1000
-max_requests_jitter = 50
+max_requests_jitter = 300  # 2026 FIX: Was 50 — too low, caused thundering herd restarts
+
+
+def post_fork(server, worker):
+    """Install uvloop for each worker after fork.
+
+    uvloop is a drop-in replacement for asyncio built on libuv (same C library
+    powering Node.js). Provides 20-60% throughput improvement in I/O-bound
+    async workloads.
+    """
+    try:
+        import uvloop
+        uvloop.install()
+        server.log.info(f"Worker {worker.pid}: uvloop installed")
+    except ImportError:
+        server.log.warning(f"Worker {worker.pid}: uvloop not available, using default asyncio")

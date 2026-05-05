@@ -5,7 +5,7 @@ API middleware tests for API key validation and sensitive data handling.
 
 import pytest
 from unittest.mock import MagicMock, AsyncMock, patch
-import backend.api.middleware as middleware_module
+import apps.backend.api.middleware as middleware_module
 
 
 @pytest.mark.unit

@@ -4,7 +4,7 @@ Based on actual implementation in apps/backend/domain/ai/hallucination.py.
 """
 
 import pytest
-from backend.domain.ai.hallucination import HallucinationDetector
+from apps.backend.domain.ai.hallucination import HallucinationDetector
 
 
 @pytest.fixture

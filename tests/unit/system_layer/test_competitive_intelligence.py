@@ -1,7 +1,7 @@
 """Competitive intelligence tests for URL validation and Set usage."""
 
 import pytest
-from backend.domain.analytics.competitive import CompetitiveMonitor
+from apps.backend.domain.analytics.competitive import CompetitiveMonitor
 
 
 def test_url_validation_valid():

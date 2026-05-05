@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 from typing import List
-from backend.di import get_container
+from apps.backend.di import get_container
 
 
 class IsolationViolation(Exception):

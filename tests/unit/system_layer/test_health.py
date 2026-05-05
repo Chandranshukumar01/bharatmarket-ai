@@ -1,8 +1,8 @@
 import pytest
 import unittest.mock as mock
 from fastapi.testclient import TestClient
-from backend.api.main import app
-from backend.api.clerk_auth import ClerkAuthMiddleware
+from apps.backend.api.main import app
+from apps.backend.api.clerk_auth import ClerkAuthMiddleware
 
 
 @pytest.fixture(autouse=True)

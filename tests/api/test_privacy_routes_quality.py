@@ -11,10 +11,10 @@ from fastapi import FastAPI
 
 # Create test app
 app = FastAPI()
-from backend.api.routes.privacy import router
+from apps.backend.api.routes.privacy import router
 
 app.include_router(router)
-from backend.api.dependencies import get_current_user
+from apps.backend.api.dependencies import get_current_user
 
 client = TestClient(app)
 

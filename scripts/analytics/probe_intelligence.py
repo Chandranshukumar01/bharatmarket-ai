@@ -16,8 +16,8 @@ import json
 import asyncio
 from datetime import datetime, timezone
 from sqlalchemy import select, func
-from backend.services.db import get_async_session
-from backend.services.db_models import ConsentAudit
+from apps.backend.services.db import get_async_session
+from apps.backend.services.db_models import ConsentAudit
 
 async def analyze_intelligence():
     """Analyze DPDP Act 2023/2026 Consents and AI Labeling adherence."""

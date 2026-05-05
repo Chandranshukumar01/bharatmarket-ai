@@ -1,0 +1,133 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: bharatmarket-api-hpa
+  labels:
+    app: bharatmarket-api
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: bharatmarket-api
+  
+  minReplicas: 10
+  maxReplicas: 100
+  
+  metrics:
+    # CPU-based scaling
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+    
+    # Memory-based scaling
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 70
+    
+    # RPS-based scaling (MOST IMPORTANT for APIs)
+    - type: Pods
+      pods:
+        metric:
+          name: http_requests_per_second
+        target:
+          type: AverageValue
+          averageValue: "100"
+    
+    # Custom metric: request latency
+    - type: Pods
+      pods:
+        metric:
+          name: http_request_duration_seconds
+        target:
+          type: AverageValue
+          averageValue: "0.1"  # 100ms average
+  
+  behavior:
+    # Scale down slowly (conservative)
+    scaleDown:
+      stabilizationWindowSeconds: 300  # 5 minutes
+      policies:
+        - type: Percent
+          value: 10
+          periodSeconds: 60
+        - type: Pods
+          value: 2
+          periodSeconds: 60
+      selectPolicy: Min
+    
+    # Scale up aggressively
+    scaleUp:
+      stabilizationWindowSeconds: 60  # 1 minute
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 60
+        - type: Pods
+          value: 10
+          periodSeconds: 60
+      selectPolicy: Max
+
+---
+# Custom metrics API for RPS-based scaling
+apiVersion: v1
+kind: Service
+metadata:
+  name: custom-metrics-apiserver
+  namespace: monitoring
+spec:
+  selector:
+    app: custom-metrics-apiserver
+  ports:
+    - port: 443
+      targetPort: 6443
+
+---
+# Prometheus Adapter for custom metrics (RPS, latency)
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: prometheus-adapter
+  namespace: kube-system
+spec:
+  chart: prometheus-adapter
+  repo: https://prometheus-community.github.io/helm-charts
+  version: 4.9.0
+  targetNamespace: monitoring
+  valuesContent: |
+    prometheus:
+      url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local
+      port: 9090
+    
+    rules:
+      custom:
+        - seriesQuery: 'http_requests_total{namespace!="",pod!=""}'
+          resources:
+            template: "<<.Resource>>"
+            overrides:
+              namespace:
+                resource: "namespace"
+              pod:
+                resource: "pod"
+          name:
+            matches: "http_requests_total"
+            as: "http_requests_per_second"
+          metricsQuery: 'sum(rate(<<.Series>>{<<.LabelMatchers>>}[2m])) by (<<.GroupBy>>)'
+        
+        - seriesQuery: 'http_request_duration_seconds{namespace!="",pod!=""}'
+          resources:
+            template: "<<.Resource>>"
+            overrides:
+              namespace:
+                resource: "namespace"
+              pod:
+                resource: "pod"
+          name:
+            matches: "http_request_duration_seconds"
+            as: "http_request_duration_seconds"
+          metricsQuery: 'histogram_quantile(0.95, sum(rate(<<.Series>>_bucket{<<.LabelMatchers>>}[5m])) by (le, <<.GroupBy>>))'

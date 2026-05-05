@@ -1,0 +1,252 @@
+# Redis Cluster for Production (10k-50k RPS)
+# 6 nodes: 3 masters + 3 replicas for HA
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-cluster
+  labels:
+    app: redis-cluster
+spec:
+  serviceName: redis-cluster
+  replicas: 6
+  selector:
+    matchLabels:
+      app: redis-cluster
+  template:
+    metadata:
+      labels:
+        app: redis-cluster
+    spec:
+      serviceAccountName: redis-cluster-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        fsGroup: 999
+      
+      # Redis nodes spread across zones
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: app
+                    operator: In
+                    values:
+                      - redis-cluster
+              topologyKey: kubernetes.io/hostname
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - redis-cluster
+                topologyKey: topology.kubernetes.io/zone
+      
+      tolerations:
+        - key: "dedicated"
+          operator: "Equal"
+          value: "memory"
+          effect: "NoSchedule"
+      
+      containers:
+        - name: redis
+          image: redis:7.2-alpine
+          command:
+            - redis-server
+          args:
+            - /etc/redis/redis.conf
+            - --cluster-enabled yes
+            - --cluster-config-file /data/nodes.conf
+            - --cluster-node-timeout 5000
+            - --appendonly yes
+            - --appendfsync everysec
+            - --maxmemory 8gb
+            - --maxmemory-policy allkeys-lru
+          
+          ports:
+            - containerPort: 6379
+              name: redis
+            - containerPort: 16379
+              name: cluster
+          
+          resources:
+            requests:
+              cpu: 1000m
+              memory: 10Gi
+            limits:
+              cpu: 4000m
+              memory: 12Gi
+          
+          livenessProbe:
+            exec:
+              command:
+                - redis-cli
+                - ping
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+          
+          readinessProbe:
+            exec:
+              command:
+                - redis-cli
+                - ping
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          
+          volumeMounts:
+            - name: redis-config
+              mountPath: /etc/redis
+            - name: redis-data
+              mountPath: /data
+          
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+      
+      volumes:
+        - name: redis-config
+          configMap:
+            name: redis-cluster-config
+            defaultMode: 0755
+  
+  volumeClaimTemplates:
+    - metadata:
+        name: redis-data
+        labels:
+          app: redis-cluster
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: fast-ssd
+        resources:
+          requests:
+            storage: 50Gi
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-cluster
+  labels:
+    app: redis-cluster
+spec:
+  type: ClusterIP
+  clusterIP: None  # Headless service for StatefulSet
+  ports:
+    - port: 6379
+      targetPort: 6379
+      name: redis
+    - port: 16379
+      targetPort: 16379
+      name: cluster
+  selector:
+    app: redis-cluster
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-cluster-config
+data:
+  redis.conf: |
+    # Basic settings
+    port 6379
+    cluster-enabled yes
+    cluster-config-file nodes.conf
+    cluster-node-timeout 5000
+    appendonly yes
+    appendfsync everysec
+    
+    # Memory management
+    maxmemory 8gb
+    maxmemory-policy allkeys-lru
+    
+    # Performance tuning
+    tcp-keepalive 300
+    timeout 0
+    tcp-backlog 65535
+    
+    # Persistence
+    save 900 1
+    save 300 10
+    save 60 10000
+    
+    # Logging
+    loglevel notice
+    
+    # Security
+    protected-mode no
+    
+    # Disable dangerous commands in production
+    rename-command FLUSHDB ""
+    rename-command FLUSHALL ""
+    rename-command DEBUG ""
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: redis-cluster-sa
+  labels:
+    app: redis-cluster
+automountServiceAccountToken: false
+
+---
+# Cluster initialization job
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: redis-cluster-init
+  labels:
+    app: redis-cluster
+spec:
+  template:
+    spec:
+      containers:
+        - name: cluster-init
+          image: redis:7.2-alpine
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "Waiting for Redis nodes to be ready..."
+              sleep 30
+              
+              # Get all pod IPs
+              NODES=$(kubectl get pods -l app=redis-cluster -o jsonpath='{range.items[*]}{.status.podIP}:6379 {end}')
+              echo "Found nodes: $NODES"
+              
+              # Create cluster with 3 masters and 3 replicas
+              redis-cli --cluster create $NODES --cluster-replicas 1 --cluster-yes
+              
+              echo "Redis cluster created successfully!"
+          
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+      
+      restartPolicy: OnFailure
+      serviceAccountName: redis-cluster-sa
+  backoffLimit: 5
+
+---
+# PodDisruptionBudget for Redis
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: redis-cluster-pdb
+spec:
+  minAvailable: 4  # 3 masters + 1 replica minimum
+  selector:
+    matchLabels:
+      app: redis-cluster

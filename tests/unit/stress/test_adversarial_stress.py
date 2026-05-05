@@ -9,7 +9,7 @@ import time
 import pytest
 from unittest.mock import patch
 
-from backend.services.analytics_store import (
+from apps.backend.services.analytics_store import (
     record_campaign,
     _tenant_actors,
     _get_tenant_actor,

@@ -23,7 +23,7 @@ from fastapi.testclient import TestClient
 # Ensure backend is in path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from backend.api.admin import router, verify_admin
+from apps.backend.api.admin import router, verify_admin
 
 
 # ============================================================================

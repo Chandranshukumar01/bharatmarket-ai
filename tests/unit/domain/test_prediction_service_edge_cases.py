@@ -10,7 +10,7 @@ Removed (covered by domain/prediction/test_service.py::TestPS01To05RatingBoundar
 import pytest
 from unittest.mock import patch
 
-from backend.domain.prediction.service import (
+from apps.backend.domain.prediction.service import (
     _strength_from_rating,
     _coerce_peak_window,
     _estimated_window_days,

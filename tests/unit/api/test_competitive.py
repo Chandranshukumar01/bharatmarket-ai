@@ -6,7 +6,7 @@ Competitive Intelligence API endpoints tests.
 import pytest
 from unittest.mock import MagicMock, patch
 
-from backend.api.competitive import (
+from apps.backend.api.competitive import (
     CompetitorResponse,
     PricingComparison,
     get_competitive_positioning,

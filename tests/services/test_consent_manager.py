@@ -12,7 +12,7 @@ import asyncio
 from datetime import datetime, timedelta
 from unittest.mock import patch, MagicMock, AsyncMock
 
-from backend.services.consent_manager import (
+from apps.backend.services.consent_manager import (
     ConsentManager,
     ConsentPurpose,
     ConsentStatus,

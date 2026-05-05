@@ -10,7 +10,7 @@ Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @prope
 import pytest
 from datetime import datetime, timedelta, timezone
 
-from backend.core.security.auth import (
+from apps.backend.core.security.auth import (
     AuthSecurity,
     RBAC,
     SessionSecurity,

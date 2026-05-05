@@ -46,7 +46,8 @@ ENV PATH=/home/appuser/.local/bin:$PATH \
     HOME=/tmp
 
 # Copy application code
-COPY --chown=appuser:appuser backend/ ./backend/
+COPY --chown=appuser:appuser apps/__init__.py ./apps/
+COPY --chown=appuser:appuser apps/backend/ ./apps/backend/
 COPY --chown=appuser:appuser config/ ./config/
 COPY --chown=appuser:appuser scripts/ ./scripts/
 
@@ -66,7 +67,7 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=45s --retries=3 \
   CMD wget --quiet --tries=1 --timeout=5 --spider http://localhost:8000/health/live || exit 1
 
-CMD ["gunicorn", "backend.api.main:app", \
+CMD ["gunicorn", "apps.backend.api.factory:create_app", \
      "-k", "uvicorn.workers.UvicornWorker", \
      "-w", "2", \
      "--threads", "1", \

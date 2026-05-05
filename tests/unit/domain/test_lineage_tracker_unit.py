@@ -6,7 +6,7 @@ Data lineage tracking for ETL pipelines with OpenLineage 2026 facets tests.
 import pytest
 from unittest.mock import MagicMock, AsyncMock, patch
 
-from backend.domain.analytics.lineage_tracker import (
+from apps.backend.domain.analytics.lineage_tracker import (
     EmbeddingProvenanceFacet,
     PromptVersionFacet,
     ModelVersionFacet,

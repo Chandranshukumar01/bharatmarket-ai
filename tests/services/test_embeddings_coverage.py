@@ -2,7 +2,7 @@ import pytest
 from unittest.mock import MagicMock, patch, AsyncMock
 import anyio
 from datetime import datetime
-from backend.services.vector_store.embeddings import (
+from apps.backend.services.vector_store.embeddings import (
     GeminiEmbeddingService,
     EmbeddingService,
     UnifiedEmbeddingService,

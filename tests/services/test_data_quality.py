@@ -11,7 +11,7 @@ pytestmark = pytest.mark.unit
 import pandas as pd
 from unittest.mock import patch
 
-from backend.services.data_quality import (
+from apps.backend.services.data_quality import (
     DataQualityChecker,
     QualityIssue,
     QualityCheckLevel,

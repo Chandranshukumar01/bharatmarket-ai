@@ -149,7 +149,7 @@ DEMO_CAMPAIGNS = [
 
 
 def get_demo_storage_path() -> str:
-    """Get path for demo data storage inside apps/backend/data."""
+    """Get path for demo data storage inside backend/data."""
     base_dir = os.path.dirname(os.path.dirname(__file__))
     data_dir = os.path.join(base_dir, "data")
     os.makedirs(data_dir, exist_ok=True)

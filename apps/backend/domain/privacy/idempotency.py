@@ -108,7 +108,7 @@ class IdempotencyManager:
         request_hash = self._hash_request(request_data)
 
         try:
-            existing_data = self.redis.get(redis_key)
+            existing_data = await self.redis.get(redis_key)
             if existing_data:
                 entry = self._deserialize_entry(existing_data)
                 if entry.request_hash == request_hash:
@@ -145,7 +145,7 @@ class IdempotencyManager:
         )
 
         try:
-            self.redis.setex(redis_key, self.ttl_seconds, self._serialize_entry(entry))
+            await self.redis.setex(redis_key, self.ttl_seconds, self._serialize_entry(entry))
             return True
         except Exception as e:
             logger.error(f"Failed to store idempotency entry: {e}")
@@ -190,7 +190,7 @@ class IdempotencyManager:
 
         # Check for existing entry
         try:
-            existing_data = self.redis.get(redis_key)
+            existing_data = await self.redis.get(redis_key)
             if existing_data:
                 entry = json.loads(existing_data)
                 stored_hash = entry.get("request_hash")
@@ -247,7 +247,7 @@ class IdempotencyManager:
             return None
 
         try:
-            data = self.redis.get(self._make_key(idempotency_key))
+            data = await self.redis.get(self._make_key(idempotency_key))
             if data:
                 return json.loads(data)
         except Exception as e:

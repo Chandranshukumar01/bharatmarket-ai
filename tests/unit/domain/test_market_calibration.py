@@ -12,7 +12,7 @@ from datetime import datetime
 
 import pytest
 
-from backend.domain.prediction.market_calibration import (
+from apps.backend.domain.prediction.market_calibration import (
     IndianMarketCalendar,
 )
 

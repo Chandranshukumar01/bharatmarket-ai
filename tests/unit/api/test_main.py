@@ -6,8 +6,8 @@ FastAPI main application tests - health checks, middleware, exception handlers.
 import pytest
 from unittest.mock import MagicMock, AsyncMock, patch, PropertyMock
 
-from backend.api import main
-from backend.api.main import (
+from apps.backend.api import main
+from apps.backend.api.main import (
     root,
     liveness_probe,
     readiness_probe,
@@ -26,7 +26,7 @@ from backend.api.main import (
 )
 
 # Add main import
-import backend.api.main as main_module
+import apps.backend.api.main as main_module
 
 
 @pytest.mark.unit

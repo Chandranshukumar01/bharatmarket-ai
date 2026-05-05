@@ -6,8 +6,8 @@ In-memory vector store implementation tests with proper isolation.
 import pytest
 from pathlib import Path
 
-from backend.domain.ai.vector_store.memory_store import MemoryVectorStore
-from backend.domain.ai.vector_store.base import VectorDocument
+from apps.backend.domain.ai.vector_store.memory_store import MemoryVectorStore
+from apps.backend.domain.ai.vector_store.base import VectorDocument
 
 
 @pytest.mark.unit

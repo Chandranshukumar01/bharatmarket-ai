@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bharatmarket-ai-config
+  namespace: production
+data:
+  CORS_ORIGINS: '["http://localhost:3000","https://localhost:3000","https://bharatmarket-l0tbuanfw-chandranshu-kumars-projects.vercel.app"]'

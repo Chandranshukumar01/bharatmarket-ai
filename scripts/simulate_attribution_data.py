@@ -5,7 +5,7 @@ import asyncio
 import random
 import uuid
 from datetime import datetime, timedelta
-from backend.services.graph_attribution import record_saw_campaign, record_purchase, record_campaign_node
+from apps.backend.services.graph_attribution import record_saw_campaign, record_purchase, record_campaign_node
 
 async def simulate_data(num_customers: int = 5):
     print(f"🚀 Simulating data for {num_customers} customers...")

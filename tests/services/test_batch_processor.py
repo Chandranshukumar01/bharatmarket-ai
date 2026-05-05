@@ -11,7 +11,7 @@ pytestmark = pytest.mark.unit
 from unittest.mock import patch, MagicMock
 import time
 
-from backend.services.batch_processor import BatchProcessor
+from apps.backend.services.batch_processor import BatchProcessor
 
 
 class TestBatchProcessor:

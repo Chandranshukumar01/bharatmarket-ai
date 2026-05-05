@@ -11,8 +11,8 @@ from datetime import datetime, timedelta
 # Add project root to path
 sys.path.insert(0, r"e:\MBA CSE project\bharatmarket-ai")
 
-from backend.db.session_v2 import get_async_session
-from backend.services.db_models import CampaignRun, CampaignOutcome, PromptTestResult
+from apps.backend.db.session_v2 import get_async_session
+from apps.backend.services.db_models import CampaignRun, CampaignOutcome, PromptTestResult
 
 # Test data configuration - using supported cities only
 CITIES = ["mumbai", "jaipur", "lucknow", "surat"]

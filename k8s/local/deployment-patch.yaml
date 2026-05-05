@@ -1,0 +1,62 @@
+# Local Deployment Patch (Docker Desktop)
+# Minimal resources for functional testing only
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bharatmarket-ai-api
+  namespace: production
+spec:
+  # Single replica for local testing
+  replicas: 1
+  
+  template:
+    spec:
+      # Minimal resources for Docker Desktop
+      containers:
+        - name: api
+          # Ensure local image is used
+          imagePullPolicy: IfNotPresent
+          
+          resources:
+            # Minimal requests for scheduling on Docker Desktop
+            requests:
+              cpu: "100m"       # 10% of 1 core
+              memory: "128Mi"   # 128MB baseline
+            limits:
+              cpu: "500m"       # Burst to 50% of 1 core
+              memory: "512Mi"   # 512MB max
+          
+          # Reduce probe thresholds for faster local startup
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 12  # 60s max wait
+          
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            failureThreshold: 3
+          
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+      
+      # Remove node selectors for Docker Desktop (single node)
+      nodeSelector: {}
+      
+      # Remove anti-affinity (not needed for single replica)
+      affinity: {}
+      
+      # Remove topology spread constraints
+      topologySpreadConstraints: []

@@ -18,7 +18,7 @@ NOTE: Surviving mutants are in equivalent/non-behavioral code
 import pytest
 from unittest.mock import patch, AsyncMock
 
-from backend.core.cache.ai import (
+from apps.backend.core.cache.ai import (
     calculate_semantic_similarity,
     generate_cache_key,
     SemanticAICacheManager,

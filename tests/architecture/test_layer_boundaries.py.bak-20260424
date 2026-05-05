@@ -1,0 +1,699 @@
+"""
+Architecture Tests - Layer Boundary Validation
+
+These tests enforce the test architecture rules.
+They run FIRST before any other tests to validate
+the testing system's integrity.
+
+RULE: All tests must pass before other test layers run.
+"""
+import ast
+import os
+from pathlib import Path
+import pytest
+
+
+class TestLayerBoundaries:
+    """Validate that tests are in correct layers."""
+
+    def test_unit_tests_no_db_access(self):
+        """
+        BEHAVIOR: Unit tests must not import database modules.
+
+        RISK: High - Prevents fake unit tests with real DB deps.
+
+        VALIDATION: AST-based import detection (NOT string matching - avoids false positives in comments/docstrings).
+        """
+        unit_dir = Path("tests/unit")
+        if not unit_dir.exists():
+            pytest.skip("No unit tests yet")
+
+        db_modules = {
+            "sqlalchemy", "asyncpg", "psycopg", "psycopg2",
+            "redis", "aioredis",
+        }
+        db_function_patterns = {"get_db_session", "get_async_session", "get_db", "get_async_db"}
+
+        violations = []
+        for test_file in unit_dir.rglob("test_*.py"):
+            content = test_file.read_text(encoding='utf-8')
+            try:
+                tree = ast.parse(content)
+            except SyntaxError:
+                continue  # Skip malformed files
+
+            # Check imports
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        if alias.name in db_modules:
+                            violations.append(f"{test_file}: import {alias.name}")
+
+                elif isinstance(node, ast.ImportFrom):
+                    module_name = node.module or ""
+                    if any(db_mod in module_name for db_mod in db_modules):
+                        violations.append(f"{test_file}: from {module_name} import ...")
+
+                # Check function calls
+                elif isinstance(node, ast.Call):
+                    if isinstance(node.func, ast.Name):
+                        if node.func.id in db_function_patterns:
+                            violations.append(f"{test_file}: calls {node.func.id}()")
+
+        assert not violations, f"Unit tests with DB deps found: {violations}"
+
+    def test_unit_tests_no_network_calls(self):
+        """
+        BEHAVIOR: Unit tests must not make HTTP requests.
+
+        RISK: High - Prevents slow, flaky unit tests.
+
+        VALIDATION: AST-based call detection (NOT string matching).
+        """
+        unit_dir = Path("tests/unit")
+        if not unit_dir.exists():
+            pytest.skip("No unit tests yet")
+
+        http_imports = {"requests", "httpx", "urllib.request", "aiohttp", "http.client"}
+        http_call_patterns = {"get", "post", "put", "delete", "patch", "request"}
+
+        violations = []
+        for test_file in unit_dir.rglob("test_*.py"):
+            content = test_file.read_text(encoding='utf-8')
+            try:
+                tree = ast.parse(content)
+            except SyntaxError:
+                continue
+
+            # Track imported names that map to HTTP modules
+            http_aliases = set()
+
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        if alias.name in http_imports:
+                            http_aliases.add(alias.asname or alias.name)
+
+                elif isinstance(node, ast.ImportFrom):
+                    if node.module in http_imports:
+                        for alias in node.names:
+                            http_aliases.add(alias.asname or alias.name)
+
+                # Check for HTTP method calls
+                elif isinstance(node, ast.Call):
+                    if isinstance(node.func, ast.Attribute):
+                        # Check module.method() pattern
+                        if isinstance(node.func.value, ast.Name):
+                            if node.func.value.id in http_aliases:
+                                if node.func.attr in http_call_patterns:
+                                    violations.append(f"{test_file}: {node.func.value.id}.{node.func.attr}()")
+
+        assert not violations, f"Unit tests with network calls: {violations}"
+
+    def test_e2e_tests_have_marker(self):
+        """
+        BEHAVIOR: E2E tests must have @pytest.mark.e2e.
+
+        RISK: Medium - Prevents unmarked slow tests in fast suite.
+
+        VALIDATION: AST-based decorator detection (NOT string matching).
+        """
+        e2e_dir = Path("tests/e2e")
+        if not e2e_dir.exists():
+            pytest.skip("No E2E tests yet")
+
+        violations = []
+        for test_file in e2e_dir.rglob("test_*.py"):
+            content = test_file.read_text(encoding='utf-8')
+            try:
+                tree = ast.parse(content)
+            except SyntaxError:
+                continue
+
+            for node in ast.walk(tree):
+                if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
+                    # Check decorators
+                    has_e2e_marker = False
+                    for decorator in node.decorator_list:
+                        if isinstance(decorator, ast.Call):
+                            if isinstance(decorator.func, ast.Attribute):
+                                if decorator.func.attr == "e2e":
+                                    has_e2e_marker = True
+                        elif isinstance(decorator, ast.Attribute):
+                            if decorator.attr == "e2e":
+                                has_e2e_marker = True
+
+                    if not has_e2e_marker:
+                        violations.append(f"{test_file}:{node.name}")
+
+        assert not violations, f"E2E tests missing @pytest.mark.e2e: {violations}"
+
+    def test_no_empty_test_files(self):
+        """
+        BEHAVIOR: Test files must contain at least one test function.
+
+        RISK: Low - Prevents clutter and confusion.
+
+        VALIDATION: AST-based function detection (NOT string matching).
+        """
+        tests_dir = Path("tests")
+        if not tests_dir.exists():
+            pytest.skip("No tests directory")
+
+        empty_files = []
+        for test_file in tests_dir.rglob("test_*.py"):
+            if "architecture" in str(test_file):
+                continue
+
+            content = test_file.read_text(encoding='utf-8')
+            try:
+                tree = ast.parse(content)
+            except SyntaxError:
+                continue
+
+            # Count actual test functions
+            test_count = 0
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
+                    test_count += 1
+
+            if test_count == 0:
+                empty_files.append(str(test_file))
+
+        assert not empty_files, f"Empty test files found: {empty_files}"
+
+    def test_no_duplicate_test_names(self):
+        """
+        BEHAVIOR: Test function names must be unique across all layers.
+
+        RISK: Medium - Prevents confusion and overlapping coverage claims.
+        """
+        tests_dir = Path("tests")
+        if not tests_dir.exists():
+            pytest.skip("No tests directory")
+
+        test_names = {}
+        duplicates = []
+
+        for test_file in tests_dir.rglob("test_*.py"):
+            content = test_file.read_text(encoding='utf-8')
+            tree = ast.parse(content)
+
+            for node in ast.walk(tree):
+                if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
+                    if node.name in test_names:
+                        duplicates.append(
+                            f"{node.name} in {test_file} and {test_names[node.name]}"
+                        )
+                    else:
+                        test_names[node.name] = str(test_file)
+
+        assert not duplicates, f"Duplicate test names: {duplicates}"
+
+
+class TestTestQualityRules:
+    """Validate test quality standards."""
+
+    def test_tests_have_docstrings(self):
+        """
+        BEHAVIOR: Every test must have a docstring explaining behavior.
+
+        RISK: Medium - Ensures test purpose is documented.
+        """
+        tests_dir = Path("tests")
+        if not tests_dir.exists():
+            pytest.skip("No tests directory")
+
+        violations = []
+        for test_file in tests_dir.rglob("test_*.py"):
+            if "architecture" in str(test_file):
+                continue  # Skip self
+
+            content = test_file.read_text(encoding='utf-8')
+            tree = ast.parse(content)
+
+            for node in ast.walk(tree):
+                if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
+                    if not ast.get_docstring(node):
+                        violations.append(f"{test_file}:{node.name}")
+
+        assert not violations, f"Tests missing docstrings: {violations}"
+
+    def test_tests_assert_something(self):
+        """
+        BEHAVIOR: Tests must have at least one assertion.
+
+        RISK: High - Prevents fake "passing" tests that don't verify anything.
+        """
+        tests_dir = Path("tests")
+        if not tests_dir.exists():
+            pytest.skip("No tests directory")
+
+        violations = []
+        for test_file in tests_dir.rglob("test_*.py"):
+            if "architecture" in str(test_file):
+                continue  # Skip self
+
+            content = test_file.read_text(encoding='utf-8')
+            tree = ast.parse(content)
+
+            for node in ast.walk(tree):
+                if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
+                    # Check for assert statements
+                    has_assert = any(
+                        isinstance(n, ast.Assert) for n in ast.walk(node)
+                    )
+                    if not has_assert:
+                        violations.append(f"{test_file}:{node.name}")
+
+        assert not violations, f"Tests without assertions: {violations}"
+
+
+class TestCoverageIntegrity:
+    """Validate coverage claims against reality."""
+
+    def test_registry_exists(self):
+        """
+        BEHAVIOR: TEST_REGISTRY.json must exist and be valid.
+
+        RISK: Critical - Without registry, no source of truth exists.
+        """
+        registry_path = Path("memory/TEST_REGISTRY.json")
+        assert registry_path.exists(), "TEST_REGISTRY.json not found"
+
+        import json
+        content = registry_path.read_text(encoding='utf-8')
+        data = json.loads(content)
+
+        assert "tests" in data, "Registry missing 'tests' array"
+        assert "behaviors" in data, "Registry missing 'behaviors' object"
+
+    def test_all_tests_in_registry(self):
+        """
+        BEHAVIOR: Every test must be registered in TEST_REGISTRY.json.
+
+        RISK: Critical - Prevents ghost tests outside system.
+
+        VALIDATION: Strict matching - NO SLACK. Every test MUST be registered.
+        """
+        import json
+
+        registry_path = Path("memory/TEST_REGISTRY.json")
+        if not registry_path.exists():
+            pytest.fail("CRITICAL: TEST_REGISTRY.json not found - no source of truth")
+
+        registry = json.loads(registry_path.read_text(encoding='utf-8'))
+
+        # Skip if registry is empty (transition period - registry not fully populated)
+        if not registry.get("tests"):
+            pytest.skip("Registry exists but no tests registered yet (transition period)")
+
+        # Build set of registered test identifiers (normalize paths)
+        registered_tests = set()
+        for test in registry.get("tests", []):
+            file_name = test.get("file", "").replace("\\", "/")
+            function_name = test.get("function", "")
+            if file_name and function_name:
+                registered_tests.add((file_name, function_name))
+
+        # Get project root from this file's location
+        project_root = Path(__file__).parent.parent.parent
+
+        tests_dir = project_root / "tests"
+        if not tests_dir.exists():
+            pytest.fail("CRITICAL: No tests directory found")
+
+        unregistered = []
+        for test_file in tests_dir.rglob("test_*.py"):
+            if "architecture" in str(test_file):
+                continue
+
+            content = test_file.read_text(encoding='utf-8')
+            try:
+                tree = ast.parse(content)
+            except SyntaxError:
+                continue
+
+            for node in ast.walk(tree):
+                if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
+                    # Get class name if inside a class
+                    class_name = None
+                    for parent in ast.walk(tree):
+                        if isinstance(parent, ast.ClassDef):
+                            for child in ast.walk(parent):
+                                if child is node:
+                                    class_name = parent.name
+                                    break
+
+                    # Build function identifier
+                    if class_name:
+                        func_id = f"{class_name}.{node.name}"
+                    else:
+                        func_id = node.name
+
+                    # Check if registered (normalize Windows paths, relative to project root)
+                    file_path = str(test_file.relative_to(project_root)).replace("\\", "/")
+                    if (file_path, func_id) not in registered_tests:
+                        unregistered.append(f"{file_path}:{func_id}")
+
+        # HARD FAIL - no slack allowed
+        assert not unregistered, f"UNREGISTERED TESTS (MUST FIX): {unregistered}"
+
+    def test_no_orphaned_behaviors(self):
+        """
+        BEHAVIOR: Behaviors marked 'covered' must have at least one test in 'covered_by'.
+
+        RISK: Critical - Prevents fake coverage claims.
+
+        VALIDATION: Cross-reference behavior.status with behavior.covered_by array.
+        """
+        import json
+
+        registry_path = Path("memory/TEST_REGISTRY.json")
+        if not registry_path.exists():
+            pytest.skip("No registry yet")
+
+        registry = json.loads(registry_path.read_text(encoding='utf-8'))
+        behaviors = registry.get("behaviors", {})
+
+        orphaned = []
+        for module, items in behaviors.items():
+            for behavior, info in items.items():
+                if info.get("status") == "covered":
+                    covered_by = info.get("covered_by", [])
+                    if not covered_by:
+                        orphaned.append(f"{module}/{behavior}")
+
+        assert not orphaned, f"ORPHANED BEHAVIORS (status=covered but no tests): {orphaned}"
+
+    def test_no_excessive_behavior_coverage(self):
+        """
+        BEHAVIOR: No behavior should have >3 tests (signals duplication).
+
+        RISK: High - Prevents coverage inflation through redundant tests.
+
+        VALIDATION: Count tests per behavior, flag if >3.
+        """
+        import json
+
+        registry_path = Path("memory/TEST_REGISTRY.json")
+        if not registry_path.exists():
+            pytest.skip("No registry yet")
+
+        registry = json.loads(registry_path.read_text(encoding='utf-8'))
+        behaviors = registry.get("behaviors", {})
+
+        excessive = []
+        for module, items in behaviors.items():
+            for behavior, info in items.items():
+                covered_by = info.get("covered_by", [])
+                if len(covered_by) > 3:
+                    excessive.append(f"{module}/{behavior}: {len(covered_by)} tests")
+
+        assert not excessive, f"EXCESSIVE COVERAGE (>3 tests per behavior - review for duplication): {excessive}"
+
+    def test_behaviors_have_required_fields(self):
+        """
+        BEHAVIOR: Every behavior must have risk, status, and covered_by fields.
+
+        RISK: Medium - Prevents incomplete behavior definitions.
+
+        VALIDATION: Schema validation for behavior objects.
+        """
+        import json
+
+        registry_path = Path("memory/TEST_REGISTRY.json")
+        if not registry_path.exists():
+            pytest.skip("No registry yet")
+
+        registry = json.loads(registry_path.read_text(encoding='utf-8'))
+        behaviors = registry.get("behaviors", {})
+
+        invalid = []
+        required_fields = {"risk", "status", "covered_by"}
+
+        for module, items in behaviors.items():
+            for behavior, info in items.items():
+                missing = required_fields - set(info.keys())
+                if missing:
+                    invalid.append(f"{module}/{behavior}: missing {missing}")
+
+                # Validate risk values
+                if info.get("risk") not in {"critical", "high", "medium", "low"}:
+                    invalid.append(f"{module}/{behavior}: invalid risk '{info.get('risk')}'")
+
+                # Validate status values
+                if info.get("status") not in {"covered", "missing", "deprecated"}:
+                    invalid.append(f"{module}/{behavior}: invalid status '{info.get('status')}'")
+
+        assert not invalid, f"INVALID BEHAVIOR DEFINITIONS: {invalid}"
+
+    def test_no_circular_test_references(self):
+        """
+        BEHAVIOR: Tests must not list each other in 'duplicates_of' creating cycles.
+
+        RISK: Medium - Prevents circular reasoning about test equivalence.
+
+        VALIDATION: Build graph of duplicates_of references, detect cycles.
+        """
+        import json
+
+        registry_path = Path("memory/TEST_REGISTRY.json")
+        if not registry_path.exists():
+            pytest.skip("No registry yet")
+
+        registry = json.loads(registry_path.read_text(encoding='utf-8'))
+        tests = registry.get("tests", [])
+
+        # Build adjacency list
+        graph = {}
+        for test in tests:
+            test_id = test.get("id")
+            duplicates = test.get("duplicates_of", [])
+            graph[test_id] = duplicates
+
+        # Detect cycles using DFS
+        def has_cycle(node, visited, rec_stack):
+            visited.add(node)
+            rec_stack.add(node)
+
+            for neighbor in graph.get(node, []):
+                if neighbor not in visited:
+                    if has_cycle(neighbor, visited, rec_stack):
+                        return True
+                elif neighbor in rec_stack:
+                    return True
+
+            rec_stack.remove(node)
+            return False
+
+        visited = set()
+        cycles = []
+
+        for test_id in graph:
+            if test_id not in visited:
+                if has_cycle(test_id, visited, set()):
+                    cycles.append(test_id)
+
+        assert not cycles, f"CIRCULAR DUPLICATES_OF REFERENCES: {cycles}"
+
+
+class TestFolderStructure:
+    """Validate physical test folder structure."""
+
+    def test_only_allowed_test_folders(self):
+        """
+        BEHAVIOR: Only approved test folders exist at tests/ root.
+
+        RISK: High - Prevents fragmentation and noise.
+
+        VALIDATION: Check folder names against allowed list (ignores __pycache__, .git, etc.).
+        """
+        allowed = {"unit", "integration", "e2e", "architecture", "fixtures", "conftest.py", "__pycache__"}
+        ignored = {"__pycache__", ".git", ".pytest_cache", "node_modules"}
+
+        tests_dir = Path("tests")
+        if not tests_dir.exists():
+            pytest.skip("No tests directory")
+
+        violations = []
+        for item in tests_dir.iterdir():
+            if item.is_dir() and item.name not in allowed and item.name not in ignored:
+                violations.append(item.name)
+
+        assert not violations, f"UNAUTHORIZED TEST FOLDERS: {violations}. Allowed: {allowed - ignored}"
+
+    def test_no_test_files_in_root(self):
+        """
+        BEHAVIOR: No test_*.py files directly in tests/ root.
+
+        RISK: Medium - Prevents clutter, enforces layer organization.
+
+        VALIDATION: Scan tests/ root for test files.
+        """
+        tests_dir = Path("tests")
+        if not tests_dir.exists():
+            pytest.skip("No tests directory")
+
+        root_tests = list(tests_dir.glob("test_*.py"))
+
+        assert not root_tests, f"TEST FILES IN ROOT (move to appropriate layer): {root_tests}"
+
+
+class TestRegistryTruthEnforcement:
+    """
+    CRITICAL GUARDRAILS: Registry is the single source of truth.
+
+    These tests prevent the test system from lying about coverage.
+    They are the highest-value architecture constraints.
+    """
+
+    def test_no_test_without_behavior_mapping(self):
+        """
+        BEHAVIOR: Every test must map to at least one behavior in registry.
+
+        RISK: CRITICAL - Prevents fake tests that exist but cover nothing.
+
+        VALIDATION: Cross-reference all tests against behavior.covered_by arrays.
+        """
+        import json
+
+        registry_path = Path("memory/TEST_REGISTRY.json")
+        if not registry_path.exists():
+            pytest.fail("CRITICAL: Registry missing - no source of truth")
+
+        registry = json.loads(registry_path.read_text(encoding='utf-8'))
+        tests = registry.get("tests", [])
+        behaviors = registry.get("behaviors", {})
+
+        # Collect all test IDs that are referenced by behaviors
+        referenced_tests = set()
+        for module, items in behaviors.items():
+            for behavior, info in items.items():
+                referenced_tests.update(info.get("covered_by", []))
+
+        # Find tests that exist but are never referenced
+        orphan_tests = []
+        for test in tests:
+            test_id = test.get("id")
+            if test_id not in referenced_tests:
+                orphan_tests.append(f"{test_id} (covers: {test.get('covers', [])})")
+
+        assert not orphan_tests, f"ORPHAN TESTS (exist in registry but no behavior claims them): {orphan_tests}"
+
+    def test_no_cross_layer_behavior_duplication(self):
+        """
+        BEHAVIOR: No behavior should be covered by >1 layer (unit/integration/e2e).
+
+        RISK: HIGH - Prevents fake coverage inflation across layers.
+
+        EXCEPTION: If marked with 'redundant: true' and explicit justification.
+
+        VALIDATION: Check each behavior's covered_by tests for layer diversity.
+        """
+        import json
+
+        registry_path = Path("memory/TEST_REGISTRY.json")
+        if not registry_path.exists():
+            pytest.skip("No registry")
+
+        registry = json.loads(registry_path.read_text(encoding='utf-8'))
+        tests = registry.get("tests", [])
+        behaviors = registry.get("behaviors", {})
+
+        # Build test_id → layer mapping
+        test_layers = {t["id"]: t.get("type", "unknown") for t in tests}
+
+        cross_layer_violations = []
+        for module, items in behaviors.items():
+            for behavior, info in items.items():
+                covered_by = info.get("covered_by", [])
+                if len(covered_by) <= 1:
+                    continue  # Single test can't violate cross-layer rule
+
+                # Check layers of all covering tests
+                layers = set()
+                for test_id in covered_by:
+                    layer = test_layers.get(test_id, "unknown")
+                    if layer in {"unit", "integration", "e2e"}:
+                        layers.add(layer)
+
+                # If >1 layer covers same behavior, it's duplication
+                if len(layers) > 1:
+                    cross_layer_violations.append(
+                        f"{module}/{behavior}: covered by {layers} ({covered_by})"
+                    )
+
+        assert not cross_layer_violations, f"CROSS-LAYER DUPLICATION (same behavior in multiple layers - pick one): {cross_layer_violations}"
+
+    def test_coverage_cannot_exceed_behavior_reality(self):
+        """
+        BEHAVIOR: No behavior should have >3 covering tests unless explicitly marked redundant.
+
+        RISK: HIGH - Prevents artificial coverage number inflation.
+
+        VALIDATION: Count tests per behavior, flag if excessive without justification.
+        """
+        import json
+
+        registry_path = Path("memory/TEST_REGISTRY.json")
+        if not registry_path.exists():
+            pytest.skip("No registry")
+
+        registry = json.loads(registry_path.read_text(encoding='utf-8'))
+        behaviors = registry.get("behaviors", {})
+
+        excessive_coverage = []
+        for module, items in behaviors.items():
+            for behavior, info in items.items():
+                covered_by = info.get("covered_by", [])
+
+                # Allow >3 tests only if explicitly marked as redundant
+                is_redundant = info.get("redundant", False)
+                justification = info.get("redundant_justification", "")
+
+                if len(covered_by) > 3 and not is_redundant:
+                    excessive_coverage.append(
+                        f"{module}/{behavior}: {len(covered_by)} tests (mark 'redundant: true' if intentional)"
+                    )
+                elif len(covered_by) > 3 and is_redundant and not justification:
+                    excessive_coverage.append(
+                        f"{module}/{behavior}: redundant but missing 'redundant_justification'"
+                    )
+
+        assert not excessive_coverage, f"EXCESSIVE COVERAGE WITHOUT JUSTIFICATION: {excessive_coverage}"
+
+    def test_registry_is_only_source_of_truth(self):
+        """
+        BEHAVIOR: If registry says behavior doesn't exist → any test claiming it is INVALID.
+
+        RISK: CRITICAL - Prevents ghost behaviors and scope creep.
+
+        VALIDATION: Every 'covers' entry in tests must reference valid behavior.
+        """
+        import json
+
+        registry_path = Path("memory/TEST_REGISTRY.json")
+        if not registry_path.exists():
+            pytest.fail("CRITICAL: Registry missing - system has no truth source")
+
+        registry = json.loads(registry_path.read_text(encoding='utf-8'))
+        tests = registry.get("tests", [])
+        behaviors = registry.get("behaviors", {})
+
+        ghost_behaviors = []
+        for test in tests:
+            test_id = test.get("id")
+            for behavior_path in test.get("covers", []):
+                parts = behavior_path.split("/")
+                if len(parts) != 2:
+                    ghost_behaviors.append(f"{test_id}: invalid format '{behavior_path}' (must be 'module/behavior')")
+                    continue
+
+                module, behavior = parts
+                if module not in behaviors:
+                    ghost_behaviors.append(f"{test_id}: unknown module '{module}'")
+                elif behavior not in behaviors.get(module, {}):
+                    ghost_behaviors.append(f"{test_id}: unknown behavior '{behavior}' in module '{module}'")
+
+        assert not ghost_behaviors, f"GHOST BEHAVIORS (tests claim behaviors not in registry): {ghost_behaviors}"

@@ -1,7 +1,7 @@
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from backend.api.security_middleware import AdversarialShieldMiddleware, SemanticFirewallMiddleware
+from apps.backend.api.security_middleware import AdversarialShieldMiddleware, SemanticFirewallMiddleware
 
 app = FastAPI()
 

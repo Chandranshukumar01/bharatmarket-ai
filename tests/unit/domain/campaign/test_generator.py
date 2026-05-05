@@ -1,6 +1,6 @@
 import pytest
 import unittest.mock as mock
-from backend.models.campaign.nodes.generator import campaign_generator
+from apps.backend.models.campaign.nodes.generator import campaign_generator
 
 
 @pytest.mark.asyncio

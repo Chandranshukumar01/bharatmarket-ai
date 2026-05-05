@@ -2,7 +2,7 @@ import pytest
 from datetime import datetime, timedelta
 from unittest.mock import MagicMock, patch, AsyncMock, PropertyMock
 import numpy as np
-from backend.services.forecast_accuracy_tracker import (
+from apps.backend.services.forecast_accuracy_tracker import (
     ForecastAccuracyTracker,
     get_forecast_tracker,
     ForecastPredictionSchema,

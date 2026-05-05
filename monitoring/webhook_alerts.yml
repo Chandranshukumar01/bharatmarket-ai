@@ -1,0 +1,163 @@
+# Webhook Alert Rules
+# Based on chaos test results - actual failure thresholds
+
+groups:
+  - name: webhook_alerts
+    rules:
+      # Critical: Webhook success rate drops below 70%
+      # Chaos test showed drop to 48% under extreme failure
+      - alert: WebhookSuccessRateLow
+        expr: |
+          (
+            rate(webhook_success_total[5m]) / 
+            (rate(webhook_success_total[5m]) + rate(webhook_failure_total[5m]))
+          ) < 0.7
+        for: 2m
+        labels:
+          severity: critical
+          service: webhooks
+        annotations:
+          summary: "Webhook success rate below 70%"
+          description: "Success rate is {{ $value | humanizePercentage }}. Chaos test baseline: 83.2%"
+
+      # Warning: Webhook success rate drops below 85%
+      - alert: WebhookSuccessRateDegraded
+        expr: |
+          (
+            rate(webhook_success_total[5m]) / 
+            (rate(webhook_success_total[5m]) + rate(webhook_failure_total[5m]))
+          ) < 0.85
+        for: 5m
+        labels:
+          severity: warning
+          service: webhooks
+        annotations:
+          summary: "Webhook success rate degraded"
+          description: "Success rate is {{ $value | humanizePercentage }}. Normal: >85%"
+
+      # Critical: Circuit breaker activated
+      # Chaos test showed proper activation preventing cascade failures
+      - alert: CircuitBreakerActive
+        expr: circuit_breaker_state == 1
+        for: 0m
+        labels:
+          severity: critical
+          service: webhooks
+        annotations:
+          summary: "Circuit breaker is OPEN"
+          description: "Circuit breaker for {{ $labels.endpoint }} is open. Check external service."
+
+      # Warning: Circuit breaker activating frequently
+      # More than 5 activations per hour indicates external service issues
+      - alert: CircuitBreakerFrequentActivations
+        expr: rate(circuit_breaker_activations_total[1h]) > 5
+        for: 10m
+        labels:
+          severity: warning
+          service: webhooks
+        annotations:
+          summary: "Circuit breaker activating frequently"
+          description: "{{ $value | humanize }} activations/hour for {{ $labels.endpoint }}"
+
+      # Critical: DLQ backlog growing
+      # Chaos test showed 128 events preserved during failure
+      - alert: DLQBacklogCritical
+        expr: dlq_size > 200
+        for: 5m
+        labels:
+          severity: critical
+          service: webhooks
+        annotations:
+          summary: "DLQ backlog critical"
+          description: "{{ $value }} events in DLQ. Risk of data loss."
+
+      # Warning: DLQ backlog elevated
+      - alert: DLQBacklogElevated
+        expr: dlq_size > 100
+        for: 10m
+        labels:
+          severity: warning
+          service: webhooks
+        annotations:
+          summary: "DLQ backlog elevated"
+          description: "{{ $value }} events in DLQ. Monitor growth."
+
+      # Critical: High retry exhaustion rate
+      # Indicates persistent external service failures
+      - alert: RetryExhaustionHigh
+        expr: rate(retry_exhaustion_total[5m]) > 0.1
+        for: 3m
+        labels:
+          severity: critical
+          service: webhooks
+        annotations:
+          summary: "High retry exhaustion rate"
+          description: "{{ $value | humanize }} retries exhausted/sec. External service failing."
+
+      # Warning: Webhook latency high
+      # P95 latency > 1000ms indicates performance issues
+      - alert: WebhookLatencyHigh
+        expr: histogram_quantile(0.95, rate(webhook_latency_seconds_bucket[5m])) > 1.0
+        for: 5m
+        labels:
+          severity: warning
+          service: webhooks
+        annotations:
+          summary: "Webhook P95 latency high"
+          description: "P95 latency is {{ $value }}s for {{ $labels.endpoint }}"
+
+      # Info: Webhook delivery stopped
+      # No successful or failed deliveries for 5 minutes
+      - alert: WebhookDeliveryStopped
+        expr: |
+          (
+            rate(webhook_success_total[5m]) + 
+            rate(webhook_failure_total[5m])
+          ) == 0
+        for: 5m
+        labels:
+          severity: info
+          service: webhooks
+        annotations:
+          summary: "Webhook deliveries stopped"
+          description: "No webhook activity detected for 5 minutes."
+
+  - name: system_health
+    rules:
+      # Overall system health based on chaos test metrics
+      - alert: SystemHealthDegraded
+        expr: |
+          (
+            # Webhook success rate
+            (rate(webhook_success_total[5m]) / (rate(webhook_success_total[5m]) + rate(webhook_failure_total[5m]))) < 0.85
+            or
+            # Circuit breaker active
+            circuit_breaker_state == 1
+            or
+            # DLQ backlog high
+            dlq_size > 100
+          )
+        for: 3m
+        labels:
+          severity: warning
+          service: system
+        annotations:
+          summary: "System health degraded"
+          description: "One or more critical metrics outside normal range."
+
+      - alert: SystemHealthCritical
+        expr: |
+          (
+            # Webhook success rate critical
+            (rate(webhook_success_total[5m]) / (rate(webhook_success_total[5m]) + rate(webhook_failure_total[5m]))) < 0.7
+            or
+            # DLQ backlog critical
+            dlq_size > 200
+          )
+        for: 1m
+        labels:
+          severity: critical
+          service: system
+        annotations:
+          summary: "System health critical"
+          description: "Multiple critical metrics outside acceptable range."

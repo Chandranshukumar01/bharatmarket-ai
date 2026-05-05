@@ -2,7 +2,7 @@
 
 import pytest
 from datetime import datetime, timedelta
-from backend.services.llm_cost_tracker import LLMCostTracker, LLMUsage, cost_tracker
+from apps.backend.services.llm_cost_tracker import LLMCostTracker, LLMUsage, cost_tracker
 
 def test_calculate_cost():
     """Test cost calculation logic for various models."""

@@ -7,7 +7,7 @@ import pytest
 from uuid import UUID
 from unittest.mock import MagicMock, AsyncMock, patch
 
-from backend.domain.common.optimization.pricing_engine import (
+from apps.backend.domain.common.optimization.pricing_engine import (
     PricingEngine,
     get_pricing_engine,
 )

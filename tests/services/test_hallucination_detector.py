@@ -1,7 +1,7 @@
 """Unit tests for Hallucination Detector."""
 
 import pytest
-from backend.services.hallucination_detector import HallucinationDetector
+from apps.backend.services.hallucination_detector import HallucinationDetector
 
 
 @pytest.fixture

@@ -1,7 +1,7 @@
 import pytest
 import asyncio
 from unittest.mock import patch, AsyncMock
-from backend.api.clerk_auth import ClerkAuthMiddleware
+from apps.backend.api.clerk_auth import ClerkAuthMiddleware
 
 # Store original ClerkAuthMiddleware.__call__ at module import time
 _original_clerk_call = ClerkAuthMiddleware.__call__

@@ -108,7 +108,7 @@ class IdempotencyManager:
 
         # Check for existing entry
         try:
-            existing_data = self.redis.get(redis_key)
+            existing_data = await self.redis.get(redis_key)
             if existing_data:
                 entry = json.loads(existing_data)
                 stored_hash = entry.get("request_hash")
@@ -149,7 +149,7 @@ class IdempotencyManager:
         }
 
         try:
-            self.redis.setex(
+            await self.redis.setex(
                 redis_key, self.ttl_seconds, json.dumps(entry, default=str)
             )
             logger.debug(f"Idempotency entry stored for key: {idempotency_key}")
@@ -165,7 +165,7 @@ class IdempotencyManager:
             return None
 
         try:
-            data = self.redis.get(self._make_key(idempotency_key))
+            data = await self.redis.get(self._make_key(idempotency_key))
             if data:
                 return json.loads(data)
         except Exception as e:
@@ -179,7 +179,7 @@ class IdempotencyManager:
             return False
 
         try:
-            self.redis.delete(self._make_key(idempotency_key))
+            await self.redis.delete(self._make_key(idempotency_key))
             logger.info(f"Idempotency entry deleted: {idempotency_key}")
             return True
         except Exception as e:
@@ -196,7 +196,7 @@ class IdempotencyManager:
             cursor = 0
             count = 0
             while True:
-                cursor, keys = self.redis.scan(
+                cursor, keys = await self.redis.scan(
                     cursor, match=f"{self.key_prefix}*", count=100
                 )
                 count += len(keys)

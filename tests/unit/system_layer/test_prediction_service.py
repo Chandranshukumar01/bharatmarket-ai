@@ -6,7 +6,7 @@ Target: 30+ tests covering happy path, edge cases, failure modes.
 import pytest
 from unittest.mock import patch, MagicMock, AsyncMock
 
-from backend.domain.prediction import service as ps
+from apps.backend.domain.prediction import service as ps
 
 
 # =============================================================================

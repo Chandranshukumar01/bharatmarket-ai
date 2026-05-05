@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
 
-from backend.services.db_models import Base
+from apps.backend.services.db_models import Base
 
 
 @pytest_asyncio.fixture

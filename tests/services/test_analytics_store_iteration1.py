@@ -10,7 +10,7 @@ import pytest_asyncio
 import asyncio
 from unittest.mock import patch, MagicMock, AsyncMock
 from datetime import datetime
-from backend.services.analytics_store import (
+from apps.backend.services.analytics_store import (
     _TenantActor, _TenantMetrics, _get_tenant_actor, _remove_tenant_actor,
     reset_analytics_state, get_tenant_metrics, get_all_tenant_metrics, get_system_health,
     delete_user_analytics, record_campaign, record_prediction,

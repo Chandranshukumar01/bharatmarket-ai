@@ -5,6 +5,7 @@ Implements semantic caching: "Diwali JAIPUR" vs "Diwali in Jaipur" fuzzy matchin
 Cache hit: < 2ms, Cache miss: compute and store
 """
 
+import hashlib
 import json
 import inspect
 import logging
@@ -117,8 +118,8 @@ class SemanticPredictionCache:
     async def find_semantic_match(
         self, festival: str, city: str, threshold: float = SEMANTIC_SIMILARITY_THRESHOLD
     ) -> Optional[PredictionCacheEntry]:
-        """Find semantically similar cached prediction (thread-safe)."""
-        async with self._lock:
+        """Find semantically similar cached prediction (offloaded to thread)."""
+        def _search():
             best_match = None
             best_score = 0.0
 
@@ -129,16 +130,20 @@ class SemanticPredictionCache:
                 if score > best_score and score >= threshold:
                     best_score = score
                     best_match = entry
+            return best_match, best_score
 
-            if best_match:
-                # Use cast to help type checker
+        # 2026 CPU Offloading: Move fuzzy matching loop off the event loop
+        best_match, best_score = await anyio.to_thread.run_sync(_search)
+
+        if best_match:
+            async with self._lock:
                 match = cast(PredictionCacheEntry, best_match)
                 match.access_count += 1
-                logger.debug(
-                    f"Semantic cache hit: {festival}/{city} -> {match.festival}/{match.city} ({best_score:.2f})"
-                )
+            logger.debug(
+                f"Semantic cache hit: {festival}/{city} -> {match.festival}/{match.city} ({best_score:.2f})"
+            )
 
-            return best_match
+        return best_match
 
     async def store(self, key: str, festival: str, city: str, result: Any):
         """Store prediction in semantic cache (thread-safe)."""
@@ -195,22 +200,35 @@ def cached(
             if key_builder:
                 cache_key = key_builder(*args, **kwargs)
             else:
-                # Default key from function name and args
+                # 2026 FIX: Deterministic key builder using hashlib
+                # Previous: str(arg) on objects produced unstable keys
                 key_parts = [prefix, func.__name__]
+                hash_input_parts = []
                 for arg in args:
-                    key_parts.append(str(arg).lower().replace(" ", "_"))
+                    s = str(arg).lower().replace(" ", "_")
+                    key_parts.append(s[:32])  # Readable prefix
+                    hash_input_parts.append(s)
                 for k, v in sorted(kwargs.items()):
-                    key_parts.append(f"{k}:{str(v).lower().replace(' ', '_')}")
+                    s = f"{k}:{str(v).lower().replace(' ', '_')}"
+                    hash_input_parts.append(s)
+                # Add hash suffix for collision resistance
+                if hash_input_parts:
+                    h = hashlib.md5(
+                        "|".join(hash_input_parts).encode(),
+                        usedforsecurity=False,
+                    ).hexdigest()[:12]
+                    key_parts.append(h)
                 cache_key = ":".join(key_parts)
 
             # Try to get from cache
             if redis:
                 try:
                     start = time.time()
-                    cached_value = redis.get(cache_key)
+                    cached_value = await redis.get(cache_key)
                     cache_time = (time.time() - start) * 1000
 
                     if cached_value:
+                        logger.info(f"[METRIC] redis_hit=1 key={cache_key}")
                         semantic_prediction_cache.stats["exact_hits"] += 1
                         semantic_prediction_cache.stats["total_lookups"] += 1
                         return {
@@ -249,7 +267,7 @@ def cached(
                     for word in ["in", "the", "at", "for", "a", "of", "and"]:
                         t = re.sub(rf"\b{word}\b", "", t)
                     clean = re.sub(r"[^a-z0-9]", "", t)
-                    return clean[:10]
+                    return clean[:24]
 
                 f_can = clean_text(festival)
                 c_can = clean_text(city)
@@ -257,6 +275,7 @@ def cached(
 
             semantic_prediction_cache.stats["misses"] += 1
             semantic_prediction_cache.stats["total_lookups"] += 1
+            logger.info(f"[METRIC] redis_hit=0 key={cache_key}")
 
             # 2026: Use singleflight to prevent cache stampede
             singleflight_key = semantic_canonical_key or cache_key
@@ -269,9 +288,9 @@ def cached(
                 # Store in Redis if available
                 if redis and result:
                     try:
-                        redis.setex(cache_key, ttl, json.dumps(result, default=str))
+                        await redis.setex(cache_key, ttl, json.dumps(result, default=str))
                     except Exception as e:
-                        logger.debug(f"Redis write error: {e}")
+                        logger.error(f"Redis write error: {e}", exc_info=True)
 
                 # Store in semantic cache (Independent of Redis)
                 if result and semantic_check and len(args) >= 2:
@@ -304,18 +323,34 @@ def cached(
             if key_builder:
                 cache_key = key_builder(*args, **kwargs)
             else:
+                # 2026 FIX: Deterministic key builder (sync mirror of async)
                 key_parts = [prefix, func.__name__]
+                hash_input_parts = []
                 for arg in args:
-                    key_parts.append(str(arg).lower().replace(" ", "_"))
+                    s = str(arg).lower().replace(" ", "_")
+                    key_parts.append(s[:32])
+                    hash_input_parts.append(s)
                 for k, v in sorted(kwargs.items()):
-                    key_parts.append(f"{k}:{str(v).lower().replace(' ', '_')}")
+                    s = f"{k}:{str(v).lower().replace(' ', '_')}"
+                    hash_input_parts.append(s)
+                if hash_input_parts:
+                    h = hashlib.md5(
+                        "|".join(hash_input_parts).encode(),
+                        usedforsecurity=False,
+                    ).hexdigest()[:12]
+                    key_parts.append(h)
                 cache_key = ":".join(key_parts)
 
             # Try to get from cache
             if redis:
                 try:
                     start = time.time()
-                    cached_value = redis.get(cache_key)
+                    import asyncio
+                    try:
+                        loop = asyncio.get_running_loop()
+                        cached_value = None # Cannot block synchronously in running loop, skip L2 cache
+                    except RuntimeError:
+                        cached_value = asyncio.run(redis.get(cache_key))
                     cache_time = (time.time() - start) * 1000
 
                     if cached_value:
@@ -333,9 +368,14 @@ def cached(
             # Store in cache
             if redis and result:
                 try:
-                    redis.setex(cache_key, ttl, json.dumps(result, default=str))
+                    import asyncio
+                    try:
+                        loop = asyncio.get_running_loop()
+                        loop.create_task(redis.setex(cache_key, ttl, json.dumps(result, default=str)))
+                    except RuntimeError:
+                        asyncio.run(redis.setex(cache_key, ttl, json.dumps(result, default=str)))
                 except Exception as e:
-                    logger.debug(f"Cache write error: {e}")
+                    logger.error(f"Cache write error: {e}", exc_info=True)
 
             return {
                 "result": result,
@@ -364,9 +404,12 @@ class PredictionCache:
 
         key = festival_city_key(festival, city)
         try:
-            data = self.redis.get(key)
+            data = await self.redis.get(key)
             if data:
+                logger.info(f"[METRIC] redis_hit=1 key={key}")
                 return json.loads(data)
+            else:
+                logger.info(f"[METRIC] redis_hit=0 key={key}")
         except Exception as e:
             logger.error(f"Cache get error: {e}")
 
@@ -381,7 +424,7 @@ class PredictionCache:
 
         key = festival_city_key(festival, city)
         try:
-            self.redis.setex(key, ttl, json.dumps(prediction, default=str))
+            await self.redis.setex(key, ttl, json.dumps(prediction, default=str))
             return True
         except Exception as e:
             logger.error(f"Cache set error: {e}")

@@ -5,7 +5,7 @@ import asyncio
 from datetime import datetime, timezone
 import uuid
 
-from backend.services.background_tasks import (
+from apps.backend.services.background_tasks import (
     ReliableBackgroundTaskManager,
     TaskPriority,
     TaskStatus

@@ -1,0 +1,92 @@
+# PostgreSQL HA - CloudNativePG Quick Setup
+# Apply this to replace single-replica PostgreSQL with HA cluster
+#
+# WARNING: This is a migration. You'll need to:
+# 1. Backup existing data first
+# 2. Update secret DATABASE_URL to point to new HA endpoint
+# 3. May need data migration if switching from StatefulSet
+
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: bharatmarket-db
+  namespace: production
+spec:
+  instances: 3  # 1 primary + 2 replicas
+  
+  storage:
+    size: 50Gi
+    storageClass: fast-ssd
+  
+  postgresql:
+    parameters:
+      max_connections: "500"
+      shared_buffers: "512MB"
+      work_mem: "64MB"
+      maintenance_work_mem: "256MB"
+      effective_cache_size: "1GB"
+      
+  resources:
+    requests:
+      memory: "2Gi"
+      cpu: "1000m"
+    limits:
+      memory: "4Gi"
+      cpu: "2000m"
+  
+  affinity:
+    enablePodAntiAffinity: true
+    topologyKey: kubernetes.io/hostname
+  
+  failoverSwitchoverDelay: 60
+  
+  # Backup configuration (recommended)
+  backup:
+    retentionPolicy: "30d"
+    barmanObjectStore:
+      # Configure your S3/GCS/Azure endpoint here
+      # This is critical for production
+      destinationPath: "s3://your-backup-bucket/bharatmarket-db"
+      s3Credentials:
+        accessKeyId:
+          name: bharatmarket-ai-secrets
+          key: AWS_ACCESS_KEY_ID
+        secretAccessKey:
+          name: bharatmarket-ai-secrets
+          key: AWS_SECRET_ACCESS_KEY
+
+---
+# Service to match existing pgbouncer connection
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-service  # Same name as before
+  namespace: production
+spec:
+  type: ClusterIP
+  selector:
+    cnpg.io/cluster: bharatmarket-db
+    cnpg.io/instanceRole: primary
+  ports:
+    - port: 5432
+      targetPort: 5432
+      name: postgres
+
+---
+# Monitoring for CloudNativePG
+apiVersion: postgresql.cnpg.io/v1
+kind: Pooler
+metadata:
+  name: bharatmarket-pgbouncer
+  namespace: production
+spec:
+  cluster:
+    name: bharatmarket-db
+  instances: 2
+  pgbouncer:
+    poolMode: transaction
+    maxClientConn: 5000
+    defaultPoolSize: 20
+    parameters:
+      server_idle_timeout: "600"
+      server_lifetime: "3600"

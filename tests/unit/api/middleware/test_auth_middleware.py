@@ -14,8 +14,8 @@ from unittest.mock import patch
 os.environ["TEST_MODE"] = "false"
 os.environ["APP_ENV"] = "testing"
 
-from backend.api.clerk_auth import ClerkAuthMiddleware
-from backend.core.config.settings import get_settings
+from apps.backend.api.clerk_auth import ClerkAuthMiddleware
+from apps.backend.core.config.settings import get_settings
 
 
 def setup_module():

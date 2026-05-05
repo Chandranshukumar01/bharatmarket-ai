@@ -6,7 +6,7 @@ Server-Sent Events (SSE) for real-time campaign status updates.
 import pytest
 from unittest.mock import MagicMock, AsyncMock, patch
 
-from backend.api.routes.campaign_stream import (
+from apps.backend.api.routes.campaign_stream import (
     get_campaign_queue,
     update_campaign_status,
     campaign_status_generator,

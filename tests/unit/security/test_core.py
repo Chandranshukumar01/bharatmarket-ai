@@ -13,11 +13,11 @@ from unittest.mock import AsyncMock, patch, mock_open
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend.api.middleware.security import (
+from apps.backend.api.middleware.security import (
     SecurityHeadersMiddleware,
     AdversarialShieldMiddleware,
 )
-from backend.security.secrets import SecretsManager, SecretStatus
+from apps.backend.security.secrets import SecretsManager, SecretStatus
 
 
 @pytest.mark.unit

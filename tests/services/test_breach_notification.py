@@ -11,7 +11,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.security]
 from datetime import datetime, timedelta
 from unittest.mock import patch, AsyncMock, MagicMock
 
-from backend.services.breach_notification import (
+from apps.backend.services.breach_notification import (
     BreachNotificationService,
     DataBreachEvent,
     BreachSeverity,

@@ -3,7 +3,7 @@
 import pytest
 from unittest.mock import MagicMock, AsyncMock, patch
 from uuid import uuid4
-from backend.domain.analytics.order import OrderService
+from apps.backend.domain.analytics.order import OrderService
 
 
 @pytest.fixture

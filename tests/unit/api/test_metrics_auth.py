@@ -6,7 +6,7 @@ Bearer token authentication tests for /metrics endpoint.
 import pytest
 from unittest.mock import AsyncMock
 
-from backend.api.middleware.metrics_auth import MetricsAuthMiddleware
+from apps.backend.api.middleware.metrics_auth import MetricsAuthMiddleware
 
 
 @pytest.mark.unit

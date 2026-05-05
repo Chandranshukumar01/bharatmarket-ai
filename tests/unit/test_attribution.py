@@ -1,5 +1,5 @@
 import pytest
-from backend.services.attribution_service import AttributionService
+from apps.backend.services.attribution_service import AttributionService
 from unittest.mock import patch
 from datetime import datetime, timedelta
 

@@ -4,7 +4,7 @@ import pytest
 import asyncio
 from datetime import datetime, timedelta
 from unittest.mock import patch, MagicMock, AsyncMock
-from backend.services.self_healing import SelfHealingManager, self_healing_manager
+from apps.backend.services.self_healing import SelfHealingManager, self_healing_manager
 
 @pytest.fixture
 def manager():

@@ -7,7 +7,7 @@ import pytest
 import asyncio
 from unittest.mock import patch
 
-from backend.api.routes.campaign_stream_manager import (
+from apps.backend.api.routes.campaign_stream_manager import (
     CampaignStatus,
     CampaignStreamManager,
 )

@@ -2,7 +2,7 @@
 
 import pytest
 from unittest.mock import MagicMock, patch
-from backend.domain.analytics.budget_manager import BudgetManager, get_budget_manager
+from apps.backend.domain.analytics.budget_manager import BudgetManager, get_budget_manager
 
 
 @pytest.fixture

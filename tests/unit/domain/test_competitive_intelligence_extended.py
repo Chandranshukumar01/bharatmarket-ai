@@ -6,7 +6,7 @@ import pytest
 from datetime import datetime, timedelta
 from unittest.mock import MagicMock, AsyncMock, patch
 
-from backend.domain.analytics.competitive_intelligence import (
+from apps.backend.domain.analytics.competitive_intelligence import (
     CompetitiveIntelligenceConfig,
     CompetitorPricePoint,
     MarketTrend,

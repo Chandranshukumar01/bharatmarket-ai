@@ -6,7 +6,7 @@ Background task manager with retries and reliability.
 import pytest
 from datetime import datetime, timezone
 
-from backend.domain.common.background_tasks import (
+from apps.backend.domain.common.background_tasks import (
     TaskPriority,
     TaskStatus,
     BackgroundTaskConfig,

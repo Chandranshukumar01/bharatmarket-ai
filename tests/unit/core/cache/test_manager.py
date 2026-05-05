@@ -6,7 +6,7 @@
 import pytest
 from datetime import datetime, timedelta
 
-from backend.core.cache.manager import (
+from apps.backend.core.cache.manager import (
     IntelligentCache,
     intelligent_cache,
     cached,

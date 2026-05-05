@@ -6,7 +6,7 @@ Quality Control Plane - Central Decision System tests.
 import pytest
 from datetime import datetime
 
-from backend.quality_control.control_plane import (
+from apps.backend.quality_control.control_plane import (
     SystemMode,
     ActionType,
     QualityViolation,

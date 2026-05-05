@@ -7,7 +7,7 @@ import pytest
 import asyncio
 from typing import List, Dict, Any
 
-from backend.domain.common.batch_processor import (
+from apps.backend.domain.common.batch_processor import (
     BatchProcessor,
     BatchProcessorConfig,
 )

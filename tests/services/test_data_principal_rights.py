@@ -11,7 +11,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.security]
 from datetime import datetime
 from unittest.mock import patch, AsyncMock, MagicMock
 
-from backend.services.data_principal_rights import (
+from apps.backend.services.data_principal_rights import (
     DataPrincipalRightsService,
     GrievanceRequest,
     GrievanceOfficer,

@@ -1,0 +1,36 @@
+# Terraform Variables - Production Configuration
+# Copy to terraform.tfvars and customize
+
+aws_region = "ap-south-1"  # Mumbai for India market
+cluster_name = "bharatmarket-production"
+
+# VPC Configuration
+vpc_cidr = "10.0.0.0/16"
+
+# Database Configuration
+# ⚠️ CHANGE THESE IN PRODUCTION ⚠️
+db_name = "bharatmarket"
+db_username = "bharatmaster"
+db_password = "YourSuperSecurePassword123!ChangeMe"
+
+# Redis Configuration
+redis_auth_token = "YourRedisAuthToken456!ChangeMe"
+
+# Network Security
+# Restrict to your office/VPN IPs
+allowed_public_cidrs = [
+  "0.0.0.0/0"  # ⚠️ CHANGE THIS - use specific IPs
+]
+
+# Scaling Configuration
+api_min_nodes = 4
+api_max_nodes = 20
+api_desired_nodes = 6
+
+# Tags
+common_tags = {
+  Project     = "bharatmarket-ai"
+  Environment = "production"
+  Owner       = "platform-team"
+  CostCenter  = "engineering"
+}

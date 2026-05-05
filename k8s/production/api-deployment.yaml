@@ -1,0 +1,233 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bharatmarket-api
+  labels:
+    app: bharatmarket-api
+    version: v1.0.0
+spec:
+  replicas: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: bharatmarket-api
+  template:
+    metadata:
+      labels:
+        app: bharatmarket-api
+        version: v1.0.0
+      annotations:
+        # Prometheus scraping
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+        # OpenTelemetry instrumentation
+        opentelemetry.io/instrumentation: "true"
+        # Checksum for config changes
+        checksum/config: "${CONFIG_CHECKSUM}"
+    spec:
+      serviceAccountName: bharatmarket-api-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 2000
+        seccompProfile:
+          type: RuntimeDefault
+      
+      # Anti-affinity for HA
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - bharatmarket-api
+                topologyKey: kubernetes.io/hostname
+            - weight: 50
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - bharatmarket-api
+                topologyKey: topology.kubernetes.io/zone
+      
+      # Topology spread across zones
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: bharatmarket-api
+      
+      # Tolerations for dedicated nodes
+      tolerations:
+        - key: "dedicated"
+          operator: "Equal"
+          value: "api"
+          effect: "NoSchedule"
+      
+      containers:
+        - name: fastapi
+          image: bharatmarket/api:v1.0.0-prod
+          imagePullPolicy: Always
+          
+          ports:
+            - containerPort: 8000
+              name: http
+              protocol: TCP
+            - containerPort: 8080
+              name: metrics
+              protocol: TCP
+          
+          env:
+            # Application configuration
+            - name: PYTHONPATH
+              value: "/app/apps"
+            - name: APP_ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: APP_ENV
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: LOG_LEVEL
+            
+            # Database configuration (external RDS)
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: bharatmarket-secrets
+                  key: database-url
+            - name: DB_POOL_SIZE
+              value: "50"
+            - name: DB_MAX_OVERFLOW
+              value: "20"
+            
+            # Redis Cluster configuration
+            - name: REDIS_CLUSTER_NODES
+              valueFrom:
+                secretKeyRef:
+                  name: bharatmarket-secrets
+                  key: redis-cluster-nodes
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bharatmarket-secrets
+                  key: redis-password
+            - name: REDIS_CLUSTER_MODE
+              value: "true"
+            
+            # Neo4j configuration
+            - name: NEO4J_URI
+              valueFrom:
+                secretKeyRef:
+                  name: bharatmarket-secrets
+                  key: neo4j-uri
+            
+            # OpenTelemetry
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://otel-collector.monitoring.svc.cluster.local:4317"
+            - name: OTEL_SERVICE_NAME
+              value: "bharatmarket-api"
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "service.name=bharatmarket-api,service.version=v1.0.0,deployment.environment=production"
+            
+            # Performance tuning
+            - name: UVICORN_WORKERS
+              value: "4"
+            - name: UVICORN_KEEPALIVE
+              value: "5"
+            - name: UVICORN_RELOAD
+              value: "false"
+            
+            # Cache settings
+            - name: CACHE_TTL_SECONDS
+              value: "3600"
+            - name: ENABLE_SEMANTIC_CACHE
+              value: "true"
+          
+          resources:
+            requests:
+              cpu: 1000m
+              memory: 2Gi
+            limits:
+              cpu: 4000m
+              memory: 8Gi
+          
+          # Probes
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+            successThreshold: 1
+          
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+            successThreshold: 1
+          
+          startupProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
+          
+          # Security context
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          
+          # Volume mounts
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          
+          # Lifecycle hooks
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 15"]
+      
+      # Volumes
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      
+      terminationGracePeriodSeconds: 60
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: bharatmarket-api-sa
+  labels:
+    app: bharatmarket-api
+automountServiceAccountToken: false

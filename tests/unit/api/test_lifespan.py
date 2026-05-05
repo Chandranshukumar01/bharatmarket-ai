@@ -6,7 +6,7 @@ FastAPI lifespan events and resource management tests.
 import pytest
 from unittest.mock import MagicMock, patch, AsyncMock
 
-from backend.api.lifespan import app_lifespan
+from apps.backend.api.lifespan import app_lifespan
 
 
 @pytest.mark.unit

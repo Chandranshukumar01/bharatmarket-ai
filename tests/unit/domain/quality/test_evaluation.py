@@ -9,7 +9,7 @@ Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @prope
 
 import pytest
 
-from backend.domain.analytics.evaluation import (
+from apps.backend.domain.analytics.evaluation import (
     _normalize_key,
     _normalize_festival,
     _build_cultural_context,

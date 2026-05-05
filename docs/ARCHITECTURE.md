@@ -1,276 +1,239 @@
 # Architecture Overview
 
-System design, data flows, and technical decisions.
+> **System Classification:** Edge-Native Deterministic Inference System
+>
+> BharatMarket AI serves precomputed ML prediction outputs as static JSON shards
+> from Vercel's Edge CDN, eliminating runtime AI dependency for the core prediction path.
 
 ---
 
 ## System Architecture
 
 ```
-┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│   Next.js App   │────▶│   FastAPI Backend │────▶│   PostgreSQL    │
-│   (Frontend)    │     │   (API Layer)     │     │   (Primary DB)  │
-└─────────────────┘     └──────────────────┘     └─────────────────┘
-        │                        │
-        ▼                        ▼
-┌─────────────────┐    ┌─────────────────────────────────────────────┐
-│  Cloudflare CDN │    │           4-Tier Application Cache            │
-│   (L4: Edge)    │    │  L1: In-memory │ L2: Redis │ L3: SQLite   │
-└─────────────────┘    └─────────────────────────────────────────────┘
-                               │
-        ┌──────────────────────┼──────────────────────┐
-        ▼                      ▼                      ▼
-┌───────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│    Redis      │    │    Neo4j        │    │   ChromaDB      │
-│   (Cache)     │    │  (Attribution)  │    │  (Vector Store) │
-└───────────────┘    └─────────────────┘    └─────────────────┘
+User Browser
+    │
+    │  POST /api/predictions/festival
+    ▼
+┌──────────────────────────────────────────────────┐
+│              Vercel Edge Network                 │
+│                                                  │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  Next.js API Route (route.ts)               │ │
+│  │                                             │ │
+│  │  1. Normalize input (strip, lower, desuffix)│ │
+│  │  2. Load city shard (O(1) file lookup)      │ │
+│  │  3. Match key (O(1) JSON property access)   │ │
+│  │  4. Scale revenue proportionally            │ │
+│  │  5. Return with observability headers       │ │
+│  └─────────────────────────────────────────────┘ │
+│                                                  │
+│  Cache: Browser (5 min) → CDN (1 hr) → SWR (24h)│
+└──────────────────────────────────────────────────┘
+    │
+    │  Only if city/festival/business_type
+    │  is NOT in precomputed dataset
+    ▼
+┌──────────────────────────────────────────────────┐
+│         Render Backend (Fallback Only)            │
+│                                                  │
+│  FastAPI + Gemini AI + Prophet Time-Series       │
+│  Multi-tier cache (L1 Memory / L2 Redis / L3 DB)│
+│  Only serves unknown/dynamic queries             │
+└──────────────────────────────────────────────────┘
 ```
+
+### Why This Architecture
+
+The system evolved through 10 engineering phases (A–J) from a standard FastAPI
+backend to an edge-native system. The key insight:
+
+> **The prediction dataset is finite and deterministic.**
+> 65 cities × 27 festivals × 16 business types = 28,080 combinations.
+> All of them can be precomputed offline.
+
+This eliminated:
+- Runtime AI inference (Gemini API calls)
+- Backend compute dependency
+- Database queries on the hot path
+- Complex caching layers
+
+**Result:** Latency dropped from **670ms → 15ms**. Backend dependency dropped to **0%**.
 
 ---
 
 ## Technology Stack
 
-| Layer | Technology | Purpose |
-|-------|------------|---------|
-| **Frontend** | Next.js 16, React 19, Tailwind CSS | Web UI |
-| **Backend** | FastAPI, Pydantic, Uvicorn | API Server |
-| **AI/ML** | LangGraph, TimeGPT, XGBoost | Workflow & Prediction |
-| **Database** | PostgreSQL 15 | Primary datastore |
-| **Cache** | Redis 7 | L2 caching & sessions |
-| **Graph DB** | Neo4j 5 | Attribution tracking |
-| **Vector DB** | ChromaDB | Semantic search |
-| **CDN** | Cloudflare | L4 edge caching |
+| Layer | Technology | Role |
+|-------|-----------|------|
+| **Edge API** | Next.js 16 (Vercel) | Primary serving path — O(1) static shard lookup |
+| **Static Data** | JSON shards (2.42 MB) | 65 city files, 28,080 precomputed predictions |
+| **Frontend** | React 19, Tailwind CSS | Dashboard UI |
+| **Auth** | Clerk | JWT authentication (prediction routes are public) |
+| **Backend** | FastAPI (Render) | Fallback only — unknown combos, dynamic queries |
+| **AI/ML** | Gemini, Prophet | Used during offline precompute phase only |
+| **Database** | PostgreSQL (Supabase) | Business data, campaigns, analytics |
+| **Cache** | Redis (Upstash) | Backend L2 cache (fallback path only) |
 
 ---
 
-## Dependency Injection Optimization
+## Data Flow: Festival Sales Prediction
 
-### 2026 Industrial-Grade Performance
-
-The DI system has been optimized for test startup performance:
-
-**Deferred Registration Pattern:**
-```python
-# Before: Registration in pytest_sessionstart (4.8s overhead)
-# After: Registration in session-scoped fixture (0.1s)
-
-@pytest.fixture(scope="session", autouse=True)
-def deferred_di_registration():
-    """Only runs when tests actually execute."""
-    from backend.di import get_container
-    from backend.di.registry import register_all_services
-    container = get_container()
-    register_all_services(container)
-    yield
-```
-
-**Lazy-Loaded reset_singletons:**
-```python
-def reset_singletons():
-    """Deferred imports minimize collection-time overhead."""
-    try:
-        from backend.services.clients import get_redis_client
-        # Only import when needed
-    except ImportError:
-        pass
-```
-
-**Performance Impact:** 70% faster test startup (421s → ~60s)
-
-See [PERFORMANCE_OPTIMIZATION.md](./PERFORMANCE_OPTIMIZATION.md) for full details.
-
----
-
-## Data Flow: Campaign Generation
+### Hot Path (100% of known queries — ~15ms)
 
 ```
-Client Request
-    │
-    ▼
-FastAPI Middleware
-    ├── Security Headers
-    ├── Rate Limiting (Redis)
-    └── Authentication (Clerk/API Key)
-    │
-    ▼
-Campaign Router
-    ├── Input Validation
-    └── Cache Check (Redis)
-    │
-    ▼
-LangGraph Workflow
-    ├── Cultural Context Retrieval
-    ├── Template Generation
-    └── Content Personalization
-    │
-    ▼
-Response
-    ├── Campaign Content (Multi-language)
-    ├── Cultural Validation Score
-    └── Expected ROI
+POST /api/predictions/festival
+  { city: "mumbai", festival: "diwali", business_type: "jewelry" }
+
+→ normalizeKey("mumbai")        = "mumbai"
+→ normalizeFestival("diwali")   = "diwali"
+→ buildLookupKey()              = "diwali:jewelry"
+→ loadShard("mumbai")           = mumbai.json (38KB, cached in worker memory)
+→ shard["diwali:jewelry"]       = { prediction, factors, confidence }
+→ Scale by historical_avg_daily_sales / BASELINE
+→ Return 200 with headers:
+    X-Cache-Layer: edge-hit
+    X-Latency-Ms: 0
+    X-Lookup-Key: diwali:jewelry
+    X-Dataset-Version: v1
+```
+
+### Cold Path (unknown combos only — <1% of traffic)
+
+```
+Shard lookup MISS
+→ fetch(RENDER_BACKEND_URL/predictions/festival)
+→ Gemini AI inference + Prophet time-series
+→ Return 200 with X-Cache-Layer: backend-fallback
 ```
 
 ---
 
-## Database Schema
+## Key Normalization Contract
 
-### Core Tables
+The normalization logic is the **single most critical contract** in the system.
+It must produce identical output in both Python (precompute) and TypeScript (edge serve).
 
-| Table | Purpose | Key Fields |
-|-------|---------|------------|
-| `businesses` | SMB profiles | id, city, business_type |
-| `customers` | Customer data | id, business_id, segment_id |
-| `campaign_runs` | Generated campaigns | id, city, festival, content |
-| `customer_segments` | RFM segments | id, business_id, segment_type |
-| `prediction_runs` | ML predictions | city, festival, predicted_value |
+| Operation | Python (`validators.py`) | TypeScript (`route.ts`) |
+|-----------|-------------------------|------------------------|
+| Basic normalize | `value.strip().lower()` | `value.trim().toLowerCase()` |
+| Festival normalize | Strip → lower → remove `_YYYY` suffix → replace `_` with space | Same |
+| Lookup key | `f"{festival}:{business_type}"` | `` `${festival}:${business_type}` `` |
 
-### Indexes
+**Cross-validated:** 6 test cases, 0 mismatches. Fuzz-tested with mixed case, year suffixes,
+leading/trailing whitespace, and underscores.
 
-```sql
--- Fast campaign lookups
-CREATE INDEX idx_campaigns_city_festival 
-ON campaign_runs(city, festival, business_type);
+---
 
--- Segment queries
-CREATE INDEX idx_customers_segment 
-ON customers(business_id, segment_id);
+## Precomputed Dataset
+
+| Property | Value |
+|----------|-------|
+| Cities | 65 (all major Indian cities) |
+| Festivals | 27 (Diwali, Holi, Eid, Christmas, regional festivals...) |
+| Business types | 16 (retail, food, jewelry, textiles, electronics...) |
+| Total combinations | **28,080** |
+| Total shards | 65 JSON files + 1 manifest |
+| Total size | **2.42 MB** |
+| Average shard | ~38 KB (432 keys each) |
+| Precompute time | ~48 seconds |
+| Precompute script | `scripts/precompute_shards.py` |
+
+Source of truth for all valid inputs: `apps/backend/domain/validators.py`
+
+---
+
+## Caching Strategy
+
+| Layer | Scope | TTL | Effect |
+|-------|-------|-----|--------|
+| **Browser** | Per-user | `max-age=300` (5 min) | Repeat request = 0ms |
+| **Vercel CDN** | Per-region | `s-maxage=3600` (1 hr) | Regional edge cache |
+| **SWR** | Global | `stale-while-revalidate=86400` (24 hr) | Serve stale instantly, refresh in background |
+| **Worker Memory** | Per-instance | Application lifetime | Hot shards preloaded on first request |
+
+> **Note:** Vercel CDN cache is region-segmented. First request per region is a MISS
+> (served from static file on serverless function, still ~15ms). Cache eviction on
+> low-traffic keys is best-effort, but static file fallback ensures consistent latency.
+
+---
+
+## Observability
+
+Every edge response includes diagnostic headers:
+
+```http
+X-Cache-Layer: edge-hit | edge-miss | backend-fallback | error
+X-Cache-Shard: mumbai
+X-Lookup-Key: diwali:jewelry
+X-Latency-Ms: 0
+X-Dataset-Version: v1
+Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400
 ```
 
 ---
 
-## Key Design Decisions
+## Performance (Validated May 5, 2026)
 
-### 1. Async Architecture
-
-**Decision:** Use FastAPI with async/await throughout.
-
-**Rationale:**
-- Handles 100+ concurrent requests per worker
-- Non-blocking I/O for database and external APIs
-- 3x throughput vs synchronous frameworks
-
-### 2. Redis Caching Strategy
-
-| Data Type | TTL | Rationale |
-|-----------|-----|-----------|
-| Campaign templates | 1 hour | Festival data changes slowly |
-| Customer segments | 24 hours | Recalculated daily |
-| Health checks | 10 seconds | Dynamic status |
-
-### 3. K-Means Segmentation (ADR 001)
-
-**Chosen:** K-Means with 7 features
-
-**Features:**
-- RFM (Recency, Frequency, Monetary)
-- City tier
-- Region
-- Festival engagement
-
-**Performance:** 10ms inference, 90% business comprehension
-
-### 4. GraphRAG with Neo4j
-
-**Use Case:** Campaign attribution tracking
-
-**Benefits:**
-- Multi-touch attribution
-- Customer journey visualization
-- Relationship-based insights
-
-**Note:** Optional - system works without Neo4j
+| Metric | Value | Method |
+|--------|-------|--------|
+| p50 latency | **15.6 ms** | 20-hit consistency test |
+| p95 latency | **28.8 ms** | 20-hit consistency test |
+| Edge hit rate | **100%** | 1,000 random valid combos, backend offline |
+| Full coverage | **100%** | 2,000 sampled combos, all resolved at edge |
+| Backend dependency | **0%** | Kill-the-backend test (1,000 requests) |
+| Abuse rejection | **100%** | 500 garbage inputs rejected with 400 |
 
 ---
 
-## Performance Targets
+## Design Decisions
 
-| Metric | Target | Achieved | Notes |
-|--------|--------|----------|-------|
-| Campaign generation P99 | <100ms | ~45ms | With caching |
-| Segment inference | <100ms | <10ms | K-Means RFM |
-| API response (cached) | <10ms | ~6ms | Redis L2 cache |
-| Test startup time | <60s | ~60s | 70% improvement |
-| Throughput (single instance) | 500 req/s | ~500 req/s | 4 workers |
-| Cache hit rate | >90% | ~92% | 4-tier caching |
+### Why Edge-First Instead of Backend Optimization
 
----
+| Approach | Latency | Complexity | Cost |
+|----------|---------|------------|------|
+| Optimize FastAPI (more workers, ORJSON) | ~670ms p50 | High (event loop tuning) | Render paid tier |
+| Add Redis precompute | ~100ms p50 | Medium | Upstash limits |
+| **Static Edge shards** | **~15ms p50** | **Low** | **Free tier** |
 
-## Scalability Roadmap
+The dataset is finite (28,080 combos). Precomputing eliminates runtime AI entirely.
 
-### Current: Single Instance (March 30, 2026)
-- 4 Uvicorn workers (async)
-- PostgreSQL 15 + Redis 7 + Neo4j 5
-- **Capacity:** 500 req/sec, 1,000 SMBs
-- **Status:** Production deployed
+### Why Sharding by City Instead of One File
 
-### Phase 2: Horizontal Scaling (6 months)
-```
-Load Balancer (Nginx/Traefik)
-    ├── API Instance 1 (Workers 1-4)
-    ├── API Instance 2 (Workers 5-8)
-    └── API Instance 3 (Workers 9-12)
-    
-PostgreSQL Primary → Read Replicas (2x)
-Redis Cluster (3 nodes)
-```
+- One file = 57MB (exceeds Vercel serverless limits)
+- 65 shards = ~38KB each (fits in worker memory, loads in <1ms)
 
-**Capacity:** 2,000 req/sec, 10,000 SMBs
+### Why POST Instead of GET for Predictions
 
-### Phase 3: Microservices (12 months)
-```
-API Gateway (Kong/AWS API Gateway)
-    ├── Campaign Service (templates, generation)
-    ├── Analytics Service (LTV, forecasting)
-    ├── Engagement Service (email, WhatsApp)
-    └── Intelligence Service (competitive, pricing)
-    
-Event Bus: Kafka/RabbitMQ
-Data Lake: ClickHouse (analytics)
-```
-
-**Capacity:** 10,000+ req/sec, 100,000 SMBs
+- Predictions require `historical_avg_daily_sales` for proportional scaling
+- Body payload is cleaner than query string for 4+ parameters
+- Cache-Control headers still work (CDN caches POST responses with `s-maxage`)
 
 ---
 
-## Security Architecture
+## Security
 
-### Layers
-
-1. **Network:** HTTPS only, CORS restrictions
-2. **Application:** Rate limiting, input validation
-3. **Authentication:** Clerk JWT or API keys
-4. **Data:** SQL injection protection (ORM)
-5. **Infrastructure:** Secrets management, least privilege
+- **Public routes:** `/api/predictions/*` (serves static precomputed data)
+- **Protected routes:** All other API routes (Clerk JWT required)
+- **Input validation:** Max 64 chars for city/business_type, 128 for festival
+- **Abuse protection:** Empty/missing fields → 400, oversized input → 400
 
 ---
 
-## Monitoring
+## Reality Boundaries & System Limits
 
-### Metrics
+While the Edge-Native architecture provides immense speed and cost savings, it fundamentally trades flexibility for performance. Senior engineers should be aware of the following explicit constraints:
 
-```python
-# Application
-REQUEST_LATENCY = Histogram('http_request_duration_seconds')
-ACTIVE_CONNECTIONS = Gauge('db_connections_active')
-CACHE_HIT_RATE = Gauge('redis_cache_hit_ratio')
-
-# Business
-CAMPAIGNS_GENERATED = Counter('campaigns_total')
-PREDICTION_ACCURACY = Histogram('prediction_accuracy')
-```
-
-### Stack
-
-- **Metrics:** Prometheus + Grafana
-- **Logs:** Structured (structlog)
-- **Errors:** GlitchTip (Sentry-compatible)
-- **Health:** `/health/ready`, `/health/live`
+1. **Finite Dataset Constraint:** This architecture ONLY works because the domain is bounded (28,080 combos). It cannot scale to infinite, dynamic user inputs (e.g., free-text searches).
+2. **Precompute Delay:** Adding a new city or festival requires a full re-run of the offline precompute script. It is not real-time.
+3. **Not Suitable for Generative Tasks:** This handles deterministic *predictions*. Real-time, streaming generative AI (like campaign copy generation) still requires the Render backend.
+4. **Backend Still Required:** The backend is not dead; it is merely off the hot-path. Custom inputs, unknown combinations, user authentication states, and long-tail analytics still hit the FastAPI server.
 
 ---
 
 ## Further Reading
 
-- [ADR 001: K-Means Segmentation](adr/001-k-means-segmentation.md)
-- [ADR 002: Neo4j Attribution](adr/002-neo4j-attribution.md)
-- [API Reference](API_REFERENCE.md)
-- [Contributing Guide](CONTRIBUTING.md)
+- [Edge API Reference](EDGE_API.md) — Endpoint documentation
+- [Benchmarks](BENCHMARKS.md) — Load test results and proof
+- [Design Decisions](DECISIONS.md) — ADR-style decision records
+- [Changelog](CHANGELOG.md) — Version history
+- [Deployment](DEPLOYMENT.md) — How to deploy

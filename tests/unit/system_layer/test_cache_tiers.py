@@ -1,7 +1,7 @@
 """3-tier cache (L1/L2/L3) tests for BharatMarket AI."""
 
 import pytest
-from backend.core.cache.manager import IntelligentCache
+from apps.backend.core.cache.manager import IntelligentCache
 
 
 @pytest.fixture

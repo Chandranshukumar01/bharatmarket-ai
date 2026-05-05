@@ -6,7 +6,7 @@ Tests for configuration loading functions.
 from unittest.mock import patch, mock_open, MagicMock
 import yaml
 
-from backend.core.config.loader import (
+from apps.backend.core.config.loader import (
     load_cities,
     load_festivals,
     reset_config_loader,

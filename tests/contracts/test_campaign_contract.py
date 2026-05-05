@@ -6,7 +6,7 @@ Validates that Pydantic models enforce the business specification accurately.
 
 import pytest
 from pydantic import ValidationError
-from backend.api.routes.campaigns.models import (
+from apps.backend.api.routes.campaigns.models import (
     CampaignGenerationRequest,
     CampaignGenerationResponse,
 )

@@ -1,0 +1,46 @@
+# Prometheus Configuration for BharatMarket AI
+# Based on chaos test results - monitoring actual failure modes
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "webhook_alerts.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093
+
+scrape_configs:
+  # Webhook Metrics (Chaos Test Validated)
+  - job_name: 'webhook-metrics'
+    static_configs:
+      - targets: ['localhost:8001']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+    scrape_timeout: 5s
+
+  # Application Metrics
+  - job_name: 'bharatmarket-api'
+    static_configs:
+      - targets: ['localhost:8000']
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+
+  # Infrastructure Metrics
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['localhost:9100']
+
+  # PostgreSQL Metrics
+  - job_name: 'postgres-exporter'
+    static_configs:
+      - targets: ['localhost:9187']
+
+  # Redis Metrics (if used)
+  - job_name: 'redis-exporter'
+    static_configs:
+      - targets: ['localhost:9121']

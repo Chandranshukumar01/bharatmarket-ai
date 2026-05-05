@@ -65,14 +65,11 @@ class IntelligentCache:
             return
         try:
             conn = sqlite3.connect(self.l3_path)
+            # 2026 Production PRAGMAs for Disk IO reduction
             conn.execute("PRAGMA journal_mode = WAL")
             conn.execute("PRAGMA synchronous = NORMAL")
-            conn.execute("PRAGMA cache_size = 10000")
-            conn.execute("PRAGMA temp_store = MEMORY")
-            conn.execute("PRAGMA mmap_size = 268435456")
-            conn.execute("PRAGMA foreign_keys = ON")
-            conn.execute("PRAGMA busy_timeout = 5000")
-
+            conn.execute("PRAGMA cache_size = 10000")  # 10MB page cache
+            
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS cache (
                     key TEXT PRIMARY KEY,
@@ -85,6 +82,10 @@ class IntelligentCache:
             conn.commit()
             conn.close()
             self._l3_initialized = True
+            
+            # Persistent sync connection for fallbacks (reduces open/close overhead)
+            self._sync_conn = sqlite3.connect(self.l3_path, check_same_thread=False)
+            self._sync_conn.execute("PRAGMA journal_mode = WAL")
         except Exception as e:
             logger.warning(f"L3 cache initialization failed: {e}")
 
@@ -122,24 +123,26 @@ class IntelligentCache:
         self.l1_cache[key] = value
         self.l1_ttl[key] = self._now() + ttl_seconds
 
-    def _l2_get(self, key: str) -> Optional[Any]:
+    async def _l2_get(self, key: str) -> Optional[Any]:
         redis = get_redis_client()
         if not redis:
             return None
         try:
-            val = redis.get(f"l2:{key}")
+            val = await redis.get(f"l2:{key}")
             if val:
+                print(f"[METRIC] l2_hit=1 key={key}")
                 return json.loads(val.decode("utf-8"))
+            print(f"[METRIC] l2_hit=0 key={key}")
         except Exception:
             pass
         return None
 
-    def _l2_set(self, key: str, value: Any, ttl_seconds: int = 300):
+    async def _l2_set(self, key: str, value: Any, ttl_seconds: int = 300):
         redis = get_redis_client()
         if not redis:
             return
         try:
-            redis.setex(f"l2:{key}", ttl_seconds, json.dumps(value).encode())
+            await redis.setex(f"l2:{key}", ttl_seconds, json.dumps(value).encode())
         except Exception:
             pass
 
@@ -149,13 +152,12 @@ class IntelligentCache:
         if not self._l3_initialized:
             self._init_l3()
         try:
-            conn = sqlite3.connect(self.l3_path)
-            cursor = conn.execute(
+            # Re-use persistent sync connection to avoid Disk IO from open/close
+            cursor = self._sync_conn.execute(
                 "SELECT value FROM cache WHERE key = ? AND expires_at > strftime('%s', 'now')",
                 (key,),
             )
             row = cursor.fetchone()
-            conn.close()
             if row:
                 return json.loads(row[0].decode("utf-8"))
         except Exception:
@@ -168,14 +170,12 @@ class IntelligentCache:
         if not self._l3_initialized:
             self._init_l3()
         try:
-            conn = sqlite3.connect(self.l3_path)
             expires = int(time.time()) + ttl_seconds
-            conn.execute(
+            self._sync_conn.execute(
                 "INSERT OR REPLACE INTO cache (key, value, expires_at) VALUES (?, ?, ?)",
                 (key, json.dumps(value).encode(), expires),
             )
-            conn.commit()
-            conn.close()
+            self._sync_conn.commit()
         except Exception:
             pass
 
@@ -256,7 +256,7 @@ class IntelligentCache:
         # Tier 2: L2 (Redis)
         # Note: 'Elite' tests may patch 'intelligent_cache.get' directly
         # but here we are IN an instance method.
-        l2_data = self._l2_get(key)
+        l2_data = await self._l2_get(key)
         if l2_data is not None:
             self.redis_hits += 1
             self._l1_set(key, l2_data)
@@ -278,7 +278,7 @@ class IntelligentCache:
                 ):
                     await manager.intelligent_cache.set(key, l3_data)
                 else:
-                    self._l2_set(key, l3_data)
+                    await self._l2_set(key, l3_data)
                 return l3_data
 
         self.l3_misses += 1
@@ -286,7 +286,7 @@ class IntelligentCache:
 
     async def set(self, key: str, value: Any, l1_ttl=60, l2_ttl=300, l3_ttl=3600):
         self._l1_set(key, value, l1_ttl)
-        self._l2_set(key, value, l2_ttl)
+        await self._l2_set(key, value, l2_ttl)
         if not DISABLE_L3_CACHE:
             await self._l3_set_async(key, value, l3_ttl)
 
@@ -309,9 +309,9 @@ class IntelligentCache:
         redis = get_redis_client()
         if redis:
             try:
-                keys = redis.keys(f"l2:*{pattern}*")
+                keys = await redis.keys(f"l2:*{pattern}*")
                 if keys:
-                    redis.delete(*keys)
+                    await redis.delete(*keys)
             except Exception:
                 pass
 

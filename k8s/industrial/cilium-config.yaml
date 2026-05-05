@@ -1,0 +1,437 @@
+# Cilium eBPF CNI Configuration
+# Ultra-low latency: <1ms pod-to-pod overhead (vs 3-5ms with iptables)
+# Replaces kube-proxy for direct routing
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cilium
+  labels:
+    name: cilium
+
+---
+# Cilium ConfigMap with eBPF optimizations
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cilium-config
+  namespace: cilium
+data:
+  # Enable eBPF kube-proxy replacement (NO iptables!)
+  kube-proxy-replacement: "strict"
+  enable-k8s-service-endpoint-selection: "true"
+  
+  # BPF-based load balancing (faster than IPVS/iptables)
+  bpf-lb-algorithm: "maglev"  # Consistent hashing for better distribution
+  bpf-lb-mode: "dsr"           # Direct Server Return (lower latency)
+  
+  # eBPF-based routing (no conntrack for pod traffic)
+  enable-bpf-masquerade: "true"
+  
+  # Disable kube-proxy completely
+  disable-envoy-version-check: "true"
+  
+  # Performance tuning
+  bpf-map-dynamic-size-ratio: "0.0025"
+  
+  # Connection tracking optimization
+  conntrack-gc-interval: "30s"
+  
+  # Bandwidth manager for QoS
+  enable-bandwidth-manager: "true"
+  
+  # Host routing optimization
+  enable-host-legacy-routing: "false"  # Use eBPF for host routing
+  
+  # IPv6 (disable if not needed for lower overhead)
+  tunnel-protocol: "geneve"  # Better performance than VXLAN
+  routing-mode: "tunnel"
+  
+  # Hubble (observability)
+  enable-hubble: "true"
+  hubble-listen-address: ":4244"
+  hubble-metrics-server: ":9965"
+  hubble-metrics:
+    dns:query;drop;tcp;flow;icmp;http
+  
+  # Prometheus metrics
+  prometheus-serve-addr: ":9962"
+  
+  # IPv4 NAT optimization
+  node-port-mode: "dsr"
+  node-port-algorithm: "maglev"
+  
+  # LB acceleration
+  enable-svc-source-range-check: "true"
+  
+  # Maglev consistent hashing
+  maglev-table-size: "16381"
+  
+  # Disable features not needed for low latency
+  enable-l7-proxy: "false"  # Disable if not using L7 policies
+  enable-policy: "default"  # Only enforce if policies exist
+  
+  # XDP acceleration for NodePort
+  enable-node-port: "true"
+  node-port-acceleration: "native"  # XDP native mode (fastest)
+
+---
+# Cilium Operator Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cilium-operator
+  namespace: cilium
+spec:
+  replicas: 2  # HA
+  selector:
+    matchLabels:
+      app: cilium-operator
+  template:
+    metadata:
+      labels:
+        app: cilium-operator
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: cilium-operator
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: cilium-operator
+          image: quay.io/cilium/operator-generic:v1.15.0
+          command:
+            - cilium-operator-generic
+          args:
+            - --config-dir=/tmp/cilium/config-map
+            - --debug=$(CILIUM_DEBUG)
+            - --operator-api-serve-addr=127.0.0.1:9234
+            - --operator-prometheus-serve-addr=0.0.0.0:9963
+            - --synchronize-k8s-services=true
+            - --synchronize-k8s-nodes=true
+            - --node-cidr-mask-size-ipv4=24
+            - --cluster-pool-ipv4-cidr=10.0.0.0/8
+            - --cluster-pool-ipv4-mask-size=24
+          env:
+            - name: KUBERNETES_SERVICE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: cilium-config
+                  key: k8s-service-host
+                  optional: true
+            - name: KUBERNETES_SERVICE_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: cilium-config
+                  key: k8s-service-port
+                  optional: true
+          volumeMounts:
+            - name: cilium-config-path
+              mountPath: /tmp/cilium/config-map
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: cilium-config-path
+          configMap:
+            name: cilium-config
+            items:
+              - key: cilium-config
+                path: cilium-config
+
+---
+# Cilium DaemonSet (runs on every node)
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: cilium
+  namespace: cilium
+spec:
+  selector:
+    matchLabels:
+      app: cilium
+  template:
+    metadata:
+      labels:
+        app: cilium
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9962"
+    spec:
+      hostNetwork: true
+      priorityClassName: system-node-critical
+      serviceAccountName: cilium
+      tolerations:
+        - operator: Exists
+      initContainers:
+        # Mount BPF filesystem
+        - name: mount-bpf-fs
+          image: quay.io/cilium/cilium:v1.15.0
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              if [ -n "$(mount | grep /sys/fs/bpf)" ]; then
+                echo "BPF filesystem already mounted"
+              else
+                mount -t bpf bpf /sys/fs/bpf
+                mount --make-shared /sys/fs/bpf
+              fi
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: bpf-maps
+              mountPath: /sys/fs/bpf
+              mountPropagation: Bidirectional
+      
+      containers:
+        - name: cilium-agent
+          image: quay.io/cilium/cilium:v1.15.0
+          command:
+            - cilium-agent
+          args:
+            - --config-dir=/tmp/cilium/config-map
+          startupProbe:
+            httpGet:
+              host: "127.0.0.1"
+              path: /healthz
+              port: 9876
+              scheme: HTTP
+            failureThreshold: 120
+            periodSeconds: 2
+          livenessProbe:
+            httpGet:
+              host: "127.0.0.1"
+              path: /healthz
+              port: 9876
+              scheme: HTTP
+            periodSeconds: 30
+            successThreshold: 1
+            failureThreshold: 10
+          readinessProbe:
+            httpGet:
+              host: "127.0.0.1"
+              path: /healthz
+              port: 9876
+              scheme: HTTP
+            periodSeconds: 5
+            successThreshold: 1
+            failureThreshold: 3
+          securityContext:
+            privileged: true
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: 2000m
+              memory: 1Gi
+          volumeMounts:
+            - name: bpf-maps
+              mountPath: /sys/fs/bpf
+            - name: cilium-config-path
+              mountPath: /tmp/cilium/config-map
+              readOnly: true
+            - name: cgroup
+              mountPath: /run/cilium/cgroupv2
+              mountPropagation: HostToContainer
+            - name: var-run-cilium
+              mountPath: /var/run/cilium
+          env:
+            - name: KUBERNETES_SERVICE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: cilium-config
+                  key: k8s-service-host
+                  optional: true
+            - name: KUBERNETES_SERVICE_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: cilium-config
+                  key: k8s-service-port
+                  optional: true
+      
+      volumes:
+        - name: bpf-maps
+          hostPath:
+            path: /sys/fs/bpf
+            type: DirectoryOrCreate
+        - name: cilium-config-path
+          configMap:
+            name: cilium-config
+            items:
+              - key: cilium-config
+                path: cilium-config
+        - name: cgroup
+          hostPath:
+            path: /run/cilium/cgroupv2
+            type: DirectoryOrCreate
+        - name: var-run-cilium
+          hostPath:
+            path: /var/run/cilium
+            type: DirectoryOrCreate
+
+---
+# Service Account
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cilium
+  namespace: cilium
+
+---
+# ClusterRole for Cilium
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cilium
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+      - services
+      - endpoints
+      - nodes
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - networking.k8s.io
+    resources:
+      - networkpolicies
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - discovery.k8s.io
+    resources:
+      - endpointslices
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - cilium.io
+    resources:
+      - ciliumnetworkpolicies
+      - ciliumclusterwidenetworkpolicies
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - delete
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cilium
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cilium
+subjects:
+  - kind: ServiceAccount
+    name: cilium
+    namespace: cilium
+
+---
+# Hubble Relay for observability
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hubble-relay
+  namespace: cilium
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hubble-relay
+  template:
+    metadata:
+      labels:
+        app: hubble-relay
+    spec:
+      containers:
+        - name: hubble-relay
+          image: quay.io/cilium/hubble-relay:v1.15.0
+          command:
+            - hubble-relay
+          args:
+            - serve
+          ports:
+            - containerPort: 4245
+              name: grpc
+          readinessProbe:
+            tcpSocket:
+              port: grpc
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hubble-relay
+  namespace: cilium
+spec:
+  selector:
+    app: hubble-relay
+  ports:
+    - port: 80
+      targetPort: 4245
+
+---
+# Hubble UI
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hubble-ui
+  namespace: cilium
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hubble-ui
+  template:
+    metadata:
+      labels:
+        app: hubble-ui
+    spec:
+      containers:
+        - name: hubble-ui
+          image: quay.io/cilium/hubble-ui:v0.12.0
+          ports:
+            - containerPort: 8081
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hubble-ui
+  namespace: cilium
+spec:
+  selector:
+    app: hubble-ui
+  ports:
+    - port: 80
+      targetPort: 8081

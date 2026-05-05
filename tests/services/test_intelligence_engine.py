@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, AsyncMock, patch
 sys.modules["langgraph_checkpoint_postgres"] = MagicMock()
 sys.modules["langgraph.checkpoint.postgres"] = MagicMock()
 from datetime import datetime
-from backend.services.intelligence_engine import IntelligenceEngine, get_intelligence_engine
+from apps.backend.services.intelligence_engine import IntelligenceEngine, get_intelligence_engine
 
 @pytest.fixture
 def intelligence_engine():

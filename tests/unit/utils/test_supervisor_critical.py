@@ -10,7 +10,7 @@ Failure modes:
 import pytest
 import asyncio
 from unittest.mock import patch
-from backend.utils.supervisor import Supervisor
+from apps.backend.utils.supervisor import Supervisor
 
 
 class TestSupervisorCriticalPaths:

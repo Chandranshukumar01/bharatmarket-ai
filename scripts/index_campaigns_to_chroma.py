@@ -13,7 +13,7 @@ try:
 except ImportError:
     pass
 
-from backend.services.rag_chroma import index_campaign_examples
+from apps.backend.services.rag_chroma import index_campaign_examples
 
 
 def _build_example(row: Dict) -> Dict:

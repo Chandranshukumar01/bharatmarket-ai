@@ -1,6 +1,6 @@
 import pytest
 from datetime import datetime
-from backend.services.indian_market_calibration import (
+from apps.backend.services.indian_market_calibration import (
     IndianMarketCalendar,
     calibrate_forecast,
     get_forecast_factors,

@@ -4,7 +4,7 @@ import pytest
 import time
 import asyncio
 from datetime import datetime
-from backend.services.performance_monitor import PerformanceMonitor, BenchmarkRunner, perf_monitor
+from apps.backend.services.performance_monitor import PerformanceMonitor, BenchmarkRunner, perf_monitor
 
 @pytest.mark.asyncio
 async def test_performance_monitor_measure_async():

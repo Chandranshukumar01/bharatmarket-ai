@@ -4,7 +4,7 @@ Tests for input validation utilities.
 """
 
 import pytest
-from backend.domain.validators import (
+from apps.backend.domain.validators import (
     normalize_key,
     normalize_festival_key,
     ValidationError,

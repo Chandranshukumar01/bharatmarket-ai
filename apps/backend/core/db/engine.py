@@ -93,8 +93,8 @@ def _create_async_engine():
     kwargs = {
         "pool_pre_ping": True,
         "connect_args": connect_args,
-        "pool_size": 5,
-        "max_overflow": 0,
+        "pool_size": 10,
+        "max_overflow": 10,
         "pool_timeout": 5,
         "pool_recycle": 1800,
         "pool_use_lifo": True,

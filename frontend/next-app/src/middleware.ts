@@ -9,6 +9,9 @@ const isPublicRoute = createRouteMatcher([
   '/manifest.json',
   '/sw.js',
   '/icons/(.*)',
+  '/api/predictions/(.*)',  // Edge prediction routes — serve static precomputed data
+  '/api/health(.*)',        // Health check endpoint
+  '/api/vitals(.*)',        // Web vitals endpoint
 ]);
 
 export default clerkMiddleware(async (auth, request) => {

@@ -15,12 +15,12 @@ import random
 import pytest
 from unittest.mock import patch
 
-from backend.infrastructure.circuit_breaker import (
+from apps.backend.infrastructure.circuit_breaker import (
     CircuitBreaker,
     CircuitBreakerOpen,
     CircuitState,
 )
-from backend.core.cache.ai import calculate_semantic_similarity
+from apps.backend.core.cache.ai import calculate_semantic_similarity
 
 
 # -----------------------------------------------------------------------------

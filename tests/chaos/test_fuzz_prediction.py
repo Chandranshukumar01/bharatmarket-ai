@@ -1,7 +1,7 @@
 import pytest
 from hypothesis import given, strategies as st, settings, HealthCheck
 from datetime import datetime
-from backend.services.prediction_service import predict_festival_sales
+from apps.backend.services.prediction_service import predict_festival_sales
 
 
 @settings(deadline=5000, suppress_health_check=[HealthCheck.too_slow])

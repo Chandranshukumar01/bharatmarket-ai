@@ -4,7 +4,7 @@ import pytest
 import os
 import httpx
 from unittest.mock import patch, MagicMock, AsyncMock
-from backend.services.secrets_manager import SecretsManager, secrets_manager
+from apps.backend.services.secrets_manager import SecretsManager, secrets_manager
 
 @pytest.mark.asyncio
 async def test_fetch_secrets_no_token():

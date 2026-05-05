@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import patch, MagicMock
 
-from backend.services.observability import ObservabilityStack
+from apps.backend.services.observability import ObservabilityStack
 
 def test_observability_initialization_success():
     """Test successful initialization of OpenTelemetry stack."""

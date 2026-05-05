@@ -14,7 +14,7 @@ import pytest
 import unittest.mock as mock
 from datetime import datetime
 
-from backend.core.persistence.service import (
+from apps.backend.core.persistence.service import (
     _run_in_thread,
     _to_iso,
     init_db_schema,

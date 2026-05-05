@@ -21,7 +21,6 @@ from fastapi import FastAPI, HTTPException, APIRouter, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-
 from backend.api.routes import (
     analytics,
     attribution,
@@ -53,7 +52,7 @@ from backend.api.middleware import (
     CloudflareCacheControlMiddleware,
     RateLimitMiddleware,
 )
-from backend.api.security_middleware import (
+from backend.api.middleware.security import (
     SecurityHeadersMiddleware,
 )
 from backend.api.middleware.consolidated.usage_tracker import UsageTracker
@@ -149,8 +148,18 @@ async def lifespan(app: FastAPI):
 
     # Start event loop monitor (SKIP IN TEST_MODE to prevent hangs)
     if not settings.test_mode:
-        asyncio.create_task(loop_monitor())
+        # 2026 FIX: Track background task to avoid GC issues
+        if not hasattr(app.state, "background_tasks"):
+            app.state.background_tasks = set()
+        task = asyncio.create_task(loop_monitor())
+        app.state.background_tasks.add(task)
+        task.add_done_callback(app.state.background_tasks.discard)
         logger.info("Event loop monitor started")
+
+    # 2026 CPU Offloading: Initialize ProcessPoolExecutor for CPU-bound tasks
+    from concurrent.futures import ProcessPoolExecutor
+    app.state.cpu_pool = ProcessPoolExecutor(max_workers=max(2, os.cpu_count() or 2))
+    logger.info("CPU ProcessPoolExecutor initialized")
 
     # Rest of production startup...
     reset_singletons()
@@ -178,11 +187,37 @@ async def lifespan(app: FastAPI):
     _STARTUP_TOTAL = time.time() - _STARTUP_START
     logger.info(f"Startup completed in {_STARTUP_TOTAL:.2f}s")
 
+
+    # Performance Optimisation: Keep-alive + Cache Warmer
+    if not settings.test_mode and not settings.demo_mode:
+        from backend.services.keepalive_service import install_keepalive
+        await install_keepalive(app, settings)
+        logger.info("KeepAlive installed")
+        
+    if not settings.demo_mode:
+        from backend.services.cache_warmer import install_cache_warmer
+        await install_cache_warmer(app)
+        logger.info("CacheWarmer installed")
     yield
 
     # SHUTDOWN
     logger.info("Initiating graceful shutdown...")
     shutdown_errors = []
+
+    # Shutdown performance services (keepalive + cache warmer)
+    if not settings.test_mode and not settings.demo_mode:
+        try:
+            from backend.services.keepalive_service import shutdown_keepalive
+            await shutdown_keepalive(app)
+        except Exception as e:
+            logger.warning(f"Keepalive shutdown error: {e}")
+            
+    if not settings.demo_mode:
+        try:
+            from backend.services.cache_warmer import shutdown_cache_warmer
+            await shutdown_cache_warmer(app)
+        except Exception as e:
+            logger.warning(f"Cache warmer shutdown error: {e}")
 
     # Stop services...
     try:
@@ -208,6 +243,14 @@ async def lifespan(app: FastAPI):
         shutdown_errors.append(f"engine: {e}")
         logger.error(f"Failed to dispose engine: {e}")
 
+    # Shutdown CPU Process Pool
+    try:
+        if hasattr(app.state, "cpu_pool"):
+            app.state.cpu_pool.shutdown(wait=False, cancel_futures=True)
+            logger.info("CPU ProcessPoolExecutor shut down")
+    except Exception as e:
+        shutdown_errors.append(f"cpu_pool: {e}")
+
     if shutdown_errors:
         logger.warning(f"Shutdown completed with errors: {shutdown_errors}")
     else:
@@ -230,6 +273,22 @@ app = FastAPI(
     lifespan=lifespan,
     default_response_class=DEFAULT_RESPONSE_CLASS,  # Fast JSON serialization
 )
+
+@app.middleware("http")
+async def track_latency_and_errors(request: Request, call_next):
+    import time
+    start = time.time()
+    try:
+        response = await call_next(request)
+        duration = (time.time() - start) * 1000
+        # Only log API paths to avoid spamming health checks
+        if request.url.path.startswith("/api/"):
+            logger.info(f"[METRIC] latency_ms={duration:.2f} path={request.url.path}")
+        return response
+    except Exception as e:
+        duration = (time.time() - start) * 1000
+        logger.error(f"[METRIC] error=1 type={type(e).__name__} path={request.url.path} latency_ms={duration:.2f}")
+        raise
 
 # ============================================================================
 # 2026 CRITICAL FIX: Health endpoints mounted BEFORE middleware
@@ -692,6 +751,9 @@ app.add_middleware(
         "/docs",
         "/openapi.json",
         "/api/v1/public",
+        "/api/v1/predictions",
+        "/api/v1/predictions/festival",
+        "/api/v1/demo",
         "/ping",
         "/metrics",
     ],

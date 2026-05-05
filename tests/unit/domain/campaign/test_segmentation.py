@@ -1,8 +1,8 @@
 import pytest
 import pytest_asyncio
 import uuid
-from backend.services.db import get_async_session
-from backend.services.db_models import Business
+from apps.backend.services.db import get_async_session
+from apps.backend.services.db_models import Business
 
 # 2026 FIX: Removed TestClient import - using async_client fixture instead
 

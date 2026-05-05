@@ -11,7 +11,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.security]
 from datetime import datetime
 from unittest.mock import patch
 
-from backend.services.input_validation import (
+from apps.backend.services.input_validation import (
     CampaignGenerationInput,
     InputSanitizer,
     RateLimitValidator,

@@ -4,7 +4,7 @@ import pytest
 from unittest.mock import patch, MagicMock, AsyncMock
 from fastapi.testclient import TestClient
 
-from backend.api.main import app
+from apps.backend.api.main import app
 
 
 @pytest.fixture

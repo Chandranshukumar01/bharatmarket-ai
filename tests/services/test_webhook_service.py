@@ -7,7 +7,7 @@ import hmac
 import hashlib
 from unittest.mock import patch, AsyncMock
 
-from backend.services.webhook_service import WebhookService, get_webhook_service
+from apps.backend.services.webhook_service import WebhookService, get_webhook_service
 
 
 @pytest.fixture

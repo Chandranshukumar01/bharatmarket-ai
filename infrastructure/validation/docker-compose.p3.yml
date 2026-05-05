@@ -1,0 +1,592 @@
+# P3 Scaling Architecture - Multi-Container Deployment
+# Horizontal scaling with async task queues and Redis caching
+
+version: '3.8'
+
+services:
+  # Redis for caching and task queue
+  redis:
+    image: redis:7-alpine
+    container_name: bharatmarket-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+      nproc:
+        soft: 65536
+        hard: 65536
+
+  # RabbitMQ for decoupled task queue (Phase 3)
+  # Provides durable message buffering to break cascade failures
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: bharatmarket-rabbitmq
+    ports:
+      - "5672:5672"     # AMQP protocol
+      - "15672:15672"   # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+  # PostgreSQL database
+  postgres:
+    image: postgres:15-alpine
+    container_name: bharatmarket-postgres
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: bharatmarket
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+      nproc:
+        soft: 65536
+        hard: 65536
+
+  # Phase 2C: Multiple API instances for HA
+  # Deploys 2 replicas behind nginx load balancer
+  api:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    # NO container_name - required for replicas
+    expose:
+      - "8000"
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@bharatmarket-postgres:5432/bharatmarket
+      - REDIS_URL=redis://bharatmarket-redis:6379/0
+      - NEO4J_URI=bolt://bharatmarket-ai-neo4j-1:7687
+      - ENABLE_VECTOR_SEARCH=false
+      - MOCK_SEARCH=true
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=testpassword
+      - CHROMA_SERVER_HOST=bharatmarket-ai-chromadb-1
+      - CHROMA_SERVER_HTTP_PORT=8000
+      - PYTHONPATH=/app
+      - LOG_LEVEL=INFO
+      # Phase 2C: Enable degraded mode for HA
+      - ALLOW_DEGRADED_MODE=true
+      - TEST_MODE=true
+      - MOCK_AUTH=true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ../../logs:/app/logs
+      - ../../gunicorn.conf.py:/app/gunicorn.conf.py
+      - ../../apps:/app/apps
+      - ../../.env:/app/.env
+      - ../../migrations:/app/migrations
+      - ../../alembic.ini:/app/alembic.ini
+    restart: unless-stopped
+    command: gunicorn apps.backend.api.main:app -c gunicorn.conf.py
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+      nproc:
+        soft: 65536
+        hard: 65536
+    deploy:
+      # Phase 3: Scale to 3 replicas with reduced per-container resources
+      # 3 x 1 CPU = 3 total (was 2 x 2 = 4). Better headroom, better failover.
+      replicas: 3
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    healthcheck:
+      disable: true
+
+  # P3: Multiple Celery workers for horizontal scaling
+  # Worker 1: Campaign generation (CPU-intensive)
+  worker-campaigns-1:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    container_name: bharatmarket-worker-campaigns-1
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@bharatmarket-postgres:5432/bharatmarket
+      - REDIS_URL=redis://bharatmarket-redis:6379/0
+      - NEO4J_URI=bolt://bharatmarket-ai-neo4j-1:7687
+      - ENABLE_VECTOR_SEARCH=false
+      - MOCK_SEARCH=true
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=testpassword
+      - CHROMA_SERVER_HOST=bharatmarket-ai-chromadb-1
+      - CHROMA_SERVER_HTTP_PORT=8000
+      - PYTHONPATH=/app
+      - LOG_LEVEL=INFO
+      - WORKER_NAME=campaigns-1
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    volumes:
+      - ../../logs:/app/logs
+      - ../../gunicorn.conf.py:/app/gunicorn.conf.py
+      - ../../apps:/app/apps
+      - ../../.env:/app/.env
+    restart: unless-stopped
+    command: >
+      celery -A apps.backend.tasks.celery_worker worker
+      --loglevel=info
+      --queues=campaigns
+      --concurrency=4
+      --max-tasks-per-child=25
+      --hostname=worker-campaigns-1@%h
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A apps.backend.tasks.celery_worker inspect ping --destination worker-campaigns-1@$$HOSTNAME || exit 1"]
+      interval: 30s
+      timeout: 30s
+      retries: 10
+      start_period: 60s
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+      nproc:
+        soft: 65536
+        hard: 65536
+
+  # Worker 2: Campaign generation (scale horizontally)
+  worker-campaigns-2:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    container_name: bharatmarket-worker-campaigns-2
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@bharatmarket-postgres:5432/bharatmarket
+      - REDIS_URL=redis://bharatmarket-redis:6379/0
+      - NEO4J_URI=bolt://bharatmarket-ai-neo4j-1:7687
+      - ENABLE_VECTOR_SEARCH=false
+      - MOCK_SEARCH=true
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=testpassword
+      - CHROMA_SERVER_HOST=bharatmarket-ai-chromadb-1
+      - CHROMA_SERVER_HTTP_PORT=8000
+      - PYTHONPATH=/app
+      - LOG_LEVEL=INFO
+      - WORKER_NAME=campaigns-2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    volumes:
+      - ../../logs:/app/logs
+      - ../../gunicorn.conf.py:/app/gunicorn.conf.py
+      - ../../apps:/app/apps
+      - ../../.env:/app/.env
+    restart: unless-stopped
+    command: >
+      celery -A apps.backend.tasks.celery_worker worker
+      --loglevel=info
+      --queues=campaigns
+      --concurrency=4
+      --max-tasks-per-child=25
+      --hostname=worker-campaigns-2@%h
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A apps.backend.tasks.celery_worker inspect ping --destination worker-campaigns-2@$$HOSTNAME || exit 1"]
+      interval: 30s
+      timeout: 30s
+      retries: 10
+      start_period: 60s
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+      nproc:
+        soft: 65536
+        hard: 65536
+
+  # Worker 3: Validation tasks (medium priority)
+  worker-validation:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    container_name: bharatmarket-worker-validation
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@bharatmarket-postgres:5432/bharatmarket
+      - REDIS_URL=redis://bharatmarket-redis:6379/0
+      - NEO4J_URI=bolt://bharatmarket-ai-neo4j-1:7687
+      - ENABLE_VECTOR_SEARCH=false
+      - MOCK_SEARCH=true
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=testpassword
+      - CHROMA_SERVER_HOST=bharatmarket-ai-chromadb-1
+      - CHROMA_SERVER_HTTP_PORT=8000
+      - PYTHONPATH=/app
+      - LOG_LEVEL=INFO
+      - WORKER_NAME=validation
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    volumes:
+      - ../../logs:/app/logs
+      - ../../gunicorn.conf.py:/app/gunicorn.conf.py
+      - ../../apps:/app/apps
+      - ../../.env:/app/.env
+    restart: unless-stopped
+    command: >
+      celery -A apps.backend.tasks.celery_worker worker
+      --loglevel=info
+      --queues=validation,formatting
+      --concurrency=6
+      --max-tasks-per-child=50
+      --hostname=worker-validation@%h
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A apps.backend.tasks.celery_worker inspect ping --destination worker-validation@$$HOSTNAME || exit 1"]
+      interval: 30s
+      timeout: 30s
+      retries: 10
+      start_period: 60s
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+      nproc:
+        soft: 65536
+        hard: 65536
+
+  # Worker 4: Notifications and maintenance (low priority)
+  worker-notifications:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    container_name: bharatmarket-worker-notifications
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@bharatmarket-postgres:5432/bharatmarket
+      - REDIS_URL=redis://bharatmarket-redis:6379/0
+      - NEO4J_URI=bolt://bharatmarket-ai-neo4j-1:7687
+      - ENABLE_VECTOR_SEARCH=false
+      - MOCK_SEARCH=true
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=testpassword
+      - CHROMA_SERVER_HOST=bharatmarket-ai-chromadb-1
+      - CHROMA_SERVER_HTTP_PORT=8000
+      - PYTHONPATH=/app
+      - LOG_LEVEL=INFO
+      - WORKER_NAME=notifications
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    volumes:
+      - ../../logs:/app/logs
+      - ../../gunicorn.conf.py:/app/gunicorn.conf.py
+      - ../../apps:/app/apps
+      - ../../.env:/app/.env
+    restart: unless-stopped
+    command: >
+      celery -A apps.backend.tasks.celery_worker worker
+      --loglevel=info
+      --queues=notifications,maintenance
+      --concurrency=8
+      --max-tasks-per-child=100
+      --hostname=worker-notifications@%h
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A apps.backend.tasks.celery_worker inspect ping --destination worker-notifications@$$HOSTNAME || exit 1"]
+      interval: 30s
+      timeout: 30s
+      retries: 10
+      start_period: 60s
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+      nproc:
+        soft: 65536
+        hard: 65536
+
+  # Phase 3: RabbitMQ Queue Consumer
+  # Decouples API from Celery by consuming from RabbitMQ
+  queue_consumer:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    container_name: bharatmarket-queue-consumer
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@bharatmarket-postgres:5432/bharatmarket
+      - REDIS_URL=redis://bharatmarket-redis:6379/0
+      - RABBITMQ_URL=amqp://guest:guest@bharatmarket-rabbitmq:5672/
+      - NEO4J_URI=bolt://bharatmarket-ai-neo4j-1:7687
+      - ENABLE_VECTOR_SEARCH=false
+      - MOCK_SEARCH=true
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=testpassword
+      - CHROMA_SERVER_HOST=bharatmarket-ai-chromadb-1
+      - CHROMA_SERVER_HTTP_PORT=8000
+      - PYTHONPATH=/app
+      - LOG_LEVEL=INFO
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ../../logs:/app/logs
+      - ../../apps:/app/apps
+      - ../../.env:/app/.env
+    restart: unless-stopped
+    command: >
+      python -m apps.backend.tasks.queue_consumer
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f queue_consumer || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # Neo4j (GraphRAG)
+  neo4j:
+    image: neo4j:5.15
+    container_name: bharatmarket-ai-neo4j-1
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-testpassword}
+    ports:
+      - "7474:7474"  # HTTP
+      - "7687:7687"  # Bolt
+    volumes:
+      - neo4j_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:7474"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+
+  # Celery Beat scheduler for periodic tasks
+  scheduler:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    container_name: bharatmarket-scheduler
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@bharatmarket-postgres:5432/bharatmarket
+      - REDIS_URL=redis://bharatmarket-redis:6379/0
+      - NEO4J_URI=bolt://bharatmarket-ai-neo4j-1:7687
+      - ENABLE_VECTOR_SEARCH=false
+      - MOCK_SEARCH=true
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=testpassword
+      - CHROMA_SERVER_HOST=bharatmarket-ai-chromadb-1
+      - CHROMA_SERVER_HTTP_PORT=8000
+      - PYTHONPATH=/app
+      - LOG_LEVEL=INFO
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ../../logs:/app/logs
+      - ../../gunicorn.conf.py:/app/gunicorn.conf.py
+      - ../../apps:/app/apps
+      - ../../.env:/app/.env
+    restart: unless-stopped
+    command: >
+      celery -A apps.backend.tasks.celery_worker beat
+      --loglevel=info
+      --pidfile=/tmp/celerybeat.pid
+      --schedule=/tmp/celerybeat-schedule
+
+  # Next.js Frontend
+  frontend:
+    image: bharatmarket-ai-frontend:latest
+    container_name: bharatmarket-frontend
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # Nginx load balancer for horizontal scaling
+  nginx:
+    image: nginx:alpine
+    container_name: bharatmarket-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ../../nginx/nginx.p3.conf:/etc/nginx/nginx.conf:ro
+      - ../../logs/nginx:/var/log/nginx
+    depends_on:
+      - api
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+  # Monitoring: Prometheus for metrics collection
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: bharatmarket-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ../../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    restart: unless-stopped
+
+  # Monitoring: Grafana for visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: bharatmarket-grafana
+    ports:
+      - "3001:3000"
+    env_file:
+      - .env
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ../../monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ../../monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on:
+      - prometheus
+      - tempo
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+  # OpenTelemetry Collector
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    container_name: bharatmarket-otel-collector
+    command: ["--config=/etc/otel/config.yaml"]
+    volumes:
+      - ../../monitoring/otel-collector-config.yaml:/etc/otel/config.yaml
+    ports:
+      - "4317:4317" # gRPC
+      - "4318:4318" # HTTP
+      - "8889:8889" # Prometheus metrics
+    depends_on:
+      - tempo
+
+  # Grafana Tempo for distributed tracing
+  tempo:
+    image: grafana/tempo:latest
+    container_name: bharatmarket-tempo
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ../../monitoring/tempo-config.yaml:/etc/tempo.yaml
+      - tempo_data:/var/tempo
+    ports:
+      - "3200:3200"   # tempo
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+    driver: local
+  rabbitmq_data:
+    driver: local
+  postgres_data:
+    driver: local
+  neo4j_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+  tempo_data:
+    driver: local
+
+networks:
+  default:
+    name: bharatmarket-p3-network
+    driver: bridge

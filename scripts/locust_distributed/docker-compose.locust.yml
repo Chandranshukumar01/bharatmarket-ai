@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  locust-master:
+    image: locustio/locust
+    ports:
+      - "8089:8089"
+    volumes:
+      - ../../:/mnt/locust
+    command: -f /mnt/locust/scripts/locust_distributed/locustfile.py --master -H http://bharatmarket-nginx:80
+    networks:
+      - bharatmarket-p3-network
+
+  locust-worker:
+    image: locustio/locust
+    volumes:
+      - ../../:/mnt/locust
+    command: -f /mnt/locust/scripts/locust_distributed/locustfile.py --worker --master-host locust-master
+    deploy:
+      replicas: 5
+    networks:
+      - bharatmarket-p3-network
+
+networks:
+  bharatmarket-p3-network:
+    external: true

@@ -9,8 +9,8 @@ import asyncio
 from datetime import datetime, timedelta
 import logging
 
-from backend.services.db import get_async_session
-from backend.services.db_models import Business, Customer, Order
+from apps.backend.services.db import get_async_session
+from apps.backend.services.db_models import Business, Customer, Order
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

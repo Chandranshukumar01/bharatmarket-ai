@@ -6,6 +6,72 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2.0.0] - 2026-05-05
+
+### Architecture: Edge-Native Deterministic Inference
+
+Complete architectural migration from runtime-bound FastAPI backend to edge-first
+precomputed serving system. The backend is now fallback-only for unknown queries.
+
+### Added
+
+- **Edge Prediction API** (`frontend/next-app/src/app/api/predictions/festival/route.ts`)
+  - O(1) static JSON shard lookup on Vercel Edge
+  - Single-source key normalization contract (Python ↔ TypeScript)
+  - Hot shard preloading for top 8 cities
+  - Input length validation (abuse protection)
+  - Observability headers: `X-Cache-Layer`, `X-Latency-Ms`, `X-Lookup-Key`, `X-Dataset-Version`
+
+- **Precomputed Dataset** (`scripts/precompute_shards.py`)
+  - 65 city-sharded JSON files (28,080 total prediction combinations)
+  - Total dataset size: 2.42 MB (avg shard: ~38 KB)
+  - Versioned via `--version` CLI flag and `_manifest.json`
+  - Source of truth: `apps/backend/domain/validators.py`
+
+- **3-Layer CDN Caching**
+  - Browser: `max-age=300` (5 min)
+  - Vercel Edge CDN: `s-maxage=3600` (1 hr)
+  - Stale-while-revalidate: `86400` (24 hr background refresh)
+
+- **Chaos Validation Suite** (`scripts/chaos_validate.py`)
+  - 5-test suite: edge hits, normalization fuzz, fallback, abuse, latency consistency
+  - 15/15 tests passing
+
+- **Kill-the-Backend Test** (`scripts/kill_backend_test.py`)
+  - 1,000/1,000 edge hits with backend completely offline
+  - 2,000/2,000 full coverage scan (100% shard resolution)
+  - 500/500 garbage inputs rejected
+
+### Changed
+
+- **Prediction hot path**: Migrated from FastAPI (670ms p50) to Edge shards (15ms p50)
+- **Backend role**: Reduced from primary serving to fallback-only
+- **Clerk middleware**: Whitelisted `/api/predictions/(.*)` as public routes
+- **Semantic cache**: Replaced O(n) fuzzy matching with O(1) canonical hash buckets
+- **Serialization**: Hot-path responses use `ORJSONResponse` bypassing Pydantic overhead
+
+### Performance
+
+| Metric | v1.x (Backend) | v2.0 (Edge) | Improvement |
+|--------|----------------|-------------|-------------|
+| p50 latency | 670 ms | **15.6 ms** | **43× faster** |
+| p95 latency | 4,800 ms | **28.8 ms** | **167× faster** |
+| Backend dependency | 100% | **0%** | Eliminated |
+| Edge hit rate | N/A | **100%** | New capability |
+| Dataset size | Runtime compute | **2.42 MB static** | Precomputed |
+
+### Engineering Phases
+
+- Phase D: Production scaling, stale-while-revalidate, cache warming
+- Phase E: O(1) canonical hash buckets, LFU eviction, precompute engine
+- Phase F: Multi-worker scaling, ORJSON serialization bypass
+- Phase G: Edge-first smart scaling (28,080 combos sharded)
+- Phase H: Observability headers, key contract, hot shards, versioning
+- Phase I: Chaos validation (15/15 pass)
+- Phase J: Kill-the-backend reality test (100% edge autonomy)
+
+---
+
 ## [1.0.3] - 2026-03-30
 
 ### Added

@@ -5,7 +5,7 @@ import os
 import base64
 from unittest.mock import patch
 
-from backend.services.data_protection import (
+from apps.backend.services.data_protection import (
     DataEncryption,
     PIIProtector,
     SecureHasher

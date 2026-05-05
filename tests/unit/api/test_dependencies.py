@@ -8,7 +8,7 @@ import uuid
 from unittest.mock import MagicMock, patch
 from fastapi import Request, HTTPException
 
-from backend.api.dependencies import (
+from apps.backend.api.dependencies import (
     get_current_user,
     get_current_business,
     register_reset,

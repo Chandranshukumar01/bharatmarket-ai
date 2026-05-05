@@ -5,7 +5,7 @@ Based on actual implementation in apps/backend/quality_control/validation/slo_tr
 
 import pytest
 from unittest.mock import MagicMock
-from backend.quality_control.validation.slo_tracker import SLOTracker, SLOResult
+from apps.backend.quality_control.validation.slo_tracker import SLOTracker, SLOResult
 
 
 @pytest.fixture

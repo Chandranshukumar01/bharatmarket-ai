@@ -6,7 +6,7 @@ Based on actual implementation in apps/backend/domain/prediction/timegpt.py.
 import pytest
 from unittest.mock import patch, AsyncMock
 from datetime import datetime
-from backend.domain.prediction.timegpt import TimeGPTService, ForecastCacheEntry
+from apps.backend.domain.prediction.timegpt import TimeGPTService, ForecastCacheEntry
 
 
 @pytest.fixture

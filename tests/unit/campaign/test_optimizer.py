@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from unittest.mock import patch, AsyncMock
 
 
-from backend.domain.campaign.optimizer import (
+from apps.backend.domain.campaign.optimizer import (
     CampaignPerformance,
     CampaignPerformanceAnalyzer,
     OptimizationRecommendation,

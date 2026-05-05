@@ -1,0 +1,214 @@
+{
+  "version": "1.0.0",
+  "last_updated": "2026-04-25",
+  "source_of_truth": "config/architecture_rules.json (derived from memory/01_ARCHITECTURE.md + TEST_RULES.md)",
+  "enforcement": {
+    "layers": {
+      "domain": {
+        "path": "apps/backend/domain",
+        "principles": ["pure_python", "no_framework_deps", "no_infrastructure"],
+        "forbidden_imports": [
+          "fastapi",
+          "sqlalchemy",
+          "asyncpg",
+          "psycopg",
+          "psycopg2",
+          "redis",
+          "aioredis",
+          "httpx",
+          "requests",
+          "aiohttp",
+          "celery",
+          "kafka"
+        ],
+        "forbidden_patterns": [
+          "from apps.backend.infrastructure",
+          "from apps.backend.api",
+          "from apps.backend.di",
+          "from backend.infrastructure",
+          "from backend.api",
+          "from backend.di",
+          "from infrastructure",
+          "from api",
+          "from di",
+          "import asyncio",
+          "asyncio.create_task",
+          "asyncio.gather"
+        ],
+        "allowed_stdlib_modules": [
+          "difflib", "collections", "itertools", "functools", "datetime",
+          "typing", "dataclasses", "enum", "pathlib", "re", "math",
+          "random", "statistics", "decimal", "fractions", "json"
+        ],
+        "rationale": "Domain layer must be pure business logic. Zero dependencies on frameworks, databases, or async infrastructure."
+      },
+      "infrastructure": {
+        "path": "apps/backend/infrastructure",
+        "principles": ["implements_domain_interfaces", "handles_io", "manages_async"],
+        "allowed_patterns": [
+          "asyncio.create_task ONLY with TaskManager/TaskGroup",
+          "httpx.AsyncClient for HTTP",
+          "asyncpg for PostgreSQL",
+          "redis.asyncio for Redis"
+        ]
+      },
+      "api": {
+        "path": "apps/backend/api",
+        "principles": ["fastapi_routes", "dependency_injection", "request_response_handling"],
+        "dependencies": ["domain", "infrastructure"]
+      }
+    },
+    "async_rules": {
+      "mandate": "async_first",
+      "forbidden_sync_libraries": ["requests", "urllib.request"],
+      "required_async_libraries": {
+        "http": "httpx.AsyncClient",
+        "database": "asyncpg + SQLAlchemy AsyncSession",
+        "redis": "redis.asyncio"
+      },
+      "structured_concurrency": {
+        "pattern": "TaskGroup or TaskManager only",
+        "forbidden": "raw asyncio.create_task",
+        "exceptions": {
+          "description": "ONLY these files may use create_task with proper lifecycle",
+          "whitelist": [
+            {
+              "file": "utils/task_manager.py",
+              "reason": "TaskManager itself - the create_task wrapper",
+              "pattern": "core infrastructure"
+            },
+            {
+              "file": "utils/async_singleflight.py",
+              "reason": "Structured concurrency pattern",
+              "pattern": "deduplication with proper cleanup"
+            },
+            {
+              "file": "core/concurrency/task_manager.py",
+              "reason": "TaskManager abstraction",
+              "pattern": "managed task with cleanup"
+            },
+            {
+              "file": "api/middleware/task_manager.py",
+              "reason": "TaskManager middleware implementation",
+              "pattern": "tracked with self._tasks set"
+            },
+            {
+              "file": "utils/supervisor.py",
+              "reason": "Process supervision lifecycle",
+              "pattern": "self._tasks set with cleanup"
+            },
+            {
+              "file": "utils/event_loop_monitor.py",
+              "reason": "System monitoring with stop()",
+              "pattern": "self._task with cancellation"
+            },
+            {
+              "file": "utils/thread_pool_monitor.py",
+              "reason": "Background monitoring with lifecycle",
+              "pattern": "self._task with start/stop"
+            },
+            {
+              "file": "di/container.py",
+              "reason": "DI container with pending_tasks tracking",
+              "pattern": "pending_tasks.append with cleanup"
+            },
+            {
+              "file": "api/routes/campaign_stream_manager.py",
+              "reason": "Stream management with self._cleanup_task",
+              "pattern": "tracked lifecycle"
+            },
+            {
+              "file": "api/routes/campaigns/generate.py",
+              "reason": "Background tasks with _background_tasks set",
+              "pattern": "set tracking with cleanup callback"
+            },
+            {
+              "file": "infrastructure/redis_client.py",
+              "reason": "Cleanup code - fire and forget acceptable",
+              "pattern": "cleanup operations"
+            },
+            {
+              "file": "api/main.py",
+              "reason": "Event loop monitor startup (NEEDS FIX - currently fire-and-forget)",
+              "pattern": "TODO: Add proper lifecycle",
+              "risk": "MEDIUM - No task reference stored"
+            },
+            {
+              "file": "services/competitive_intelligence.py",
+              "reason": "Service with self._task lifecycle management",
+              "pattern": "self._task with start/stop"
+            },
+            {
+              "file": "services/auto_optimizer.py",
+              "reason": "Service with self._task lifecycle management",
+              "pattern": "self._task with start/stop"
+            },
+            {
+              "file": "services/self_healing.py",
+              "reason": "Service with self._task lifecycle management",
+              "pattern": "self._task with start/stop"
+            },
+            {
+              "file": "infrastructure/analytics/competitive.py",
+              "reason": "Infrastructure HTTP client with task lifecycle",
+              "pattern": "self._task with start/stop"
+            },
+            {
+              "file": "infrastructure/analytics/competitive_intelligence.py",
+              "reason": "Infrastructure HTTP client with task lifecycle",
+              "pattern": "self._task with start/stop"
+            },
+            {
+              "file": "quality_control/control_plane.py",
+              "reason": "Control plane with task management",
+              "pattern": "tracked tasks"
+            },
+            {
+              "file": "infrastructure/analytics/auto_optimizer.py",
+              "reason": "Infrastructure optimizer with task lifecycle",
+              "pattern": "self._task with start/stop"
+            },
+            {
+              "file": "infrastructure/common/self_healing.py",
+              "reason": "Infrastructure self-healing with task lifecycle",
+              "pattern": "self._task with start/stop"
+            },
+            {
+              "file": "infrastructure/common/background_tasks.py",
+              "reason": "Infrastructure background task manager with DI support",
+              "pattern": "_create_task method with DI"
+            }
+          ]
+        }
+      }
+    },
+    "test_rules": {
+      "layer_folders": ["unit", "integration", "e2e", "architecture", "contract", "resilience"],
+      "unit_rules": {
+        "no_database": true,
+        "no_network": true,
+        "max_duration_ms": 200
+      },
+      "e2e_rules": {
+        "require_marker": "@pytest.mark.e2e"
+      }
+    }
+  },
+  "ci_gates": {
+    "block_on": [
+      "architecture test failure",
+      "arch-lint violation",
+      "rule drift (rules.json vs code)"
+    ],
+    "warning_only": [
+      "test coverage < threshold",
+      "performance regression < 10%"
+    ]
+  },
+  "severity_levels": {
+    "CRITICAL": "Domain layer violation - blocks merge immediately",
+    "HIGH": "Async/concurrency violation - blocks merge",
+    "MEDIUM": "Test structure violation - blocks merge",
+    "LOW": "Style/naming - warning"
+  }
+}

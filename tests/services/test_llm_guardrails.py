@@ -10,13 +10,13 @@ pytestmark = [pytest.mark.unit, pytest.mark.security]
 
 from unittest.mock import patch, MagicMock
 
-from backend.services.llm_guardrails import (
+from apps.backend.services.llm_guardrails import (
     PromptInjectionGuardrail,
     OutputSafetyGuardrail,
     InjectionSeverity,
     SecurityError,
 )
-from backend.services.input_validation import InputSanitizer
+from apps.backend.services.input_validation import InputSanitizer
 
 
 class TestPromptInjectionGuardrail:

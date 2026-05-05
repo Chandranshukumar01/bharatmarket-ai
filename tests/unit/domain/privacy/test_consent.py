@@ -11,7 +11,7 @@ import pytest
 from datetime import datetime, timedelta, timezone
 import hmac
 
-from backend.domain.privacy.consent import (
+from apps.backend.domain.privacy.consent import (
     ConsentManager,
     ConsentManagerConfig,
     ConsentPurpose,

@@ -7,7 +7,7 @@ import pytest
 from datetime import datetime, timedelta
 from typing import List, Dict
 
-from backend.domain.privacy.breach_notification import (
+from apps.backend.domain.privacy.breach_notification import (
     BreachNotificationService,
     BreachNotificationConfig,
     DataBreachEvent,

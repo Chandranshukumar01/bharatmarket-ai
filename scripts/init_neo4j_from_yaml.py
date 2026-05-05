@@ -3,8 +3,8 @@ from __future__ import annotations
 from typing import Any, Dict
 import hashlib
 
-from backend.services.clients import get_neo4j_driver
-from backend.services.config_loader import load_cities, load_festivals
+from apps.backend.services.clients import get_neo4j_driver
+from apps.backend.services.config_loader import load_cities, load_festivals
 from config.settings import get_settings
 
 

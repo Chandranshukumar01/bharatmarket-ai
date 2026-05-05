@@ -9,26 +9,26 @@ import asyncio
 from datetime import datetime
 
 # Import quality control components
-from backend.quality_control.control_plane import (
+from apps.backend.quality_control.control_plane import (
     QualityControlPlane,
     QualityViolation,
     ActionType,
     SystemMode,
 )
-from backend.quality_control.validation.drift_detector import DriftDetector
-from backend.quality_control.validation.slo_tracker import SLOTracker
-from backend.quality_control.validation.anomaly_detector import AnomalyDetector
-from backend.quality_control.policies import DriftPolicy, SLOPolicy, AnomalyPolicy
-from backend.quality_control.feedback.incident_capture import (
+from apps.backend.quality_control.validation.drift_detector import DriftDetector
+from apps.backend.quality_control.validation.slo_tracker import SLOTracker
+from apps.backend.quality_control.validation.anomaly_detector import AnomalyDetector
+from apps.backend.quality_control.policies import DriftPolicy, SLOPolicy, AnomalyPolicy
+from apps.backend.quality_control.feedback.incident_capture import (
     IncidentCapture,
     ProductionIncident,
 )
-from backend.quality_control.feedback.test_generator import TestGenerator
-from backend.quality_control.human_in_loop.review_queue import (
+from apps.backend.quality_control.feedback.test_generator import TestGenerator
+from apps.backend.quality_control.human_in_loop.review_queue import (
     ReviewQueue,
     ReviewPriority,
 )
-from backend.quality_control.human_in_loop.override_system import (
+from apps.backend.quality_control.human_in_loop.override_system import (
     OverrideSystem,
     OverrideScope,
 )

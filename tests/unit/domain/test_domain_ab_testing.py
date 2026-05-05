@@ -7,7 +7,7 @@ import pytest
 import uuid
 from unittest.mock import MagicMock, AsyncMock, patch
 
-from backend.domain.common.optimization.ab_testing import (
+from apps.backend.domain.common.optimization.ab_testing import (
     _ensure_uuid,
     ConsistentHash,
     CampaignABTest,

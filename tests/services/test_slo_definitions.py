@@ -1,6 +1,6 @@
 """Unit tests for SLO Definitions."""
 
-from backend.services.slo_definitions import (
+from apps.backend.services.slo_definitions import (
     RiskLevel, SLI, SLO, 
     CAMPAIGN_GENERATION_SLO, API_GATEWAY_SLO, LLM_SERVICE_SLO
 )

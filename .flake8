@@ -1,0 +1,68 @@
+[flake8]
+# Phase 6: Golden Template Lock - Test Architecture Enforcement
+# Enforces pytest style and naming conventions
+
+# Test-specific rules (requires flake8-pytest-style)
+# PT001: Use @pytest.fixture() over @pytest.fixture
+# PT002: Configuration for fixtures with scope="function" is redundant
+# PT003: Scope='function' is redundant for fixtures
+# PT004: Fixture without value does not return anything - should use @pytest.fixture(autouse=True)
+# PT005: Fixture with leading underscore is private
+# PT006: Single name in @pytest.parametrize is a list of strings
+# PT007: Parametrize values without names
+# PT008: Unnecessary assignment before return statement
+# PT009: Use a regular assert instead of unittest-style
+# PT010: Sets the {assertion} in except block which is useless
+# PT011: pytest.raises({exception}) is too broad
+# PT012: pytest.raises() block should contain a single statement
+# PT013: Found incorrect import of pytest
+# PT014: Duplicate test parameter names
+# PT015: Assertion always fails, replace with pytest.fail()
+# PT016: No failure message in pytest.fail()
+# PT017: Found assertion on exception in except block
+# PT018: Found assertion on exception in except block using pytest.raises
+# PT019: Fixture without value does not return anything
+# PT020: @pytest.mark.yield_fixture is deprecated
+# PT021: Fixture with finalizer is deprecated
+# PT022: No teardown in fixture
+# PT023: Use @pytest.mark.<name> over @pytest.mark.<name>()
+# PT024: Use @pytest.mark.<name> over @pytest.mark.<name>(...)
+# PT025: Test class has pytest prefix
+# PT026: Wrong keyword in @pytest.mark.<name>
+
+select = PT001,PT002,PT003,PT006,PT007,PT008,PT009,PT010,PT011,PT012,PT013,PT014,PT015,PT016,PT017,PT018,PT019,PT023,PT024,PT025,PT026
+
+# Exclude non-test directories
+exclude = 
+    .git,
+    __pycache__,
+    .tox,
+    build,
+    dist,
+    *.egg,
+    node_modules,
+    frontend/*
+
+# Per-file-ignores (for legacy compatibility during transition)
+per-file-ignores =
+    # Legacy tests - gradually fix these
+    tests/integration/test_*_integration.py: PT
+    mutants/tests/**/*: PT
+
+# Maximum complexity (keep tests simple)
+max-complexity = 10
+
+# Maximum line length
+max-line-length = 120
+
+# Ignore some style rules that conflict with pytest patterns
+ignore = 
+    # Allow long test function names for descriptive naming
+    N802,
+    # Allow underscore prefixes for private fixtures
+    N803,
+    # Test files can have many imports
+    F401
+
+# Test file patterns
+test-pattern = test_*.py

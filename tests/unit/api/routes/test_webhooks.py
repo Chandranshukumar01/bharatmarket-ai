@@ -8,7 +8,7 @@ import time
 import hmac
 import hashlib
 from unittest.mock import patch, MagicMock, AsyncMock
-from backend.domain.communication.webhook import WebhookService
+from apps.backend.domain.communication.webhook import WebhookService
 
 
 @pytest.fixture

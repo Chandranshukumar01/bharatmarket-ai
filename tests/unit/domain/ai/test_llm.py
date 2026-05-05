@@ -8,7 +8,7 @@ Merges:
 
 import pytest
 from unittest.mock import MagicMock, AsyncMock, patch
-from backend.domain.ai.llm import GeminiService
+from apps.backend.domain.ai.llm import GeminiService
 
 
 @pytest.mark.unit

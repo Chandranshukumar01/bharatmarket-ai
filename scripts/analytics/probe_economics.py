@@ -12,7 +12,7 @@ import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 import json
 from datetime import datetime, timezone
-from backend.services.llm_cost_tracker import cost_tracker
+from apps.backend.services.llm_cost_tracker import cost_tracker
 
 def analyze_economics():
     """Analyze CEAI and ROI-per-Token with 2026 benchmarks."""

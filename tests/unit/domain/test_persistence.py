@@ -8,7 +8,7 @@ from datetime import datetime
 from unittest.mock import patch
 import uuid
 
-from backend.domain.common import persistence as persistence_module
+from apps.backend.domain.common import persistence as persistence_module
 
 
 @pytest.mark.unit

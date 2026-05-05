@@ -9,7 +9,7 @@ Failure modes:
 
 import pytest
 import asyncio
-from backend.core.common.batch_processor import BatchProcessor, BatchProcessorConfig
+from apps.backend.core.common.batch_processor import BatchProcessor, BatchProcessorConfig
 
 
 class TestBatchProcessorCriticalPaths:

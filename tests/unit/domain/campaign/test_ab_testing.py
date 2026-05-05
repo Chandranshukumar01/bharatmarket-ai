@@ -9,8 +9,8 @@ import uuid
 
 from sqlalchemy import select
 
-from backend.services.optimization.ab_testing import CampaignABTest, ConsistentHash
-from backend.services.db_models import ABTest, ABTestVariant, ABTestEvent
+from apps.backend.services.optimization.ab_testing import CampaignABTest, ConsistentHash
+from apps.backend.services.db_models import ABTest, ABTestVariant, ABTestEvent
 
 
 class TestConsistentHash:

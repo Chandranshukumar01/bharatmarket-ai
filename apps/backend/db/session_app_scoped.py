@@ -87,6 +87,7 @@ def create_engine_from_settings(settings):
     kwargs = {
         "pool_pre_ping": True,
         "connect_args": connect_args,
+        "echo": True,  # Phase 3 metric tracking
     }
 
     # Test mode: Use NullPool to prevent pool exhaustion
@@ -94,13 +95,16 @@ def create_engine_from_settings(settings):
         kwargs["poolclass"] = NullPool
     elif not url.startswith("sqlite"):
         # Production PostgreSQL pool settings
+        # 2026 FIX: Previous pool_size=5, max_overflow=0 caused pool exhaustion
+        # under any concurrent load (zero burst capacity).
+        # Formula: (pool_size + max_overflow) × workers ≤ pg max_connections
         kwargs.update(
             {
-                "pool_size": 5,
-                "max_overflow": 0,
-                "pool_timeout": 5,
-                "pool_recycle": 1800,
-                "pool_use_lifo": True,
+                "pool_size": 10,         # Base persistent connections per worker
+                "max_overflow": 10,      # Burst capacity (was 0 — no bursts allowed)
+                "pool_timeout": 5,       # Fail fast, don't silently queue
+                "pool_recycle": 1800,    # Recycle connections every 30min
+                "pool_use_lifo": True,   # Reuse hot connections first
             }
         )
 

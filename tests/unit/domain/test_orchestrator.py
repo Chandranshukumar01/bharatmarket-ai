@@ -10,7 +10,7 @@ Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @chaos
 import pytest
 from unittest.mock import AsyncMock, patch, MagicMock
 
-from backend.domain.prediction.orchestrator import (
+from apps.backend.domain.prediction.orchestrator import (
     orchestrate_festival_prediction,
     batch_predict_festivals,
     get_upcoming_festivals_for_city,

@@ -8,7 +8,7 @@ import pytest
 import pytest_asyncio
 import asyncio
 from datetime import datetime
-from backend.services.analytics_store import (
+from apps.backend.services.analytics_store import (
     _TenantActor, _get_tenant_actor, _remove_tenant_actor,
     reset_analytics_state, record_campaign, record_prediction,
     get_overview_metrics, get_tenant_metrics, get_system_health,

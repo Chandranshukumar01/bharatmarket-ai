@@ -102,6 +102,7 @@ _DEFAULT_FESTIVALS: Set[str] = {
     "independence day",
     "republic day",
     "gandhi jayanti",
+    "dhanteras",
 }
 
 _DEFAULT_BUSINESS_TYPES: Set[str] = {
@@ -146,7 +147,7 @@ def normalize_key(value: str) -> str:
 def normalize_festival_key(festival: str) -> str:
     festival_key = normalize_key(festival)
     festival_key = re.sub(r"_\d{4}$", "", festival_key)
-    return festival_key
+    return festival_key.replace("_", " ")
 
 
 class ValidationError(ValueError):

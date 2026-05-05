@@ -4,7 +4,7 @@ from datetime import datetime
 import pytest
 from unittest.mock import patch
 
-from backend.services.ai_governance import (
+from apps.backend.services.ai_governance import (
     AIGovernanceFramework,
     ModelDeployment,
     RiskLevel

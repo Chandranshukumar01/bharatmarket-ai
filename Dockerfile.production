@@ -1,0 +1,78 @@
+# Production Dockerfile for BharatMarket AI
+# 2026 P2 UPGRADE: Multi-stage build, Gunicorn workers, hardened security
+
+FROM python:3.12-slim-bookworm AS builder
+
+# Build dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Install Python dependencies
+COPY requirements/base.txt requirements/base.txt
+COPY requirements/dev.txt requirements/dev.txt
+COPY requirements/extras.txt requirements/extras.txt
+RUN pip install --no-cache-dir -r requirements/base.txt -r requirements/extras.txt
+
+# Production stage
+FROM python:3.12-slim-bookworm AS production
+
+# Security hardening
+RUN groupadd -r appgroup && useradd -r -g appgroup appuser
+
+# Runtime dependencies only
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy Python packages from builder
+COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
+COPY --from=builder /usr/local/bin /usr/local/bin
+
+# Copy application code
+COPY apps/ ./apps/
+COPY config/ ./config/
+COPY migrations/ ./migrations/
+COPY alembic.ini .
+COPY gunicorn.conf.py .
+
+# Set ownership
+RUN chown -R appuser:appgroup /app
+
+# Switch to non-root user
+USER appuser
+
+# Environment
+ENV PYTHONPATH=/app/apps
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV APP_ENV=production
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD python -c "import httpx; httpx.get('http://localhost:8000/health/live').raise_for_status()" || exit 1
+
+# Expose port
+EXPOSE 8000
+
+# Gunicorn with Uvicorn workers
+# 2026 P2: Production-grade server with multiple workers
+CMD ["gunicorn", \
+     "-k", "uvicorn.workers.UvicornWorker", \
+     "--workers", "4", \
+     "--worker-class", "uvicorn.workers.UvicornWorker", \
+     "--worker-tmp-dir", "/dev/shm", \
+     "--bind", "0.0.0.0:8000", \
+     "--timeout", "120", \
+     "--keep-alive", "5", \
+     "--max-requests", "1000", \
+     "--max-requests-jitter", "50", \
+     "--access-logfile", "-", \
+     "--error-logfile", "-", \
+     "--preload", \
+     "backend.api.main:app"]

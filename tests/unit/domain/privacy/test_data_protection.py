@@ -11,7 +11,7 @@ import pytest
 import os
 from cryptography.fernet import Fernet
 
-from backend.domain.privacy.data_protection import (
+from apps.backend.domain.privacy.data_protection import (
     DataEncryption,
     PIIProtector,
     SecureHasher,

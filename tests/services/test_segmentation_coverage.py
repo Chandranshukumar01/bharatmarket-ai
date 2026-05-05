@@ -6,8 +6,8 @@ from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.services.segmentation_service import SegmentationService
-from backend.services.db_models import CustomerSegment, CustomerSegmentMembership
+from apps.backend.services.segmentation_service import SegmentationService
+from apps.backend.services.db_models import CustomerSegment, CustomerSegmentMembership
 
 
 class TestSegmentationServiceCoverage:

@@ -4,7 +4,7 @@ import pytest
 import json
 import asyncio
 from unittest.mock import patch, MagicMock
-from backend.services.prediction_cache import (
+from apps.backend.services.prediction_cache import (
     PredictionCache, 
     festival_city_key, 
     get_prediction_cache,

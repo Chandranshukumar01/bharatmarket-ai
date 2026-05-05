@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
-from backend.api.main import TimeoutMiddleware
+from apps.backend.api.main import TimeoutMiddleware
 
 
 # Test 1: Fast route (non-blocking)

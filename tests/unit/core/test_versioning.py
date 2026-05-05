@@ -3,7 +3,7 @@
 import pytest
 from unittest.mock import Mock
 from fastapi import Request, HTTPException
-from backend.api.versioning import (
+from apps.backend.api.versioning import (
     APIVersion,
     VersionConfig,
     get_api_version,

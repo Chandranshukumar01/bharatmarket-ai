@@ -2,7 +2,7 @@
 
 import pytest
 from pydantic import ValidationError
-from backend.models.schemas import CampaignDraft
+from apps.backend.models.schemas import CampaignDraft
 
 
 class TestCampaignDraft:

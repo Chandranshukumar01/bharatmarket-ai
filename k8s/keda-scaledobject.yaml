@@ -1,0 +1,138 @@
+# KEDA ScaledObject - Event-Driven Autoscaling
+# INDUSTRIAL GRADE - Superior to HPA for event-driven workloads
+# Version: v2.0.0 Netflix-Grade
+#
+# WHEN TO USE KEDA:
+# - Event-driven scaling (queue-based, pub/sub)
+# - Scale to/from zero (HPA cannot scale to zero)
+# - Custom metrics not supported by HPA
+# - Faster reaction than HPA (immediate event trigger)
+#
+# ALTERNATIVE TO: HPA (use one or the other, not both)
+
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: bharatmarket-ai-api-scaler
+  namespace: production
+  labels:
+    app: bharatmarket-ai-api
+    scaling-type: event-driven
+    tier: infrastructure
+spec:
+  scaleTargetRef:
+    name: bharatmarket-ai-api
+    kind: Deployment
+    apiVersion: apps/v1
+  
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # POLLING INTERVAL (KEDA CHECKS METRICS EVERY X SECONDS)
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # pollingInterval: 30  # Check metrics every 30s (default)
+  # cooldownPeriod: 300  # Wait 5min before scaling down (default)
+  
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # MIN/MAX REPLICAS (BUFFER CAPACITY PATTERN)
+  # ═══════════════════════════════════════════════════════════════════════════════
+  minReplicaCount: 30    # Buffer: 30% of peak (pre-warmed pods)
+  maxReplicaCount: 100   # Peak capacity
+  
+  # ADVANCED: Scale to zero (not recommended for APIs, good for workers)
+  # idleReplicaCount: 0   # Scale to zero when no load
+  # advanced:
+  #   restoreToOriginalReplicaCount: false
+  
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # TRIGGERS (MULTI-METRIC SCALING)
+  # ═══════════════════════════════════════════════════════════════════════════════
+  triggers:
+    # TRIGGER 1: HTTP Request Rate (RPS-based)
+    # Scale based on incoming request rate
+    - type: metrics-api
+      metadata:
+        targetValue: "200"  # Target 200 RPS per pod
+        url: "http://prometheus.monitoring.svc.cluster.local:9090/api/v1/query"
+        valueLocation: 'data.result.0.value.1'
+      metricType: AverageValue
+      authenticationRef:
+        name: keda-trigger-auth
+    
+    # TRIGGER 2: CPU Utilization (fallback)
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: "65"  # Scale when CPU > 65%
+    
+    # TRIGGER 3: Memory Utilization (fallback)
+    - type: memory
+      metricType: Utilization
+      metadata:
+        value: "70"  # Scale when memory > 70%
+    
+    # TRIGGER 4: Custom Metric (PostgreSQL connection count)
+    # Uncomment if using PostgreSQL as bottleneck indicator
+    # - type: postgresql
+    #   metadata:
+    #     connection: postgresql-connection-string
+    #     query: "SELECT COUNT(*) FROM pg_stat_activity WHERE state='active'"
+    #     targetQueryValue: "50"  # Scale when >50 active connections
+    
+    # TRIGGER 5: Redis Queue Depth (for async workers)
+    # Uncomment if using Redis for job queues
+    # - type: redis
+    #   metadata:
+    #     address: redis:6379
+    #     listName: mylist
+    #     listLength: "100"  # Scale when queue > 100 items
+  
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # BEHAVIOR (SCALE UP/DOWN STABILIZATION)
+  # ═══════════════════════════════════════════════════════════════════════════════
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0   # Immediate scale-up
+          policies:
+            - type: Percent
+              value: 100
+              periodSeconds: 15   # Double replicas every 15s
+            - type: Pods
+              value: 10
+              periodSeconds: 15   # Or add 10 pods every 15s
+          selectPolicy: Max
+        
+        scaleDown:
+          stabilizationWindowSeconds: 300   # 5min cooldown before scale-down
+          policies:
+            - type: Percent
+              value: 10
+              periodSeconds: 60   # Remove 10% every minute
+          selectPolicy: Min
+
+---
+# Trigger Authentication (for metrics-api with Prometheus)
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: keda-trigger-auth
+  namespace: production
+spec:
+  # No authentication needed for internal Prometheus
+  # Add secretTargetRef if external authentication required
+
+---
+# NOTE: Install KEDA before using this manifest
+# kubectl apply -f https://github.com/kedacore/keda/releases/download/v2.12.0/keda-2.12.0.yaml
+# 
+# KEDA vs HPA Decision Matrix:
+# ┌─────────────────────────┬───────────┬─────────────────┐
+# │ Use Case                │ HPA       │ KEDA            │
+# ├─────────────────────────┼───────────┼─────────────────┤
+# │ Standard CPU/RPS        │ ✅        │ ✅ (either)     │
+# │ Scale to Zero           │ ❌        │ ✅              │
+# │ Queue-based scaling     │ ❌        │ ✅              │
+# │ Event-driven triggers   │ ❌        │ ✅              │
+# │ Custom metrics          │ Limited   │ ✅ Rich support │
+# │ Scale from Zero         │ ❌        │ ✅              │
+# └─────────────────────────┴───────────┴─────────────────┘

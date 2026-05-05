@@ -13,14 +13,14 @@ from unittest.mock import MagicMock, AsyncMock, patch
 from fastapi import FastAPI
 from httpx import AsyncClient, ASGITransport
 
-from backend.api.clerk_auth import ClerkAuthMiddleware
-from backend.api.middleware.body_buffer import BodyBufferMiddleware
-from backend.api.middleware.cache_control import (
+from apps.backend.api.clerk_auth import ClerkAuthMiddleware
+from apps.backend.api.middleware.body_buffer import BodyBufferMiddleware
+from apps.backend.api.middleware.cache_control import (
     BodySizeLimitMiddleware,
     RateLimitMiddleware,
 )
-from backend.api.middleware.security import SemanticFirewallMiddleware
-from backend.api.middleware.task_manager import TaskManager
+from apps.backend.api.middleware.security import SemanticFirewallMiddleware
+from apps.backend.api.middleware.task_manager import TaskManager
 
 
 @pytest.mark.unit

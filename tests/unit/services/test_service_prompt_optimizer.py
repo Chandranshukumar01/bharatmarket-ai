@@ -4,7 +4,7 @@ import pytest
 from datetime import datetime
 from unittest.mock import MagicMock
 
-from backend.domain.ai.prompt_optimizer import (
+from apps.backend.domain.ai.prompt_optimizer import (
     PromptABTest,
     PromptOptimizerConfig,
     PromptVariant,

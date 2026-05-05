@@ -1,7 +1,7 @@
 import pytest
 import unittest.mock as mock
 from datetime import datetime
-from backend.core.persistence.service import (
+from apps.backend.core.persistence.service import (
     init_db_schema,
     save_campaign_run,
     save_prediction_run,

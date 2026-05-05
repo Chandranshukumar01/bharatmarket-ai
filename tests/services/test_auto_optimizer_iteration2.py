@@ -10,7 +10,7 @@ import asyncio
 import numpy as np
 from datetime import datetime, timedelta
 from unittest.mock import patch, MagicMock, AsyncMock
-from backend.services.auto_optimizer import (
+from apps.backend.services.auto_optimizer import (
     AutoOptimizer, CampaignPerformanceAnalyzer, CampaignPerformance,
     OptimizationRecommendation, OptimizationResult
 )

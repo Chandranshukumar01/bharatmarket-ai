@@ -9,7 +9,7 @@ import asyncio
 from unittest.mock import AsyncMock, patch, MagicMock
 from fastapi import FastAPI, HTTPException
 
-import backend.api.routes.campaigns.generate as gen_module
+import apps.backend.api.routes.campaigns.generate as gen_module
 
 
 @pytest.fixture

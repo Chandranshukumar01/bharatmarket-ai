@@ -2,12 +2,18 @@
 
 Complete documentation for all BharatMarket AI API endpoints.
 
-**Version:** 1.0.3  
-**Last Updated:** March 30, 2026  
+**Version:** 2.0.0 (Edge-Native)
+**Last Updated:** May 5, 2026
 **Total Endpoints:** 90+
 
-**Base URL:** `http://localhost:8000/api/v1` (local) or `https://api.bharatmarket.ai/v1` (production)
+> 🚀 **EDGE API (Core Product):** For the primary, 15ms sub-latency prediction endpoint (Vercel Edge), please see **[EDGE_API.md](EDGE_API.md)**. 
+> The prediction endpoint listed below under `/predictions/festival` is the *backend fallback* equivalent.
 
+---
+
+## Fallback / Backend APIs (Render)
+
+**Base URL:** `http://localhost:8000/api/v1` (local) or `https://api.bharatmarket.ai/v1` (production fallback)
 **Authentication:** API key in `X-Api-Key` header or Clerk JWT token
 
 ---

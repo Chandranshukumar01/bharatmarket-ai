@@ -7,7 +7,7 @@ import pytest
 from datetime import datetime
 from unittest.mock import MagicMock, patch
 
-from backend.domain.privacy.idempotency import (
+from apps.backend.domain.privacy.idempotency import (
     IdempotencyEntry,
     IdempotencyError,
     IdempotencyManager,

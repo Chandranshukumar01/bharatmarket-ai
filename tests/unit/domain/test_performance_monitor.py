@@ -9,7 +9,7 @@ Techniques: @boundary_testing @equivalence_partitioning @mutation_testing @prope
 
 import time
 
-from backend.domain.analytics.performance_monitor import (
+from apps.backend.domain.analytics.performance_monitor import (
     calculate_percentile,
     MetricType,
     SLODefinition,

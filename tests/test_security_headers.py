@@ -7,7 +7,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend.api.middleware import SecurityHeadersMiddleware
+from apps.backend.api.middleware import SecurityHeadersMiddleware
 
 
 class TestSecurityHeadersMiddleware:

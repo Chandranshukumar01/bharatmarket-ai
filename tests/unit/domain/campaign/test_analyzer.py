@@ -1,7 +1,7 @@
 import pytest
 import unittest.mock as mock
-from backend.models.campaign.nodes.analyzer import festival_analyzer
-from backend.models.campaign.state import CampaignState
+from apps.backend.models.campaign.nodes.analyzer import festival_analyzer
+from apps.backend.models.campaign.state import CampaignState
 
 
 @pytest.fixture

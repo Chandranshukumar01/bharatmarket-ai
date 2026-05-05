@@ -6,7 +6,7 @@ import json
 import asyncio
 from unittest.mock import patch, MagicMock, AsyncMock
 from datetime import datetime
-from backend.services.analytics_store import (
+from apps.backend.services.analytics_store import (
     record_campaign, record_prediction, get_overview_metrics,
     get_model_performance, get_city_analytics, get_business_analytics,
     get_cultural_safety_trend, get_daily_campaign_counts,

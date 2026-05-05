@@ -4,7 +4,7 @@ import pytest
 import asyncio
 from unittest.mock import patch, MagicMock, AsyncMock
 
-from backend.services.gemini_service import GeminiService, get_gemini_service
+from apps.backend.services.gemini_service import GeminiService, get_gemini_service
 
 
 @pytest.fixture

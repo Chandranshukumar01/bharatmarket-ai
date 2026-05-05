@@ -7,11 +7,11 @@ import pytest
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import MagicMock, patch
 
-from backend.domain.ai.vector_store.chroma_store_async import (
+from apps.backend.domain.ai.vector_store.chroma_store_async import (
     AsyncChromaVectorStore,
     get_async_chroma_store,
 )
-from backend.domain.ai.vector_store.chroma_store import VectorDocument
+from apps.backend.domain.ai.vector_store.chroma_store import VectorDocument
 
 
 @pytest.mark.unit

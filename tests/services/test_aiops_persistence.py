@@ -1,9 +1,9 @@
 import pytest
 from unittest.mock import AsyncMock, patch
 
-from backend.services.drift_monitor import DriftMonitor
-from backend.services.self_healing import SelfHealingManager
-from backend.services.db_models import DriftRecord, HealIncident
+from apps.backend.services.drift_monitor import DriftMonitor
+from apps.backend.services.self_healing import SelfHealingManager
+from apps.backend.services.db_models import DriftRecord, HealIncident
 
 
 @pytest.fixture

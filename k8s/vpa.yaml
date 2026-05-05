@@ -1,0 +1,105 @@
+# Vertical Pod Autoscaler for BharatMarket AI
+# INDUSTRIAL GRADE - Right-sizing recommendations (VPA)
+# Target: Optimize resource requests based on actual usage
+# Version: v2.0.0 Industrial
+#
+# IMPORTANT: VPA is in "Off" mode (recommendations only)
+# DO NOT enable "Auto" mode without 24-48h of data collection
+# VPA restarts pods → use with caution in production
+#
+# Usage:
+#   1. Deploy with updateMode: "Off"
+#   2. Collect data for 24-48 hours
+#   3. Check recommendations: kubectl get vpa bharatmarket-ai-api-vpa -n production -o yaml
+#   4. Manually update deployment requests based on recommendations
+#   5. Optional: Enable "Auto" mode for memory only (not CPU - conflicts with HPA)
+
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: bharatmarket-ai-api-vpa
+  namespace: production
+  labels:
+    app: bharatmarket-ai-api
+    version: v2.0.0
+    cost-optimization: enabled
+    autoscaler-type: vpa
+  annotations:
+    description: "Resource right-sizing recommendations"
+    maintainer: "platform-team"
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: bharatmarket-ai-api
+  
+  # ═════════════════════════════════════════════════════════════════════════════
+  # UPDATE MODE (CRITICAL - START WITH "Off")
+  # ═════════════════════════════════════════════════════════════════════════════
+  # Off: Recommendations only (safe for production)
+  # Initial: Sets requests on pod creation only
+  # Recreate: Restarts pods when recommendations change
+  # Auto: Automatically updates requests (CAUTION - pod restarts)
+  updatePolicy:
+    updateMode: "Off"  # Recommendation mode only
+    
+    # Minimum replicas for VPA to trigger updates (if enabled)
+    # Prevents thrashing on small deployments
+    minReplicas: 2
+  
+  # ═════════════════════════════════════════════════════════════════════════════
+  # RESOURCE POLICY (CONTROL WHICH RESOURCES VPA MANAGES)
+  # ═════════════════════════════════════════════════════════════════════════════
+  # CRITICAL: Do NOT let VPA manage CPU if using HPA
+  # HPA + VPA on same metric = scaling conflicts
+  resourcePolicy:
+    containerPolicies:
+      - containerName: "api"
+        
+        # ═══════════════════════════════════════════════════════════════════════
+        # CONTROLLED RESOURCES
+        # ═══════════════════════════════════════════════════════════════════════
+        # Memory: Safe for VPA (HPA typically doesn't scale on memory)
+        # CPU: HPA manages this → exclude from VPA
+        controlledResources: ["memory"]
+        
+        # ═══════════════════════════════════════════════════════════════════════
+        # MIN/MAX BOUNDS (SAFETY GUARDRAILS)
+        # ═══════════════════════════════════════════════════════════════════════
+        # Prevents VPA from recommending extreme values
+        minAllowed:
+          memory: "128Mi"   # Minimum: 128MB
+        maxAllowed:
+          memory: "4Gi"     # Maximum: 4GB (prevents runaway growth)
+        
+        # ═══════════════════════════════════════════════════════════════════════
+        # CONTROLLED VALUES
+        # ═══════════════════════════════════════════════════════════════════════
+        # RequestsAndLimits: VPA sets both requests and limits
+        # RequestsOnly: VPA sets only requests (recommended)
+        controlledValues: RequestsOnly
+
+---
+# VPA Recommender Configuration (Optional - advanced tuning)
+# apiVersion: autoscaling.k8s.io/v1
+# kind: VerticalPodAutoscalerRecommender
+# metadata:
+#   name: bharatmarket-ai-vpa-recommender
+#   namespace: production
+# spec:
+#   # History length for recommendations (how far back to look)
+#   historyLength: "24h"
+#   
+#   # Recommendation interval
+#   recommendationInterval: "1h"
+#   
+#   # Safety margin (adds buffer to recommendations)
+#   safetyMarginFraction: 0.15  # 15% buffer
+
+---
+# Checkpoint for VPA data persistence
+# apiVersion: autoscaling.k8s.io/v1
+# kind: VerticalPodAutoscalerCheckpoint
+# metadata:
+#   name: bharatmarket-ai-vpa-checkpoint
+#   namespace: production

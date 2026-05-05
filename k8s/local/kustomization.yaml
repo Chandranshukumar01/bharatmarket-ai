@@ -1,0 +1,34 @@
+# Local Testing Overlay (Docker Desktop)
+# INDUSTRIAL TESTING - LAYER 1: Functional Only
+# Purpose: Validate correctness with minimal resources
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Base resources from parent directory
+resources:
+  - ../namespace.yaml
+  - ../configmap.yaml
+  - ../secret.yaml
+  - ../service.yaml
+  - ../deployment.yaml
+  # Note: HPA/VPA require metrics server (not in Docker Desktop by default)
+  # Uncomment if metrics-server is installed:
+  # - ../hpa.yaml
+
+# Local-specific patches
+patchesStrategicMerge:
+  - deployment-patch.yaml
+
+# Common labels for local environment
+commonLabels:
+  environment: local
+  test-layer: "1-functional"
+
+# Namespace configuration
+namespace: production
+
+# Images - use local build
+images:
+  - name: bharatmarket-ai
+      newTag: v2.0.0-industrial
