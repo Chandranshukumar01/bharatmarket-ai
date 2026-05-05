@@ -45,7 +45,7 @@ export async function initMocks() {
       }
 
       server.listen({
-        onUnhandledRequest: (req, print) => {
+        onUnhandledRequest: (req: any, print: any) => {
           // Log unhandled requests for debugging
           if (process.env.NEXT_PUBLIC_MSW_DEBUG === 'true') {
             console.log('[MSW] Unhandled request:', req.url);
@@ -68,7 +68,7 @@ export async function initMocks() {
       }
 
       await worker.start({
-        onUnhandledRequest: (req, print) => {
+        onUnhandledRequest: (req: any, print: any) => {
           if (process.env.NEXT_PUBLIC_MSW_DEBUG === 'true') {
             console.log('[MSW] Unhandled request:', req.url);
             print.warning();
