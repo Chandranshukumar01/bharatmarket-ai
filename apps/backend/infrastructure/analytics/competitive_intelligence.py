@@ -16,6 +16,8 @@ from datetime import datetime, timedelta
 from typing import Any, Protocol
 from urllib.parse import urlparse
 
+import httpx
+
 logger = logging.getLogger(__name__)
 
 try:
@@ -309,7 +311,8 @@ class CompetitiveMonitor:
             logger.warning(f"Invalid competitor URL {competitor.get('url')}: {e}")
             return {"error": "Invalid URL"}
 
-        async with self._get_http_client() as client:
+        # FIX 2026: Do not use 'async with' on a singleton client.
+        async with httpx.AsyncClient(timeout=self.config.http_timeout) as client:
             max_bytes = self.config.max_response_bytes
             text_content = ""
 

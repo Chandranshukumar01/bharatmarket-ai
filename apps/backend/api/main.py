@@ -7,15 +7,6 @@ import os
 import time
 from contextlib import asynccontextmanager
 
-from sqlalchemy import text
-
-try:
-    from fastapi.responses import ORJSONResponse
-
-    DEFAULT_RESPONSE_CLASS = ORJSONResponse
-except ImportError:
-    DEFAULT_RESPONSE_CLASS = None
-
 import anyio
 import structlog
 from backend.api.admin import router as admin_router
@@ -53,14 +44,22 @@ from backend.api.routes.campaign_stream import router as campaign_stream_router
 from backend.api.routes.campaigns import router as campaigns_router
 from backend.api.routes.developer import router as developer_router
 from backend.api.routes.forecasting import router as forecasting_router
+from backend.api.routes.privacy import router as privacy_router
+from backend.core.clients import get_redis_client
 from backend.core.config.logging_config import configure_logging
 from backend.core.config.settings import get_settings
 from backend.core.observability.glitchtip_config import init_glitchtip
+from backend.models.langgraph_workflow import close_checkpointer, setup_checkpointer
+from backend.observability.auto_instrumentation import auto_instrumentation
 from backend.observability.middleware import LoggingMiddleware, RequestIDMiddleware
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from prometheus_fastapi_instrumentator import Instrumentator
+from sqlalchemy import text
+
+DEFAULT_RESPONSE_CLASS = None
 
 try:
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
@@ -172,8 +171,6 @@ async def lifespan(app: FastAPI):
 
         await self_healing_manager.start()
 
-    from backend.models.langgraph_workflow import close_checkpointer, setup_checkpointer
-
     await setup_checkpointer()
 
     # Start auto-optimizer if enabled (SKIP IN TEST/DEMO MODE to prevent event loop blocks)
@@ -186,8 +183,8 @@ async def lifespan(app: FastAPI):
     else:
         logger.info("TEST/DEMO MODE: Skipping heavy background intelligence tasks")
 
-    _STARTUP_TOTAL = time.time() - _STARTUP_START
-    logger.info(f"Startup completed in {_STARTUP_TOTAL:.2f}s")
+    startup_total = time.time() - _STARTUP_START
+    logger.info(f"Startup completed in {startup_total:.2f}s")
 
     # Performance Optimisation: Keep-alive + Cache Warmer
     if not settings.test_mode and not settings.demo_mode:
@@ -699,7 +696,7 @@ app.add_middleware(CloudflareCacheControlMiddleware)
 # but BEFORE other middlewares to correctly observe the full request lifecycle
 # without interfering with security header injection.
 # Note: Sampling 1% to reduce overhead (previously 100%)
-from prometheus_fastapi_instrumentator import Instrumentator
+# Note: Sampling 1% to reduce overhead (previously 100%)
 
 Instrumentator(
     excluded_handlers=["/health", "/health/.*", "/ping", "/api/v1/campaigns/stream"]
@@ -707,7 +704,7 @@ Instrumentator(
 
 if settings.enable_observability and FastAPIInstrumentor:
     # Initialize comprehensive auto-instrumentation
-    from backend.observability.auto_instrumentation import auto_instrumentation
+    # Initialize comprehensive auto-instrumentation
 
     auto_instrumentation.initialize(
         service_name="bharatmarket-ai",
@@ -922,14 +919,14 @@ app.include_router(attribution.router, prefix="/api/v1", tags=["Revenue Attribut
 app.include_router(search.router, prefix="/api/v1", tags=["Semantic Search"])
 
 # DPDPA Privacy Rights (Real Production Routes)
-from backend.api.routes.privacy import router as privacy_router
+# DPDPA Privacy Rights (Real Production Routes)
 
 app.include_router(privacy_router)
 
 
 # Root endpoint for health/status checks
 @app.get("/", tags=["Root"])
-async def root():
+async def api_root():
     """Root endpoint returning API status."""
     return {"status": "running", "message": "BharatMarket AI API", "version": "0.1.0"}
 

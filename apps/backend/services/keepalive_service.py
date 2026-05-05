@@ -64,9 +64,10 @@ class StartupWarmer:
     """
 
     def __init__(self, base_url: str | None = None) -> None:
-        self.base_url = (base_url or os.environ.get("PUBLIC_URL", "http://localhost:8000")).rstrip(
-            "/"
-        )
+        port = os.environ.get("PORT", "8000")
+        self.base_url = (
+            base_url or os.environ.get("PUBLIC_URL", f"http://127.0.0.1:{port}")
+        ).rstrip("/")
         self._result: dict = {}
 
     async def run(self) -> dict:
@@ -118,8 +119,9 @@ async def install_keepalive(app, settings) -> None:
     The actual periodic keepalive is handled externally by cron-job.org.
     See: deploy/cron_job_setup.md
     """
+    port = os.environ.get("PORT", "8000")
     base_url = getattr(settings, "public_url", None) or os.environ.get(
-        "PUBLIC_URL", "http://localhost:8000"
+        "PUBLIC_URL", f"http://127.0.0.1:{port}"
     )
     warmer = StartupWarmer(base_url=base_url)
     app.state.startup_warmer = warmer
