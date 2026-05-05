@@ -108,6 +108,11 @@ export function PerformanceCharts({
         }))
         : defaultLineData;
 
+    const [isMounted, setIsMounted] = useState(false);
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
     if (loading) {
         return (
             <div className="grid gap-4 md:grid-cols-2">
@@ -158,40 +163,44 @@ export function PerformanceCharts({
                 </CardHeader>
                 <CardContent className="pl-2">
                     <div className="h-[200px] md:h-[300px] min-h-[200px]">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={lineChartData}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                <XAxis
-                                    dataKey="name"
-                                    stroke="#888888"
-                                    fontSize={12}
-                                    tickLine={false}
-                                    axisLine={false}
-                                />
-                                <YAxis
-                                    stroke="#888888"
-                                    fontSize={12}
-                                    tickLine={false}
-                                    axisLine={false}
-                                    tickFormatter={(value) => `${value}%`}
-                                    domain={[70, 100]}  // Set reasonable domain for percentage scores
-                                />
-                                <Tooltip
-                                    formatter={(value) => [`${value}%`, 'Cultural Safety Score']}
-                                    labelFormatter={(label) => `Date: ${label}`}
-                                />
-                                <Line
-                                    type="monotone"
-                                    dataKey="score"
-                                    stroke="#8b5cf6"
-                                    strokeWidth={2}
-                                    dot={{ r: 4, fill: "#8b5cf6" }}
-                                    activeDot={{ r: 8 }}
-                                    animationDuration={2000}
-                                    animationEasing="ease-out"
-                                />
-                            </LineChart>
-                        </ResponsiveContainer>
+                        {isMounted ? (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={lineChartData}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                    <XAxis
+                                        dataKey="name"
+                                        stroke="#888888"
+                                        fontSize={12}
+                                        tickLine={false}
+                                        axisLine={false}
+                                    />
+                                    <YAxis
+                                        stroke="#888888"
+                                        fontSize={12}
+                                        tickLine={false}
+                                        axisLine={false}
+                                        tickFormatter={(value) => `${value}%`}
+                                        domain={[70, 100]}  // Set reasonable domain for percentage scores
+                                    />
+                                    <Tooltip
+                                        formatter={(value) => [`${value}%`, 'Cultural Safety Score']}
+                                        labelFormatter={(label) => `Date: ${label}`}
+                                    />
+                                    <Line
+                                        type="monotone"
+                                        dataKey="score"
+                                        stroke="#8b5cf6"
+                                        strokeWidth={2}
+                                        dot={{ r: 4, fill: "#8b5cf6" }}
+                                        activeDot={{ r: 8 }}
+                                        animationDuration={2000}
+                                        animationEasing="ease-out"
+                                    />
+                                </LineChart>
+                            </ResponsiveContainer>
+                        ) : (
+                            <div className="h-full w-full bg-muted/20 animate-pulse rounded" />
+                        )}
                     </div>
                     {!hasTrendData && (
                         <div className="text-center text-sm text-muted-foreground mt-2">
@@ -212,26 +221,30 @@ export function PerformanceCharts({
                 <CardContent>
                     {hasCityData ? (
                         <div className="h-[200px] md:h-[300px] min-h-[200px]">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChart>
-                                    <Pie
-                                        data={cityData}
-                                        cx="50%"
-                                        cy="50%"
-                                        innerRadius={60}
-                                        outerRadius={90}
-                                        paddingAngle={5}
-                                        dataKey="value"
-                                        label={({ name, percent = 0 }) => `${name} (${(percent * 100).toFixed(0)}%)`}
-                                        labelLine={false}
-                                    >
-                                        {cityData.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip />
-                                </PieChart>
-                            </ResponsiveContainer>
+                            {isMounted ? (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <PieChart>
+                                        <Pie
+                                            data={cityData}
+                                            cx="50%"
+                                            cy="50%"
+                                            innerRadius={60}
+                                            outerRadius={90}
+                                            paddingAngle={5}
+                                            dataKey="value"
+                                            label={({ name, percent = 0 }) => `${name} (${(percent * 100).toFixed(0)}%)`}
+                                            labelLine={false}
+                                        >
+                                            {cityData.map((entry, index) => (
+                                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                            ) : (
+                                <div className="h-full w-full bg-muted/20 animate-pulse rounded" />
+                            )}
                         </div>
                     ) : (
                         <EmptyState message="No city data available" />
@@ -250,31 +263,35 @@ export function PerformanceCharts({
                 <CardContent>
                     {hasBusinessData ? (
                         <div className="h-[200px] md:h-[300px] min-h-[200px]">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={businessData}>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                    <XAxis
-                                        dataKey="name"
-                                        stroke="#888888"
-                                        fontSize={12}
-                                        tickLine={false}
-                                        axisLine={false}
-                                    />
-                                    <YAxis
-                                        stroke="#888888"
-                                        fontSize={12}
-                                        tickLine={false}
-                                        axisLine={false}
-                                        tickFormatter={(value) => `${value}x`}
-                                    />
-                                    <Tooltip />
-                                    <Bar
-                                        dataKey="roi"
-                                        fill="#8b5cf6"
-                                        radius={[4, 4, 0, 0]}
-                                    />
-                                </BarChart>
-                            </ResponsiveContainer>
+                            {isMounted ? (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={businessData}>
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                        <XAxis
+                                            dataKey="name"
+                                            stroke="#888888"
+                                            fontSize={12}
+                                            tickLine={false}
+                                            axisLine={false}
+                                        />
+                                        <YAxis
+                                            stroke="#888888"
+                                            fontSize={12}
+                                            tickLine={false}
+                                            axisLine={false}
+                                            tickFormatter={(value) => `${value}x`}
+                                        />
+                                        <Tooltip />
+                                        <Bar
+                                            dataKey="roi"
+                                            fill="#8b5cf6"
+                                            radius={[4, 4, 0, 0]}
+                                        />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            ) : (
+                                <div className="h-full w-full bg-muted/20 animate-pulse rounded" />
+                            )}
                         </div>
                     ) : (
                         <EmptyState message="No business ROI data available" />

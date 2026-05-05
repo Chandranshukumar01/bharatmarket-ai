@@ -15,6 +15,11 @@ export function RevenueAttribution({ customerId = "demo_customer" }: Attribution
   const [data, setData] = useState<any>(null)
   const [model, setModel] = useState("linear")
   const [loading, setLoading] = useState(true)
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -74,16 +79,22 @@ export function RevenueAttribution({ customerId = "demo_customer" }: Attribution
       <CardContent>
         <div className="h-[400px] w-full min-h-[400px]">
           {data && data.nodes && data.nodes.length > 0 ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <Sankey
-                data={data}
-                node={{ stroke: "#777", strokeWidth: 2 }}
-                link={{ stroke: "#ddd" }}
-                margin={{ top: 20, left: 20, right: 20, bottom: 20 }}
-              >
-                <Tooltip />
-              </Sankey>
-            </ResponsiveContainer>
+            <>
+              {isMounted ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <Sankey
+                    data={data}
+                    node={{ stroke: "#777", strokeWidth: 2 }}
+                    link={{ stroke: "#ddd" }}
+                    margin={{ top: 20, left: 20, right: 20, bottom: 20 }}
+                  >
+                    <Tooltip />
+                  </Sankey>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-full w-full bg-muted/20 animate-pulse rounded" />
+              )}
+            </>
           ) : (
             <div className="flex items-center justify-center h-full text-muted-foreground">
               No journey data found for this customer.
