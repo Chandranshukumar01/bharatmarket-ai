@@ -1,4 +1,4 @@
-import type { NextConfig } from "next";
+﻿import type { NextConfig } from "next";
 import withBundleAnalyzer from "@next/bundle-analyzer";
 
 const nextConfig: NextConfig = {
@@ -13,10 +13,11 @@ const nextConfig: NextConfig = {
             value: [
               "default-src 'self'",
               "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://clerk.accounts.dev https://*.clerk.accounts.dev https://*.vercel.app",
+              "worker-src 'self' blob:",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: https: blob: https://*.clerk.accounts.dev",
               "font-src 'self'",
-              "connect-src 'self' https://api.bharatmarket.ai https://clerk.accounts.dev https://*.clerk.accounts.dev https://*.vercel.app",
+              "connect-src 'self' https://api.bharatmarket.ai https://bharatmarket-api.onrender.com https://clerk.accounts.dev https://*.clerk.accounts.dev https://*.vercel.app https://clerk-telemetry.com",
               "frame-src 'self' https://clerk.accounts.dev https://*.clerk.accounts.dev",
               "object-src 'none'",
               "base-uri 'self'",
@@ -55,9 +56,9 @@ const nextConfig: NextConfig = {
   },
 
   // Performance optimizations
-  poweredByHeader: false, // Remove X-Powered-By header
+  poweredByHeader: false,
   compress: true,
-  
+
   // Image optimization
   images: {
     formats: ["image/webp", "image/avif"],

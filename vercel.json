@@ -1,4 +1,4 @@
-{
+﻿{
   "version": 2,
   "builds": [
     {
@@ -10,10 +10,6 @@
     {
       "src": "/api/(.*)",
       "dest": "https://bharatmarket-api.onrender.com/api/$1"
-    },
-    {
-      "src": "/(sw.js|manifest.json|favicon.ico|icons/.*)",
-      "dest": "frontend/next-app/public/$1"
     },
     {
       "src": "/(.*)",
