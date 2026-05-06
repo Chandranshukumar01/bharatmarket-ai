@@ -183,7 +183,7 @@ export function PerformanceCharts({
                                         domain={[70, 100]}  // Set reasonable domain for percentage scores
                                     />
                                     <Tooltip
-                                        formatter={(value: number) => [`${value}%`, 'Cultural Safety Score']}
+                                        formatter={(value: any) => [`${value}%`, 'Cultural Safety Score']}
                                         labelFormatter={(label) => `Date: ${label}`}
                                     />
                                     <Line

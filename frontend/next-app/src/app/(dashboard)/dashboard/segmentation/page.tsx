@@ -278,7 +278,7 @@ export default function SegmentationDashboard() {
                                     <XAxis type="number" hide />
                                     <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} width={100} fontSize={10} />
                                     <Tooltip
-                                        formatter={(value: number) => [value?.toLocaleString() || '0', 'Customers']}
+                                        formatter={(value: any) => [value?.toLocaleString() || '0', 'Customers']}
                                         cursor={{ fill: 'transparent' }}
                                     />
                                     <Bar dataKey="count" radius={[0, 4, 4, 0]} barSize={15}>
