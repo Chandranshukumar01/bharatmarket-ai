@@ -1,4 +1,4 @@
-﻿import type { NextConfig } from "next";
+import type { NextConfig } from "next";
 import withBundleAnalyzer from "@next/bundle-analyzer";
 
 const nextConfig: NextConfig = {
@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: https: blob: https://*.clerk.accounts.dev",
               "font-src 'self'",
-              "connect-src 'self' https://api.bharatmarket.ai https://bharatmarket-api.onrender.com https://clerk.accounts.dev https://*.clerk.accounts.dev https://*.vercel.app https://clerk-telemetry.com",
+              "connect-src 'self' https://api.bharatmarket.ai https://bharatmarket-api.onrender.com https://bharatmarket-ai.onrender.com https://clerk.accounts.dev https://*.clerk.accounts.dev https://*.vercel.app https://clerk-telemetry.com",
               "frame-src 'self' https://clerk.accounts.dev https://*.clerk.accounts.dev",
               "object-src 'none'",
               "base-uri 'self'",
