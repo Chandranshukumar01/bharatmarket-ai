@@ -61,7 +61,7 @@ export function GeneratorForm() {
         defaultValues: {
             business_type: "jewelry",
             city: "mumbai",
-            language: "hindi",
+            languages: ["hindi"],
             festival: "diwali",
             budget: 5000,
             tone: "balanced",
@@ -80,8 +80,8 @@ export function GeneratorForm() {
             const reader = response.body?.getReader();
             if (!reader) return;
 
-            const parser = createParser((event) => {
-                if (event.type === "event") {
+            const parser = createParser({
+                onEvent: (event) => {
                     try {
                         const data = JSON.parse(event.data);
                         if (data.type === "token") {
@@ -174,11 +174,14 @@ export function GeneratorForm() {
 
                             <FormField
                                 control={form.control}
-                                name="language"
+                                name="languages"
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Primary Language</FormLabel>
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <Select
+                                            onValueChange={(val) => field.onChange([val])}
+                                            defaultValue={field.value?.[0]}
+                                        >
                                             <FormControl>
                                                 <SelectTrigger>
                                                     <SelectValue placeholder="Select language" />

@@ -14,7 +14,7 @@ export const CampaignGenerationRequestSchema = z.object({
   budget: z.number().positive('Budget must be positive'),
   languages: z.array(z.string()).min(1, 'Select at least one language'),
   tone: z.enum(['balanced', 'traditional', 'modern', 'urgent']),
-  optimize_revenue: z.boolean().default(true),
+  optimize_revenue: z.boolean(),
 });
 
 export type CampaignGenerationRequest = z.infer<typeof CampaignGenerationRequestSchema>;
