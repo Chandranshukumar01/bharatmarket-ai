@@ -7,10 +7,10 @@ changing workflow code. Implements LangGraph Checkpointer interface.
 
 import uuid
 from abc import ABC, abstractmethod
-from typing import Any, Optional, Dict
 from dataclasses import dataclass
-from backend.core.config.settings import get_settings
+from typing import Any
 
+from backend.core.config.settings import get_settings
 
 # Persistence 2.0 Constants
 PERSISTENCE_VERSION = "2.0"
@@ -26,11 +26,11 @@ class CheckpointStateSnapshot:
 
     thread_id: str
     checkpoint_id: str
-    state: Dict[str, Any]
-    previous_checkpoint_id: Optional[str] = None
-    metadata: Optional[Dict] = None
+    state: dict[str, Any]
+    previous_checkpoint_id: str | None = None
+    metadata: dict | None = None
 
-    def to_dict(self) -> Dict:
+    def to_dict(self) -> dict:
         return {
             "threadId": self.thread_id,
             "checkpointId": self.checkpoint_id,
@@ -51,7 +51,7 @@ class Checkpointer(ABC):
 
     def __init__(self):
         self.version = PERSISTENCE_VERSION
-        self._previous_checkpoints: Dict[str, str] = {}  # thread_id -> checkpoint_id
+        self._previous_checkpoints: dict[str, str] = {}  # thread_id -> checkpoint_id
 
     @abstractmethod
     def save(self, checkpoint: dict, **kwargs) -> None:
@@ -64,7 +64,7 @@ class Checkpointer(ABC):
         pass
 
     @abstractmethod
-    def load(self, thread_id: str) -> Optional[dict]:
+    def load(self, thread_id: str) -> dict | None:
         """Load a checkpoint by thread ID.
 
         Args:
@@ -130,7 +130,7 @@ class Checkpointer(ABC):
         required_fields = ["state", "thread_id"]
         return all(field in checkpoint for field in required_fields)
 
-    def rollback(self, thread_id: str) -> Optional[dict]:
+    def rollback(self, thread_id: str) -> dict | None:
         """Rollback to previous checkpoint (Persistence 2.0).
 
         Args:
@@ -156,7 +156,7 @@ class Checkpointer(ABC):
         # For now, return the current checkpoint as fallback
         return current
 
-    def get_state_snapshot(self, thread_id: str) -> Optional[CheckpointStateSnapshot]:
+    def get_state_snapshot(self, thread_id: str) -> CheckpointStateSnapshot | None:
         """Get state snapshot for inspection.
 
         Args:
@@ -187,14 +187,14 @@ class MemoryCheckpointer(Checkpointer):
     def __init__(self):
         super().__init__()
         self._saver = None
-        self._checkpoints: Dict[str, dict] = {}  # thread_id -> checkpoint
+        self._checkpoints: dict[str, dict] = {}  # thread_id -> checkpoint
 
     def _get_saver(self):
         """Lazy initialization of the MemorySaver."""
         if self._saver is None:
             from langgraph.checkpoint.memory import MemorySaver
 
-            self._saver = MemorySaver()
+            self._saver = MemorySaver(allowed_objects="core")
         return self._saver
 
     def save(self, checkpoint: dict, **kwargs) -> None:
@@ -203,7 +203,7 @@ class MemoryCheckpointer(Checkpointer):
         # Atomic: store complete checkpoint
         self._checkpoints[thread_id] = checkpoint.copy()
 
-    def load(self, thread_id: str) -> Optional[dict]:
+    def load(self, thread_id: str) -> dict | None:
         """Load checkpoint from memory."""
         return self._checkpoints.get(thread_id)
 
@@ -246,7 +246,9 @@ class PostgresCheckpointer(Checkpointer):
         if self._saver is None:
             from langgraph.checkpoint.postgres import PostgresSaver
 
-            self._saver = PostgresSaver.from_conn_string(self.connection_string)
+            self._saver = PostgresSaver.from_conn_string(
+                self.connection_string, allowed_objects="core"
+            )
         return self._saver
 
     def save(self, checkpoint: dict, **kwargs) -> None:
@@ -254,7 +256,7 @@ class PostgresCheckpointer(Checkpointer):
         # PostgresSaver handles atomicity via transactions
         pass
 
-    def load(self, thread_id: str) -> Optional[dict]:
+    def load(self, thread_id: str) -> dict | None:
         """Load checkpoint from PostgreSQL."""
         return None  # Placeholder - actual loading handled by graph
 
@@ -284,9 +286,7 @@ class CheckpointerFactory:
     """Factory for creating checkpointer instances based on configuration."""
 
     @staticmethod
-    def create(
-        mode: str, connection_string: Optional[str] = None
-    ) -> Optional[Checkpointer]:
+    def create(mode: str, connection_string: str | None = None) -> Checkpointer | None:
         """Create a checkpointer based on mode.
 
         Args:
@@ -309,15 +309,13 @@ class CheckpointerFactory:
             except Exception as e:
                 import logging
 
-                logging.getLogger(__name__).error(
-                    f"Failed to create Postgres checkpointer: {e}"
-                )
+                logging.getLogger(__name__).error(f"Failed to create Postgres checkpointer: {e}")
                 return None
 
         return None
 
 
-def get_checkpointer_from_settings() -> Optional[Checkpointer]:
+def get_checkpointer_from_settings() -> Checkpointer | None:
     """Create checkpointer from application settings.
 
     This is the main entry point - replaces the old get_checkpointer() in graph.py
@@ -325,6 +323,4 @@ def get_checkpointer_from_settings() -> Optional[Checkpointer]:
     settings = get_settings()
     mode = settings.langgraph_checkpointer or "memory"
 
-    return CheckpointerFactory.create(
-        mode=mode, connection_string=settings.langgraph_postgres_url
-    )
+    return CheckpointerFactory.create(mode=mode, connection_string=settings.langgraph_postgres_url)
