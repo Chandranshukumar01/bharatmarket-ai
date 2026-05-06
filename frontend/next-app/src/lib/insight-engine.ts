@@ -20,7 +20,7 @@ interface PerformanceMetric {
   significance: number; // 0-1 scale
 }
 
-interface Insight {
+export interface Insight {
   id: string;
   type: 'performance' | 'opportunity' | 'risk' | 'recommendation';
   title: string;

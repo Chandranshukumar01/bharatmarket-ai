@@ -1,13 +1,7 @@
 "use client";
-
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
 import { Lightbulb, Loader2 } from "lucide-react";
-
-interface Insight {
-    severity: 'high' | 'medium' | 'low';
-    title: string;
-    description: string;
-}
+import { Insight } from "src/lib/insight-engine";
 
 interface PerformanceInsightsProps {
     insights: Insight[];
@@ -31,9 +25,10 @@ export function PerformanceInsights({ insights, loading }: PerformanceInsightsPr
                     </div>
                 ) : insights.length > 0 ? (
                     insights.slice(0, 4).map((insight, idx) => (
-                        <div key={idx} className={`p-4 rounded-lg border-l-4 ${insight.severity === 'high' ? 'bg-destructive/10 border-destructive' :
-                            insight.severity === 'medium' ? 'bg-amber-500/10 border-amber-500' :
-                                'bg-blue-500/10 border-blue-500'
+                        <div key={idx} className={`p-4 rounded-lg border-l-4 ${insight.severity === 'critical' ? 'bg-red-600/10 border-red-600' :
+                            insight.severity === 'high' ? 'bg-destructive/10 border-destructive' :
+                                insight.severity === 'medium' ? 'bg-amber-500/10 border-amber-500' :
+                                    'bg-blue-500/10 border-blue-500'
                             }`}>
                             <h4 className="font-semibold text-sm">{insight.title}</h4>
                             <p className="text-xs text-muted-foreground mt-1">{insight.description}</p>
