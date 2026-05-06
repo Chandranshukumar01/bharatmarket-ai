@@ -4,12 +4,11 @@ import hmac
 import logging
 import os
 import time
-from typing import Any, Dict, Optional
+from typing import Any
 
 import httpx
 import jwt
 import structlog
-
 from backend.core.config.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -41,14 +40,14 @@ class ClerkAuthMiddleware:
     2026 ASGI Rewrite: Bypasses BaseHTTPMiddleware for maximum throughput.
     """
 
-    def __init__(self, app, public_paths: Optional[list[str]] = None):
+    def __init__(self, app, public_paths: list[str] | None = None):
         self.app = app
         self.settings = get_settings()
         if public_paths:
             self._public_paths = _PUBLIC_PATHS_SET | frozenset(public_paths)
         else:
             self._public_paths = _PUBLIC_PATHS_SET
-        self.jwks: Dict[str, Any] = {}
+        self.jwks: dict[str, Any] = {}
         self.last_jwks_fetch = 0
         self.jwks_url = f"https://{self._get_clerk_domain()}/.well-known/jwks.json"
 
@@ -59,9 +58,7 @@ class ClerkAuthMiddleware:
 
         # SANITIZATION: Remove protocol if present to prevent "https://https://..."
         if domain:
-            domain = (
-                domain.replace("https://", "").replace("http://", "").strip().strip("/")
-            )
+            domain = domain.replace("https://", "").replace("http://", "").strip().strip("/")
 
         if not domain and self.settings.clerk_publishable_key:
             # Derivation: pk_test_Y2xlcmsuYXBwLmNvbSQ -> base64 decode -> clerk.app.com
@@ -70,15 +67,13 @@ class ClerkAuthMiddleware:
             domain or "sweet-aardvark-1.clerk.accounts.dev"
         )  # Use the dev domain from your screenshot as fallback
 
-    async def _fetch_jwks(self) -> Dict[str, Any]:
+    async def _fetch_jwks(self) -> dict[str, Any]:
         """Fetch JWKS from Clerk with caching (24h TTL)."""
-        CACHE_TTL = 86400  # 24 hours in seconds
-        if not self.jwks or (time.time() - self.last_jwks_fetch > CACHE_TTL):
+        cache_ttl = 86400  # 24 hours in seconds
+        if not self.jwks or (time.time() - self.last_jwks_fetch > cache_ttl):
             try:
                 # 2026 FIX: Create standalone client instead of relying on app.state
-                async with httpx.AsyncClient(
-                    timeout=httpx.Timeout(10.0, connect=5.0)
-                ) as client:
+                async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=5.0)) as client:
                     response = await client.get(self.jwks_url)
                     response.raise_for_status()
                     self.jwks = response.json()
@@ -124,6 +119,9 @@ class ClerkAuthMiddleware:
             if k == b"x-test-token":
                 test_token = v.decode("latin-1")
             elif k == b"authorization":
+                auth_header = v.decode("latin-1")
+            elif k == b"x-auth-token":
+                # Fallback header for proxies that strip Authorization
                 auth_header = v.decode("latin-1")
             elif k == b"x-api-key":
                 api_key = v.decode("latin-1")
