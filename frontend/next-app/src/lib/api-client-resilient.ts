@@ -163,7 +163,10 @@ class ApiClient {
       ...options,
       headers: {
         'Content-Type': 'application/json',
-        ...(token && { Authorization: `Bearer ${token}` }),
+        ...(token ? {
+          'Authorization': `Bearer ${token}`,
+          'x-auth-token': `Bearer ${token}`
+        } : {}),
         ...(process.env.NEXT_PUBLIC_E2E_TEST === 'true' && { 'x-test-token': 'mock_secret_token_for_testing_purposes' }),
         ...options.headers,
       },
@@ -300,7 +303,10 @@ class ApiClient {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token && { Authorization: `Bearer ${token}` }),
+          ...(token ? {
+            'Authorization': `Bearer ${token}`,
+            'x-auth-token': `Bearer ${token}`
+          } : {}),
           ...(process.env.NEXT_PUBLIC_E2E_TEST === 'true' && { 'x-test-token': 'mock_secret_token_for_testing_purposes' }),
         },
         body: JSON.stringify(body),

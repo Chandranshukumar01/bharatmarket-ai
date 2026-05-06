@@ -42,7 +42,10 @@ class ApiClient {
       ...options,
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(token ? {
+          'Authorization': `Bearer ${token}`,
+          'x-auth-token': `Bearer ${token}` // Hardened workaround for Vercel/Proxy stripping
+        } : {}),
         ...options.headers,
       },
     };
@@ -186,7 +189,10 @@ class ApiClient {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(token ? {
+            'Authorization': `Bearer ${token}`,
+            'x-auth-token': `Bearer ${token}`
+          } : {}),
           ...options?.headers,
         },
         body: JSON.stringify(body),
