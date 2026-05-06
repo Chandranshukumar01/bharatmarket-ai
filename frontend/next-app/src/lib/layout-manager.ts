@@ -19,7 +19,7 @@ class LayoutManager {
 
   private currentBreakpoint: keyof typeof this.breakpoints = 'md';
   private resizeObserver: ResizeObserver | null = null;
-  private listeners: Array<(breakpoint: string, width: number) => void> = [];
+  private listeners: Array<(breakpoint: keyof typeof this.breakpoints, width: number) => void> = [];
 
   private constructor() {
     if (typeof window !== 'undefined') {
@@ -54,9 +54,9 @@ class LayoutManager {
    * Subscribe to layout changes
    */
   subscribe(listener: (breakpoint: keyof typeof this.breakpoints, width: number) => void): () => void {
-    this.listeners.push(listener as any);
+    this.listeners.push(listener);
     return () => {
-      this.listeners = this.listeners.filter(l => l !== listener as any);
+      this.listeners = this.listeners.filter(l => l !== listener);
     };
   }
 
@@ -89,7 +89,7 @@ class LayoutManager {
   private notifyListeners(): void {
     const width = this.getViewportWidth();
     this.listeners.forEach(listener =>
-      (listener as any)(this.currentBreakpoint, width)
+      listener(this.currentBreakpoint, width)
     );
   }
 
@@ -105,15 +105,15 @@ export const layoutManager = LayoutManager.getInstance();
 export const BREAKPOINTS = layoutManager.breakpoints;
 
 export function useBreakpoint() {
-  const [layoutState, setLayoutState] = useState({
+  const [layoutState, setLayoutState] = useState(() => ({
     breakpoint: layoutManager.getCurrentBreakpoint(),
     width: layoutManager.getViewportWidth()
-  });
+  }));
 
   useEffect(() => {
     const unsubscribe = layoutManager.subscribe((newBreakpoint, newWidth) => {
       setLayoutState({
-        breakpoint: newBreakpoint as keyof typeof BREAKPOINTS,
+        breakpoint: newBreakpoint,
         width: newWidth
       });
     });
@@ -127,4 +127,4 @@ export function useBreakpoint() {
     isTablet: layoutState.width >= BREAKPOINTS.sm && layoutState.width < BREAKPOINTS.lg,
     isDesktop: layoutState.width >= BREAKPOINTS.lg
   };
-}
+}

@@ -1,24 +1,38 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../components/ui/card"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select"
 import { Sankey, Tooltip, ResponsiveContainer } from "recharts"
-import { Badge } from "@/components/ui/badge"
 import axios from "axios"
 
 interface AttributionProps {
   customerId?: string
 }
 
+interface SankeyNode {
+    name: string;
+}
+
+interface SankeyLink {
+    source: number;
+    target: number;
+    value: number;
+}
+
+interface SankeyData {
+    nodes: SankeyNode[];
+    links: SankeyLink[];
+}
+
 export function RevenueAttribution({ customerId = "demo_customer" }: AttributionProps) {
-  const [data, setData] = useState<any>(null)
+  const [data, setData] = useState<SankeyData | null>(null)
   const [model, setModel] = useState("linear")
   const [loading, setLoading] = useState(true)
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    setIsMounted(true);
+        setIsMounted(true);
   }, []);
 
   useEffect(() => {
@@ -26,7 +40,7 @@ export function RevenueAttribution({ customerId = "demo_customer" }: Attribution
       setLoading(true)
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || ""
-        const response = await axios.get(`${apiUrl}/attribution/customer/${customerId}/sankey`)
+        const response = await axios.get<SankeyData>(`${apiUrl}/attribution/customer/${customerId}/sankey`)
         setData(response.data)
       } catch (error) {
         console.error("Error fetching attribution data:", error)
@@ -51,7 +65,7 @@ export function RevenueAttribution({ customerId = "demo_customer" }: Attribution
     fetchData()
   }, [customerId, model])
 
-  if (loading) return <div>Loading Attribution...</div>
+  if (loading) return <div className="p-8 animate-pulse bg-muted rounded-lg h-[400px] flex items-center justify-center">Loading Attribution...</div>
 
   return (
     <Card className="w-full">

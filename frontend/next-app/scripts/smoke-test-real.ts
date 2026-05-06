@@ -7,9 +7,8 @@
  * Purpose: Verify mock responses match real backend behavior.
  */
 
-import { apiClient, HYBRID_CONFIG, apiMetrics } from '../src/lib/api-client-resilient';
+import { apiClient } from '../src/lib/api-client-resilient';
 import {
-  CampaignGenerationRequestSchema,
   validateCampaignRequest
 } from '../src/lib/api-contract';
 
@@ -64,7 +63,7 @@ async function testHealth(): Promise<void> {
     throw new Error(`Health check failed: ${response.status}`);
   }
 
-  const data = await response.json();
+  const data = (await response.json()) as { status: string };
   if (data.status !== 'healthy' && data.status !== 'ok') {
     throw new Error(`Unhealthy status: ${data.status}`);
   }
@@ -93,7 +92,7 @@ async function testCampaignRequestValidation(): Promise<void> {
   try {
     validateCampaignRequest(invalidRequest);
     throw new Error('Invalid request should have failed validation');
-  } catch (e) {
+  } catch {
     // Expected to throw
   }
 }
@@ -168,7 +167,7 @@ async function testAnalytics(): Promise<void> {
       throw new Error(`Analytics failed: ${response.status}`);
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as Record<string, unknown>;
 
     // Verify required fields exist
     const requiredFields = ['total_campaigns', 'total_reach', 'avg_roi'];
@@ -200,7 +199,7 @@ async function testSchemaDrift(): Promise<void> {
       throw new Error(`Campaigns list failed: ${response.status}`);
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as { campaigns?: Array<Record<string, unknown>> };
 
     // If we got campaigns, validate their structure
     if (data.campaigns && Array.isArray(data.campaigns) && data.campaigns.length > 0) {
@@ -231,8 +230,12 @@ async function runSmokeTests(): Promise<void> {
   console.log('');
 
   // Override client config for testing
-  const originalBaseURL = apiClient['baseURL'];
-  apiClient['baseURL'] = TEST_CONFIG.baseURL;
+  interface InternalApiClient {
+      baseURL: string;
+  }
+  const client = (apiClient as unknown as InternalApiClient);
+  const originalBaseURL = client.baseURL;
+  client.baseURL = TEST_CONFIG.baseURL;
 
   await runTest('Health Check', testHealth);
   await runTest('Campaign Request Validation', testCampaignRequestValidation);
@@ -241,7 +244,7 @@ async function runSmokeTests(): Promise<void> {
   await runTest('Schema Drift Detection', testSchemaDrift);
 
   // Restore config
-  apiClient['baseURL'] = originalBaseURL;
+  client.baseURL = originalBaseURL;
 
   // Report
   console.log('\n📊 TEST REPORT');

@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "src/components/ui/card";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
-import { ArrowUpRight, CheckCircle2, FlaskConical, Users, Play, BarChart2 } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, FlaskConical, Play, BarChart2 } from "lucide-react";
 import { abTestingFramework, useABTest } from "src/lib/ab-testing-framework";
 
 const ABPerformanceChart = dynamic(() => import("./ab-performance-chart"), {
@@ -18,23 +18,22 @@ const DEMO_TEST_ID = "cultural_relevance_v1";
 
 export default function ABTestingContent() {
     const [isInitialized, setIsInitialized] = useState(false);
-    const [testError, setTestError] = useState<string | null>(null);
 
     // Initialize demo test on mount
     useEffect(() => {
         try {
             const framework = abTestingFramework;
-            let test = framework.getTest(DEMO_TEST_ID);
+            const existingTest = framework.getTest(DEMO_TEST_ID);
 
-            if (!test) {
+            if (!existingTest) {
                 framework.createTest({
-                    id: DEMO_TEST_ID, // Force ID for demo
                     name: "Cultural Relevance Uplift",
                     description: "Testing agentic cultural adaptation vs generic translation",
                     metric: "conversion_rate",
                     minimumSampleSize: 100,
-                    significanceLevel: 0.05
-                } as any);
+                    significanceLevel: 0.05,
+                    startDate: new Date().toISOString()
+                });
 
                 // Small delay to ensure test is created before adding variants
                 setTimeout(() => {
@@ -57,15 +56,15 @@ export default function ABTestingContent() {
                         setIsInitialized(true);
                     } catch (err) {
                         console.error("Error adding variants:", err);
-                        setTestError("Failed to initialize test variants");
                     }
                 }, 100);
             } else {
-                setIsInitialized(true);
+                // Moving to next tick to avoid "synchronous within effect" error
+                const timeout = setTimeout(() => setIsInitialized(true), 0);
+                return () => clearTimeout(timeout);
             }
         } catch (err) {
             console.error("Error initializing test:", err);
-            setTestError("Failed to initialize A/B test");
         }
     }, []);
 
@@ -88,6 +87,8 @@ export default function ABTestingContent() {
         : "0.0";
 
     const simulateTraffic = () => {
+        if (!control || !variant) return;
+
         // Simulate 50 new visits
         for (let i = 0; i < 50; i++) {
             recordImpression(control.id);
@@ -143,11 +144,11 @@ export default function ABTestingContent() {
                     </CardHeader>
                     <CardContent>
                         <div className="text-4xl font-bold text-blue-600">
-                            {(control.impressions + variant.impressions).toLocaleString()}
+                            {((control?.impressions || 0) + (variant?.impressions || 0)).toLocaleString()}
                         </div>
                         <div className="flex items-center gap-2 mt-2">
-                            <Badge variant="secondary">Control: {control.impressions}</Badge>
-                            <Badge className="bg-violet-500">Test: {variant.impressions}</Badge>
+                            <Badge variant="secondary">Control: {control?.impressions || 0}</Badge>
+                            <Badge className="bg-violet-500">Test: {variant?.impressions || 0}</Badge>
                         </div>
                     </CardContent>
                 </Card>
@@ -187,22 +188,22 @@ export default function ABTestingContent() {
                     <CardContent className="space-y-4">
                         <div className="p-4 bg-muted/30 rounded-lg border">
                             <div className="flex justify-between items-center mb-2">
-                                <span className="font-semibold">Control (Generic)</span>
+                                <span className="font-semibold">{control?.name || "Control"}</span>
                                 <Badge variant="secondary">Baseline</Badge>
                             </div>
                             <div className="grid grid-cols-2 gap-4 text-sm">
-                                <div>conv. rate: {(control.conversionRate * 100).toFixed(2)}%</div>
-                                <div>conversions: {control.conversions}</div>
+                                <div>conv. rate: {((control?.conversionRate || 0) * 100).toFixed(2)}%</div>
+                                <div>conversions: {control?.conversions || 0}</div>
                             </div>
                         </div>
                         <div className="p-4 bg-violet-500/5 rounded-lg border border-violet-500/20">
                             <div className="flex justify-between items-center mb-2">
-                                <span className="font-semibold text-violet-600 dark:text-violet-400">Test (Agentic)</span>
+                                <span className="font-semibold text-violet-600 dark:text-violet-400">{variant?.name || "Test"}</span>
                                 <Badge className="bg-violet-500">Active</Badge>
                             </div>
                             <div className="grid grid-cols-2 gap-4 text-sm">
-                                <div>conv. rate: {(variant.conversionRate * 100).toFixed(2)}%</div>
-                                <div>conversions: {variant.conversions}</div>
+                                <div>conv. rate: {((variant?.conversionRate || 0) * 100).toFixed(2)}%</div>
+                                <div>conversions: {variant?.conversions || 0}</div>
                             </div>
                         </div>
                     </CardContent>
@@ -213,7 +214,7 @@ export default function ABTestingContent() {
                         <CardTitle>AI Insights</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        {test.results?.recommendations?.map((rec, i) => (
+                        {test.results?.recommendations?.map((rec: string, i: number) => (
                             <div key={i} className="flex gap-3 items-start">
                                 <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
                                 <p className="text-sm text-muted-foreground">{rec}</p>

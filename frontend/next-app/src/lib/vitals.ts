@@ -1,13 +1,27 @@
 "use client";
 
-import { onCLS, onFCP, onFCP as onFirstContentfulPaint, onINP, onLCP, onTTFB, type Metric } from 'web-vitals';
+import { onCLS, onFCP, onINP, onLCP, onTTFB, type Metric } from 'web-vitals';
+
 interface VitalsMetric {
   name: string;
   value: number;
   id: string;
   delta?: number;
-  entries?: PerformanceEntry[];
-  navigationType?: string;
+  entries?: Metric['entries'];
+  navigationType?: Metric['navigationType'];
+}
+
+interface WindowWithGtag extends Window {
+  gtag?: (
+    command: 'event',
+    eventName: string,
+    eventParams: {
+      event_category: string;
+      value: number;
+      event_label: string;
+      non_interaction: boolean;
+    }
+  ) => void;
 }
 
 function sendToAnalytics(metric: VitalsMetric) {
@@ -41,8 +55,9 @@ function sendToAnalytics(metric: VitalsMetric) {
   }
 
   // Send to Google Analytics if available
-  if (typeof window !== 'undefined' && (window as any).gtag) {
-    (window as any).gtag('event', metric.name, {
+  const win = typeof window !== 'undefined' ? (window as unknown as WindowWithGtag) : null;
+  if (win?.gtag) {
+    win.gtag('event', metric.name, {
       event_category: 'Web Vitals',
       value: Math.round(metric.name === 'CLS' ? metric.value * 1000 : metric.value),
       event_label: metric.id,

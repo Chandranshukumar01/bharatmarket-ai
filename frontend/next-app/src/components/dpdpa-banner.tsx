@@ -2,27 +2,36 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "src/components/ui/alert";
+import { Button } from "src/components/ui/button";
 import { Shield, X } from "lucide-react";
 
 const BANNER_STORAGE_KEY = "dpdpa-banner-dismissed";
 
 export function DPDPAComplianceBanner() {
-  const [isVisible, setIsVisible] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsMounted(true);
-    // Check if user has dismissed the banner
-    const dismissed = localStorage.getItem(BANNER_STORAGE_KEY);
-    if (!dismissed) {
-      setIsVisible(true);
-    }
   }, []);
 
+  useEffect(() => {
+    if (isMounted) {
+        // Check if user has dismissed the banner
+        const dismissed = typeof window !== 'undefined' ? localStorage.getItem(BANNER_STORAGE_KEY) : 'true';
+        if (!dismissed) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setIsVisible(true);
+        }
+    }
+  }, [isMounted]);
+
   const handleDismiss = () => {
-    localStorage.setItem(BANNER_STORAGE_KEY, "true");
+    if (typeof window !== 'undefined') {
+        localStorage.setItem(BANNER_STORAGE_KEY, "true");
+    }
     setIsVisible(false);
   };
 

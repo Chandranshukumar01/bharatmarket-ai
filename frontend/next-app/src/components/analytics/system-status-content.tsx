@@ -1,34 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "src/components/ui/card";
-import { Badge } from "src/components/ui/badge";
-import { Button } from "src/components/ui/button";
 import { Progress } from "src/components/ui/progress";
 import { ScrollArea } from "src/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "src/components/ui/tabs";
 import {
     Activity,
-    HardDrive,
     Server,
-    Trash2,
     RefreshCw,
-    Database,
     Zap,
     CheckCircle2,
     XCircle
 } from "lucide-react";
 import { useDataCleanup } from "src/lib/data-cleanup-manager";
 import { useEdgeMetrics } from "src/lib/edge-optimizer";
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { Button } from "src/components/ui/button";
+
+interface EdgeMetric {
+    hits: number;
+    misses: number;
+    staleServed: number;
+    averageResponseTime: number;
+}
+
+interface GlobalMetrics {
+    hits: number;
+    misses: number;
+    staleServed: number;
+    total: number;
+}
 
 export default function SystemStatusContent() {
     const { reports, storageStats, isLoading: cleanupLoading, runCleanup } = useDataCleanup();
-    const edgeMetrics = useEdgeMetrics() as Record<string, any>;
-    const [activeTab, setActiveTab] = useState("overview");
+    const edgeMetrics = useEdgeMetrics() as Record<string, EdgeMetric>;
 
     // Aggregate global edge metrics
-    const globalMetrics = Object.values(edgeMetrics).reduce((acc: any, curr: any) => ({
+    const globalMetrics = Object.values(edgeMetrics).reduce((acc: GlobalMetrics, curr: EdgeMetric) => ({
         hits: acc.hits + curr.hits,
         misses: acc.misses + curr.misses,
         staleServed: acc.staleServed + curr.staleServed,
@@ -69,7 +76,7 @@ export default function SystemStatusContent() {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold text-emerald-600">{hitRatio.toFixed(1)}%</div>
-                        <Progress value={hitRatio} className="h-2 mt-2" indicatorClassName="bg-emerald-500" />
+                        <Progress value={hitRatio} className="h-2 mt-2" />
                     </CardContent>
                 </Card>
                 <Card>
@@ -179,7 +186,7 @@ export default function SystemStatusContent() {
                                                 {storageStats.cache ? (storageStats.cache.used / 1024 / 1024).toFixed(1) : 0} MB / 100 MB
                                             </span>
                                         </div>
-                                        <Progress value={storageStats.cache?.percentage || 0} className="bg-muted" indicatorClassName="bg-blue-500" />
+                                        <Progress value={storageStats.cache?.percentage || 0} className="bg-muted" />
                                     </div>
                                 </div>
                             </CardContent>
@@ -195,7 +202,7 @@ export default function SystemStatusContent() {
                         </CardHeader>
                         <CardContent>
                             <div className="space-y-4">
-                                {Object.entries(edgeMetrics).map(([key, metric]: [string, any]) => (
+                                {Object.entries(edgeMetrics).map(([key, metric]) => (
                                     <div key={key} className="flex items-center justify-between p-4 border rounded-lg">
                                         <div className="space-y-1">
                                             <p className="font-medium font-mono text-sm">{key}</p>

@@ -5,200 +5,244 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useAuth } from "@clerk/nextjs";
 import { createParser } from "eventsource-parser";
-import * as z from "zod";
 import {
-    Loader2,
-    Send,
-    Sparkles,
-    CheckCircle2,
-    AlertCircle
-} from "lucide-react";
-
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    CardDescription
+} from "../../components/ui/card";
+import { Button } from "../../components/ui/button";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "../../components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
+import { Slider } from "../../components/ui/slider";
 import { ScrollArea } from "../../components/ui/scroll-area";
-import { Card, CardContent } from "../../components/ui/card";
+import { Badge } from "../../components/ui/badge";
+import { Loader2, Sparkles } from "lucide-react";
 import { CampaignResultCard } from "./campaign-result-card";
-import { CampaignParameterCard } from "./campaign-parameter-card";
-import { useCampaignStore } from "../../stores/campaign-store";
 import { useApiClient, API_ENDPOINTS } from "../../lib/api-client";
-
-const formSchema = z.object({
-    city: z.string().min(2, { message: "City is required" }),
-    festival: z.string().min(2, { message: "Festival is required" }),
-    business_type: z.string().min(2, { message: "Business type is required" }),
-    budget: z.coerce.number().positive({ message: "Budget must be positive" }),
-    languages: z.array(z.string()).min(1, { message: "Select at least one language" }),
-    tone: z.string().min(1, { message: "Select a campaign tone" }),
-    optimize_revenue: z.boolean().default(true),
-});
+import { CampaignGenerationRequest, CampaignGenerationRequestSchema } from "../../lib/api-contract";
 
 const languagesOptions = [
     { label: "English", value: "english" },
     { label: "Hindi", value: "hindi" },
     { label: "Gujarati", value: "gujarati" },
     { label: "Tamil", value: "tamil" },
+    { label: "Telugu", value: "telugu" },
+    { label: "Marathi", value: "marathi" },
+    { label: "Bengali", value: "bengali" },
+    { label: "Kannada", value: "kannada" },
+    { label: "Malayalam", value: "malayalam" },
+    { label: "Punjabi", value: "punjabi" },
 ];
 
-const festivalOptions = [
-    { label: "Diwali", value: "diwali" }, // Rating: 5
-    { label: "Navratri", value: "navratri" }, // Rating: 5
-    { label: "Dhanteras", value: "dhanteras" }, // Rating: 5
-    { label: "Eid ul-Fitr", value: "eid_ul_fitr" }, // Rating: 4
-    { label: "Teej", value: "teej" }, // Rating: 4
-    { label: "Uttarayan / Makar Sankranti", value: "uttarayan" }, // Rating: 4
-    { label: "Ganesh Chaturthi", value: "ganesh_chaturthi" }, // Rating: 4
-    { label: "Janmashtami", value: "janmashtami" }, // Rating: 3
-    { label: "Holi", value: "holi" }, // Rating: 3
-    { label: "Raksha Bandhan", value: "raksha_bandhan" }, // Rating: 3
-    { label: "Onam", value: "onam" }, // Rating: 3
-    { label: "Karwa Chauth", value: "karwa_chauth" }, // Rating: 4
-    { label: "Baisakhi", value: "baisakhi" }, // Rating: 3
-    { label: "Eid al-Adha", value: "eid_al_adha" }, // Rating: 4
-    { label: "Christmas", value: "christmas" }, // Rating: 4
-];
-
-const toneOptions = [
-    { label: "Balanced", value: "balanced" },
-    { label: "Traditional", value: "traditional" },
-    { label: "Modern", value: "modern" },
-    { label: "Urgent", value: "urgent" },
-];
-
-const businessTypeOptions = [
-    { label: "Jewelry", value: "jewelry" },
-    { label: "Textiles", value: "textiles" },
-    { label: "Electronics", value: "electronics" },
-    { label: "Retail", value: "retail" },
-    { label: "Food & Sweets", value: "food" },
-    { label: "Fashion", value: "fashion" },
-    { label: "Decor & Gifts", value: "decor" }, // Inferred from festival needs
-];
+interface StreamResult {
+    status: string;
+    language: string;
+    data: {
+        message: string;
+        cultural_score: number;
+        expected_roi: number;
+        validation?: {
+            insights?: string[];
+        };
+    };
+}
 
 export function GeneratorForm() {
+    const { isSignedIn } = useAuth();
     const [loading, setLoading] = useState(false);
-    const [results, setResults] = useState<any[]>([]);
-    const [error, setError] = useState<string | null>(null);
-    const { getToken } = useAuth();
-    const { addCampaign, setCurrentGeneration, setIsGenerating, setGenerationProgress } = useCampaignStore();
+    const [results, setResults] = useState<StreamResult[]>([]);
+    const [currentStreamingText, setCurrentStreamingText] = useState("");
     const api = useApiClient();
 
-    const form = useForm({
-        resolver: zodResolver(formSchema),
+    const form = useForm<CampaignGenerationRequest>({
+        resolver: zodResolver(CampaignGenerationRequestSchema),
         defaultValues: {
+            business_type: "jewelry",
             city: "mumbai",
+            language: "hindi",
             festival: "diwali",
-            business_type: "retail",
             budget: 5000,
-            languages: ["english"],
             tone: "balanced",
-            optimize_revenue: true,
+            optimize_revenue: true
         },
     });
 
-    async function onSubmit(values: z.infer<typeof formSchema>) {
+    async function onSubmit(values: CampaignGenerationRequest) {
+        if (!isSignedIn) return;
         setLoading(true);
         setResults([]);
-        setError(null);
-        setIsGenerating(true);
-        setGenerationProgress(0);
-
-        // Create campaign in store
-        const campaignId = crypto.randomUUID();
-        const campaign = {
-            id: campaignId,
-            ...values,
-            results: [],
-            status: 'generating' as const,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-        };
-        
-        addCampaign(campaign);
-        setCurrentGeneration(campaign);
+        setCurrentStreamingText("");
 
         try {
-            const response = await api.stream(
-                API_ENDPOINTS.campaigns.generateStream,
-                values
-            );
-
-            if (!response.ok) throw new Error("Failed to start generation");
-
+            const response = await api.stream(API_ENDPOINTS.campaigns.generateStream, values);
             const reader = response.body?.getReader();
-            const decoder = new TextDecoder();
-            let progress = 0;
-
             if (!reader) return;
 
-            const parser = createParser({
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                onEvent: (event: any) => {
-                if (event.type === 'event' || event.type === 'message') {
+            const parser = createParser((event) => {
+                if (event.type === "event") {
                     try {
                         const data = JSON.parse(event.data);
-                        // Only add if there's actual content (filter out empty "done" events)
-                        if (data.language) {
-                            setResults((prev) => [...prev, data]);
-                            progress += 1;
-                            setGenerationProgress(progress);
+                        if (data.type === "token") {
+                            setCurrentStreamingText((prev) => prev + data.content);
+                        } else if (data.type === "complete") {
+                            setResults((prev) => [...prev, data.result]);
+                            setCurrentStreamingText("");
                         }
                     } catch (e) {
-                        console.error("Error parsing stream chunk", e);
+                        console.error("Parse error", e);
                     }
-                }
                 }
             });
 
+            const decoder = new TextDecoder();
             while (true) {
                 const { done, value } = await reader.read();
                 if (done) break;
-
-                // Feed the chunk directly to the parser
-                parser.feed(decoder.decode(value, { stream: true }));
+                parser.feed(decoder.decode(value));
             }
 
-            // Update campaign as completed
-            setCurrentGeneration({ ...campaign, status: 'completed' });
-        } catch (err: any) {
-            const errorMessage = err.message || "An unexpected error occurred";
-            setError(errorMessage);
-            setCurrentGeneration({ ...campaign, status: 'failed', error: errorMessage });
+        } catch (error) {
+            console.error("Generation failed", error);
         } finally {
             setLoading(false);
-            setIsGenerating(false);
         }
     }
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <CampaignParameterCard
-                form={form}
-                onSubmit={onSubmit}
-                loading={loading}
-                festivalOptions={festivalOptions}
-                businessTypeOptions={businessTypeOptions}
-                languagesOptions={languagesOptions}
-                toneOptions={toneOptions}
-            />
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <Sparkles className="h-5 w-5 text-violet-500" />
+                        Campaign Parameters
+                    </CardTitle>
+                    <CardDescription>AI-driven cultural intelligence for Tier 2 & 3 markets</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Form {...form}>
+                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                            <div className="grid grid-cols-2 gap-4">
+                                <FormField
+                                    control={form.control}
+                                    name="business_type"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Business Type</FormLabel>
+                                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                <FormControl>
+                                                    <SelectTrigger>
+                                                        <SelectValue placeholder="Select type" />
+                                                    </SelectTrigger>
+                                                </FormControl>
+                                                <SelectContent>
+                                                    <SelectItem value="jewelry">Jewelry</SelectItem>
+                                                    <SelectItem value="fashion">Fashion</SelectItem>
+                                                    <SelectItem value="electronics">Electronics</SelectItem>
+                                                    <SelectItem value="food">Food & Beverage</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={form.control}
+                                    name="city"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Target City</FormLabel>
+                                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                <FormControl>
+                                                    <SelectTrigger>
+                                                        <SelectValue placeholder="Select city" />
+                                                    </SelectTrigger>
+                                                </FormControl>
+                                                <SelectContent>
+                                                    <SelectItem value="mumbai">Mumbai</SelectItem>
+                                                    <SelectItem value="jaipur">Jaipur</SelectItem>
+                                                    <SelectItem value="surat">Surat</SelectItem>
+                                                    <SelectItem value="lucknow">Lucknow</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
+
+                            <FormField
+                                control={form.control}
+                                name="language"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Primary Language</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder="Select language" />
+                                                </SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {languagesOptions.map(opt => (
+                                                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+
+                            <FormField
+                                control={form.control}
+                                name="budget"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <div className="flex justify-between items-center mb-4">
+                                            <FormLabel>Campaign Budget (INR)</FormLabel>
+                                            <span className="font-bold text-violet-600">₹{field.value.toLocaleString()}</span>
+                                        </div>
+                                        <FormControl>
+                                            <Slider
+                                                min={1000}
+                                                max={50000}
+                                                step={500}
+                                                defaultValue={[field.value]}
+                                                onValueChange={(vals) => field.onChange(vals[0])}
+                                            />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+
+                            <Button type="submit" className="w-full bg-violet-600 hover:bg-violet-700" disabled={loading}>
+                                {loading ? (
+                                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Orchestrating AI Agent...</>
+                                ) : (
+                                    <><Sparkles className="mr-2 h-4 w-4" /> Generate Cultural Campaign</>
+                                )}
+                            </Button>
+                        </form>
+                    </Form>
+                </CardContent>
+            </Card>
 
             <div className="space-y-6">
-                <h3 className="text-xl font-semibold flex items-center gap-2">
-                    Results
-                    {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                <h3 className="text-xl font-bold flex items-center gap-2 px-1">
+                    Generated Intelligence
+                    {loading && <Badge variant="secondary" className="animate-pulse">Agent Processing</Badge>}
                 </h3>
 
-                {error && (
-                    <div className="bg-destructive/10 border border-destructive/20 text-destructive p-4 rounded-lg flex items-center gap-3">
-                        <AlertCircle className="h-5 w-5" />
-                        <p>{error}</p>
-                    </div>
-                )}
-
-                <ScrollArea className="h-[600px] pr-4">
+                <ScrollArea className="h-[500px] pr-4">
                     <div className="space-y-4">
-                        {results.length === 0 && !loading && !error && (
-                            <div className="h-[400px] border-2 border-dashed rounded-lg flex flex-col items-center justify-center text-muted-foreground">
-                                <Sparkles className="h-10 w-10 mb-4 opacity-20" />
-                                <p>Generated campaigns will appear here</p>
+                        {results.length === 0 && !currentStreamingText && (
+                            <div className="h-[400px] border-2 border-dashed rounded-xl flex flex-col items-center justify-center text-muted-foreground p-8 text-center">
+                                <Sparkles className="h-12 w-12 mb-4 opacity-20" />
+                                <p className="font-medium">No campaign generated yet.</p>
+                                <p className="text-sm">Configure parameters and hit generate to see the AI agent in action.</p>
                             </div>
                         )}
 
@@ -206,14 +250,30 @@ export function GeneratorForm() {
                             <CampaignResultCard
                                 key={i}
                                 res={res}
-                                optimizeRevenue={form.getValues("optimize_revenue") ?? false}
+                                optimizeRevenue={form.getValues("optimize_revenue")}
                             />
                         ))}
 
-                        {loading && (
-                            <Card className="border-dashed animate-pulse">
-                                <CardContent className="h-32 flex items-center justify-center text-muted-foreground">
-                                    Generating next language...
+                        {currentStreamingText && (
+                            <Card className="border-dashed border-violet-300 bg-violet-50/30 animate-pulse">
+                                <CardContent className="pt-6">
+                                    <p className="whitespace-pre-wrap text-sm italic text-muted-foreground">
+                                        {currentStreamingText}
+                                        <span className="inline-block w-2 h-4 ml-1 bg-violet-400 animate-bounce" />
+                                    </p>
+                                    <div className="mt-4 flex items-center gap-2 text-[10px] text-violet-500 font-bold uppercase tracking-wider">
+                                        <Loader2 className="h-3 w-3 animate-spin" />
+                                        Streaming from Cultural LLM...
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {loading && !currentStreamingText && results.length > 0 && (
+                            <Card className="border-dashed">
+                                <CardContent className="h-24 flex items-center justify-center text-sm text-muted-foreground italic">
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    Agent generating next language...
                                 </CardContent>
                             </Card>
                         )}
@@ -223,4 +283,3 @@ export function GeneratorForm() {
         </div>
     );
 }
-

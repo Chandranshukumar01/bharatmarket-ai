@@ -22,12 +22,17 @@ interface AggregatedMetrics {
   cityDistribution: Record<string, number>;
   businessDistribution: Record<string, number>;
   culturalTrend: Array<{ date: string; score: number; count: number }>;
-  dailyCounts: Array<{ date: string; count: number }>;
+  dailyCounts: Array<{ date: string; count: number; name: string }>;
+}
+
+interface CacheItem {
+  data: AggregatedMetrics;
+  timestamp: number;
 }
 
 export class AnalyticsAggregator {
   private static instance: AnalyticsAggregator;
-  private cache: Map<string, any> = new Map();
+  private cache: Map<string, CacheItem> = new Map();
   private cacheTimeout = 5 * 60 * 1000; // 5 minutes
 
   private constructor() {}
@@ -44,13 +49,11 @@ export class AnalyticsAggregator {
    */
   aggregateCampaigns(campaigns: CampaignData[]): AggregatedMetrics {
     const cacheKey = `agg_${campaigns.length}_${this.hashCode(JSON.stringify(campaigns))}`;
-    
+
     // Check cache first
-    if (this.cache.has(cacheKey)) {
-      const cached = this.cache.get(cacheKey);
-      if (Date.now() - cached.timestamp < this.cacheTimeout) {
-        return cached.data;
-      }
+    const cached = this.cache.get(cacheKey);
+    if (cached && (Date.now() - cached.timestamp < this.cacheTimeout)) {
+      return cached.data;
     }
 
     // Process data
@@ -93,11 +96,11 @@ export class AnalyticsAggregator {
     });
 
     // Calculate averages
-    metrics.avgCulturalScore = campaigns.length > 0 
-      ? Math.round((totalCulturalScore / campaigns.length) * 1000) / 10 
+    metrics.avgCulturalScore = campaigns.length > 0
+      ? Math.round((totalCulturalScore / campaigns.length) * 1000) / 10
       : 0;
-    metrics.avgROI = campaigns.length > 0 
-      ? Math.round((totalROI / campaigns.length) * 10) / 10 
+    metrics.avgROI = campaigns.length > 0
+      ? Math.round((totalROI / campaigns.length) * 10) / 10
       : 0;
 
     // Generate cultural trend data (last 7 days)
@@ -136,16 +139,16 @@ export class AnalyticsAggregator {
    */
   sampleData<T>(data: T[], sampleRate: number = 0.1): T[] {
     if (data.length <= 100) return data; // Don't sample small datasets
-    
+
     const sampleSize = Math.max(50, Math.floor(data.length * sampleRate));
     const sampled: T[] = [];
     const step = data.length / sampleSize;
-    
+
     for (let i = 0; i < sampleSize; i++) {
       const index = Math.floor(i * step);
       sampled.push(data[Math.min(index, data.length - 1)]);
     }
-    
+
     return sampled;
   }
 
@@ -162,14 +165,14 @@ export class AnalyticsAggregator {
     const variantMean = this.mean(variant);
     const controlVar = this.variance(control, controlMean);
     const variantVar = this.variance(variant, variantMean);
-    
+
     const pooledStdErr = Math.sqrt(
       (controlVar / control.length) + (variantVar / variant.length)
     );
-    
+
     const tStat = Math.abs(variantMean - controlMean) / pooledStdErr;
-    const pValue = this.tTestPValue(tStat, control.length + variant.length - 2);
-    
+    const pValue = this.tTestPValue(tStat);
+
     return {
       pValue: Math.round(pValue * 10000) / 10000,
       significant: pValue < 0.05,
@@ -197,7 +200,7 @@ export class AnalyticsAggregator {
     return values.reduce((acc, val) => acc + Math.pow(val - mean, 2), 0) / (values.length - 1);
   }
 
-  private tTestPValue(t: number, df: number): number {
+  private tTestPValue(t: number): number {
     // Simplified approximation
     return 2 * (1 - this.normalCDF(Math.abs(t)));
   }

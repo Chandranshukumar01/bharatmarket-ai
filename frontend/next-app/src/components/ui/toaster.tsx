@@ -4,7 +4,6 @@ import { useToast } from "../../hooks/use-toast"
 import {
   Card,
   CardDescription,
-  CardHeader,
   CardTitle,
 } from "./card"
 import { X } from "lucide-react"

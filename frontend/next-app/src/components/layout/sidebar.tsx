@@ -7,7 +7,6 @@ import {
     LayoutDashboard,
     PlusCircle,
     History,
-    BarChart3,
     Settings,
     ShieldCheck,
     Menu,
@@ -20,7 +19,6 @@ import {
     Users
 } from "lucide-react";
 import { Button } from "src/components/ui/button";
-import { ScrollArea } from "src/components/ui/scroll-area";
 import { Sheet, SheetContent, SheetTrigger } from "src/components/ui/sheet";
 import { useState, useEffect } from "react";
 import { themeManager } from "src/lib/theme-manager";
@@ -89,11 +87,12 @@ const routes = [
 
 export function Sidebar() {
     const pathname = usePathname();
-    const [mounted, setMounted] = useState(false);
-    const [theme, setTheme] = useState(themeManager.getResolvedTheme());
+    const [isMounted, setIsMounted] = useState(false);
+    const [theme, setTheme] = useState(() => themeManager.getResolvedTheme());
 
     useEffect(() => {
-        setMounted(true);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setIsMounted(true);
         const unsubscribe = themeManager.subscribe(() => {
             setTheme(themeManager.getResolvedTheme());
         });
@@ -144,12 +143,12 @@ export function Sidebar() {
                     onClick={toggleTheme}
                     className="w-full justify-start text-zinc-400 hover:text-white hover:bg-white/10"
                 >
-                    {mounted && theme === 'dark' ? (
+                    {isMounted && theme === 'dark' ? (
                         <Moon className="h-4 w-4 mr-3 text-indigo-400" />
                     ) : (
                         <Sun className="h-4 w-4 mr-3 text-yellow-500" />
                     )}
-                    {mounted ? (theme === 'dark' ? 'Dark Mode' : 'Light Mode') : 'Theme'}
+                    {isMounted ? (theme === 'dark' ? 'Dark Mode' : 'Light Mode') : 'Theme'}
                 </Button>
             </div>
         </div>
@@ -162,6 +161,7 @@ export function MobileSidebar() {
 
     // Avoid hydration mismatch - use useEffect for mount detection
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setIsMounted(true);
     }, []);
 

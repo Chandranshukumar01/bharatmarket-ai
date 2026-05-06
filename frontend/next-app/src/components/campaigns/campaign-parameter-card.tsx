@@ -10,14 +10,35 @@ import { Checkbox } from "../ui/checkbox";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 
+interface Option {
+    label: string;
+    value: string;
+}
+
 interface CampaignParameterCardProps {
-    form: UseFormReturn<any>;
-    onSubmit: (values: any) => void;
+    form: UseFormReturn<{
+        city: string;
+        festival: string;
+        business_type: string;
+        budget: number;
+        optimize_revenue: boolean;
+        tone: string;
+        languages: string[];
+    }>;
+    onSubmit: (values: {
+        city: string;
+        festival: string;
+        business_type: string;
+        budget: number;
+        optimize_revenue: boolean;
+        tone: string;
+        languages: string[];
+    }) => void;
     loading: boolean;
-    festivalOptions: any[];
-    businessTypeOptions: any[];
-    languagesOptions: any[];
-    toneOptions: any[];
+    festivalOptions: Option[];
+    businessTypeOptions: Option[];
+    languagesOptions: Option[];
+    toneOptions: Option[];
 }
 
 export function CampaignParameterCard({
@@ -120,7 +141,7 @@ export function CampaignParameterCard({
                                 <FormItem>
                                     <FormLabel>Budget (INR)</FormLabel>
                                     <FormControl>
-                                        <Input type="number" {...field} value={field.value as any} />
+                                        <Input type="number" {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>

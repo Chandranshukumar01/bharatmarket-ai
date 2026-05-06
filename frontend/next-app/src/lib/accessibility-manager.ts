@@ -5,9 +5,7 @@
  */
 
 class AccessibilityManager {
-  private static instance: AccessibilityManager;
-  private focusableElements: HTMLElement[] = [];
-  private currentIndex = 0;
+  private static _instance: AccessibilityManager | undefined;
   private shortcutsEnabled = true;
 
   // Bound references for teardown
@@ -27,10 +25,10 @@ class AccessibilityManager {
   }
 
   static getInstance(): AccessibilityManager {
-    if (!AccessibilityManager.instance) {
-      AccessibilityManager.instance = new AccessibilityManager();
+    if (!AccessibilityManager._instance) {
+      AccessibilityManager._instance = new AccessibilityManager();
     }
-    return AccessibilityManager.instance;
+    return AccessibilityManager._instance;
   }
 
   /**
@@ -49,7 +47,7 @@ class AccessibilityManager {
     if (typeof document === 'undefined') return;
     document.removeEventListener('keydown', this.boundHandleKeyDown);
     document.removeEventListener('focusin', this.boundHandleFocusIn);
-    
+
     // Remove injected style tags
     this.injectedStyles.forEach(style => {
       if (style.parentNode) {
@@ -57,9 +55,9 @@ class AccessibilityManager {
       }
     });
     this.injectedStyles = [];
-    
+
     // Reset instance reference to allow clean re-instantiation if needed
-    (AccessibilityManager as any).instance = undefined;
+    AccessibilityManager._instance = undefined;
   }
 
   /**

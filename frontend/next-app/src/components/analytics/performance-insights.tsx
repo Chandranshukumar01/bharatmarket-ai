@@ -3,8 +3,14 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
 import { Lightbulb, Loader2 } from "lucide-react";
 
+interface Insight {
+    severity: 'high' | 'medium' | 'low';
+    title: string;
+    description: string;
+}
+
 interface PerformanceInsightsProps {
-    insights: any[];
+    insights: Insight[];
     loading: boolean;
 }
 

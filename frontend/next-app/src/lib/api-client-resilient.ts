@@ -84,10 +84,17 @@ export class ApiError extends Error {
   }
 }
 
+interface FallbackCampaignValues {
+    festival: string;
+    business_type: string;
+    city: string;
+    languages: string[];
+    [key: string]: unknown;
+}
+
 // Fallback campaign data for when API fails
-const fallbackCampaign = (values: any) => ({
+const fallbackCampaign = (values: FallbackCampaignValues): CampaignResult => ({
   id: crypto.randomUUID(),
-  ...values,
   results: values.languages.map((lang: string) => ({
     language: lang,
     content: `[Fallback] Campaign for ${values.festival} - ${values.business_type} in ${values.city}`,
@@ -96,10 +103,11 @@ const fallbackCampaign = (values: any) => ({
     estimated_reach: 10000,
     confidence_score: 0.75
   })),
-  status: 'completed' as const,
+  status: 'completed',
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),
-});
+  ...values
+} as unknown as CampaignResult);
 
 class ApiClient {
   private baseURL: string;
@@ -136,10 +144,6 @@ class ApiClient {
       throw error;
     }
     return result.data;
-  }
-
-  private async getToken(): Promise<string | null> {
-    return null;
   }
 
   private async requestWithFallback<T>(
@@ -228,15 +232,15 @@ class ApiClient {
   }
 
   // Typed methods with strict validation
-  async getCampaigns(token?: string, fallbackData?: any[]) {
-    const data = await this.requestWithFallback<any[]>(
+  async getCampaigns(token?: string, fallbackData?: CampaignResult[]) {
+    const data = await this.requestWithFallback<CampaignResult[]>(
       '/campaigns',
       { method: 'GET' },
       fallbackData,
       token
     );
     // Validate each campaign in list
-    return data?.map((item: any) => this.validateResponse(CampaignResultSchema, item, '/campaigns'));
+    return data?.map((item: CampaignResult) => this.validateResponse(CampaignResultSchema, item, '/campaigns'));
   }
 
   async generateCampaign(

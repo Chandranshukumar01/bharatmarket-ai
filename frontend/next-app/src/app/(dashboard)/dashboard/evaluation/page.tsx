@@ -5,7 +5,6 @@ import { useAuth } from "@clerk/nextjs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "src/components/ui/card";
 import { Button } from "src/components/ui/button";
 import { Textarea } from "src/components/ui/textarea";
-import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import {
     Search,
@@ -27,56 +26,67 @@ import {
 import { Progress } from "src/components/ui/progress";
 import { Badge } from "src/components/ui/badge";
 
+import { useApiClient, API_ENDPOINTS } from "src/lib/api-client";
+
+interface EvaluationResults {
+    cultural_safety: {
+        score: number;
+        insights: string[];
+        flags: string[];
+    };
+    expert_similarity: number;
+    similarity_score?: number;
+    warnings?: string[];
+}
+
+interface PredictionRecommendations {
+    send_time?: string;
+    days_before?: number;
+    action?: string;
+}
+
+interface PredictionResults {
+    predicted_roi: number;
+    roi_range: [number, number];
+    confidence: number;
+    open_rate: number;
+    conversion_rate: number;
+    recommendations: PredictionRecommendations;
+}
+
 export default function EvaluationPage() {
-    const { getToken } = useAuth();
+    const { isSignedIn } = useAuth();
     const [loading, setLoading] = useState(false);
-    const [results, setResults] = useState<any>(null);
-    const [prediction, setPrediction] = useState<any>(null);
+    const [results, setResults] = useState<EvaluationResults | null>(null);
+    const [prediction, setPrediction] = useState<PredictionResults | null>(null);
+    const api = useApiClient();
 
     // Form state
     const [text, setText] = useState("");
     const [city, setCity] = useState("mumbai");
     const [festival, setFestival] = useState("diwali");
-    const [businessType, setBusinessType] = useState("retail");
-    const [language, setLanguage] = useState("english");
+    const [businessType] = useState("retail");
+    const [language] = useState("english");
 
     const handleEvaluate = async () => {
-        if (!text) return;
+        if (!text || !isSignedIn) return;
         setLoading(true);
         try {
-            const token = await getToken();
-            const headers = {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`
-            };
-
             // 1. Compare with experts
-            const compareRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/evaluation/compare`, {
-                method: "POST",
-                headers,
-                body: JSON.stringify({ text, city, festival, business_type: businessType, language })
+            const compareData = await api.post<EvaluationResults>(API_ENDPOINTS.evaluation.compare, {
+                text, city, festival, business_type: businessType, language
             });
-
-            if (compareRes.ok) {
-                setResults(await compareRes.json());
-            }
+            setResults(compareData);
 
             // 2. Predict performance
-            const predictRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/evaluation/predict`, {
-                method: "POST",
-                headers,
-                body: JSON.stringify({
-                    city,
-                    festival,
-                    business_type: businessType,
-                    budget: 10000,
-                    tone: "balanced"
-                })
+            const predictData = await api.post<PredictionResults>(API_ENDPOINTS.evaluation.predict, {
+                city,
+                festival,
+                business_type: businessType,
+                budget: 10000,
+                tone: "balanced"
             });
-
-            if (predictRes.ok) {
-                setPrediction(await predictRes.json());
-            }
+            setPrediction(predictData);
 
         } catch (error) {
             console.error("Evaluation failed:", error);
@@ -292,14 +302,14 @@ export default function EvaluationPage() {
                                         </div>
                                     </div>
 
-                                    {results?.warnings?.length > 0 && (
+                                    {results?.warnings && results.warnings.length > 0 && (
                                         <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
                                             <p className="text-xs font-semibold text-amber-800 flex items-center gap-1">
                                                 <AlertTriangle className="h-3 w-3" />
                                                 Suggestions for Improvement
                                             </p>
                                             <ul className="mt-1 list-disc list-inside text-[11px] text-amber-700">
-                                                {results?.warnings?.map((warning: string, i: number) => (
+                                                {results.warnings.map((warning: string, i: number) => (
                                                     <li key={i}>{warning}</li>
                                                 ))}
                                             </ul>

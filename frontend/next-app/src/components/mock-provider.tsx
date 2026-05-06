@@ -10,7 +10,7 @@
 
 import { useState, useEffect, ReactNode } from 'react';
 import { initMocks, areMocksReady, getMockStatus } from '../lib/mock-init';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 interface MockProviderProps {
   children: ReactNode;
@@ -18,35 +18,33 @@ interface MockProviderProps {
 }
 
 export function MockProvider({ children, fallback }: MockProviderProps) {
-  const [isReady, setIsReady] = useState(false);
+  const [isReady, setIsReady] = useState(() => {
+     // If not in mock mode or already ready, initialize as ready
+     if (typeof window !== 'undefined') {
+         if (process.env.NEXT_PUBLIC_API_MODE !== 'mock' && process.env.NODE_ENV !== 'development') {
+           return true;
+         }
+         return areMocksReady();
+     }
+     return false;
+  });
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    // Skip if not in mock mode
-    if (process.env.NEXT_PUBLIC_API_MODE !== 'mock' && process.env.NODE_ENV !== 'development') {
-      setIsReady(true);
-      return;
-    }
-
-    // Check if already initialized (SSR may have done it)
-    if (areMocksReady()) {
-      setIsReady(true);
-      return;
-    }
+    if (isReady) return;
 
     // Initialize mocks
     initMocks()
       .then(() => {
-        setIsReady(true);
+                setIsReady(true);
         console.log('[MockProvider] Mocks ready:', getMockStatus());
       })
       .catch((err) => {
         console.error('[MockProvider] Failed to initialize mocks:', err);
-        setError(err);
-        // Still render children - they'll use fallback data
-        setIsReady(true);
+                setError(err);
+                setIsReady(true);
       });
-  }, []);
+  }, [isReady]);
 
   // Show loading state while initializing
   if (!isReady) {

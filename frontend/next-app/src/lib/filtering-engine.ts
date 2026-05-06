@@ -163,7 +163,7 @@ class FilteringEngine {
    */
   serializeFilters(criteria: FilterCriteria): string {
     const params = new URLSearchParams();
-    
+
     if (criteria.cities) params.set('cities', criteria.cities.join(','));
     if (criteria.festivals) params.set('festivals', criteria.festivals.join(','));
     if (criteria.businessTypes) params.set('business', criteria.businessTypes.join(','));
@@ -196,7 +196,7 @@ class FilteringEngine {
     if (params.has('festivals')) criteria.festivals = params.get('festivals')?.split(',') || [];
     if (params.has('business')) criteria.businessTypes = params.get('business')?.split(',') || [];
     if (params.has('languages')) criteria.languages = params.get('languages')?.split(',') || [];
-    
+
     if (params.has('from') && params.has('to')) {
       criteria.dateRange = {
         from: params.get('from') || '',
@@ -290,7 +290,7 @@ class FilteringEngine {
     return result;
   }
 
-  private getScoreRangeIds(type: string, range: { min: number; max: number }): Set<string> {
+  private getScoreRangeIds(_type: string, _range: { min: number; max: number }): Set<string> {
     // This would typically use a more sophisticated range index
     // For simplicity, we'll return all IDs and let the main filter handle it
     return new Set(); // Placeholder - would implement proper range indexing
@@ -340,8 +340,8 @@ class FilteringEngine {
     memoryEstimate: string;
   } {
     let totalEntries = 0;
-    this.indices.forEach(set => totalEntries += set.size);
-    
+    this.indices.forEach(set => { totalEntries += set.size; });
+
     return {
       totalIndices: this.indices.size,
       totalCampaigns: totalEntries,
@@ -352,8 +352,19 @@ class FilteringEngine {
 
 export const filteringEngine = FilteringEngine.getInstance();
 
+interface RawCampaign {
+    id: string;
+    city: string;
+    festival: string;
+    business_type: string;
+    language: string;
+    cultural_score: number;
+    expected_roi: number;
+    created_at: string;
+}
+
 // Utility function to prepare campaigns for indexing
-export function prepareCampaignsForIndexing(campaigns: any[]): IndexedCampaign[] {
+export function prepareCampaignsForIndexing(campaigns: RawCampaign[]): IndexedCampaign[] {
   return campaigns.map(campaign => ({
     ...campaign,
     cityIndex: campaign.city.toLowerCase(),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useAuth } from "@clerk/nextjs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "src/components/ui/card";
@@ -10,9 +10,8 @@ import {
 } from "lucide-react";
 import { analyticsAggregator } from "src/lib/analytics-aggregator";
 import { useInsights } from "src/lib/insight-engine";
-import { useDashboardView } from "src/lib/dashboard-view-manager";
+import { useApiClient, API_ENDPOINTS } from "src/lib/api-client";
 import { Button } from "src/components/ui/button";
-import { Input } from "src/components/ui/input";
 import { FreeTierStatus } from "src/components/layout/free-tier-status";
 import { StatsCards } from "src/components/analytics/stats-cards";
 import { RecentCampaignsTable } from "src/components/analytics/recent-campaigns-table";
@@ -24,60 +23,77 @@ const PerformanceCharts = dynamic(() => import("src/components/analytics/perform
     loading: () => <div className="h-[400px] w-full bg-muted animate-pulse rounded-xl" />
 });
 
+interface ChartDataItem {
+    name: string;
+    value: number;
+}
+
+interface BusinessRoiItem {
+    name: string;
+    roi: number;
+}
+
+interface ChartData {
+    city_distribution: ChartDataItem[];
+    business_roi: BusinessRoiItem[];
+}
+
+interface CampaignItem {
+    id: string;
+    city: string;
+    business_type: string;
+    expected_roi: number;
+    cultural_score: number;
+    created_at: string;
+    festival: string;
+    language: string;
+}
+
 export default function DashboardPage() {
-    const { getToken, isLoaded, isSignedIn } = useAuth();
-    const [recentCampaigns, setRecentCampaigns] = useState<any[]>([]);
-    const [chartData, setChartData] = useState<any>({ city_distribution: [], business_roi: [] });
+    const { isLoaded, isSignedIn } = useAuth();
+    const [recentCampaigns, setRecentCampaigns] = useState<CampaignItem[]>([]);
+    const [chartData, setChartData] = useState<ChartData>({ city_distribution: [], business_roi: [] });
     const [loading, setLoading] = useState(true);
     const { insights, isLoading: insightsLoading } = useInsights();
-    const { state, setFilter } = useDashboardView();
     const [searchTerm, setSearchTerm] = useState("");
-    const [filteredStats, setFilteredStats] = useState<any>(null); // To store stats after filtering
+    const api = useApiClient();
+
+    const fetchData = useCallback(async () => {
+        if (!isLoaded || !isSignedIn) return;
+
+        try {
+            // 1. Fetch Recent Records
+            const data = await api.get<{ items: CampaignItem[] }>(API_ENDPOINTS.history.campaigns + "?limit=50");
+            const campaigns = data?.items || [];
+            setRecentCampaigns(campaigns);
+
+            // Initialize Filtering Engine
+            // Dynamically import to avoid server-side issues if any
+            import("src/lib/filtering-engine").then(({ filteringEngine, prepareCampaignsForIndexing }) => {
+                const indexed = prepareCampaignsForIndexing(campaigns);
+                filteringEngine.indexCampaigns(indexed);
+            });
+
+            // 2. Fetch Chart Data
+            const chartsData = await api.get<ChartData>(API_ENDPOINTS.analytics.charts);
+            if (chartsData) {
+                setChartData(chartsData);
+            }
+
+        } catch (error) {
+            console.error("Failed to fetch dashboard data:", error);
+        } finally {
+            setLoading(false);
+        }
+    }, [isLoaded, isSignedIn, api]);
 
     useEffect(() => {
-        const fetchData = async () => {
-            if (!isLoaded || !isSignedIn) return;
-
-            try {
-                const token = await getToken();
-                const headers = { Authorization: `Bearer ${token}` };
-
-                // 1. Fetch Recent Records
-                const historyRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/history/campaigns?limit=50`, { headers });
-                if (historyRes.ok) {
-                    const data = await historyRes.json();
-                    const campaigns = data.items || [];
-                    setRecentCampaigns(campaigns);
-
-                    // Initialize Filtering Engine
-                    // Dynamically import to avoid server-side issues if any
-                    import("src/lib/filtering-engine").then(({ filteringEngine, prepareCampaignsForIndexing }) => {
-                        const indexed = prepareCampaignsForIndexing(campaigns);
-                        filteringEngine.indexCampaigns(indexed);
-                    });
-                }
-
-                // 2. Fetch Chart Data
-                const chartsRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/analytics/metrics/charts`, { headers });
-                if (chartsRes.ok) {
-                    const data = await chartsRes.json();
-                    setChartData(data);
-                }
-
-            } catch (error) {
-                console.error("Failed to fetch dashboard data:", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
         fetchData();
-    }, [isLoaded, isSignedIn, getToken]);
+    }, [fetchData]);
 
     // Handle Search/Filtering
     useEffect(() => {
         if (!searchTerm) {
-            setFilteredStats(null);
             return;
         }
 
@@ -88,8 +104,6 @@ export default function DashboardPage() {
 
             const filtered = filteringEngine.filterCampaigns(indexed, { searchTerm });
             // Update stats based on filtered data (simplified for this demo)
-            // In a real app, you'd re-aggregate based on 'filtered'
-            // For now, we'll just log or could update a 'displayCampaigns' state
             console.log("Filtered campaigns:", filtered.length);
         });
     }, [searchTerm, recentCampaigns]);
@@ -109,8 +123,8 @@ export default function DashboardPage() {
                 totalCampaigns: 0,
                 uniqueCitiesCount: 0,
                 avgRoi: "0.0",
-                cityDistribution: [],
-                businessRoi: []
+                cityDistribution: [] as ChartDataItem[],
+                businessRoi: [] as BusinessRoiItem[]
             };
         }
 
@@ -122,17 +136,19 @@ export default function DashboardPage() {
                 name: name.replace(/^\w/, c => c.toUpperCase()),
                 value
             })),
-            businessRoi: Object.entries(aggregatedData.businessDistribution).map(([name, count]) => ({
+            businessRoi: Object.entries(aggregatedData.businessDistribution).map(([name]) => ({
                 name: name.replace(/^\w/, c => c.toUpperCase()),
-                roi: chartData.business_roi?.find((b: any) => b.name.toLowerCase() === name.toLowerCase())?.roi || 0
+                roi: chartData.business_roi?.find((b) => b.name.toLowerCase() === name.toLowerCase())?.roi || 0
             }))
         };
     }, [aggregatedData, chartData.business_roi]);
 
     const handleShare = () => {
-        const url = window.location.href;
-        navigator.clipboard.writeText(url);
-        alert("Dashboard view link copied to clipboard!");
+        if (typeof window !== 'undefined') {
+            const url = window.location.href;
+            navigator.clipboard.writeText(url);
+            alert("Dashboard view link copied to clipboard!");
+        }
     };
 
     if (loading) {
@@ -180,7 +196,6 @@ export default function DashboardPage() {
                         cityData={computedStats.cityDistribution}
                         businessData={computedStats.businessRoi}
                         culturalTrendData={aggregatedData?.culturalTrend || []}
-                        dailyCounts={aggregatedData?.dailyCounts || []}
                     />
 
                     {/* 2. Recent Records */}
@@ -209,4 +224,3 @@ export default function DashboardPage() {
         </div>
     );
 }
-

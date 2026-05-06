@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "src/components/ui/card";
 import { Progress } from "src/components/ui/progress";
 import { Gauge, AlertTriangle, Info, RefreshCw } from "lucide-react";
 import { cn } from "src/lib/utils";
+import { useApiClient, API_ENDPOINTS } from "src/lib/api-client";
 
 interface BudgetService {
     service: string;
@@ -19,33 +20,31 @@ interface BudgetService {
 }
 
 export function FreeTierStatus() {
-    const { getToken, isLoaded, isSignedIn } = useAuth();
+    const { isLoaded, isSignedIn } = useAuth();
     const [budget, setBudget] = useState<BudgetService[]>([]);
     const [loading, setLoading] = useState(true);
+    const api = useApiClient();
 
-    const fetchBudget = async () => {
+    const fetchBudget = useCallback(async () => {
         if (!isLoaded || !isSignedIn) return;
         try {
-            const token = await getToken();
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/budget/status`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            if (response.ok) {
-                setBudget(await response.json());
+            const data = await api.get<BudgetService[]>(API_ENDPOINTS.budget.status);
+            if (data && Array.isArray(data)) {
+                setBudget(data);
             }
         } catch (error) {
             console.error("Failed to fetch budget status:", error);
         } finally {
             setLoading(false);
         }
-    };
+    }, [isLoaded, isSignedIn, api]);
 
     useEffect(() => {
         fetchBudget();
         // Refresh every 30 seconds
         const interval = setInterval(fetchBudget, 30000);
         return () => clearInterval(interval);
-    }, [isLoaded, isSignedIn]);
+    }, [fetchBudget]);
 
     if (loading && budget.length === 0) return null;
 
@@ -57,7 +56,7 @@ export function FreeTierStatus() {
                         <Gauge className="h-4 w-4 text-amber-600" />
                         Infrastructure Budget
                     </CardTitle>
-                    <button onClick={fetchBudget} className="hover:rotate-180 transition-transform duration-500">
+                    <button onClick={() => { setLoading(true); fetchBudget(); }} className="hover:rotate-180 transition-transform duration-500">
                         <RefreshCw className="h-3 w-3 text-muted-foreground" />
                     </button>
                 </div>

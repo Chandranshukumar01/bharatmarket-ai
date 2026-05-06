@@ -1,18 +1,16 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "src/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "src/components/ui/card";
 import { Button } from "src/components/ui/button";
 import { Progress } from "src/components/ui/progress";
 import { Badge } from "src/components/ui/badge";
 import {
-    Play,
     ChevronRight,
     ChevronLeft,
     Rocket,
     Users,
     Target,
-    TrendingUp,
     CheckCircle2,
     Zap,
     Flame,
@@ -29,7 +27,6 @@ type DemoStep = "welcome" | "setup" | "campaign" | "simulating" | "results";
 
 export default function DemoSimulatorPage() {
     const [step, setStep] = useState<DemoStep>("welcome");
-    const [progress, setProgress] = useState(0);
     const [businessType, setBusinessType] = useState("jewelry");
     const [budget, setBudget] = useState(5000);
     const [simProgress, setSimProgress] = useState(0);
@@ -124,7 +121,7 @@ export default function DemoSimulatorPage() {
                         <div className="inline-flex p-4 rounded-full bg-indigo-100 dark:bg-indigo-950 mb-6">
                             <Flame className="h-12 w-12 text-indigo-600" />
                         </div>
-                        <h1 className="text-4xl font-extrabold mb-4 tracking-tight">The "Aha" Moment Starts Here</h1>
+                        <h1 className="text-4xl font-extrabold mb-4 tracking-tight">The &quot;Aha&quot; Moment Starts Here</h1>
                         <p className="text-xl text-muted-foreground mb-8 leading-relaxed">
                             Stop shouting into the crowd. See how BharatMarket AI turns a ₹5,000 budget from a loss into a 3x profit engine.
                         </p>
@@ -187,7 +184,7 @@ export default function DemoSimulatorPage() {
                         <Card className="bg-muted/30 border-dashed flex flex-col items-center justify-center p-8 text-center">
                             <Users className="h-16 w-16 text-muted-foreground mb-4 opacity-20" />
                             <h4 className="font-bold text-lg">Initial Reach</h4>
-                            <p className="text-sm text-muted-foreground mt-2">Based on your budget, you could reach approx. <strong>1,200</strong> people with traditional "Blind Blast" marketing.</p>
+                            <p className="text-sm text-muted-foreground mt-2">Based on your budget, you could reach approx. <strong>1,200</strong> people with traditional &quot;Blind Blast&quot; marketing.</p>
                         </Card>
                     </div>
                 )}
@@ -196,7 +193,7 @@ export default function DemoSimulatorPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full animate-in slide-in-from-right-8 duration-500">
                          <div className="space-y-6">
                             <h3 className="text-2xl font-bold">2. Define Strategy</h3>
-                            <p className="text-muted-foreground">The "Aha" moment: Compare a generic blast vs AI-optimized segments.</p>
+                            <p className="text-muted-foreground">The &quot;Aha&quot; moment: Compare a generic blast vs AI-optimized segments.</p>
 
                             <div className="space-y-4 p-4 rounded-xl border border-indigo-200 bg-indigo-50/30 dark:bg-indigo-950/10">
                                 <h4 className="text-sm font-bold flex items-center gap-2 text-indigo-700 dark:text-indigo-400">
@@ -221,9 +218,9 @@ export default function DemoSimulatorPage() {
                             <div className="bg-amber-50 dark:bg-amber-950/10 border border-amber-200 p-4 rounded-xl space-y-2">
                                 <h4 className="text-sm font-bold flex items-center gap-2 text-amber-700">
                                     <Users className="h-4 w-4" />
-                                    Traditional "Blind Blast"
+                                    Traditional &quot;Blind Blast&quot;
                                 </h4>
-                                <p className="text-[11px] text-amber-600">Sends the same 20% discount to all 1000+ customers. 40% will buy regardless (wasted margin), 60% won't engage (wasted spend).</p>
+                                <p className="text-[11px] text-amber-600">Sends the same 20% discount to all 1000+ customers. 40% will buy regardless (wasted margin), 60% won&apos;t engage (wasted spend).</p>
                             </div>
 
                             <div className="flex gap-4 pt-4">
@@ -293,9 +290,9 @@ export default function DemoSimulatorPage() {
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                             {/* Blind Blast Card */}
                             <Card className="opacity-80 grayscale-[0.5] border-zinc-200">
-                                <CardHeader className="bg-zinc-100 dark:bg-zinc-900 border-b">
+                                <CardHeader className="bg-zinc-100 dark:bg-zinc-900 border-b p-6">
                                     <div className="flex justify-between items-center">
-                                        <CardTitle className="text-lg">Traditional "Blind Blast"</CardTitle>
+                                        <CardTitle className="text-lg">Traditional &quot;Blind Blast&quot;</CardTitle>
                                         <Badge variant="outline">Current Strategy</Badge>
                                     </div>
                                 </CardHeader>
@@ -320,7 +317,7 @@ export default function DemoSimulatorPage() {
                                         </div>
                                         <Progress value={20} className="h-1 bg-zinc-200" />
                                         <p className="text-[10px] text-muted-foreground italic leading-relaxed">
-                                            "Mostly low-value conversions. High margin leakage from offering discounts to customers who would have bought anyway."
+                                            &quot;Mostly low-value conversions. High margin leakage from offering discounts to customers who would have bought anyway.&quot;
                                         </p>
                                     </div>
                                 </CardContent>
@@ -333,7 +330,7 @@ export default function DemoSimulatorPage() {
                                         <CheckCircle2 className="h-3 w-3" /> Winner
                                     </div>
                                 </div>
-                                <CardHeader className="bg-indigo-600 text-white">
+                                <CardHeader className="bg-indigo-600 text-white p-6">
                                     <div className="flex justify-between items-center">
                                         <CardTitle className="text-lg">BharatMarket AI Platform</CardTitle>
                                         <Badge className="bg-white/20 hover:bg-white/30 text-white border-none">Optimized</Badge>
@@ -375,7 +372,7 @@ export default function DemoSimulatorPage() {
                         <div className="bg-zinc-950 text-white p-8 rounded-2xl flex flex-col md:flex-row items-center gap-8 border shadow-2xl">
                             <div className="flex-1 space-y-4 text-center md:text-left">
                                 <h4 className="text-2xl font-bold">Ready to see the code behind the curtain?</h4>
-                                <p className="text-zinc-400 text-sm">This wasn't magic. It was a 7-layer predictive stack built on LangGraph, Neo4j, and K-Means clustering.</p>
+                                <p className="text-zinc-400 text-sm">This wasn&apos;t magic. It was a 7-layer predictive stack built on LangGraph, Neo4j, and K-Means clustering.</p>
                             </div>
                             <div className="flex gap-4">
                                 <Button variant="outline" className="border-white/20 hover:bg-white/10" onClick={() => window.location.href='/dashboard'}>Go to Dashboard</Button>

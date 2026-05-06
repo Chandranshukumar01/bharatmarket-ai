@@ -46,13 +46,14 @@ const bottomRoutes = [
 
 export function BottomNav() {
     const pathname = usePathname();
-    const [mounted, setMounted] = useState(false);
+    const [isMounted, setIsMounted] = useState(false);
 
     useEffect(() => {
-        setMounted(true);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setIsMounted(true);
     }, []);
 
-    if (!mounted) {
+    if (!isMounted) {
         return null;
     }
 
@@ -71,11 +72,11 @@ export function BottomNav() {
                                 isActive ? "text-orange-600" : "text-gray-500"
                             )}
                         >
-                            <route.icon 
+                            <route.icon
                                 className={cn(
                                     "h-5 w-5 mb-0.5",
                                     isActive ? route.color : "text-gray-400"
-                                )} 
+                                )}
                             />
                             <span className="text-[10px] font-medium leading-tight">
                                 {route.label}

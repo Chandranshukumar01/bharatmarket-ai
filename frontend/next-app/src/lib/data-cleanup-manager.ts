@@ -20,14 +20,14 @@ interface CleanupRule {
 
 interface CleanupCondition {
   type: 'age' | 'size' | 'count' | 'custom';
-  parameter: any;
+  parameter: number | string | ((...args: unknown[]) => boolean);
   storageType: 'localStorage' | 'indexedDB' | 'cache' | 'analytics';
 }
 
 interface CleanupAction {
   type: 'delete' | 'archive' | 'compress' | 'notify';
   target: string;
-  options?: Record<string, any>;
+  options?: Record<string, unknown>;
 }
 
 interface CleanupSchedule {
@@ -181,7 +181,7 @@ class DataCleanupManager {
         limit: limit,
         percentage: limit > 0 ? (localStorageSize / limit) * 100 : 0
       };
-    } catch (error) {
+    } catch {
       stats.localStorage = { used: 0, limit: 5 * 1024 * 1024, percentage: 0 };
     }
 
@@ -199,7 +199,7 @@ class DataCleanupManager {
         limit: 100 * 1024 * 1024,
         percentage: (100 * 1024 * 1024) > 0 ? (cacheSize / (100 * 1024 * 1024)) * 100 : 0
       };
-    } catch (error) {
+    } catch {
       stats.cache = { used: 0, limit: 100 * 1024 * 1024, percentage: 0 };
     }
 
@@ -218,7 +218,6 @@ class DataCleanupManager {
 
   // Private methods
   private async executeRule(rule: CleanupRule): Promise<CleanupReport> {
-    const startTime = Date.now();
     let itemsProcessed = 0;
     let spaceFreed = 0;
 
@@ -272,7 +271,7 @@ class DataCleanupManager {
             const item = JSON.parse(value);
             if (item._timestamp) {
               const age = Date.now() - new Date(item._timestamp).getTime();
-              shouldRemove = age > (condition.parameter * 24 * 60 * 60 * 1000);
+              shouldRemove = age > ((condition.parameter as number) * 24 * 60 * 60 * 1000);
             }
           } catch {
             // If not parseable, check key patterns
@@ -282,13 +281,13 @@ class DataCleanupManager {
           break;
 
         case 'size':
-          shouldRemove = value.length > condition.parameter;
+          shouldRemove = value.length > (condition.parameter as number);
           break;
 
         case 'custom':
           // Custom cleanup logic
           if (typeof condition.parameter === 'function') {
-            shouldRemove = condition.parameter(key, value);
+            shouldRemove = (condition.parameter as (key: string, value: string) => boolean)(key, value);
           }
           break;
       }
@@ -327,12 +326,12 @@ class DataCleanupManager {
               const timestampHeader = request.headers.get('x-cache-timestamp');
               const timestamp = timestampHeader ? new Date(timestampHeader).getTime() : Date.now();
               const age = Date.now() - timestamp;
-              shouldRemove = age > (condition.parameter * 24 * 60 * 60 * 1000);
+              shouldRemove = age > ((condition.parameter as number) * 24 * 60 * 60 * 1000);
               break;
 
             case 'custom':
               if (typeof condition.parameter === 'function') {
-                shouldRemove = condition.parameter(request);
+                shouldRemove = (condition.parameter as (req: Request) => boolean)(request);
               }
               break;
           }
@@ -376,7 +375,7 @@ class DataCleanupManager {
               const timestamp = data.timestamp || data.createdAt;
               if (timestamp) {
                 const age = Date.now() - new Date(timestamp).getTime();
-                shouldRemove = age > (condition.parameter * 24 * 60 * 60 * 1000);
+                shouldRemove = age > ((condition.parameter as number) * 24 * 60 * 60 * 1000);
               }
             } catch {
               shouldRemove = true; // Remove unparseable data
@@ -518,7 +517,7 @@ class DataCleanupManager {
   }
 
   private generateRuleId(): string {
-    return `cleanup_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    return `cleanup_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
   }
 
   private trimReports(): void {
@@ -572,18 +571,16 @@ export function useDataCleanup(): {
   isLoading: boolean;
   runCleanup: (ruleId?: string) => Promise<void>;
 } {
-  const [reports, setReports] = useState<CleanupReport[]>([]);
+  const [reports, setReports] = useState<CleanupReport[]>(() => dataCleanupManager.getReports());
   const [storageStats, setStorageStats] = useState<Record<string, { used: number; limit: number; percentage: number }>>({});
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const manager = dataCleanupManager;
 
-    // Initial load
-    setReports(manager.getReports());
     manager.getStorageStats().then(stats => {
-      setStorageStats(stats);
-      setIsLoading(false);
+            setStorageStats(stats);
+            setIsLoading(false);
     });
 
     // Subscribe to updates

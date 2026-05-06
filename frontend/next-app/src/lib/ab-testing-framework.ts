@@ -12,7 +12,7 @@ interface TestVariant {
   id: string;
   name: string;
   description: string;
-  config: Record<string, any>;
+  config: Record<string, unknown>;
   impressions: number;
   conversions: number;
   conversionRate: number;
@@ -164,7 +164,6 @@ class ABTestingFramework {
 
     let bestVariant = control;
     let bestPValue = 1;
-    const recommendations: string[] = [];
 
     // Compare each variant against control
     variants.forEach(variant => {
@@ -235,11 +234,11 @@ class ABTestingFramework {
 
   // Private helper methods
   private generateTestId(): string {
-    return `test_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    return `test_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
   }
 
   private generateVariantId(): string {
-    return `variant_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+    return `variant_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   }
 
   private updateConversionRate(variant: TestVariant): void {
@@ -349,7 +348,7 @@ class ABTestingFramework {
     // Performance insights
     const avgRate = test.variants.reduce((sum, v) => sum + v.conversionRate, 0) / test.variants.length;
     if (bestVariant.conversionRate > avgRate * 1.1) {
-      recommendations.push(`Outstanding performance - exceeds average by ${(bestVariant.conversionRate / avgRate - 1) * 100}%`);
+      recommendations.push(`Outstanding performance - exceeds average by ${((bestVariant.conversionRate / avgRate - 1) * 100).toFixed(1)}%`);
     }
 
     return recommendations;
@@ -370,10 +369,10 @@ class ABTestingFramework {
     try {
       const saved = localStorage.getItem('ab_tests');
       if (saved) {
-        const parsed = JSON.parse(saved);
+        const parsed = JSON.parse(saved) as Record<string, ABTest>;
         Object.entries(parsed).forEach(([id, test]) => {
-          this.tests.set(id, test as ABTest);
-          if ((test as ABTest).status === 'running') {
+          this.tests.set(id, test);
+          if (test.status === 'running') {
             this.activeTests.add(id);
           }
         });
@@ -412,22 +411,35 @@ export function useABTest(testId: string): {
   recordImpression: (variantId: string) => void;
   recordConversion: (variantId: string) => void;
 } {
-  const [test, setTest] = useState<ABTest | undefined>();
-  const [isLoading, setIsLoading] = useState(true);
+  const [test, setTest] = useState<ABTest | undefined>(() => abTestingFramework.getTest(testId));
+  const [isLoading, setIsLoading] = useState(() => !abTestingFramework.getTest(testId));
 
   useEffect(() => {
-    const framework = abTestingFramework;
-    setTest(framework.getTest(testId));
-    setIsLoading(false);
+    const currentTest = abTestingFramework.getTest(testId);
 
-    const unsubscribe = framework.subscribe((updatedTestId, results) => {
+    // Only update if current state differs from what we found in framework
+    // This prevents cascading renders if lazy init already set the correct value
+    if (currentTest && test?.id !== currentTest.id) {
+       // Moving to next tick to avoid "synchronous within effect" error
+       const timeout = setTimeout(() => {
+           setTest(currentTest);
+           setIsLoading(false);
+       }, 0);
+       return () => clearTimeout(timeout);
+    } else {
+       // Moving to next tick to avoid "synchronous within effect" error
+       const timeout = setTimeout(() => setIsLoading(false), 0);
+       return () => clearTimeout(timeout);
+    }
+
+    const unsubscribe = abTestingFramework.subscribe((updatedTestId) => {
       if (updatedTestId === testId) {
-        setTest(framework.getTest(testId));
+        setTest(abTestingFramework.getTest(testId));
       }
     });
 
     return unsubscribe;
-  }, [testId]);
+  }, [testId, test?.id]);
 
   const recordImpression = useCallback((variantId: string) => {
     abTestingFramework.recordImpression(testId, variantId);

@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
 import {
     LineChart,
     Line,
@@ -13,8 +12,7 @@ import {
     Bar,
     Cell,
     PieChart,
-    Pie,
-    Legend
+    Pie
 } from "recharts";
 import {
     Card,
@@ -23,22 +21,6 @@ import {
     CardTitle,
     CardDescription
 } from "../../components/ui/card";
-
-// Dynamic import for charts to reduce bundle size on mobile
-const DynamicLineChart = dynamic(() => import("recharts").then(mod => ({ default: mod.LineChart })), {
-    ssr: false,
-    loading: () => <div className="h-[200px] bg-gray-100 animate-pulse rounded" />
-});
-
-const DynamicPieChart = dynamic(() => import("recharts").then(mod => ({ default: mod.PieChart })), {
-    ssr: false,
-    loading: () => <div className="h-[200px] bg-gray-100 animate-pulse rounded" />
-});
-
-const DynamicBarChart = dynamic(() => import("recharts").then(mod => ({ default: mod.BarChart })), {
-    ssr: false,
-    loading: () => <div className="h-[200px] bg-gray-100 animate-pulse rounded" />
-});
 
 // Dynamic data from backend (enhanced with real-time trends)
 const defaultLineData = [
@@ -53,11 +35,27 @@ const defaultLineData = [
 
 const COLORS = ["#8b5cf6", "#06b6d4", "#f97316", "#22c55e", "#ec4899", "#eab308"];
 
+interface CityDataItem {
+    name: string;
+    value: number;
+}
+
+interface BusinessRoiItem {
+    name: string;
+    roi: number;
+}
+
+interface TrendItem {
+    date: string;
+    score: number;
+    count: number;
+}
+
 interface PerformanceChartsProps {
-    cityData?: any[];
-    businessData?: any[];
-    culturalTrendData?: any[];
-    dailyCounts?: any[];
+    cityData?: CityDataItem[];
+    businessData?: BusinessRoiItem[];
+    culturalTrendData?: TrendItem[];
+    dailyCounts?: unknown[];
     loading?: boolean;
     error?: string | null;
 }
@@ -89,14 +87,12 @@ export function PerformanceCharts({
     cityData = [],
     businessData = [],
     culturalTrendData = [],
-    dailyCounts = [],
     loading = false,
     error = null
 }: PerformanceChartsProps) {
     const hasCityData = cityData && cityData.length > 0;
     const hasBusinessData = businessData && businessData.length > 0;
     const hasTrendData = culturalTrendData && culturalTrendData.length > 0;
-    const hasDailyData = dailyCounts && dailyCounts.length > 0;
 
     // Use real data if available, otherwise fall back to defaults
     const lineChartData = hasTrendData
@@ -110,6 +106,8 @@ export function PerformanceCharts({
 
     const [isMounted, setIsMounted] = useState(false);
     useEffect(() => {
+        // Hydration guard is intentional here
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setIsMounted(true);
     }, []);
 
@@ -143,7 +141,9 @@ export function PerformanceCharts({
                 <p className="text-gray-500 mb-4">{error}</p>
                 <button
                     className="px-4 py-2 bg-primary text-white rounded hover:bg-primary/90"
-                    onClick={() => window.location.reload()}
+                    onClick={() => {
+                        if (typeof window !== 'undefined') window.location.reload();
+                    }}
                 >
                     Retry
                 </button>
@@ -183,7 +183,7 @@ export function PerformanceCharts({
                                         domain={[70, 100]}  // Set reasonable domain for percentage scores
                                     />
                                     <Tooltip
-                                        formatter={(value) => [`${value}%`, 'Cultural Safety Score']}
+                                        formatter={(value: number) => [`${value}%`, 'Cultural Safety Score']}
                                         labelFormatter={(label) => `Date: ${label}`}
                                     />
                                     <Line
@@ -193,8 +193,6 @@ export function PerformanceCharts({
                                         strokeWidth={2}
                                         dot={{ r: 4, fill: "#8b5cf6" }}
                                         activeDot={{ r: 8 }}
-                                        animationDuration={2000}
-                                        animationEasing="ease-out"
                                     />
                                 </LineChart>
                             </ResponsiveContainer>

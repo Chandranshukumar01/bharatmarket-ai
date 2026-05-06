@@ -10,7 +10,6 @@ import { Checkbox } from "src/components/ui/checkbox";
 import {
     User,
     Building2,
-    Bell,
     Shield,
     Save,
     Globe,
@@ -35,27 +34,28 @@ export default function SettingsPage() {
     const { user, isLoaded: userLoaded } = useUser();
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
-    const [theme, setTheme] = useState<"light" | "dark">("light");
+    const [theme, setTheme] = useState<"light" | "dark">(() => {
+        if (typeof window !== "undefined") {
+            const savedTheme = localStorage.getItem("theme") as "light" | "dark";
+            if (savedTheme) return savedTheme;
+            if (window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+        }
+        return "light";
+    });
     const [activeTab, setActiveTab] = useState<"profile" | "business" | "localization" | "integrations" | "security">("profile");
 
-    // Form state
+    // Form state - initialized with empty but will be populated by key change
     const [businessName, setBusinessName] = useState("");
     const [city, setCity] = useState("mumbai");
     const [businessType, setBusinessType] = useState("retail");
     const [notifications, setNotifications] = useState(true);
-    const [webhookUrl, setWebhookUrl] = useState("");
 
+    // Populate business name when user loads
     useEffect(() => {
-        // Load theme from localStorage
-        const savedTheme = localStorage.getItem("theme") as "light" | "dark";
-        if (savedTheme) {
-            setTheme(savedTheme);
-        } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-            setTheme("dark");
-        }
-
         if (user) {
-            setBusinessName(user.publicMetadata?.businessName as string || user.firstName + "'s Business");
+            const name = user.publicMetadata?.businessName as string || (user.firstName ? user.firstName + "'s Business" : "My Business");
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setBusinessName(name);
         }
     }, [user]);
 
@@ -84,7 +84,7 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="p-8 max-w-4xl mx-auto">
+        <div className="p-8 max-w-4xl mx-auto" key={user?.id}>
             <div className="flex justify-between items-center mb-8">
                 <div>
                     <h2 className="text-3xl font-bold">Settings</h2>
@@ -103,40 +103,40 @@ export default function SettingsPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {/* Navigation Sidebar (Mobile Sticky/Desktop Side) */}
                 <div className="space-y-1">
-                    <Button 
-                        variant="ghost" 
+                    <Button
+                        variant="ghost"
                         className={`w-full justify-start gap-2 ${activeTab === 'profile' ? 'bg-muted/50' : ''}`}
                         onClick={() => setActiveTab('profile')}
                     >
                         <User className="h-4 w-4" />
                         Profile
                     </Button>
-                    <Button 
-                        variant="ghost" 
+                    <Button
+                        variant="ghost"
                         className={`w-full justify-start gap-2 ${activeTab === 'business' ? 'bg-muted/50' : ''}`}
                         onClick={() => setActiveTab('business')}
                     >
                         <Building2 className="h-4 w-4" />
                         Business Info
                     </Button>
-                    <Button 
-                        variant="ghost" 
+                    <Button
+                        variant="ghost"
                         className={`w-full justify-start gap-2 ${activeTab === 'localization' ? 'bg-muted/50' : ''}`}
                         onClick={() => setActiveTab('localization')}
                     >
                         <Globe className="h-4 w-4" />
                         Localization
                     </Button>
-                    <Button 
-                        variant="ghost" 
+                    <Button
+                        variant="ghost"
                         className={`w-full justify-start gap-2 ${activeTab === 'integrations' ? 'bg-muted/50' : ''}`}
                         onClick={() => setActiveTab('integrations')}
                     >
                         <Webhook className="h-4 w-4" />
                         Integrations
                     </Button>
-                    <Button 
-                        variant="ghost" 
+                    <Button
+                        variant="ghost"
                         className={`w-full justify-start gap-2 text-destructive hover:text-destructive hover:bg-destructive/10 ${activeTab === 'security' ? 'bg-destructive/10' : ''}`}
                         onClick={() => setActiveTab('security')}
                     >

@@ -1,11 +1,24 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
+import { Card, CardContent, CardHeader } from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
-import { CheckCircle2, AlertCircle, TrendingUp, Clock, Zap } from "lucide-react";
+import { CheckCircle2, AlertCircle, Clock, Zap } from "lucide-react";
 
 interface CampaignResultProps {
-    res: any;
+    res: {
+        status: string;
+        language?: string;
+        error?: string;
+        data?: {
+            message?: string;
+            is_demo_mode?: boolean;
+            cultural_score?: number;
+            expected_roi?: number;
+            validation?: {
+                insights?: string[];
+            };
+        };
+    };
     optimizeRevenue: boolean;
 }
 
@@ -39,7 +52,7 @@ export function CampaignResultCard({ res, optimizeRevenue }: CampaignResultProps
             </CardHeader>
             <CardContent className="pt-4">
                 <p className="whitespace-pre-wrap text-sm leading-relaxed italic text-zinc-700 dark:text-zinc-300">
-                    "{res.data?.message || res.error || "No message"}"
+                    &quot;{res.data?.message || res.error || "No message"}&quot;
                 </p>
 
                 {res.status === "success" && res.data?.cultural_score && (
@@ -59,7 +72,7 @@ export function CampaignResultCard({ res, optimizeRevenue }: CampaignResultProps
                     </div>
                 )}
 
-                {res.status === "success" && res.data?.validation?.insights?.length > 0 && (
+                {res.status === "success" && res.data?.validation?.insights && res.data.validation.insights.length > 0 && (
                     <div className="mt-4 space-y-1">
                         <span className="text-xs font-semibold text-muted-foreground">Cultural Insights:</span>
                         <ul className="text-[11px] space-y-0.5 list-disc list-inside text-muted-foreground">
@@ -89,7 +102,7 @@ export function CampaignResultCard({ res, optimizeRevenue }: CampaignResultProps
                             <span className="text-muted-foreground font-semibold">19:30 IST</span>
                         </div>
                         <p className="text-[10px] text-muted-foreground italic bg-muted/30 p-2 rounded">
-                            "Optimized for Price Sensitive segment. Suggested free shipping over 20% discount to protect margins."
+                            &quot;Optimized for Price Sensitive segment. Suggested free shipping over 20% discount to protect margins.&quot;
                         </p>
                     </div>
                 )}

@@ -93,7 +93,7 @@ export default function HomePage() {
               <div className="h-12 w-12 bg-emerald-100 rounded-lg flex items-center justify-center text-2xl mb-2 group-hover:scale-110 transition-transform">📈</div>
               <CardTitle>Revenue Attribution</CardTitle>
               <CardDescription>
-                Don't just send messages. Track every rupee from campaign to purchase using our Neo4j graph engine.
+                Don&apos;t just send messages. Track every rupee from campaign to purchase using our Neo4j graph engine.
               </CardDescription>
             </CardHeader>
           </Card>

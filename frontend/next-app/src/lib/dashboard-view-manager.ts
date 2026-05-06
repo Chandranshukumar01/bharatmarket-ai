@@ -7,7 +7,7 @@ import { useState, useEffect, useCallback } from 'react';
  */
 
 interface DashboardViewState {
-  filters: Record<string, any>;
+  filters: Record<string, unknown>;
   sorting: {
     field: string;
     direction: 'asc' | 'desc';
@@ -27,6 +27,13 @@ interface DashboardViewState {
     density: 'compact' | 'comfortable' | 'spacious';
     animations: boolean;
   };
+}
+
+interface DashboardPreset {
+  id: string;
+  name: string;
+  state: DashboardViewState;
+  createdAt: string;
 }
 
 class DashboardViewManager {
@@ -94,7 +101,7 @@ class DashboardViewManager {
   /**
    * Update specific filter
    */
-  setFilter(key: string, value: any): void {
+  setFilter(key: string, value: unknown): void {
     this.setState({
       filters: { ...this.currentState.filters, [key]: value }
     });
@@ -103,7 +110,7 @@ class DashboardViewManager {
   /**
    * Get filter value
    */
-  getFilter(key: string): any {
+  getFilter(key: string): unknown {
     return this.currentState.filters[key];
   }
 
@@ -118,8 +125,8 @@ class DashboardViewManager {
    * Save current view as named preset
    */
   savePreset(name: string): string {
-    const presetId = `preset_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    const preset = {
+    const presetId = `preset_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
+    const preset: DashboardPreset = {
       id: presetId,
       name,
       state: this.currentState,
@@ -211,6 +218,14 @@ class DashboardViewManager {
       return true;
     }
     return false;
+  }
+
+  canUndo(): boolean {
+    return this.historyIndex > 0;
+  }
+
+  canRedo(): boolean {
+    return this.historyIndex < this.history.length - 1;
   }
 
   /**
@@ -317,7 +332,7 @@ class DashboardViewManager {
     }
   }
 
-  private loadPresets(): Record<string, any> {
+  private loadPresets(): Record<string, DashboardPreset> {
     try {
       const saved = localStorage.getItem('dashboard_presets');
       return saved ? JSON.parse(saved) : {};
@@ -420,36 +435,33 @@ export const dashboardViewManager = DashboardViewManager.getInstance();
 // React hook for dashboard state
 export function useDashboardView(): {
   state: DashboardViewState;
-  setState: (newState: Partial<DashboardViewState>, options?: any) => void;
-  setFilter: (key: string, value: any) => void;
-  getFilter: (key: string) => any;
+  setState: (newState: Partial<DashboardViewState>, options?: { persist?: boolean; addToHistory?: boolean; notify?: boolean }) => void;
+  setFilter: (key: string, value: unknown) => void;
+  getFilter: (key: string) => unknown;
   canUndo: boolean;
   canRedo: boolean;
   undo: () => void;
   redo: () => void;
 } {
-  const [state, setState] = useState(dashboardViewManager.getState());
-  const [canUndo, setCanUndo] = useState(false);
-  const [canRedo, setCanRedo] = useState(false);
+  const [state, setState] = useState(() => dashboardViewManager.getState());
+  const [canUndo, setCanUndo] = useState(() => dashboardViewManager.canUndo());
+  const [canRedo, setCanRedo] = useState(() => dashboardViewManager.canRedo());
 
   useEffect(() => {
     const unsubscribe = dashboardViewManager.subscribe((newState) => {
       setState(newState);
-      setCanUndo(dashboardViewManager['historyIndex'] > 0);
-      setCanRedo(dashboardViewManager['historyIndex'] < dashboardViewManager['history'].length - 1);
+      setCanUndo(dashboardViewManager.canUndo());
+      setCanRedo(dashboardViewManager.canRedo());
     });
-
-    setCanUndo(dashboardViewManager['historyIndex'] > 0);
-    setCanRedo(dashboardViewManager['historyIndex'] < dashboardViewManager['history'].length - 1);
 
     return unsubscribe;
   }, []);
 
-  const setViewState = useCallback((newState: Partial<DashboardViewState>, options?: any) => {
+  const setViewState = useCallback((newState: Partial<DashboardViewState>, options?: { persist?: boolean; addToHistory?: boolean; notify?: boolean }) => {
     dashboardViewManager.setState(newState, options);
   }, []);
 
-  const setFilter = useCallback((key: string, value: any) => {
+  const setFilter = useCallback((key: string, value: unknown) => {
     dashboardViewManager.setFilter(key, value);
   }, []);
 
@@ -479,13 +491,13 @@ export function useDashboardView(): {
 
 // Hook for specific dashboard features
 export function useDashboardFilters(): {
-  filters: Record<string, any>;
-  setFilter: (key: string, value: any) => void;
+  filters: Record<string, unknown>;
+  setFilter: (key: string, value: unknown) => void;
   clearFilters: () => void;
 } {
   const { state, setState } = useDashboardView();
 
-  const setFilter = useCallback((key: string, value: any) => {
+  const setFilter = useCallback((key: string, value: unknown) => {
     setState({ filters: { ...state.filters, [key]: value } });
   }, [state.filters, setState]);
 

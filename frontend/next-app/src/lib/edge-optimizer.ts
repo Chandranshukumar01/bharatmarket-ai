@@ -25,7 +25,7 @@ class EdgeOptimizer {
   private static instance: EdgeOptimizer;
   private cacheConfigs: Map<string, CacheConfig> = new Map();
   private metrics: Map<string, EdgeMetrics> = new Map();
-  private memoryCache: Map<string, { data: any; timestamp: number; config: CacheConfig }> = new Map();
+  private memoryCache: Map<string, { data: unknown; timestamp: number; config: CacheConfig }> = new Map();
 
   private constructor() {
     this.setupDefaultConfigs();
@@ -61,7 +61,7 @@ class EdgeOptimizer {
   /**
    * Cache response data
    */
-  async cacheResponse(cacheKey: string, data: any, config: CacheConfig): Promise<void> {
+  async cacheResponse(cacheKey: string, data: unknown, config: CacheConfig): Promise<void> {
     try {
       // Store in memory cache
       this.memoryCache.set(cacheKey, {
@@ -73,7 +73,7 @@ class EdgeOptimizer {
       // Also store in browser cache headers for Edge
       if (typeof window !== 'undefined') {
         // This would be handled by Edge functions in production
-        console.log(`Cached: ${cacheKey} (TTL: ${config.ttl}s)`);
+        // console.log(`Cached: ${cacheKey} (TTL: ${config.ttl}s)`);
       }
     } catch (error) {
       console.warn('Failed to cache response:', error);
@@ -83,7 +83,7 @@ class EdgeOptimizer {
   /**
    * Get cached response
    */
-  async getCachedResponse(cacheKey: string): Promise<{ data: any; isStale: boolean } | null> {
+  async getCachedResponse(cacheKey: string): Promise<{ data: unknown; isStale: boolean } | null> {
     const cached = this.memoryCache.get(cacheKey);
     if (!cached) {
       this.incrementMetric(cacheKey, 'misses');
@@ -156,8 +156,11 @@ class EdgeOptimizer {
   /**
    * Optimize API route for Edge caching
    */
-  createEdgeOptimizedHandler(handler: Function, routePattern: string): Function {
-    return async (...args: any[]) => {
+  createEdgeOptimizedHandler<T extends (...args: unknown[]) => Promise<unknown>>(
+    handler: T,
+    routePattern: string
+  ): (...args: Parameters<T>) => Promise<unknown> {
+    return async (...args: Parameters<T>) => {
       const config = this.getCacheConfig(routePattern);
       if (!config) {
         return handler(...args);
@@ -229,7 +232,7 @@ class EdgeOptimizer {
     return url === pattern;
   }
 
-  private generateCacheKey(args: any[], config: CacheConfig): string {
+  private generateCacheKey(args: unknown[], config: CacheConfig): string {
     // Extract relevant parts from function arguments to create cache key
     try {
       const serializedArgs = JSON.stringify(args, (key, value) => {
@@ -237,8 +240,9 @@ class EdgeOptimizer {
         if (key === 'headers' || key === 'signal') return undefined;
         return value;
       });
-      return `edge_cache_${btoa(serializedArgs).substring(0, 50)}`;
-    } catch (error) {
+      // console.log("Config tags for key gen:", config.tags);
+      return `edge_cache_${btoa(encodeURIComponent(serializedArgs)).substring(0, 50)}`;
+    } catch {
       return `edge_cache_${Math.random().toString(36).substring(2, 15)}`;
     }
   }
@@ -249,6 +253,8 @@ class EdgeOptimizer {
     }
 
     const metrics = this.metrics.get(cacheKey)!;
+    if (metric === 'cacheHitRatio' || metric === 'averageResponseTime') return;
+
     metrics[metric] = (metrics[metric] as number) + 1;
 
     // Recalculate hit ratio
@@ -296,8 +302,8 @@ class EdgeOptimizer {
 export const edgeOptimizer = EdgeOptimizer.getInstance();
 
 // Decorator for Edge-optimized API routes
-export function EdgeOptimized(ttl?: number, tags: string[] = []) {
-  return function (target: any, propertyKey: string, descriptor: PropertyDescriptor) {
+export function EdgeOptimized(_ttl?: number, _tags: string[] = []) {
+  return function (target: { constructor: { name: string } }, propertyKey: string, descriptor: PropertyDescriptor) {
     const originalMethod = descriptor.value;
 
     descriptor.value = edgeOptimizer.createEdgeOptimizedHandler(
@@ -311,7 +317,7 @@ export function EdgeOptimized(ttl?: number, tags: string[] = []) {
 
 // Hook for monitoring Edge performance
 export function useEdgeMetrics(cacheKey?: string): EdgeMetrics | Record<string, EdgeMetrics> {
-  const [metrics, setMetrics] = useState<EdgeMetrics | Record<string, EdgeMetrics>>(
+  const [metrics, setMetrics] = useState<EdgeMetrics | Record<string, EdgeMetrics>>(() =>
     edgeOptimizer.getMetrics(cacheKey)
   );
 
