@@ -24,6 +24,12 @@ services:
         sync: false  # Manual entry required
       - key: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
         sync: false  # Manual entry required
+      - key: NEO4J_URI
+        sync: false  # Provide AuraDB connection string (e.g. neo4j+s://...)
+      - key: NEO4J_USER
+        sync: false  # Typically 'neo4j'
+      - key: NEO4J_PASSWORD
+        sync: false  # Provide AuraDB password
       - key: ENABLE_TIMEGPT
         value: false  # Until quota reset
       - key: ENABLE_VECTOR_SEARCH
