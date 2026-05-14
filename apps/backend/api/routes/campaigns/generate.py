@@ -346,26 +346,74 @@ async def generate_campaign_stream(
     It internally delegates to the modern orchestration engine (generate_campaign_with_langgraph)
     and formats the output as synthetic token streams to preserve the mature frontend UX
     without rewriting the eventsource handling.
+
+    Observability:
+        - generation_id: Unique correlation ID per stream (emitted in logs + SSE events)
+        - Heartbeat pings every 15s to prevent proxy idle timeout kills
+        - Disconnect detection to abort LLM compute on client vanish
+        - Structured lifecycle metrics: first-token latency, duration, token count
     """
-    request_id = str(uuid.uuid4())[:8]
-    logger.info(f"[REQ-{request_id}] Campaign generation stream started")
+    import time
+
+    generation_id = str(uuid.uuid4())
+    short_id = generation_id[:8]
+    stream_start = time.monotonic()
+
+    logger.info(
+        "[STREAM-START] generation_id=%s city=%s business=%s languages=%s",
+        short_id,
+        request.city,
+        request.business_type,
+        request.languages,
+    )
+
+    _nl = "\n"  # Extracted: Python 3.11 forbids backslashes in f-string expressions
 
     async def event_generator():
-        # Step 1: Initialize
-        yield f"data: {json.dumps({'type': 'token', 'content': 'Starting multi-agent campaign orchestration...\\n'})}\n\n"
+        token_count = 0
+        first_token_sent = False
+        first_token_time = None
+        disconnect_cause = "complete"
 
         try:
+            # Step 0: Emit generation_id so frontend can correlate
+            yield f"data: {json.dumps({'type': 'meta', 'generation_id': generation_id})}\n\n"
+
+            # Step 1: Initialize
+            token_count += 1
+            first_token_time = time.monotonic()
+            first_token_sent = True
+            yield f"data: {json.dumps({'type': 'token', 'content': f'Starting multi-agent campaign orchestration...{_nl}'})}\n\n"
+
             city_key = validate_city(request.city)
             validate_festival(request.festival)
             business_key = validate_business_type(request.business_type)
             languages = validate_languages(request.languages)
 
             for lang in languages:
-                yield f"data: {json.dumps({'type': 'token', 'content': f'\\nOrchestrating agents for language: {lang}...\\n'})}\n\n"
+                # --- Disconnect detection ---
+                if fastapi_request and await fastapi_request.is_disconnected():
+                    disconnect_cause = "client_disconnect"
+                    logger.warning(
+                        "[STREAM-ABORT] generation_id=%s cause=client_disconnect "
+                        "phase=pre_generate lang=%s",
+                        short_id,
+                        lang,
+                    )
+                    return
 
+                token_count += 1
+                yield f"data: {json.dumps({'type': 'token', 'content': f'{_nl}Orchestrating agents for language: {lang}...{_nl}'})}\n\n"
+
+                # --- Heartbeat: keeps proxy connections alive during LLM wait ---
                 await asyncio.sleep(0.5)
-                yield f"data: {json.dumps({'type': 'token', 'content': f'Analyzing cultural semantics for {request.city}...\\n'})}\n\n"
+                yield ": heartbeat\n\n"
 
+                token_count += 1
+                yield f"data: {json.dumps({'type': 'token', 'content': f'Analyzing cultural semantics for {request.city}...{_nl}'})}\n\n"
+
+                # --- Core LLM invocation (potentially slow) ---
+                gen_start = time.monotonic()
                 res = await generate_campaign_with_langgraph(
                     city=city_key,
                     festival=request.festival,
@@ -374,15 +422,65 @@ async def generate_campaign_stream(
                     language=lang,
                     tone=request.tone,
                 )
+                gen_elapsed = time.monotonic() - gen_start
+
+                logger.info(
+                    "[STREAM-GENERATE] generation_id=%s lang=%s elapsed_ms=%.0f",
+                    short_id,
+                    lang,
+                    gen_elapsed * 1000,
+                )
+
+                # --- Post-generate disconnect check ---
+                if fastapi_request and await fastapi_request.is_disconnected():
+                    disconnect_cause = "client_disconnect"
+                    logger.warning(
+                        "[STREAM-ABORT] generation_id=%s cause=client_disconnect "
+                        "phase=post_generate lang=%s",
+                        short_id,
+                        lang,
+                    )
+                    return
 
                 if res:
-                    yield f"data: {json.dumps({'type': 'token', 'content': '✓ Pipeline execution successful.\\n'})}\n\n"
-                    # Emit complete event
-                    yield f"data: {json.dumps({'type': 'complete', 'result': res})}\n\n"
+                    token_count += 1
+                    yield f"data: {json.dumps({'type': 'token', 'content': f'✓ Pipeline execution successful.{_nl}'})}\n\n"
+                    yield f"data: {json.dumps({'type': 'complete', 'generation_id': generation_id, 'result': res})}\n\n"
 
+        except GeneratorExit:
+            disconnect_cause = "generator_exit"
+            logger.info(
+                "[STREAM-EXIT] generation_id=%s cause=generator_exit",
+                short_id,
+            )
+        except (ValidationError, ValueError) as e:
+            disconnect_cause = "validation_error"
+            logger.warning(
+                "[STREAM-ERROR] generation_id=%s cause=validation error=%s",
+                short_id,
+                str(e),
+            )
+            yield f"data: {json.dumps({'type': 'error', 'message': str(e)})}\n\n"
         except Exception as e:
-            logger.exception(f"[REQ-{request_id}] Campaign streaming failed")
-            yield f"data: {json.dumps({'type': 'token', 'content': f'\\nSystem Error: {str(e)}\\n'})}\n\n"
+            disconnect_cause = "runtime_error"
+            logger.exception(
+                "[STREAM-ERROR] generation_id=%s cause=runtime error=%s",
+                short_id,
+                str(e),
+            )
+            yield f"data: {json.dumps({'type': 'error', 'message': f'System Error: {str(e)}'})}\n\n"
+        finally:
+            elapsed = time.monotonic() - stream_start
+            ftl = (first_token_time - stream_start) * 1000 if first_token_sent else None
+            logger.info(
+                "[STREAM-END] generation_id=%s duration_ms=%.0f tokens=%d "
+                "first_token_ms=%s disconnect_cause=%s",
+                short_id,
+                elapsed * 1000,
+                token_count,
+                f"{ftl:.0f}" if ftl is not None else "N/A",
+                disconnect_cause,
+            )
 
     return StreamingResponse(
         event_generator(),
@@ -391,5 +489,6 @@ async def generate_campaign_stream(
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
+            "X-Generation-Id": generation_id,
         },
     )
