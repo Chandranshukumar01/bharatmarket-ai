@@ -38,7 +38,7 @@ COPY --from=builder /install /home/appuser/.local
 # Ensure the installed packages are in the PATH and can be found by Python
 ENV PATH=/home/appuser/.local/bin:$PATH \
     PYTHONUSERBASE=/home/appuser/.local \
-    PYTHONPATH=/home/appuser/.local/lib/python3.12/site-packages \
+    PYTHONPATH=/app/apps:/home/appuser/.local/lib/python3.12/site-packages \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONFAULTHANDLER=1 \
