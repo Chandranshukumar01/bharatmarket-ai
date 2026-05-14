@@ -57,11 +57,14 @@ dev = [
 ]
 
 [project.scripts]
-bharatmarket = "apps.backend.api.factory:create_app"
+bharatmarket = "backend.api.main:app"
+
+[tool.setuptools]
+package-dir = {"" = "apps"}
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["apps*", "tests*", "mutants*"]
+where = ["apps"]
+include = ["backend*"]
 
 [tool.setuptools.package-data]
 "*" = ["*.json", "*.yaml", "*.yml", "*.md"]
