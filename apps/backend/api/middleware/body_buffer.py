@@ -4,7 +4,7 @@
 Ensures only ONE middleware consumes `receive()`, all others use cached body from scope.
 """
 
-from typing import Callable, Awaitable
+from collections.abc import Awaitable, Callable
 
 
 class BodyBufferMiddleware:
@@ -42,6 +42,7 @@ class BodyBufferMiddleware:
             path.startswith("/health")
             or path.startswith("/api/v1/health")
             or path == "/api/v1/campaigns/stream"
+            or path == "/api/v1/campaigns/generate/stream"
         ):
             return await self.app(scope, receive, send)
 

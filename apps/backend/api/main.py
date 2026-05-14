@@ -963,8 +963,18 @@ async def general_exception_handler(request, exc):
 
 @app.exception_handler(ValueError)
 async def value_error_handler(request, exc):
-    """Handle validation errors gracefully."""
+    """Handle validation errors gracefully without flattening semantics."""
     logger.warning(f"Validation error: {exc}")
+
+    # 2026 FIX: Prevent ValueError handler from flattening Pydantic validation errors
+    # into generic 400s. Ensure protocol semantic boundaries are respected.
+    from pydantic import ValidationError
+
+    if isinstance(exc, ValidationError):
+        return DEFAULT_RESPONSE_CLASS(
+            status_code=422, content={"error": "Unprocessable Entity", "detail": exc.errors()}
+        )
+
     return DEFAULT_RESPONSE_CLASS(
         status_code=400, content={"error": "Bad request", "detail": str(exc)}
     )

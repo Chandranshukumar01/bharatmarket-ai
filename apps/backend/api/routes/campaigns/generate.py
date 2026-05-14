@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import uuid
-from typing import Dict, List
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import StreamingResponse
 
 FastAPIRequest = Request
 
@@ -18,18 +19,19 @@ from backend.core import (
     validate_festival,
     validate_languages,
 )
-from backend.domain.validators import ValidationError
-from backend.models.langgraph_workflow import generate_campaign_with_langgraph
-from backend.domain.analytics.store import record_campaign, DEFAULT_TENANT_ID
-from backend.domain.communication.email import get_email_service
-from backend.domain.analytics.graph_attribution import record_campaign_node
 from backend.core.persistence.service import save_campaign_run
 from backend.domain.ai.search import get_search_service
+from backend.domain.analytics.graph_attribution import record_campaign_node
+from backend.domain.analytics.store import DEFAULT_TENANT_ID, record_campaign
+from backend.domain.communication.email import get_email_service
 from backend.domain.communication.webhook import get_webhook_service
 from backend.domain.communication.whatsapp import get_whatsapp_service
 
 # DPDPA 2023: Explicit Purposive Consent required before campaign generation
-from backend.domain.privacy.consent import get_consent_manager, ConsentPurpose
+from backend.domain.privacy.consent import ConsentPurpose, get_consent_manager
+from backend.domain.validators import ValidationError
+from backend.models.langgraph_workflow import generate_campaign_with_langgraph
+
 from .models import CampaignGenerationRequest, CampaignGenerationResponse
 
 router = APIRouter()
@@ -115,13 +117,13 @@ async def generate_campaign(
         if request.budget <= 0:
             raise HTTPException(status_code=400, detail="Budget must be positive.")
 
-        templates_by_channel: Dict[str, Dict[str, str]] = {ch: {} for ch in channels}
-        cultural_scores: Dict[str, float] = {}
-        expected_rois: Dict[str, float] = {}
-        validations_by_lang: Dict[str, dict] = {}
-        results: List[Dict] = []
+        templates_by_channel: dict[str, dict[str, str]] = {ch: {} for ch in channels}
+        cultural_scores: dict[str, float] = {}
+        expected_rois: dict[str, float] = {}
+        validations_by_lang: dict[str, dict] = {}
+        results: list[dict] = []
 
-        async def _generate_single_language(lang: str) -> Dict:
+        async def _generate_single_language(lang: str) -> dict:
             try:
                 res = await generate_campaign_with_langgraph(
                     city=city_key,
@@ -133,15 +135,11 @@ async def generate_campaign(
                 )
                 return {"language": lang, "result": res}
             except Exception as e:
-                logger.exception(
-                    f"[REQ-{request_id}] Generation failed for {lang}: {e}"
-                )
+                logger.exception(f"[REQ-{request_id}] Generation failed for {lang}: {e}")
                 return {"language": lang, "result": None, "error": str(e)}
 
         async with asyncio.TaskGroup() as tg:
-            tasks = [
-                tg.create_task(_generate_single_language(lang)) for lang in languages
-            ]
+            tasks = [tg.create_task(_generate_single_language(lang)) for lang in languages]
 
         for task in tasks:
             data = task.result()
@@ -214,18 +212,12 @@ async def generate_campaign(
                 logger.exception("Failed to persist campaign run")
 
         best_language = (
-            max(cultural_scores, key=cultural_scores.get)
-            if cultural_scores
-            else languages[0]
+            max(cultural_scores, key=cultural_scores.get) if cultural_scores else languages[0]
         )
         best_score = cultural_scores.get(best_language, 0.0)
         best_roi = expected_rois.get(best_language, 0.0)
         best_validation = validations_by_lang.get(best_language, {})
-        checks = (
-            best_validation.get("checks", {})
-            if isinstance(best_validation, dict)
-            else {}
-        )
+        checks = best_validation.get("checks", {}) if isinstance(best_validation, dict) else {}
 
         try:
             email_service = get_email_service()
@@ -296,9 +288,7 @@ async def generate_campaign(
                             "sms": templates_by_channel.get("sms", {}),
                         },
                         "strategy": {
-                            "target_audience": final_reference.get(
-                                "target_audience", ""
-                            ),
+                            "target_audience": final_reference.get("target_audience", ""),
                             "key_messaging": final_reference.get("key_messaging", ""),
                         },
                         "cultural_score": best_score,
@@ -340,3 +330,66 @@ async def generate_campaign(
     except Exception:
         logger.exception("Campaign generation failed")
         raise HTTPException(status_code=500, detail="Campaign generation failed.")
+
+
+@router.post("/generate/stream")
+async def generate_campaign_stream(
+    request: CampaignGenerationRequest,
+    fastapi_request: FastAPIRequest = None,
+):
+    """Stream campaign generation results as Server-Sent Events (SSE).
+
+    [LEGACY COMPATIBILITY ADAPTER]
+    This endpoint acts as a compatibility shim bridging the modern async job/status API
+    (which uses isolated orchestrators) and the legacy frontend token-stream SSE API.
+
+    It internally delegates to the modern orchestration engine (generate_campaign_with_langgraph)
+    and formats the output as synthetic token streams to preserve the mature frontend UX
+    without rewriting the eventsource handling.
+    """
+    request_id = str(uuid.uuid4())[:8]
+    logger.info(f"[REQ-{request_id}] Campaign generation stream started")
+
+    async def event_generator():
+        # Step 1: Initialize
+        yield f"data: {json.dumps({'type': 'token', 'content': 'Starting multi-agent campaign orchestration...\\n'})}\n\n"
+
+        try:
+            city_key = validate_city(request.city)
+            validate_festival(request.festival)
+            business_key = validate_business_type(request.business_type)
+            languages = validate_languages(request.languages)
+
+            for lang in languages:
+                yield f"data: {json.dumps({'type': 'token', 'content': f'\\nOrchestrating agents for language: {lang}...\\n'})}\n\n"
+
+                await asyncio.sleep(0.5)
+                yield f"data: {json.dumps({'type': 'token', 'content': f'Analyzing cultural semantics for {request.city}...\\n'})}\n\n"
+
+                res = await generate_campaign_with_langgraph(
+                    city=city_key,
+                    festival=request.festival,
+                    business_type=business_key,
+                    budget=request.budget,
+                    language=lang,
+                    tone=request.tone,
+                )
+
+                if res:
+                    yield f"data: {json.dumps({'type': 'token', 'content': '✓ Pipeline execution successful.\\n'})}\n\n"
+                    # Emit complete event
+                    yield f"data: {json.dumps({'type': 'complete', 'result': res})}\n\n"
+
+        except Exception as e:
+            logger.exception(f"[REQ-{request_id}] Campaign streaming failed")
+            yield f"data: {json.dumps({'type': 'token', 'content': f'\\nSystem Error: {str(e)}\\n'})}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
