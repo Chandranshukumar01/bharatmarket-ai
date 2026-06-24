@@ -54,6 +54,7 @@ export function GeneratorForm() {
     const [loading, setLoading] = useState(false);
     const [results, setResults] = useState<StreamResult[]>([]);
     const [currentStreamingText, setCurrentStreamingText] = useState("");
+    const [error, setError] = useState<string | null>(null);
     const api = useApiClient();
 
     const form = useForm<CampaignGenerationRequest>({
@@ -70,15 +71,24 @@ export function GeneratorForm() {
     });
 
     async function onSubmit(values: CampaignGenerationRequest) {
-        if (!isSignedIn) return;
+        if (!isSignedIn) {
+            setError("Please sign in to generate campaigns.");
+            return;
+        }
         setLoading(true);
         setResults([]);
         setCurrentStreamingText("");
+        setError(null);
 
         try {
+            console.log("[Generate] Submitting campaign request:", values);
             const response = await api.stream(API_ENDPOINTS.campaigns.generateStream, values);
+            console.log("[Generate] Stream response received, status:", response.status);
             const reader = response.body?.getReader();
-            if (!reader) return;
+            if (!reader) {
+                setError("No response body received from server.");
+                return;
+            }
 
             const parser = createParser({
                 onEvent: (event) => {
@@ -89,6 +99,8 @@ export function GeneratorForm() {
                         } else if (data.type === "complete") {
                             setResults((prev) => [...prev, data.result]);
                             setCurrentStreamingText("");
+                        } else if (data.type === "error") {
+                            setError(data.message || "Generation failed on the server.");
                         }
                     } catch (e) {
                         console.error("Parse error", e);
@@ -103,8 +115,10 @@ export function GeneratorForm() {
                 parser.feed(decoder.decode(value));
             }
 
-        } catch (error) {
-            console.error("Generation failed", error);
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "An unexpected error occurred.";
+            console.error("[Generate] Generation failed:", message, err);
+            setError(message);
         } finally {
             setLoading(false);
         }
@@ -230,6 +244,12 @@ export function GeneratorForm() {
                             </Button>
                         </form>
                     </Form>
+                    {error && (
+                        <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                            <p className="font-semibold">Generation Error</p>
+                            <p className="mt-1">{error}</p>
+                        </div>
+                    )}
                 </CardContent>
             </Card>
 

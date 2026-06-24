@@ -9,7 +9,7 @@
     "rewrites": [
         {
             "source": "/api/v1/:path*",
-            "destination": "https://bharatmarket-ai.onrender.com/api/v1/:path*"
+            "destination": "https://bharatmarket-api.onrender.com/api/v1/:path*"
         }
     ]
 }

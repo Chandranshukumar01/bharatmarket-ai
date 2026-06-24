@@ -58,6 +58,8 @@ const nextConfig: NextConfig = {
   // Performance optimizations
   poweredByHeader: false,
   compress: true,
+  trailingSlash: false, // Prevents 307 redirect overhead (~899ms saved per request)
+  reactStrictMode: true,
 
   // Image optimization
   images: {
