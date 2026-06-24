@@ -194,7 +194,7 @@ class MemoryCheckpointer(Checkpointer):
         if self._saver is None:
             from langgraph.checkpoint.memory import MemorySaver
 
-            self._saver = MemorySaver(allowed_objects="core")
+            self._saver = MemorySaver()
         return self._saver
 
     def save(self, checkpoint: dict, **kwargs) -> None:
@@ -246,9 +246,7 @@ class PostgresCheckpointer(Checkpointer):
         if self._saver is None:
             from langgraph.checkpoint.postgres import PostgresSaver
 
-            self._saver = PostgresSaver.from_conn_string(
-                self.connection_string, allowed_objects="core"
-            )
+            self._saver = PostgresSaver.from_conn_string(self.connection_string)
         return self._saver
 
     def save(self, checkpoint: dict, **kwargs) -> None:

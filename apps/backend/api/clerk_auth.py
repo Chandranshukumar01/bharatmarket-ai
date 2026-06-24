@@ -64,7 +64,7 @@ class ClerkAuthMiddleware:
             # Derivation: pk_test_Y2xlcmsuYXBwLmNvbSQ -> base64 decode -> clerk.app.com
             pass
         return (
-            domain or "sweet-aardvark-1.clerk.accounts.dev"
+            domain or "busy-whale-26.clerk.accounts.dev"
         )  # Use the dev domain from your screenshot as fallback
 
     async def _fetch_jwks(self) -> dict[str, Any]:
