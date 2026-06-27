@@ -1,5 +1,6 @@
 import logging
-from typing import Any, Dict, Iterable, List, Optional
+from collections.abc import Iterable
+from typing import Any
 
 from backend.domain.ai.vector_store.base import VectorDocument
 from backend.domain.ai.vector_store.factory import get_vector_store
@@ -7,7 +8,7 @@ from backend.domain.ai.vector_store.factory import get_vector_store
 logger = logging.getLogger(__name__)
 
 
-def index_campaign_examples(examples: Iterable[Dict[str, Any]]) -> int:
+def index_campaign_examples(examples: Iterable[dict[str, Any]]) -> int:
     store = get_vector_store()
 
     # Transform dicts to VectorDocuments
@@ -17,9 +18,7 @@ def index_campaign_examples(examples: Iterable[Dict[str, Any]]) -> int:
         if not text:
             continue
 
-        doc = VectorDocument(
-            id=str(ex.get("id", "")), text=text, metadata=ex.get("metadata", {})
-        )
+        doc = VectorDocument(id=str(ex.get("id", "")), text=text, metadata=ex.get("metadata", {}))
         docs.append(doc)
 
     return store.add_documents(docs)
@@ -28,17 +27,19 @@ def index_campaign_examples(examples: Iterable[Dict[str, Any]]) -> int:
 def query_similar_campaigns(
     *,
     query_text: str,
-    filters: Optional[Dict[str, Any]] = None,
+    filters: dict[str, Any] | None = None,
     n_results: int = 3,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     store = get_vector_store()
 
-    results = store.query(query_text, n_results, filters)
+    results = store.query(
+        query_text=query_text,
+        n_results=n_results,
+        filters=filters,
+    )
 
     # Transform back to dicts expected by consumers
     output = []
     for doc in results:
-        output.append(
-            {"text": doc.text, "metadata": doc.metadata, "distance": doc.distance}
-        )
+        output.append({"text": doc.text, "metadata": doc.metadata, "distance": doc.distance})
     return output
