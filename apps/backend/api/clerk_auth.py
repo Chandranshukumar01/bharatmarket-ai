@@ -52,20 +52,44 @@ class ClerkAuthMiddleware:
         self.jwks_url = f"https://{self._get_clerk_domain()}/.well-known/jwks.json"
 
     def _get_clerk_domain(self) -> str:
-        # Extract domain from publishable key or use env var
-        # Priority: Env var > Derived from key > Default
+        """Resolve Clerk domain from environment configuration.
+
+        Priority: CLERK_FRONTEND_API env var > Derived from CLERK_PUBLISHABLE_KEY.
+        Fails fast if neither is available to prevent silent misrouting.
+        """
+        import base64
+
+        # 1. Explicit domain from env var (highest priority)
         domain = self.settings.clerk_frontend_api
 
         # SANITIZATION: Remove protocol if present to prevent "https://https://..."
         if domain:
             domain = domain.replace("https://", "").replace("http://", "").strip().strip("/")
 
+        # 2. Derive domain from publishable key via base64 decode
         if not domain and self.settings.clerk_publishable_key:
-            # Derivation: pk_test_Y2xlcmsuYXBwLmNvbSQ -> base64 decode -> clerk.app.com
-            pass
-        return (
-            domain or "busy-whale-26.clerk.accounts.dev"
-        )  # Use the dev domain from your screenshot as fallback
+            try:
+                pk = self.settings.clerk_publishable_key
+                # Strip pk_test_ or pk_live_ prefix
+                raw = pk.replace("pk_test_", "").replace("pk_live_", "")
+                # Add base64 padding
+                padded = raw + "=" * (4 - len(raw) % 4)
+                decoded = base64.b64decode(padded).decode("utf-8").rstrip("$")
+                if decoded and ".clerk." in decoded:
+                    domain = decoded
+                    logger.info(f"Derived Clerk domain from publishable key: {domain}")
+            except Exception as e:
+                logger.warning(f"Failed to derive Clerk domain from publishable key: {e}")
+
+        # 3. Fail fast if no domain could be resolved
+        if not domain:
+            raise RuntimeError(
+                "Clerk domain not configured. Set CLERK_FRONTEND_API or "
+                "CLERK_PUBLISHABLE_KEY environment variable. "
+                "Refusing to use a hardcoded fallback to prevent auth misrouting."
+            )
+
+        return domain
 
     async def _fetch_jwks(self) -> dict[str, Any]:
         """Fetch JWKS from Clerk with caching (24h TTL)."""
