@@ -31,28 +31,9 @@ class ChromaVectorStore(VectorStore):
             def name(self) -> str:
                 return "default"
 
-            def __call__(
-                self, input: list[str] = None, texts: list[str] = None, **kwargs
-            ) -> list[list[float]]:
+            def __call__(self, input: list[str]) -> list[list[float]]:
                 svc = embedding_service or get_embedding_service()
-                target_input = input if input is not None else texts
-                return svc.embed_documents_sync(target_input)
-
-            def embed_query(self, text: str = None, input: str = None, **kwargs) -> list[float]:
-                svc = embedding_service or get_embedding_service()
-                # Handle either 'text' or 'input' keyword arg
-                target_text = text if text is not None else input
-                # If target_text is somehow a list, extract the first item
-                if isinstance(target_text, list):
-                    target_text = target_text[0]
-                return svc.embed_documents_sync([target_text])[0]
-
-            def embed_documents(
-                self, texts: list[str] = None, input: list[str] = None, **kwargs
-            ) -> list[list[float]]:
-                svc = embedding_service or get_embedding_service()
-                target_texts = texts if texts is not None else input
-                return svc.embed_documents_sync(target_texts)
+                return svc.embed_documents_sync(input)
 
         self.collection = self.client.get_or_create_collection(
             name=settings.chroma_collection_name,

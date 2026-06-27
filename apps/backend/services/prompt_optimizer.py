@@ -12,10 +12,10 @@ import hashlib
 import logging
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from backend.services.db import get_async_session
-from backend.services.db_models import PromptTestResult, CampaignRun
+from backend.services.db_models import CampaignRun, PromptTestResult
 
 logger = logging.getLogger(__name__)
 
@@ -31,11 +31,15 @@ class PromptVariant:
 
     def render(self, **kwargs) -> str:
         """Render the prompt template with provided context."""
+
+        class SafeDict(dict):
+            def __missing__(self, key):
+                return "{" + key + "}"
+
         try:
-            return self.template.format(**kwargs)
-        except KeyError as e:
-            logger.warning(f"Missing key in prompt template: {e}")
-            # Return template with available keys, missing ones as placeholders
+            return self.template.format_map(SafeDict(**kwargs))
+        except Exception as e:
+            logger.warning(f"Error rendering prompt template: {e}")
             return self.template
 
 
@@ -167,10 +171,10 @@ GOAL: Make customer feel SMART for choosing this over competitors.
     }
 
     def __init__(self):
-        self.active_tests: Dict[str, str] = {}  # Track which variant is winning
+        self.active_tests: dict[str, str] = {}  # Track which variant is winning
 
     def get_variant_for_test(
-        self, test_id: str, business_type: str, force_variant: Optional[str] = None
+        self, test_id: str, business_type: str, force_variant: str | None = None
     ) -> PromptVariant:
         """
         Get a prompt variant for A/B testing.
@@ -192,28 +196,24 @@ GOAL: Make customer feel SMART for choosing this over competitors.
             for v in variants:
                 if v.name == force_variant:
                     return v
-            logger.warning(
-                f"Forced variant '{force_variant}' not found, using hash assignment"
-            )
+            logger.warning(f"Forced variant '{force_variant}' not found, using hash assignment")
 
         # Use consistent hash-based assignment for even distribution
         # This ensures same business_type always gets same variant (for consistency)
         hash_input = f"{test_id}:{business_type}"
-        hash_val = int(
-            hashlib.md5(hash_input.encode(), usedforsecurity=False).hexdigest(), 16
-        )
+        hash_val = int(hashlib.md5(hash_input.encode(), usedforsecurity=False).hexdigest(), 16)
 
         # Simple even distribution
         variant_index = hash_val % len(variants)
         return variants[variant_index]
 
-    def get_all_variants(self, test_id: str) -> List[PromptVariant]:
+    def get_all_variants(self, test_id: str) -> list[PromptVariant]:
         """Get all available variants for a test."""
         return self.VARIANTS.get(test_id, [])
 
     async def record_prompt_result(
-        self, campaign_run_id: int, variant_name: str, outcome: Dict[str, Any]
-    ) -> Optional[int]:
+        self, campaign_run_id: int, variant_name: str, outcome: dict[str, Any]
+    ) -> int | None:
         """
         Record the outcome of a campaign using a specific prompt variant.
 
@@ -251,9 +251,7 @@ GOAL: Make customer feel SMART for choosing this over competitors.
                 ctr = clicks / max(impressions, 1)
 
                 if PromptTestResult is None:
-                    logger.warning(
-                        "PromptTestResult model not available, skipping record"
-                    )
+                    logger.warning("PromptTestResult model not available, skipping record")
                     return None
 
                 result = PromptTestResult(
@@ -289,9 +287,7 @@ GOAL: Make customer feel SMART for choosing this over competitors.
             logger.error(f"Failed to record prompt test result: {e}")
             return None
 
-    async def get_variant_performance(
-        self, test_id: str, min_samples: int = 10
-    ) -> Dict[str, Any]:
+    async def get_variant_performance(self, test_id: str, min_samples: int = 10) -> dict[str, Any]:
         """
         Analyze performance of all variants for a test.
 
@@ -314,9 +310,7 @@ GOAL: Make customer feel SMART for choosing this over competitors.
                 for variant_name in variant_names:
                     stmt = select(
                         func.avg(PromptTestResult.roas).label("avg_roas"),
-                        func.avg(PromptTestResult.conversion_rate).label(
-                            "avg_conv_rate"
-                        ),
+                        func.avg(PromptTestResult.conversion_rate).label("avg_conv_rate"),
                         func.avg(PromptTestResult.ctr).label("avg_ctr"),
                         func.count(PromptTestResult.id).label("sample_size"),
                         func.stddev(PromptTestResult.roas).label("roas_stddev"),
@@ -328,9 +322,7 @@ GOAL: Make customer feel SMART for choosing this over competitors.
                     if row and row.sample_size and row.sample_size >= min_samples:
                         results[variant_name] = {
                             "avg_roas": round(float(row.avg_roas or 0), 2),
-                            "avg_conversion_rate": round(
-                                float(row.avg_conv_rate or 0), 4
-                            ),
+                            "avg_conversion_rate": round(float(row.avg_conv_rate or 0), 4),
                             "avg_ctr": round(float(row.avg_ctr or 0), 4),
                             "sample_size": int(row.sample_size),
                             "roas_stddev": round(float(row.roas_stddev or 0), 2),
@@ -353,9 +345,7 @@ GOAL: Make customer feel SMART for choosing this over competitors.
 
                 # Determine winner (highest ROAS with sufficient samples)
                 valid_results = {
-                    k: v
-                    for k, v in results.items()
-                    if v.get("sample_size", 0) >= min_samples
+                    k: v for k, v in results.items() if v.get("sample_size", 0) >= min_samples
                 }
 
                 winner = None
@@ -397,13 +387,13 @@ GOAL: Make customer feel SMART for choosing this over competitors.
 
         return (round(mean - margin, 2), round(mean + margin, 2))
 
-    def get_winning_variant(self, test_id: str) -> Optional[str]:
+    def get_winning_variant(self, test_id: str) -> str | None:
         """Get the current winning variant name if determined."""
         return self.active_tests.get(test_id)
 
 
 # Global instance
-_prompt_optimizer: Optional[PromptABTest] = None
+_prompt_optimizer: PromptABTest | None = None
 
 
 def get_prompt_optimizer() -> PromptABTest:
