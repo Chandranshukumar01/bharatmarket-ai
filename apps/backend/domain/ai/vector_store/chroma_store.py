@@ -35,6 +35,14 @@ class ChromaVectorStore(VectorStore):
                 svc = embedding_service or get_embedding_service()
                 return svc.embed_documents_sync(input)
 
+            def embed_query(self, text: str) -> list[float]:
+                svc = embedding_service or get_embedding_service()
+                return svc.embed_documents_sync([text])[0]
+
+            def embed_documents(self, texts: list[str]) -> list[list[float]]:
+                svc = embedding_service or get_embedding_service()
+                return svc.embed_documents_sync(texts)
+
         self.collection = self.client.get_or_create_collection(
             name=settings.chroma_collection_name,
             embedding_function=ChromaEmbeddingWrapper(),
