@@ -445,7 +445,11 @@ async def generate_campaign_stream(
                 if res:
                     token_count += 1
                     yield f"data: {json.dumps({'type': 'token', 'content': f'✓ Pipeline execution successful.{_nl}'})}\n\n"
-                    yield f"data: {json.dumps({'type': 'complete', 'generation_id': generation_id, 'result': res})}\n\n"
+
+                    # Wrap result to match frontend StreamResult interface:
+                    # { status: string, language: string, data: res }
+                    formatted_result = {"status": "success", "language": lang, "data": res}
+                    yield f"data: {json.dumps({'type': 'complete', 'generation_id': generation_id, 'result': formatted_result})}\n\n"
 
         except GeneratorExit:
             disconnect_cause = "generator_exit"

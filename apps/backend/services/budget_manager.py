@@ -4,10 +4,9 @@ Tracks usage across multiple services and provides transparent limit management.
 
 import logging
 import threading
-from typing import Dict, Any, List, Optional
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
-from backend.services.clients import get_redis_client
 from config.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -46,11 +45,23 @@ class BudgetManager:
 
     def __init__(self):
         self.settings = get_settings()
-        self.redis = get_redis_client()
+        try:
+            import redis
+
+            if self.settings.redis_url:
+                self.redis = redis.Redis.from_url(
+                    self.settings.redis_url, decode_responses=True, socket_connect_timeout=2
+                )
+            else:
+                self.redis = None
+        except ImportError:
+            self.redis = None
+            logger.warning("redis package not installed, using local budget tracking")
+
         self._local_storage = {}  # Fallback for local testing without Redis
         self._lock = threading.Lock()  # Lock for atomic local operations
 
-    def get_status(self) -> List[Dict[str, Any]]:
+    def get_status(self) -> list[dict[str, Any]]:
         """Retrieve current usage status for all tracked services."""
         status_list = []
         for service, config in self.LIMITS.items():
@@ -159,7 +170,7 @@ class BudgetManager:
 
     def _get_key(self, service: str) -> str:
         """Generate time-windowed key for usage tracking with timezone awareness."""
-        now = datetime.now(timezone.utc)  # Use timezone-aware UTC time
+        now = datetime.now(UTC)  # Use timezone-aware UTC time
         window = self.LIMITS[service]["window"]
 
         if window == "minute":
@@ -171,7 +182,7 @@ class BudgetManager:
         return f"budget:{service}:total"
 
 
-_budget_manager: Optional[BudgetManager] = None
+_budget_manager: BudgetManager | None = None
 
 
 def get_budget_manager() -> BudgetManager:
