@@ -1,13 +1,13 @@
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from backend.core.clients import get_chroma_client
+from backend.core.config.settings import get_settings
 from backend.domain.ai.vector_store.base import VectorDocument, VectorStore
 from backend.domain.ai.vector_store.embeddings import (
-    get_embedding_service,
     UnifiedEmbeddingService,
+    get_embedding_service,
 )
-from backend.core.config.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +16,7 @@ class ChromaVectorStore(VectorStore):
     def __init__(
         self,
         chroma_client=None,
-        embedding_service: Optional[UnifiedEmbeddingService] = None,
+        embedding_service: UnifiedEmbeddingService | None = None,
     ):
         # Use injected dependencies or fall back to global getters
         self.client = chroma_client or get_chroma_client()
@@ -31,7 +31,7 @@ class ChromaVectorStore(VectorStore):
             def name(self) -> str:
                 return "default"
 
-            def __call__(self, input: List[str]) -> List[List[float]]:
+            def __call__(self, input: list[str]) -> list[list[float]]:
                 svc = embedding_service or get_embedding_service()
                 return svc.embed_documents_sync(input)
 
@@ -40,7 +40,7 @@ class ChromaVectorStore(VectorStore):
             embedding_function=ChromaEmbeddingWrapper(),
         )
 
-    def add_documents(self, documents: List[VectorDocument]) -> int:
+    def add_documents(self, documents: list[VectorDocument]) -> int:
         if not documents:
             return 0
 
@@ -54,11 +54,11 @@ class ChromaVectorStore(VectorStore):
 
     def query(
         self,
-        query_text: Optional[str] = None,
-        query_embedding: Optional[List[float]] = None,
+        query_text: str | None = None,
+        query_embedding: list[float] | None = None,
         n_results: int = 3,
-        filters: Optional[Dict[str, Any]] = None,
-    ) -> List[VectorDocument]:
+        filters: dict[str, Any] | None = None,
+    ) -> list[VectorDocument]:
         """Query vector store with optional pre-computed embedding.
 
         Args:
@@ -70,25 +70,28 @@ class ChromaVectorStore(VectorStore):
         Returns:
             List of matching documents sorted by relevance
         """
+        # Format ChromaDB multi-condition filters
+        chroma_where = filters
+        if filters and len(filters) > 1 and not any(k.startswith("$") for k in filters.keys()):
+            chroma_where = {"$and": [{k: v} for k, v in filters.items()]}
+
         try:
             # If embedding provided, use it directly (bypass Chroma's internal embedding)
             if query_embedding is not None:
                 results = self.collection.query(
                     query_embeddings=[query_embedding],
                     n_results=n_results,
-                    where=filters,
+                    where=chroma_where,
                 )
             else:
                 if query_text is None or not str(query_text).strip():
-                    logger.warning(
-                        "Chroma query missing both query_embedding and query_text"
-                    )
+                    logger.warning("Chroma query missing both query_embedding and query_text")
                     return []
                 # Fall back to text-based query
                 results = self.collection.query(
                     query_texts=[query_text],
                     n_results=n_results,
-                    where=filters,
+                    where=chroma_where,
                 )
         except Exception as e:
             logger.error(f"Chroma query failed: {e}")
@@ -103,9 +106,7 @@ class ChromaVectorStore(VectorStore):
                     id=results["ids"][0][i],
                     text=results["documents"][0][i],
                     metadata=results["metadatas"][0][i] if results["metadatas"] else {},
-                    distance=results["distances"][0][i]
-                    if results["distances"]
-                    else None,
+                    distance=results["distances"][0][i] if results["distances"] else None,
                 )
                 documents.append(doc)
 
